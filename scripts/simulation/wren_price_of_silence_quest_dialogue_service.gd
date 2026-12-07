@@ -152,8 +152,8 @@ static func _is_reddale_actor(npc_id: String) -> bool:
 	return npc_id in [
 		"nella_brook","reddale_innkeeper",
 		"watchman_bram_oswick","reddale_guard",
-		"baron_corwin_aldervale","reddale_baron",
-		"petra_voss","reddale_guildmaster"
+		"baron_corwin_aldervale","baron_corwin_aldervale_human_male","reddale_baron",
+		"petra_voss","guildmaster_petra_voss_human_female","reddale_guildmaster"
 	]
 
 
