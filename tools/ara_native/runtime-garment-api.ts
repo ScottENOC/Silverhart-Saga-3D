@@ -30,7 +30,7 @@ export interface RuntimeBodySurface {
   regions: Uint8Array;
   faceSizes: Uint8Array;
   faceVerts: Uint32Array;
-  joints: Record<string, number[]>;
+  joints?: Record<string, number[]>;
   jointPositions: Record<string, [number, number, number]>;
   piercingFaceIndices?: number[];
   bodyVariant?: "male" | "female";
@@ -40,6 +40,8 @@ export interface RuntimeGarmentOptions {
   kind: RuntimeGarmentKind;
   style?: Partial<GarmentStyle>;
   skirt?: Partial<SkirtParams> & { opacity?: number };
+  /** Optional material texture identifier policy; defaults to runtime:// URIs. */
+  textureUri?: (key: string) => string;
 }
 
 export interface RuntimeGarmentPart extends GPart {
@@ -106,7 +108,7 @@ function createContext(surface: RuntimeBodySurface): {
     underwear: false,
     outfits: {},
     texture(key, make) {
-      const uri = "runtime://" + encodeURIComponent(key);
+      const uri = options.textureUri?.(key) ?? ("runtime://" + encodeURIComponent(key));
       if (!textures[uri]) textures[uri] = make();
       return {
         map: uri,
@@ -133,9 +135,9 @@ export function buildRuntimeGarment(
 
   let parts: RuntimeGarmentPart[];
   if (options.kind === "skirt") {
-    const p = { ...SKIRT_DEFAULTS, ...options.skirt };
+    const { opacity = 1, ...skirtOptions } = options.skirt ?? {};
+    const p = { ...SKIRT_DEFAULTS, ...skirtOptions };
     const built = buildParametricSkirt(context, p);
-    const opacity = options.skirt?.opacity ?? 1;
     if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1)
       throw new Error("Runtime skirt opacity must be between 0 and 1");
     const material = (name: string, color: string): Material => ({
