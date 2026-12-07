@@ -7,6 +7,7 @@ const RELATIONSHIP_META_KEY := "companion_relationship_state"
 const QUEST_CHAIN_META_KEY := "companion_quest_chain_state"
 const BEHAVIOUR_MEMORY_META_KEY := "player_behaviour_evidence_state"
 const PARTY_REACTION_META_KEY := "companion_party_reaction_state"
+const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 
 
@@ -20,6 +21,31 @@ static func relationship_state_for(simulation: WorldSimulation) -> CompanionRela
 	var state := CompanionRelationshipState.new()
 	simulation.set_meta(RELATIONSHIP_META_KEY, state)
 	return state
+
+
+static func seed_relationship_presentations(simulation: WorldSimulation, presentation_value: String) -> void:
+	if simulation == null:
+		return
+	var relationships := relationship_state_for(simulation)
+	if relationships == null:
+		return
+	var presentation := presentation_value.strip_edges().to_lower()
+	if presentation in ["feminine", "female", "woman"]:
+		presentation = "feminine"
+	elif presentation in ["masculine", "male", "man"]:
+		presentation = "masculine"
+	elif presentation in ["androgynous", "nonbinary", "non-binary"]:
+		presentation = "androgynous"
+	else:
+		presentation = "masculine"
+	for companion_id_value in COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.values():
+		var companion_id := String(companion_id_value)
+		if not relationships.has_profile(companion_id):
+			continue
+		relationships.ensure(companion_id, presentation)
+		var current := relationships.snapshot(companion_id)
+		if String(current.get("presentation", "unknown")) != presentation:
+			relationships.set_presentation(companion_id, presentation)
 
 
 static func quest_chain_state_for(simulation: WorldSimulation) -> CompanionQuestChainState:
@@ -74,13 +100,14 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 	if relationships == null or quest_chain == null or wren_arc == null or behaviour_memory == null or party_reactions == null or evergreen_dialogue == null:
 		return {}
 	return {
-		"version": 5,
+		"version": 6,
 		"relationships": relationships.to_dict(),
 		"quest_chain": quest_chain.to_dict(),
 		"wren_character_arc": wren_arc.to_dict(),
 		"player_behaviour_evidence": behaviour_memory.to_dict(),
 		"companion_party_reactions": party_reaction_state_for(simulation).to_dict(),
-		"evergreen_dialogue": evergreen_dialogue.to_dict(simulation)
+		"evergreen_dialogue": evergreen_dialogue.to_dict(simulation),
+		"wren_romance_cutscenes": WREN_ROMANCE_CUTSCENES.to_dict(simulation)
 	}
 
 
@@ -110,6 +137,9 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var reaction_data: Variant = saved_state.get("companion_party_reactions", {})
 	if reaction_data is Dictionary:
 		party_reactions.from_dict(reaction_data)
+	var romance_data: Variant = saved_state.get("wren_romance_cutscenes", {})
+	if romance_data is Dictionary:
+		WREN_ROMANCE_CUTSCENES.restore(simulation, romance_data)
 	var evergreen_data: Variant = saved_state.get("evergreen_dialogue", {})
 	if evergreen_data is Dictionary:
 		evergreen_dialogue.restore(simulation, evergreen_data)
