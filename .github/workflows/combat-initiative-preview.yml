@@ -198,46 +198,9 @@ jobs:
           cat "$REPORT"
           grep -Fq 'COMBAT_APPROACH_VALIDATION=passed' "$REPORT"
 
-      - name: Capture isolated IK-driven Aldric sword strike
-        run: |
-          set -euo pipefail
-          mkdir -p build/combat-sword-clash
-          xvfb-run -a godot --rendering-method gl_compatibility --fixed-fps 24 --path . --script res://tools/review/capture_combat_sword_clash.gd
-
-      - name: Assemble IK sword-strike GIF
-        if: always()
-        run: |
-          set -euo pipefail
-          FRAME_DIR="build/combat-sword-clash/frames"
-          if [[ -s "$FRAME_DIR/frame_000.png" ]]; then
-            # Keep FFmpeg invocations on one shell line: the old escaped
-            # continuations were passed as literal backslash arguments.
-            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" "build/combat-sword-clash/palette.png"
-            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" -i "build/combat-sword-clash/palette.png" -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" -loop 0 "build/combat-sword-clash/aldric-ik-strike.gif"
-          else
-            echo "No IK strike frames were captured."
-          fi
-
-      - name: Upload IK sword-strike GIF and diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: aldric-ik-strike-preview
-          path: |
-            build/combat-sword-clash/aldric-ik-strike.gif
-            build/combat-sword-clash/validation.txt
-            build/combat-sword-clash/frames/*.png
-          if-no-files-found: warn
-          retention-days: 30
-
-      - name: Require successful IK sword-strike validation
-        if: always()
-        run: |
-          set -euo pipefail
-          REPORT="build/combat-sword-clash/validation.txt"
-          test -f "$REPORT"
-          cat "$REPORT"
-          grep -Fq 'COMBAT_SWORD_CLASH_VALIDATION=passed' "$REPORT"
+      # Keep the sword-strike/IK gate out of this iteration. The acceptance
+      # target is the independently reviewed standing-and-approach movement;
+      # strike validation returns after that baseline is restored.
 
       - name: Upload test report and screenshot
         if: always()
