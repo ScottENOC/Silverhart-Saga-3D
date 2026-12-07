@@ -522,10 +522,6 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {})
 		if garment_attachments.has(garment_id):
 			active_replacements.append(garment_id)
-			var appearance: Variant = garment_appearances.get(garment_id, {})
-			if appearance is Dictionary and not appearance.is_empty() and not runtime_garment_options.has(garment_id):
-				# TypeScript-generated materials already contain their pattern, colour,
-				# alpha and normal maps. Do not overwrite them with the legacy catalog.
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
