@@ -7,6 +7,11 @@ on:
       - ".gitmodules"
       - "third_party/GodotJS-Ext"
       - ".github/workflows/godotjs-quickjs-proof.yml"
+      - "project.godot"
+      - "scripts/garments/**"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "tests/test_runtime_garment_bridge.gd"
+      - "tools/ara_native/**"
   workflow_dispatch:
 
 permissions:
@@ -137,6 +142,22 @@ jobs:
         working-directory: third_party/GodotJS-Ext/project
         run: |
           & $env:GODOT --headless --path . --jsb-run-tests
+
+      - name: Build the self-contained Silverhart Ara generator bundle
+        shell: bash
+        working-directory: tools/ara_native
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm build:godot-runtime
+
+      - name: Import Silverhart with the embedded GodotJS extension
+        shell: bash
+        run: "$GODOT --headless --editor --path . --quit"
+
+      - name: Prove live player and Wren garment generation and skin attachment
+        shell: pwsh
+        run: |
+          & $env:GODOT --headless --path . --script res://tests/test_runtime_garment_bridge.gd
 
       - name: Upload QuickJS-NG Windows binaries
         if: always()
