@@ -2019,6 +2019,7 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		toll_ogre_alive
 	)
 	if bool(local_quest_result.get("handled", false)):
+		await _present_party_reactions(local_quest_result.get("party_reaction_presentation", {}))
 		if bool(local_quest_result.get("refresh_dwelling_world", false)):
 			_refresh_dwelling_world_presentation()
 		if bool(local_quest_result.get("open_merchant", false)):
