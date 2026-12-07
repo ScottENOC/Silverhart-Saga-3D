@@ -207,7 +207,7 @@ static func _turn_in(simulation: WorldSimulation, quest_id: String) -> Dictionar
 	var item_id := GUILD_EVIDENCE_ID if quest_id == SPY_ON_GUILD_ID else BARON_EVIDENCE_ID
 	if not _has_item(player, item_id):
 		return _failure("You do not have the required records.")
-	if not player.remove_inventory_item(item_id, 1):
+	if not player.remove_inventory_item("espionage_%s_evidence" % quest_id, 1):
 		return _failure("The evidence could not be transferred.")
 	journal.set_objective_progress(quest_id, OBJECTIVE_ID, 1.0)
 	var decisions: Dictionary = state.get("decisions", {})
