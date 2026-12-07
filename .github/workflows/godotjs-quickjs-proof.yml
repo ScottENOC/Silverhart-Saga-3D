@@ -68,7 +68,7 @@ jobs:
         uses: ./third_party/GodotJS-Ext/.github/actions/fetch-godot
         with:
           version: tags/4.7.2-stable
-          asset: Godot_v4.7.2-stable_win64_console.zip
+          asset: Godot_v4.7.2-stable_win64.exe.zip
           target: tests/bin
 
       - name: Prepare the QuickJS-NG-only extension manifest
