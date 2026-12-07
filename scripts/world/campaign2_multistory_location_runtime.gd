@@ -11,6 +11,7 @@ const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CHARACTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
+const CAMPAIGN_NPC_PLACEMENT_REGISTRY = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
@@ -690,7 +691,10 @@ func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -
 		group.add_child(wall)
 	_present_floor_objects(group, build_result.get("tile_objects", []), anchor)
 	CANOPY_PRESENTATION.present_floor(group, definition, floor_number, anchor, HEX_RADIUS)
-	_present_floor_actors(group, build_result.get("actors", []), anchor, floor_number)
+	var actor_records: Array = build_result.get("actors", []).duplicate(true)
+	if campaign_npc_placement_registry != null:
+		actor_records.append_array(campaign_npc_placement_registry.actors_for(String(definition.get("id", "")), floor_number))
+	_present_floor_actors(group, actor_records, anchor, floor_number)
 	_present_floor_creatures(group, build_result.get("creatures", []), anchor, floor_number)
 
 func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor_number: int) -> void:
