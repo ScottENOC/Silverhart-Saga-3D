@@ -135,30 +135,52 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	var crimson_dialogue := CRIMSON_COURT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if not crimson_dialogue.is_empty():
 		return crimson_dialogue
-	var espionage_dialogue := ESPIONAGE_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
-	if not espionage_dialogue.is_empty():
-		return espionage_dialogue
 	if npc_id in ["baron_corwin_aldervale_human_male", "baron_corwin_aldervale", "reddale_baron"]:
 		var tribute_dialogue := BARON_TRIBUTE_CONTENT.greeting(
 			simulation.campaign_journal,
 			simulation.get_character(simulation.player_character_id)
 		)
 		var price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
-		if not price_dialogue.is_empty():
-			var merged_baron_dialogue: Dictionary = price_dialogue.duplicate(true)
+		var espionage_dialogue := ESPIONAGE_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
+		var merged_baron_dialogue: Dictionary = {}
+		if not espionage_dialogue.is_empty():
+			merged_baron_dialogue = espionage_dialogue.duplicate(true)
+		elif not price_dialogue.is_empty():
+			merged_baron_dialogue = price_dialogue.duplicate(true)
+		elif bool(tribute_dialogue.get("ok", false)):
+			merged_baron_dialogue = tribute_dialogue.duplicate(true)
+		if not merged_baron_dialogue.is_empty():
 			var merged_baron_choices: Array = merged_baron_dialogue.get("choices", []).duplicate(true)
-			for tribute_choice in tribute_dialogue.get("choices", []):
-				var duplicate_choice := false
-				for existing_choice in merged_baron_choices:
-					if String(existing_choice.get("id", "")) == String(tribute_choice.get("id", "")):
-						duplicate_choice = true
-						break
-				if not duplicate_choice:
-					merged_baron_choices.append(tribute_choice.duplicate(true))
+			for additional_dialogue in [price_dialogue, espionage_dialogue, tribute_dialogue]:
+				if additional_dialogue.is_empty():
+					continue
+				for additional_choice in additional_dialogue.get("choices", []):
+					var duplicate_choice := false
+					for existing_choice in merged_baron_choices:
+						if String(existing_choice.get("id", "")) == String(additional_choice.get("id", "")):
+							duplicate_choice = true
+							break
+					if not duplicate_choice:
+						merged_baron_choices.append(additional_choice.duplicate(true))
 			merged_baron_dialogue["choices"] = merged_baron_choices
 			return merged_baron_dialogue
-		if bool(tribute_dialogue.get("ok", false)):
-			return tribute_dialogue
+	if npc_id in ["guildmaster_petra_voss_human_female", "guildmaster_petra_voss", "petra_voss", "reddale_guildmaster"]:
+		var guild_price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+		var guild_espionage_dialogue := ESPIONAGE_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
+		var merged_guild_dialogue: Dictionary = guild_espionage_dialogue.duplicate(true) if not guild_espionage_dialogue.is_empty() else guild_price_dialogue.duplicate(true)
+		if not merged_guild_dialogue.is_empty():
+			var merged_guild_choices: Array = merged_guild_dialogue.get("choices", []).duplicate(true)
+			for additional_dialogue in [guild_price_dialogue, guild_espionage_dialogue]:
+				for additional_choice in additional_dialogue.get("choices", []):
+					var duplicate_choice := false
+					for existing_choice in merged_guild_choices:
+						if String(existing_choice.get("id", "")) == String(additional_choice.get("id", "")):
+							duplicate_choice = true
+							break
+					if not duplicate_choice:
+						merged_guild_choices.append(additional_choice.duplicate(true))
+			merged_guild_dialogue["choices"] = merged_guild_choices
+			return merged_guild_dialogue
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_crown_dialogue.is_empty():
 		return wren_crown_dialogue
