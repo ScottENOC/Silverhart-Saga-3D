@@ -7,6 +7,7 @@ const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton
 const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
 const POSE_DIRECTOR_SCRIPT = preload("res://scripts/posing/pose_director.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
+const RUNTIME_GARMENT_MESH_ADAPTER = preload("res://scripts/garments/ara_runtime_garment_mesh_adapter.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
 ## Runtime wrapper for generated Ara GLBs. The selected body asset is supplied
@@ -199,6 +200,54 @@ func _is_verified_fitted_garment(path: String, garment_id: String) -> bool:
 	if expected_hash.is_empty():
 		return false
 	return FileAccess.get_sha256(path).to_lower() == expected_hash.to_lower()
+
+
+## Execute the existing TypeScript generator and attach its returned geometry
+## to this character's native Skeleton3D/Skin. The caller supplies a surface
+## extracted from this actual model; no pre-fitted GLB or generic fallback is used.
+func build_and_attach_runtime_garment(
+	garment_id: String,
+	body_surface: Dictionary,
+	garment_options: Dictionary
+) -> bool:
+	if model_root == null or not is_instance_valid(model_root):
+		push_error("Cannot generate Ara garment before the character body is configured.")
+		return false
+	var target_skeleton := _find_skeleton(model_root)
+	if target_skeleton == null:
+		push_error("Cannot generate Ara garment: character has no live Skeleton3D.")
+		return false
+	var skinned_meshes: Array[MeshInstance3D] = []
+	_collect_skinned_meshes(model_root, skinned_meshes)
+	if skinned_meshes.is_empty():
+		push_error("Cannot generate Ara garment: character has no source Skin binding.")
+		return false
+	var target_skin: Skin = skinned_meshes[0].skin
+	var generator_script := load("res://scripts/garments/ara_garment_generator_runtime.ts") as Script
+	if generator_script == null:
+		push_error("GodotJS garment generator script is unavailable. Check the GodotJS runtime installation.")
+		return false
+	var generator := generator_script.new()
+	if generator == null or not generator.has_method("build_garment"):
+		if is_instance_valid(generator):
+			generator.free()
+		push_error("GodotJS garment generator did not expose build_garment().")
+		return false
+	var generated: Variant = generator.call("build_garment", body_surface, garment_options)
+	generator.free()
+	if not generated is Dictionary:
+		push_error("GodotJS garment generator returned an invalid result for %s." % garment_id)
+		return false
+	var adapter := RUNTIME_GARMENT_MESH_ADAPTER.new() as AraRuntimeGarmentMeshAdapter
+	var attached := adapter.attach_result(model_root, target_skeleton, target_skin, generated, garment_id)
+	if attached.is_empty():
+		return false
+	if garment_attachments.has(garment_id):
+		for previous in garment_attachments[garment_id]:
+			if is_instance_valid(previous):
+				previous.queue_free()
+	garment_attachments[garment_id] = attached
+	return true
 
 
 func _clear_garment_attachments() -> void:
