@@ -112,52 +112,9 @@ jobs:
       - name: Install FFmpeg and virtual display
         run: sudo apt-get install -y ffmpeg xvfb libgl1-mesa-dri
 
-      - name: Capture Aldric rear-foot stance step (side and three-quarter)
-        run: |
-          set -euo pipefail
-          mkdir -p build/aldric-stance-step
-          xvfb-run -a godot --rendering-method gl_compatibility --fixed-fps 24 --path . --script res://tools/review/capture_aldric_stance_step.gd
-
-      - name: Assemble stance-step GIFs
-        if: always()
-        run: |
-          set -euo pipefail
-          for VIEW in side three-quarter; do
-            FRAME_DIR="build/aldric-stance-step/$VIEW"
-            if [[ -s "$FRAME_DIR/frame_000.png" ]]; then
-              ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
-                -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" \
-                "build/aldric-stance-step/$VIEW-palette.png"
-              ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
-                -i "build/aldric-stance-step/$VIEW-palette.png" \
-                -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" \
-                -loop 0 "build/aldric-stance-step/aldric-$VIEW.gif"
-            else
-              echo "No $VIEW stance frames were captured."
-            fi
-          done
-
-      - name: Upload Aldric stance-step GIFs and diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: aldric-stance-step-preview
-          path: |
-            build/aldric-stance-step/aldric-*.gif
-            build/aldric-stance-step/validation.txt
-            build/aldric-stance-step/*/*.png
-          if-no-files-found: warn
-          retention-days: 30
-
-      - name: Require successful Aldric stance-step validation
-        if: always()
-        run: |
-          set -euo pipefail
-          REPORT="build/aldric-stance-step/validation.txt"
-          test -f "$REPORT"
-          cat "$REPORT"
-          grep -Fq 'ALDRIC_STANCE_STEP_VALIDATION=passed' "$REPORT"
-
+      # The standalone pelvis/COM stance experiment is retained in source for
+      # later diagnosis, but it is not the reviewed Wren approach baseline.
+      # Gate this iteration on the two-character one-hex approach capture below.
 
       - name: Capture isolated one-hex-gap Aldric approach
         run: |
