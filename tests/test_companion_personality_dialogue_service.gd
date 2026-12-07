@@ -31,7 +31,7 @@ func _simulation_with_party() -> WorldSimulation:
 	var ids := ["wren_talbot", "ser_aldric_thorne", "mirabel_quill", "fenn_oakheart", "reyna_fletcher", "brother_alden"]
 	var index := 0
 	for companion_id in ids:
-		var character_id := "companion_" + companion_id
+		var character_id: String = "companion_" + String(companion_id)
 		var companion := CharacterState.new(character_id, companion_id, Vector2i(index + 1, 0))
 		index += 1
 		simulation.register_character(companion)
