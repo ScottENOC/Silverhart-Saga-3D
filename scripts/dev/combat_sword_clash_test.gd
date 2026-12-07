@@ -31,7 +31,7 @@ const ARM_REACH_SAFETY_RATIO := 0.94
 const HEAD_TARGET_FRACTION := 0.82
 const SWORD_TRAVEL_TIME_S := 0.30
 const BLADE_CONTACT_FRACTION := 2.0 / 3.0
-const ARM_HAND_EXTENSION_FRACTION := 2.0 / 3.0
+const ARM_HAND_EXTENSION_FRACTION := 0.90
 const RETREAT_SECONDS := 0.46
 
 var capture_frames := false
@@ -136,7 +136,7 @@ func _capture_failed_ik_fallback(output_absolute: String) -> void:
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
 	approach_metrics["capture_fallback"] = "authored Sword slash after IK rejection; both actor roots held fixed"
-	approach_metrics["requested_root_separation_m"] = 0.65
+	approach_metrics["placement_strategy"] = "whole_actor_root_translation_to_90_percent_measured_arm_reach"
 	approach_metrics["captured_root_separation_m"] = aldric.global_position.distance_to(wren.global_position)
 	approach_metrics["fallback_root_motion_suppressed"] = true
 	approach_metrics["fallback_aldric_left_foot_drift_m"] = _foot_world_position(aldric_skeleton, &"left").distance_to(aldric_left_foot)
@@ -147,10 +147,11 @@ func _capture_failed_ik_fallback(output_absolute: String) -> void:
 
 func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
 	camera.size = 4.4
-	# Explicit root-to-root test spacing: 0.650 m, measured horizontally.
-	# Both roots stay fixed at this spacing; IK is not allowed to reposition Aldric.
-	wren.position = Vector3(-0.325, 0.0, 0.0)
-	aldric.position = Vector3(0.325, 0.0, 0.0)
+	# Seed the fixture near the previously calculated shoulder-to-contact range.
+	# The measured IK placement below translates Aldric's entire actor root (not
+	# just his feet) to the exact 90%-arm-extension stance before the strike.
+	wren.position = Vector3.ZERO
+	aldric.position = Vector3(1.40, 0.0, 0.0)
 	aldric.look_at(wren.global_position + Vector3.UP * 1.0, Vector3.UP)
 	if wren.animation_player != null:
 		wren.animation_player.stop()
@@ -236,6 +237,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	# fraction of the measured upper-arm + forearm length. The resulting root
 	# transform is then frozen for the complete arm-only strike.
 	var desired_wrist_reach := (shoulder_to_elbow + elbow_to_wrist) * ARM_HAND_EXTENSION_FRACTION
+	var aldric_seed_root := aldric.global_position
 	for placement_iteration in range(10):
 		await get_tree().process_frame
 		var shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
@@ -263,46 +265,20 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 			_fail("Weapon-arm solver did not return its measured wrist target")
 			return
 		var wrist_world: Vector3 = aldric_skeleton.global_transform * wrist_model
-		var vertical_delta := wrist_world.y - shoulder_world.y
-		if absf(vertical_delta) >= desired_wrist_reach:
-			# The first capsule point is the point nearest shoulder height, but
-			# the measured hand/grip offset can move the required wrist vertically.
-			# Re-select the contact height along the actual head capsule axis rather
-			# than pretending horizontal root translation can solve vertical reach.
-			# Keep a margin inside the two-bone envelope so the live strike has room
-			# to move without relying on a fully extended arm.
-			var safe_vertical_delta := signf(vertical_delta) * desired_wrist_reach * 0.80
-			var contact_height_correction := safe_vertical_delta - vertical_delta
-			if absf(capsule_axis.y) < 0.05:
-				_fail("The head collision capsule has no vertical extent to correct Aldric's wrist height (delta=%.3f m reach=%.3f m)" % [vertical_delta, desired_wrist_reach])
-				return
-			var corrected_fraction := clampf(
-				capsule_fraction + contact_height_correction / capsule_axis.y,
-				0.0,
-				1.0
-			)
-			if absf(corrected_fraction - capsule_fraction) < 0.001:
-				_fail("The measured wrist target is vertically outside two-bone reach and the head capsule has no remaining contact-height range (delta=%.3f m reach=%.3f m capsule_fraction=%.3f)" % [vertical_delta, desired_wrist_reach, capsule_fraction])
-				return
-			capsule_fraction = corrected_fraction
-			capsule_near_point = capsule_a.lerp(capsule_b, capsule_fraction)
-			contact_target = capsule_near_point - horizontal_approach_direction * capsule_radius
-			continue
 		var horizontal_to_wrist := Vector3(
 			wrist_world.x - shoulder_world.x,
 			0.0,
 			wrist_world.z - shoulder_world.z
 		)
-		var current_horizontal_reach := horizontal_to_wrist.length()
-		var desired_horizontal_reach := sqrt(maxf(
-			0.0,
-			desired_wrist_reach * desired_wrist_reach - vertical_delta * vertical_delta
-		))
-		var horizontal_correction := current_horizontal_reach - desired_horizontal_reach
-		var pose_valid := bool(candidate.get("ok", false)) and bool(pose.get("valid", false)) and bool(pose.get("weapon_valid", false))
 		var measured_wrist_reach := shoulder_world.distance_to(wrist_world)
+		# Set the whole character at 90% of measured upper-arm + forearm reach.
+		# Crucially, translate Aldric.global_position: this carries pelvis, torso,
+		# shoulder and both feet together. Moving only the feet would leave the
+		# shoulder behind and reproduce the original false reach failure.
+		var reach_error := measured_wrist_reach - desired_wrist_reach
+		var pose_valid := bool(candidate.get("ok", false)) and bool(pose.get("valid", false)) and bool(pose.get("weapon_valid", false))
 		best_extension_fraction = measured_wrist_reach / maxf(0.001, shoulder_to_elbow + elbow_to_wrist)
-		if pose_valid and absf(horizontal_correction) <= 0.015:
+		if pose_valid and absf(reach_error) <= 0.015:
 			best_pose = pose.duplicate(true)
 			best_distance = Vector2(
 				contact_target.x - aldric.global_position.x,
@@ -311,21 +287,28 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 			stance_solved = true
 			aldric_director.stop_reach(&"right")
 			break
-		if absf(horizontal_correction) <= 0.015:
+		if absf(reach_error) <= 0.015:
 			var reason := str(candidate.get("reason", pose.get("reason", pose.get("reasons", "pose rejected"))))
 			candidate_rejections[reason] = int(candidate_rejections.get(reason, 0)) + 1
-			_fail("The geometrically positioned wrist is still rejected by arm limits or body collision: " + reason)
+			_fail("The measured 90%-extension wrist pose is rejected by arm limits or body collision: " + reason)
 			return
 		if horizontal_to_wrist.length_squared() < 1.0e-8:
-			_fail("Cannot position Aldric's root: the required wrist target has no horizontal direction")
+			_fail("Cannot position Aldric's whole actor root: the wrist target has no horizontal direction")
 			return
-		# Do not silently close the distance by sliding Aldric's root. The requested
-		# 0.650 m root spacing is a fixed test condition; if the wrist cannot reach
-		# from here, report the IK miss and let the independent fallback be captured.
-		_fail("Fixed 0.650 m root spacing leaves %.3f m horizontal wrist-reach error; preserving both roots and capturing the authored slash instead" % horizontal_correction)
-		return
-		aldric_director.stop_reach(&"right")
+		# Move the entire actor along the shoulder-to-wrist line, then recompute
+		# the skeleton, shoulder and weapon grip on the next iteration. This is
+		# setup placement only; both actor roots are frozen once the strike begins.
+		var root_translation := horizontal_to_wrist.normalized() * clampf(reach_error, -0.35, 0.35)
+		aldric.global_position += root_translation
+		stance_correction_total += root_translation
+		await get_tree().process_frame
+	aldric_director.stop_reach(&"right")
 	if not stance_solved:
+		approach_metrics["placement_strategy"] = "whole_actor_root_translation_to_90_percent_measured_arm_reach"
+		approach_metrics["seed_root_separation_m"] = wren.global_position.distance_to(aldric_seed_root)
+		approach_metrics["captured_root_separation_m"] = wren.global_position.distance_to(aldric.global_position)
+		approach_metrics["whole_actor_root_translation_m"] = stance_correction_total
+		approach_metrics["requested_wrist_extension_fraction"] = ARM_HAND_EXTENSION_FRACTION
 		approach_metrics["arm_only_candidates_tested"] = candidates_tested
 		approach_metrics["arm_only_candidate_rejections"] = candidate_rejections
 		approach_metrics["arm_only_candidate_samples"] = candidate_samples
@@ -424,6 +407,10 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		"root_separation_m": aldric.global_position.distance_to(wren.global_position),
 		"solved_extension_fraction": best_extension_fraction,
 		"static_stance_translation_m": stance_correction_total,
+		"placement_strategy": "whole_actor_root_translation_to_90_percent_measured_arm_reach",
+		"seed_root_separation_m": wren.global_position.distance_to(aldric_seed_root),
+		"requested_wrist_extension_fraction": ARM_HAND_EXTENSION_FRACTION,
+		"whole_actor_root_translation_applied": true,
 		"elbow_flexion_deg": best_pose.get("elbow_flexion_deg", -1.0),
 		"shoulder_extension_deg": best_pose.get("shoulder_extension_deg", -1.0),
 		"wrist_deviation_deg": best_pose.get("wrist_deviation_deg", -1.0),
