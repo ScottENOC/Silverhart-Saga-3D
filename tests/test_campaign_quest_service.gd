@@ -21,6 +21,12 @@ const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_expo
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const DEEPHOLDS_QUEST_CONTENT = preload("res://scripts/simulation/deepholds_quest_content.gd")
+const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const CRIMSON_COURT_CONTENT = preload("res://scripts/simulation/crimson_court_quest_content.gd")
+const REDDALE_ESPIONAGE_CONTENT = preload("res://scripts/simulation/reddale_espionage_quest_content.gd")
+const MILLBROOK_DRAGON_CONTENT = preload("res://scripts/simulation/millbrook_dragon_quest_content.gd")
+const ASHVEIL_ENCOUNTER_SERVICE = preload("res://scripts/simulation/ashveil_world_encounter_service.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
@@ -32,6 +38,8 @@ const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const MULTISTORY_LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
+const MULTISTORY_LOCATION_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_runtime.gd")
 const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
 const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campaign_conversation_controller.gd")
 
@@ -62,6 +70,11 @@ func _initialize() -> void:
 	_test_silver_flame_hunt_combat_resolution()
 	_test_silverleaf_tonic_source_flow()
 	_test_deepholds_letter_source_flow()
+	_test_deepholds_infestation_and_last_hold_chain()
+	_test_kragmoor_runesmith_quest_chain()
+	_test_crimson_court_fang_chain()
+	_test_reddale_espionage_quest_branches()
+	_test_millbrook_dragon_quest_chain()
 	_test_elven_gift_source_flow()
 	_test_sylvan_bowmaster_source_flow()
 	_test_silver_accord_source_flow()
@@ -92,7 +105,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
-	assert(result.get("registered_quest_ids", []).size() == 41, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 49, "The central registry should register every campaign quest module.")
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
@@ -130,7 +143,7 @@ func _test_service_journal_facade() -> void:
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
 	var registered_ids: Array = registration.get("registered_quest_ids", [])
-	assert(registered_ids.size() == 41, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.size() == 49, "The service facade should expose every registered quest-content module.")
 	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
@@ -1717,6 +1730,287 @@ func _test_deepholds_letter_source_flow() -> void:
 	assert(String(brokk_after_delivery.get("text", "")).contains("Word came back from Kragmoor already"))
 	assert(not _has_choice_prefix(brokk_after_delivery.get("choices", []), "deepholds_letter_accept"), "Brokk must not offer the completed letter quest again.")
 	simulation.free()
+
+
+func _test_deepholds_infestation_and_last_hold_chain() -> void:
+	for resolution in ["seal_below", "survey_only", "bounded_reclamation"]:
+		var simulation := WorldSimulation.new()
+		var player := CharacterState.new("player", "Player")
+		simulation.register_character(player)
+		var registration := QUEST_REGISTRY.register_definitions(simulation)
+		assert(bool(registration.get("ok", false)))
+		var map_registry := MULTISTORY_LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
+		assert(map_registry.validation_errors.is_empty())
+		var kragmoor_definition: Dictionary = map_registry.get_definition("kragmoor")
+		var kragmoor_state := simulation.register_multistory_location_state(kragmoor_definition)
+		assert(kragmoor_state != null)
+		assert(not kragmoor_state.is_transition_available(-4, -5, Vector2i(890, -605)))
+		var runtime := MULTISTORY_LOCATION_RUNTIME_SCRIPT.new() as Campaign2MultiStoryLocationRuntime
+		runtime.simulation = simulation
+		runtime.definition = kragmoor_definition
+		var creature_group := Node3D.new()
+		var lower_tunnels: Dictionary = {}
+		var sunken_deep: Dictionary = {}
+		for floor_value in kragmoor_definition.get("floors", []):
+			if not floor_value is Dictionary:
+				continue
+			if int(floor_value.get("floor", 999)) == -4:
+				lower_tunnels = floor_value
+			elif int(floor_value.get("floor", 999)) == -5:
+				sunken_deep = floor_value
+		runtime._present_floor_creatures(creature_group, lower_tunnels.get("creatures", []), Vector2i(908, -626), -4)
+		runtime._present_floor_creatures(creature_group, sunken_deep.get("creatures", []), Vector2i(908, -626), -5)
+		assert(simulation.get_character("deepholds_spider_01").max_health == 30)
+		assert(simulation.get_character("deepholds_broodmother").max_health == 70)
+		var horror := simulation.get_character("ember_wreathed_horror")
+		assert(horror != null and horror.max_health == 160 and horror.health == 160)
+		var horror_ore_count := 0
+		var horror_crystal_count := 0
+		for loot in horror.inventory:
+			if String(loot.get("id", "")) == "starmetal_ore":
+				horror_ore_count += int(loot.get("quantity", 1))
+			elif String(loot.get("id", "")) == "deep_crystal":
+				horror_crystal_count += int(loot.get("quantity", 1))
+		assert(horror_ore_count == 2 and horror_crystal_count == 1, "The authored Sunken Deep dragon must retain its source loot.")
+		assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID))
+		assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID))
+		var king_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "king_balrik_deepholm_dwarf_male")
+		assert(_has_choice_prefix(king_offer.get("choices", []), "deepholds_infestation_accept"))
+		var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "deepholds_infestation_accept"})
+		assert(bool(accepted.get("quest_started", false)))
+		assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID).get("status", "")) == "active")
+		for character_id in DEEPHOLDS_QUEST_CONTENT.VERMIN_IDS:
+			var vermin := simulation.get_character(character_id)
+			assert(vermin != null and vermin.tags.has("deepholds_vermin"))
+			vermin.alive = false
+			vermin.health = 0
+		assert(DEEPHOLDS_QUEST_CONTENT.vermin_are_cleared(simulation))
+		var turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "deepholds_infestation_turn_in"})
+		assert(bool(turn_in.get("quest_completed", false)))
+		assert(player.experience == DEEPHOLDS_QUEST_CONTENT.REWARD_EXPERIENCE)
+		assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID).get("status", "")) == "completed")
+		assert(kragmoor_state.is_transition_available(-4, -5, Vector2i(890, -605)), "Completing What Nests Below must unlock the physical Sunken Deep stair.")
+		var has_crystal := false
+		for item_value in player.inventory:
+			if item_value is Dictionary and String(item_value.get("id", "")) == "deep_crystal":
+				has_crystal = true
+		assert(has_crystal, "What Nests Below awards the source Deep Crystal item.")
+		kragmoor_state.current_floor = -5
+		player.axial = Vector2i(890, -604)
+		runtime.location_state = kragmoor_state
+		var read_warning := runtime.interact_with_tile_object("player", "sunken_warning")
+		assert(bool(read_warning.get("ok", false)))
+		assert(bool(simulation.campaign_journal.world_flag(DEEPHOLDS_QUEST_CONTENT.WARNING_FLAG, false)))
+		var report := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "balrik_last_hold_report_warning"})
+		assert(bool(report.get("quest_started", false)))
+		assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID).get("status", "")) == "active")
+		var thrain_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
+		assert(_has_choice_prefix(thrain_dialogue.get("choices", []), "balrik_last_hold_counsel_thrain"))
+		var counsel := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "balrik_last_hold_counsel_thrain"})
+		assert(bool(counsel.get("ok", false)))
+		var policy_choice := "balrik_last_hold_resolve_%s" % resolution
+		var policy := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": policy_choice})
+		assert(bool(policy.get("quest_completed", false)), "The Last Hold must preserve the %s policy outcome." % resolution)
+		var last_hold := simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID)
+		assert(String(last_hold.get("status", "")) == "completed")
+		assert(String(last_hold.get("decisions", {}).get("resolution", "")) == resolution)
+		var saved_policy: Dictionary = simulation.campaign_journal.world_flag(DEEPHOLDS_QUEST_CONTENT.POLICY_FLAG, {})
+		assert(String(saved_policy.get("resolution", "")) == resolution)
+		match resolution:
+			"seal_below":
+				assert(String(saved_policy.get("mode", "")) == "sealed" and not bool(saved_policy.get("survey", true)))
+			"survey_only":
+				assert(String(saved_policy.get("mode", "")) == "survey" and not bool(saved_policy.get("extraction", true)))
+			"bounded_reclamation":
+				assert(String(saved_policy.get("extraction_limit", "")) == "upper_safe_seam_only")
+
+
+func _test_kragmoor_runesmith_quest_chain() -> void:
+	for race in ["dwarf", "human"]:
+		var simulation := WorldSimulation.new()
+		var player := CharacterState.new("player", "Player")
+		player.race = race
+		simulation.register_character(player)
+		simulation.campaign_journal.seed_faction_reputation("dwarven_kingdom", 10.0 if race == "dwarf" else 30.0)
+		var registration := QUEST_REGISTRY.register_definitions(simulation)
+		assert(bool(registration.get("ok", false)))
+		assert(simulation.campaign_journal.quest_definitions.has(KRAGMOOR_RUNESMITH_CONTENT.TRUST_QUEST_ID))
+		assert(simulation.campaign_journal.quest_definitions.has(KRAGMOOR_RUNESMITH_CONTENT.TEACH_QUEST_ID))
+		var trust_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
+		assert(_has_choice_prefix(trust_offer.get("choices", []), "kragmoor_runesmith_trust_accept"))
+		var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "kragmoor_runesmith_trust_accept"})
+		assert(bool(accepted.get("quest_started", false)))
+		assert(player.add_inventory_item(ItemCatalog.create_instance("starmetal_ore", "thrain_trust_ore")))
+		var trust_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "kragmoor_runesmith_trust_turn_in"})
+		assert(bool(trust_turn_in.get("quest_completed", false)))
+		assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_RUNESMITH_CONTENT.TRUST_QUEST_ID).get("status", "")) == "completed")
+		assert(bool(simulation.campaign_journal.world_flag("thrain_runesmith_crafting_unlocked", false)))
+		assert(KRAGMOOR_RUNESMITH_CONTENT._ore_count(player) == 0)
+		var teach_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
+		assert(_has_choice_prefix(teach_offer.get("choices", []), "kragmoor_runesmith_teach_accept"))
+		var teach_accept := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "kragmoor_runesmith_teach_accept"})
+		assert(bool(teach_accept.get("quest_started", false)))
+		var required_ore := 1 if race == "dwarf" else 2
+		for index in range(required_ore):
+			var ore := ItemCatalog.create_instance("starmetal_ore", "thrain_teach_ore_%d" % index)
+			assert(player.add_inventory_item(ore))
+		var teach_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
+		assert(_has_choice_prefix(teach_dialogue.get("choices", []), "kragmoor_runesmith_teach_turn_in"))
+		var taught := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "kragmoor_runesmith_teach_turn_in"})
+		assert(bool(taught.get("quest_completed", false)))
+		assert(int(player.skills.get("runesmithing", 0)) == 1)
+		assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_RUNESMITH_CONTENT.TEACH_QUEST_ID).get("status", "")) == "completed")
+		assert(KRAGMOOR_RUNESMITH_CONTENT._ore_count(player) == 0)
+
+
+func _test_crimson_court_fang_chain() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(CRIMSON_COURT_CONTENT.QUEST_ID))
+	var cleric_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "high_cleric_adelram")
+	assert(_has_choice_prefix(cleric_offer.get("choices", []), "crimson_court_accept"))
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "crimson_court_accept"})
+	assert(bool(accepted.get("quest_started", false)))
+	var grave := LOCAL_QUEST_DIALOGUE.dialogue_for_exploration_site(simulation, "vampire_grave")
+	assert(_has_choice_prefix(grave.get("choices", []), "crimson_court_take_fang"))
+	var taken := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "crimson_court_take_fang"})
+	assert(bool(taken.get("ok", false)))
+	var has_fang := false
+	for item in player.inventory:
+		if String(item.get("id", "")) == "ashen_fang":
+			has_fang = true
+	assert(has_fang)
+	var turned_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "crimson_court_turn_in"})
+	assert(bool(turned_in.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state(CRIMSON_COURT_CONTENT.QUEST_ID).get("status", "")) == "completed")
+	assert(player.gold == CRIMSON_COURT_CONTENT.REWARD_GOLD)
+	assert(player.experience == CRIMSON_COURT_CONTENT.REWARD_EXPERIENCE)
+	assert(bool(simulation.campaign_journal.world_flag(CRIMSON_COURT_CONTENT.VAMPIRE_LEAD_FLAG, false)))
+	assert(not CRIMSON_COURT_CONTENT._has_fang(player))
+
+
+func _test_reddale_espionage_quest_branches() -> void:
+	# Normal Baron-sponsored mission: the guildhouse evidence tile is the actual
+	# interaction path, not a direct test-only reward grant.
+	var guild_simulation := WorldSimulation.new()
+	var guild_player := CharacterState.new("player", "Player")
+	guild_simulation.register_character(guild_player)
+	guild_simulation.campaign_journal.seed_faction_reputation("silverhart_kingdom", 20.0)
+	var guild_registration := QUEST_REGISTRY.register_definitions(guild_simulation)
+	assert(bool(guild_registration.get("ok", false)))
+	var baron_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(guild_simulation, "baron_corwin_aldervale")
+	assert(_has_choice_prefix(baron_offer.get("choices", []), "spy_on_guild_accept"))
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(guild_simulation, {"id": "spy_on_guild_accept"}).get("quest_started", false)))
+	var map_registry := MULTISTORY_LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
+	var guild_definition: Dictionary = map_registry.get_definition("reddale_guildhouse")
+	var guild_state := guild_simulation.register_multistory_location_state(guild_definition)
+	var guild_runtime := MULTISTORY_LOCATION_RUNTIME_SCRIPT.new() as Campaign2MultiStoryLocationRuntime
+	guild_runtime.simulation = guild_simulation
+	guild_runtime.definition = guild_definition
+	guild_runtime.location_state = guild_state
+	guild_player.axial = Vector2i(147, 33)
+	var guild_evidence := guild_runtime.interact_with_tile_object("player", "guildhouse_ledgers")
+	assert(bool(guild_evidence.get("ok", false)) and bool(guild_evidence.get("evidence_found", false)))
+	assert(_has_choice_prefix(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(guild_simulation, "baron_corwin_aldervale").get("choices", []), "spy_on_guild_turn_in"))
+	var guild_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(guild_simulation, {"id": "spy_on_guild_turn_in"})
+	assert(bool(guild_turn_in.get("quest_completed", false)))
+	assert(guild_player.gold == REDDALE_ESPIONAGE_CONTENT.REWARD_GOLD)
+	assert(guild_player.experience == REDDALE_ESPIONAGE_CONTENT.REWARD_EXPERIENCE)
+
+	# Normal Guildmaster-sponsored mission.
+	var baron_simulation := WorldSimulation.new()
+	var baron_player := CharacterState.new("player", "Player")
+	baron_simulation.register_character(baron_player)
+	baron_simulation.campaign_journal.seed_merchant_influence("ironbond_company", "silverhart_kingdom", 40.0)
+	var baron_registration := QUEST_REGISTRY.register_definitions(baron_simulation)
+	assert(bool(baron_registration.get("ok", false)))
+	var guildmaster_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(baron_simulation, "petra_voss")
+	assert(_has_choice_prefix(guildmaster_offer.get("choices", []), "spy_on_baron_accept"))
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(baron_simulation, {"id": "spy_on_baron_accept"}).get("quest_started", false)))
+	var manor_definition: Dictionary = map_registry.get_definition("reddale_manor")
+	var manor_state := baron_simulation.register_multistory_location_state(manor_definition)
+	var manor_runtime := MULTISTORY_LOCATION_RUNTIME_SCRIPT.new() as Campaign2MultiStoryLocationRuntime
+	manor_runtime.simulation = baron_simulation
+	manor_runtime.definition = manor_definition
+	manor_runtime.location_state = manor_state
+	baron_player.axial = Vector2i(147, 13)
+	var baron_evidence := manor_runtime.interact_with_tile_object("player", "baron_tariff_records")
+	assert(bool(baron_evidence.get("ok", false)) and bool(baron_evidence.get("evidence_found", false)))
+	assert(_has_choice_prefix(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(baron_simulation, "petra_voss").get("choices", []), "spy_on_baron_turn_in"))
+	var baron_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(baron_simulation, {"id": "spy_on_baron_turn_in"})
+	assert(bool(baron_turn_in.get("quest_completed", false)))
+	assert(baron_player.gold == REDDALE_ESPIONAGE_CONTENT.REWARD_GOLD)
+	assert(baron_player.experience == REDDALE_ESPIONAGE_CONTENT.REWARD_EXPERIENCE)
+
+	# Both mirrored double-cross offers preserve the source faction outcomes.
+	var double_guild := WorldSimulation.new()
+	var double_guild_player := CharacterState.new("player", "Player")
+	double_guild.register_character(double_guild_player)
+	double_guild.campaign_journal.seed_faction_reputation("silverhart_kingdom", 20.0)
+	double_guild.campaign_journal.seed_faction_reputation("ironbond_company", -10.0)
+	QUEST_REGISTRY.register_definitions(double_guild)
+	LOCAL_QUEST_DIALOGUE.resolve_choice(double_guild, {"id": "spy_on_guild_accept"})
+	var ironbond_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(double_guild, "petra_voss")
+	assert(_has_choice_prefix(ironbond_offer.get("choices", []), "spy_on_guild_double_agent_ironbond"))
+	LOCAL_QUEST_DIALOGUE.resolve_choice(double_guild, {"id": "spy_on_guild_double_agent_ironbond"})
+	REDDALE_ESPIONAGE_CONTENT.read_evidence(double_guild, "guild_ledgers")
+	var double_guild_result := LOCAL_QUEST_DIALOGUE.resolve_choice(double_guild, {"id": "spy_on_guild_turn_in"})
+	assert(bool(double_guild_result.get("quest_completed", false)))
+	assert(double_guild_player.gold == REDDALE_ESPIONAGE_CONTENT.REWARD_GOLD + 20)
+	assert(is_equal_approx(double_guild.campaign_journal.faction_standing("silverhart_kingdom"), -40.0))
+	assert(double_guild.campaign_journal.faction_standing("ironbond_company") >= 0.0)
+
+	var double_baron := WorldSimulation.new()
+	var double_baron_player := CharacterState.new("player", "Player")
+	double_baron.register_character(double_baron_player)
+	double_baron.campaign_journal.seed_merchant_influence("ironbond_company", "silverhart_kingdom", 40.0)
+	double_baron.campaign_journal.seed_faction_reputation("silverhart_kingdom", -10.0)
+	QUEST_REGISTRY.register_definitions(double_baron)
+	LOCAL_QUEST_DIALOGUE.resolve_choice(double_baron, {"id": "spy_on_baron_accept"})
+	var kingdom_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(double_baron, "baron_corwin_aldervale")
+	assert(_has_choice_prefix(kingdom_offer.get("choices", []), "spy_on_baron_double_agent_kingdom"))
+	LOCAL_QUEST_DIALOGUE.resolve_choice(double_baron, {"id": "spy_on_baron_double_agent_kingdom"})
+	REDDALE_ESPIONAGE_CONTENT.read_evidence(double_baron, "baron_tariffs")
+	var double_baron_result := LOCAL_QUEST_DIALOGUE.resolve_choice(double_baron, {"id": "spy_on_baron_turn_in"})
+	assert(bool(double_baron_result.get("quest_completed", false)))
+	assert(double_baron_player.gold == REDDALE_ESPIONAGE_CONTENT.REWARD_GOLD + 20)
+	assert(is_equal_approx(double_baron.campaign_journal.faction_standing("ironbond_company"), -40.0))
+	assert(double_baron.campaign_journal.faction_standing("silverhart_kingdom") >= 0.0)
+
+
+func _test_millbrook_dragon_quest_chain() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(MILLBROOK_DRAGON_CONTENT.QUEST_ID))
+	var petra_opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "petra_hollis")
+	assert(_has_choice_prefix(petra_opening.get("choices", []), "toll_ogre_accept"), "Petra's existing Toll-Taker topic must remain available.")
+	assert(_has_choice_prefix(petra_opening.get("choices", []), "millbrook_dragon_topic"), "Petra's Ashveil topic must be composed into the shared conversation.")
+	var dragon_topic := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "millbrook_dragon_topic"})
+	assert(bool(dragon_topic.get("ok", false)))
+	assert(_has_choice_prefix(dragon_topic.get("dialogue", {}).get("choices", []), "millbrook_dragon_accept"))
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "millbrook_dragon_accept"})
+	assert(bool(accepted.get("quest_started", false)))
+	assert(bool(simulation.campaign_journal.world_flag(MILLBROOK_DRAGON_CONTENT.LAIR_REVEALED_FLAG, false)))
+	var ensured := ASHVEIL_ENCOUNTER_SERVICE.ensure_ashveil(simulation)
+	assert(bool(ensured.get("ok", false)))
+	var ashveil := simulation.get_character(ASHVEIL_ENCOUNTER_SERVICE.ASHVEIL_ID)
+	assert(ashveil != null and ashveil.alive)
+	ashveil.health = 0
+	ashveil.alive = false
+	var dragon_turn_in_topic := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "millbrook_dragon_topic"})
+	assert(_has_choice_prefix(dragon_turn_in_topic.get("dialogue", {}).get("choices", []), "millbrook_dragon_turn_in"))
+	var turned_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "millbrook_dragon_turn_in"})
+	assert(bool(turned_in.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state(MILLBROOK_DRAGON_CONTENT.QUEST_ID).get("status", "")) == "completed")
+	assert(String(simulation.campaign_journal.quest_state(MILLBROOK_DRAGON_CONTENT.QUEST_ID).get("decisions", {}).get("resolution", "")) == "dragon_slain")
+	assert(bool(simulation.campaign_journal.world_flag(MILLBROOK_DRAGON_CONTENT.RESOLVED_FLAG, false)))
+	assert(simulation.campaign_journal.faction_standing(MILLBROOK_DRAGON_CONTENT.KINGDOM_ID) > 0.0)
 
 
 func _test_elven_gift_source_flow() -> void:

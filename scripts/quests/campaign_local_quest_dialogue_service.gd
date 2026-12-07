@@ -1,7 +1,6 @@
 class_name CampaignLocalQuestDialogueService
 extends RefCounted
 
-const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_silence_quest_dialogue_service.gd")
 const WREN_CROWN_DIALOGUE := preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
 const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_unquiet_concordance_content.gd")
@@ -13,7 +12,7 @@ const REDDALE_INNKEEPER_CONTENT := preload("res://scripts/simulation/reddale_inn
 const FARM_WOLVES_CONTENT = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const MISSING_CHILD_CONTENT = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
-const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
+const PETRA_HOLLIS_DIALOGUE_SERVICE = preload("res://scripts/simulation/petra_hollis_dialogue_service.gd")
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const ELDER_MARTA_CONTENT = preload("res://scripts/simulation/elder_marta_content.gd")
 const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
@@ -35,6 +34,10 @@ const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_co
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const SERAPHINE_GOVERNANCE_ARC := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const DEEPHOLDS_QUEST_CONTENT = preload("res://scripts/simulation/deepholds_quest_content.gd")
+const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const CRIMSON_COURT_CONTENT = preload("res://scripts/simulation/crimson_court_quest_content.gd")
+const REDDALE_ESPIONAGE_CONTENT = preload("res://scripts/simulation/reddale_espionage_quest_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -79,6 +82,18 @@ static func read_goblin_scout_note(simulation: WorldSimulation) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
 
 
+static func dialogue_for_exploration_site(simulation: WorldSimulation, site_id: String) -> Dictionary:
+	return CRIMSON_COURT_CONTENT.dialogue_for_world_site(simulation, site_id)
+
+
+static func read_espionage_evidence(simulation: WorldSimulation, read_id: String) -> Dictionary:
+	return REDDALE_ESPIONAGE_CONTENT.read_evidence(simulation, read_id)
+
+
+static func read_sunken_deep_warning(simulation: WorldSimulation) -> Dictionary:
+	return DEEPHOLDS_QUEST_CONTENT.read_warning(simulation)
+
+
 static func read_wizard_corruption_ledger(simulation: WorldSimulation) -> Dictionary:
 	return WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
 
@@ -114,6 +129,12 @@ static func resolve_tavern_brawl(simulation: WorldSimulation, session: Dictionar
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	var crimson_dialogue := CRIMSON_COURT_CONTENT.dialogue_for_npc(simulation, npc_id.to_lower())
+	if not crimson_dialogue.is_empty():
+		return crimson_dialogue
+	var espionage_dialogue := REDDALE_ESPIONAGE_CONTENT.dialogue_for_npc(simulation, npc_id.to_lower())
+	if not espionage_dialogue.is_empty():
+		return espionage_dialogue
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_crown_dialogue.is_empty():
 		return wren_crown_dialogue
@@ -141,10 +162,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	var wren_price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_price_dialogue.is_empty():
 		return wren_price_dialogue
-	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female"]:
-		var wren_parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
-		if not wren_parents_dialogue.is_empty():
-			return wren_parents_dialogue
+	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female", "millbrook_petra_hollis"]:
+		return PETRA_HOLLIS_DIALOGUE_SERVICE.dialogue_for_npc(simulation, npc_id)
 	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, SERAPHINE_GOVERNANCE_ARC.QUEEN_ID, "silverhart_queen_human_female", "queen_seraphine"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
@@ -268,8 +287,17 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			simulation.campaign_journal,
 			simulation.get_character(simulation.player_character_id)
 		)
-	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador", "king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador"]:
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+		var letter_dialogue := DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+		if not letter_dialogue.is_empty():
+			return letter_dialogue
+		return DEEPHOLDS_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["deepholds_foreman", "foreman_dornik_coalbeard", "dornik_coalbeard"]:
+		return DEEPHOLDS_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["deepholds_runesmith", "thrain_emberhand"]:
+		return KRAGMOOR_RUNESMITH_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
 	if npc_id == "garrick_holt":
@@ -307,6 +335,8 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 		return REDDALE_WATCH_CONTENT.dialogue_for_goblin_scout_note(simulation)
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
+	if object_id in ["sunken_deep_warning", "sunken_warning"]:
+		return DEEPHOLDS_QUEST_CONTENT.dialogue_for_world_object(simulation, object_id)
 	return {}
 
 ## Single world/battle integration point for both sides of the Northwatch siege.
@@ -366,6 +396,22 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("toll_ogre_") or choice_id == "millbrook_dragon_topic" or choice_id.begins_with("millbrook_dragon_") or choice_id.begins_with("wren_parents_"):
+		var petra_result := PETRA_HOLLIS_DIALOGUE_SERVICE.resolve_choice(simulation, choice, ogre_alive)
+		if not bool(petra_result.get("ok", false)):
+			return _failure("Petra Hollis", "That cannot be resolved just now: %s." % String(petra_result.get("reason", "unknown error")).replace("_", " "))
+		if choice_id == "toll_ogre_accept":
+			petra_result["spawn_ogre"] = true
+			petra_result["status_message"] = "Quest added: The Toll-Taker. The ogre is beyond the abandoned house."
+		return petra_result
+	if choice_id.begins_with("crimson_court_"):
+		return CRIMSON_COURT_CONTENT.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("spy_on_"):
+		return REDDALE_ESPIONAGE_CONTENT.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("kragmoor_runesmith_"):
+		return KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("balrik_last_hold_") or choice_id == "sunken_deep_warning_read":
+		return DEEPHOLDS_QUEST_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id == "wizard_vendetta_open_queen":
 		var queen_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.QUEEN_ID)
 		if queen_dialogue.is_empty():
@@ -384,8 +430,7 @@ static func resolve_choice(
 	if choice_id.begins_with("nella_"):
 		var player: CharacterState = simulation.get_character(simulation.player_character_id)
 		return REDDALE_INNKEEPER_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
-	if choice_id.begins_with("wren_parents_"):
-		return WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+
 	if choice_id.begins_with("aelwen_living_accord_"):
 		return AELWEN_LIVING_ACCORD_CONTENT.resolve_choice(simulation, choice)
 	if choice_id.begins_with("companion_evergreen:"):
@@ -414,7 +459,6 @@ static func resolve_choice(
 	var player := simulation.get_character(simulation.player_character_id)
 	var result: Dictionary = {}
 	var status_message := ""
-	var spawn_ogre := false
 	var spawn_goblins := false
 	var start_duel := false
 	var start_brawl := false
@@ -549,18 +593,7 @@ static func resolve_choice(
 			return _failure("Dray Coltayne", "That job cannot be recorded just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
 		if bool(result.get("quest_started", false)):
 			status_message = "Quest added: The Missing Courier  ·  +10 Ironbond reputation"
-	elif choice_id.begins_with("toll_ogre_"):
-		result = TOLL_TAKER_CONTENT.resolve_choice(
-			simulation.campaign_journal,
-			player,
-			choice_id,
-			ogre_alive
-		)
-		if not bool(result.get("ok", false)):
-			return _failure("Petra Hollis", "That cannot be resolved just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
-		spawn_ogre = choice_id == "toll_ogre_accept"
-		if spawn_ogre:
-			status_message = "Quest added: The Toll-Taker. The ogre is beyond the abandoned house."
+
 	elif choice_id.begins_with("ore_road_") or choice_id.begins_with("buried_road_"):
 		var spawn_hexes: Array[Vector2i] = []
 		for hex_value in choice.get("spawn_hexes", []):
@@ -735,7 +768,7 @@ static func resolve_choice(
 		}))
 	var dialogue: Variant = result.get("dialogue", {})
 	var has_dialogue: bool = dialogue is Dictionary and not dialogue.is_empty()
-	var close_when_empty := choice_id.begins_with("brokk_") or choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait", "buried_road_accept", "elf_archivist_leave", "elf_archivist_thanks"]
+	var close_when_empty := choice_id.begins_with("brokk_") or choice_id.begins_with("ironbond_courier_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait", "buried_road_accept", "elf_archivist_leave", "elf_archivist_thanks"]
 	return {
 		"handled": bool(result.get("handled", true)),
 		"ok": true,
@@ -745,7 +778,6 @@ static func resolve_choice(
 		"quest_completed": bool(result.get("quest_completed", false)),
 		"sally_started": bool(result.get("sally_started", false)),
 		"reason": String(result.get("reason", "")),
-		"spawn_ogre": spawn_ogre,
 		"spawn_goblins": spawn_goblins,
 		"enemy_ids": result.get("enemy_ids", []),
 		"start_duel": start_duel,
