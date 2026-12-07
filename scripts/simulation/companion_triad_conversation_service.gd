@@ -296,7 +296,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			choice_tags = ["delegates_judgement", "open_to_dissent"]
 	var behaviour_record := PARTY_DYNAMICS.record_choice(simulation, "triad_conversation", "%s:%s" % [String(scene.id), outcome_id], "party_social", choice_tags, _verified_witnesses(simulation))
 	var pair_delta := 1.0 if outcome_id in ["mediate", "leave", "delegate"] else (-1.0 if outcome_id == "take_over" else 0.0)
-	if pair_delta > 0.0:
+	if not is_zero_approx(pair_delta):
 		var event_key := "triad:%s:%s" % [String(scene.id), outcome_id]
 		simulation.companion_bonds.record_interaction(String(scene.a), String(scene.b), "triad_conversation", {"friendship": pair_delta}, event_key + ":a_to_b")
 		simulation.companion_bonds.record_interaction(String(scene.b), String(scene.a), "triad_conversation", {"friendship": pair_delta}, event_key + ":b_to_a")
