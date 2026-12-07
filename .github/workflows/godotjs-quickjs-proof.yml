@@ -52,17 +52,17 @@ jobs:
       - name: Build editor extension
         shell: bash
         working-directory: third_party/GodotJS-Ext
-        run: scons platform=windows arch=x86_64 target=editor use_quickjs_ng=yes windows-compiler=mingw -j4
+        run: scons platform=windows arch=x86_64 target=editor verbose=yes compiledb=yes debug_symbols=yes dev_build=yes tests=yes use_quickjs_ng=yes use_mingw=yes -j4
 
       - name: Build debug export extension
         shell: bash
         working-directory: third_party/GodotJS-Ext
-        run: scons platform=windows arch=x86_64 target=template_debug use_quickjs_ng=yes windows-compiler=mingw -j4
+        run: scons platform=windows arch=x86_64 target=template_debug verbose=yes compiledb=no debug_symbols=yes dev_build=no use_quickjs_ng=yes use_mingw=yes -j4
 
       - name: Build release export extension
         shell: bash
         working-directory: third_party/GodotJS-Ext
-        run: scons platform=windows arch=x86_64 target=template_release use_quickjs_ng=yes windows-compiler=mingw -j4
+        run: scons platform=windows arch=x86_64 target=template_release verbose=yes compiledb=no debug_symbols=no dev_build=no use_quickjs_ng=yes use_mingw=yes -j4
 
       - name: Download Godot 4.7.2
         uses: ./third_party/GodotJS-Ext/.github/actions/fetch-godot
