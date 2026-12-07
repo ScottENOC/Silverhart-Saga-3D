@@ -192,12 +192,15 @@ func _surface_arrays_with_live_blend_shapes(
 	var shape_weights: Array[float] = []
 	var all_shapes_have_normals := true
 	var total_weight := 0.0
+	var all_shape_arrays: Array = mesh_instance.mesh.surface_get_blend_shape_arrays(surface_index)
 	for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
-		var shape_name := mesh_instance.mesh.get_blend_shape_name(shape_index)
-		var weight := mesh_instance.get_blend_shape_value(shape_name)
+		var shape_name: StringName = mesh_instance.mesh.get_blend_shape_name(shape_index)
+		var weight: float = mesh_instance.get_blend_shape_value(shape_index)
 		if absf(weight) < 0.000001:
 			continue
-		var shape_arrays := mesh_instance.mesh.surface_get_blend_shape_arrays(surface_index, shape_index)
+		if shape_index >= all_shape_arrays.size():
+			return {"error": "Ara blend shape '%s' has no surface data." % String(shape_name)}
+		var shape_arrays: Array = all_shape_arrays[shape_index]
 		if shape_arrays.size() <= Mesh.ARRAY_VERTEX or not shape_arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 			continue # This morph does not affect this particular mesh surface.
 		var positions: PackedVector3Array = shape_arrays[Mesh.ARRAY_VERTEX]
@@ -205,7 +208,9 @@ func _surface_arrays_with_live_blend_shapes(
 			continue
 		if positions.size() != base_vertices.size():
 			return {"error": "Ara blend shape '%s' vertex count does not match its source surface." % String(shape_name)}
-		var normals := shape_arrays[Mesh.ARRAY_NORMAL] if shape_arrays.size() > Mesh.ARRAY_NORMAL and shape_arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
+		var normals: PackedVector3Array = PackedVector3Array()
+		if shape_arrays.size() > Mesh.ARRAY_NORMAL and shape_arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+			normals = shape_arrays[Mesh.ARRAY_NORMAL]
 		if not normals.is_empty() and normals.size() != base_normals.size():
 			return {"error": "Ara blend shape '%s' normal count does not match its source surface." % String(shape_name)}
 		if normals.is_empty():

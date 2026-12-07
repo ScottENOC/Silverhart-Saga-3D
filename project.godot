@@ -32,3 +32,4 @@ SaveManager="*res://scripts/save/save_manager.gd"
 
 [gdextensions]
 paths=PackedStringArray("res://addons/godotjs-ext/godotjs-ext.gdextension")
+paths.linux=PackedStringArray()

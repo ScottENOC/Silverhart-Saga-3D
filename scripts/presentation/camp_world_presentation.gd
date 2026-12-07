@@ -403,7 +403,12 @@ func place_meal_serving(actor: Node3D, recipient_id: String) -> bool:
 	var serving := Node3D.new()
 	serving.name = serving_name
 	_camp_root.add_child(serving)
-	serving.global_position = actor.global_position + Vector3(0.0, 0.12, 0.48)
+	var actor_world_position: Vector3 = actor.global_position if actor.is_inside_tree() else actor.position
+	var serving_world_position := actor_world_position + Vector3(0.0, 0.12, 0.48)
+	if _camp_root.is_inside_tree():
+		serving.global_position = serving_world_position
+	else:
+		serving.position = serving_world_position - _camp_root.position
 	var bowl := MeshInstance3D.new()
 	bowl.name = "WoodenBowl"
 	var bowl_mesh := CylinderMesh.new()
