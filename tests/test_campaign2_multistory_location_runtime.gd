@@ -322,7 +322,7 @@ func _run() -> void:
 		_check(manor_runtime.has_floor_actor(0, "baron_corwin_aldervale_human_male"), "Baron Corwin must spawn from the campaign placement registry")
 		var manor_read: Dictionary = manor_runtime.interact_with_tile_object(reddale_player.id, "baron_tariff_records")
 		_check(bool(manor_read.get("ok", false)) and String(manor_read.get("status_message", "")).contains("auto-success placeholder"), "Reading the manor tariff records must route through the explicit espionage placeholder")
-		_check(reddale_player.inventory.any(func(item: Dictionary) -> bool: return String(item.get("id", "")) == "baron_tariff_evidence"), "Manor interaction must award the tariff evidence item")
+		_check(_has_inventory_item(reddale_player, "baron_tariff_evidence"), "Manor interaction must award the tariff evidence item")
 	reddale_player.axial = Vector2i(146, 33)
 	var guildhouse_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "reddale_guildhouse", reddale_simulation)
 	_check(bool(guildhouse_load.get("ok", false)), "Reddale Guildhouse must load its campaign-owned Guildmaster placement")
@@ -331,7 +331,7 @@ func _run() -> void:
 		_check(guildhouse_runtime.has_floor_actor(0, "guildmaster_petra_voss_human_female"), "Guildmaster Petra Voss must spawn from the campaign placement registry")
 		var guild_read: Dictionary = guildhouse_runtime.interact_with_tile_object(reddale_player.id, "guildhouse_ledgers")
 		_check(bool(guild_read.get("ok", false)) and String(guild_read.get("status_message", "")).contains("auto-success placeholder"), "Reading the guild ledgers must route through the explicit espionage placeholder")
-		_check(reddale_player.inventory.any(func(item: Dictionary) -> bool: return String(item.get("id", "")) == "guild_ledger_evidence"), "Guildhouse interaction must award the ledger evidence item")
+		_check(_has_inventory_item(reddale_player, "guild_ledger_evidence"), "Guildhouse interaction must award the ledger evidence item")
 
 	if failures > 0:
 		push_error("%d multi-story runtime integration test(s) failed." % failures)
@@ -339,6 +339,15 @@ func _run() -> void:
 		return
 	print("Kragmoor floor presentation, quest-gated traversal and campaign persistence validated.")
 	quit(0)
+
+func _has_inventory_item(character: CharacterState, item_id: String) -> bool:
+	if character == null:
+		return false
+	for item_value in character.inventory:
+		if item_value is Dictionary and String(item_value.get("id", "")) == item_id:
+			return true
+	return false
+
 
 func _check(condition: bool, message: String) -> void:
 	if condition:
