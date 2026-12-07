@@ -23,6 +23,7 @@ const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_to
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
 const KRAGMOOR_DEEPHOLDS_CONTENT = preload("res://scripts/simulation/kragmoor_deepholds_content.gd")
+const PERSISTENT_RELATIONSHIPS = preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
@@ -225,6 +226,8 @@ func _test_kragmoor_deepholds_quests() -> void:
 	var reported := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_last_hold_report_warning"})
 	assert(bool(reported.get("quest_started", false)))
 	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.LAST_HOLD_ID).get("status", "")) == "active")
+	var balrik_after_report := PERSISTENT_RELATIONSHIPS.state_for(simulation).snapshot("balrik_deepholm")
+	assert(int(balrik_after_report.get("familiarity", 0)) == 5 and int(balrik_after_report.get("trust", 0)) == 9 and int(balrik_after_report.get("friendship", 0)) == 2, "Reporting the warning records Balrik's source-authored relationship gains.")
 
 	var thraintalk := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
 	var counsel_choice := ""
@@ -235,6 +238,8 @@ func _test_kragmoor_deepholds_quests() -> void:
 	var counsel := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":counsel_choice})
 	assert(bool(counsel.get("ok", false)))
 	assert(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.LAST_HOLD_ID).get("decisions", {}).has("thrain_counsel"))
+	var thrain_after_counsel := PERSISTENT_RELATIONSHIPS.state_for(simulation).snapshot("thrain_emberhand")
+	assert(int(thrain_after_counsel.get("familiarity", 0)) == 5 and int(thrain_after_counsel.get("trust", 0)) == 9 and int(thrain_after_counsel.get("friendship", 0)) == 3, "Asking Thrain records his independent relationship response.")
 
 	var decision_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
 	var survey_choice := ""
@@ -246,7 +251,17 @@ func _test_kragmoor_deepholds_quests() -> void:
 	assert(bool(policy_result.get("quest_completed", false)))
 	assert(String(simulation.campaign_journal.world_flag(KRAGMOOR_DEEPHOLDS_CONTENT.POLICY_FLAG, {}).get("mode", "")) == "survey")
 	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.LAST_HOLD_ID).get("status", "")) == "completed")
-	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_last_hold_survey"}).get("ok", false)) == false, "The Last Hold must not resolve twice.")
+	var balrik_after_policy := PERSISTENT_RELATIONSHIPS.state_for(simulation).snapshot("balrik_deepholm")
+	var thrain_after_policy := PERSISTENT_RELATIONSHIPS.state_for(simulation).snapshot("thrain_emberhand")
+	assert(int(balrik_after_policy.get("familiarity", 0)) == 9 and int(balrik_after_policy.get("trust", 0)) == 19 and int(balrik_after_policy.get("friendship", 0)) == 8, "The survey resolution applies its authored Balrik relationship deltas.")
+	assert(int(thrain_after_policy.get("trust", 0)) == 15 and int(thrain_after_policy.get("friendship", 0)) == 7, "The survey resolution applies its authored Thrain relationship deltas.")
+	var memory_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	assert(String(memory_offer.get("choices", [])[0].get("id", "")) == "kragmoor_last_hold_memory")
+	var memory := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_last_hold_memory"})
+	assert(bool(memory.get("ok", false)))
+	var balrik_after_memory := PERSISTENT_RELATIONSHIPS.state_for(simulation).snapshot("balrik_deepholm")
+	assert(int(balrik_after_memory.get("familiarity", 0)) == 12 and int(balrik_after_memory.get("friendship", 0)) == 12, "Balrik's later memory conversation is persisted once.")
+	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_last_hold_survey"}).get("ok", false)), "The Last Hold must not resolve twice.")
 	simulation.free()
 
 
