@@ -9,11 +9,14 @@ const CAMP_WORLD_PRESENTATION := preload("res://scripts/presentation/camp_world_
 
 const ENTRY_POSITION := Vector3(0.0, 0.0, 6.5)
 const TENT_POSITION := Vector3(0.0, 0.0, -4.5)
+const TENT_ENTRANCE_WAYPOINT := Vector3(0.0, 0.0, -3.25)
 const BEDROLL_POSITIONS := [
 	Vector3(-0.6, 0.0, -4.5),
 	Vector3(0.6, 0.0, -4.5),
 	Vector3(-1.0, 0.0, 1.732)
 ]
+const IN_TENT_SLEEP_OFFSET := Vector3(0.0, 0.0, -0.22)
+const OUTDOOR_BEDROLL_YAW := -atan2(1.732, -1.0)
 const WALK_SPEED := 1.65
 const TRANSITION_TIMEOUT := 8.0
 const CAPTURE_FPS := 12
@@ -187,28 +190,46 @@ func _run_sequence() -> void:
 			return
 		_status("%s is walking to bedroll %d..." % [display_name, index + 1])
 		var target: Vector3 = BEDROLL_POSITIONS[index]
-		var distance := actor.global_position.distance_to(target)
-		var travel_time := maxf(1.0, distance / WALK_SPEED)
-		if actor.has_method("present_move_to"):
-			actor.call("present_move_to", target, 0.0, travel_time)
-		else:
-			_status("FAILED: %s actor does not expose production world movement presentation." % display_name)
-			_finish_sequence()
-			return
-		await get_tree().process_frame
-		if _normalise_clip(String(ara.animation_player.current_animation)) != _normalise_clip(walk_clip):
-			_status("FAILED: %s did not start the expected Ara walk clip (%s)." % [display_name, walk_clip])
-			_finish_sequence()
-			return
-		await get_tree().create_timer(travel_time + 0.18, false).timeout
-		if generation != _sequence_generation:
-			return
-		if actor.global_position.distance_to(target) > 0.12:
-			_status("FAILED: %s did not reach the assigned bedroll (%.2f m away)." % [display_name, actor.global_position.distance_to(target)])
+		var route: Array[Vector3] = [target]
+		if index < 2:
+			# Both tent occupants share the same centre-line approach to the
+			# entrance, then separate only once they are inside.
+			route = [TENT_ENTRANCE_WAYPOINT, target + IN_TENT_SLEEP_OFFSET]
+		var route_succeeded := true
+		for waypoint in route:
+			var direction := waypoint - actor.global_position
+			direction.y = 0.0
+			var facing := atan2(-direction.x, -direction.z) if direction.length_squared() > 0.0001 else actor.global_rotation.y
+			var travel_time := maxf(0.35, actor.global_position.distance_to(waypoint) / WALK_SPEED)
+			if actor.has_method("present_move_to"):
+				actor.call("present_move_to", waypoint, facing, travel_time)
+			else:
+				_status("FAILED: %s actor does not expose production world movement presentation." % display_name)
+				route_succeeded = false
+				break
+			await get_tree().process_frame
+			if _normalise_clip(String(ara.animation_player.current_animation)) != _normalise_clip(walk_clip):
+				_status("FAILED: %s did not start the expected Ara walk clip (%s)." % [display_name, walk_clip])
+				route_succeeded = false
+				break
+			await get_tree().create_timer(travel_time + 0.18, false).timeout
+			if generation != _sequence_generation:
+				return
+			if actor.global_position.distance_to(waypoint) > 0.12:
+				_status("FAILED: %s missed movement waypoint (%.2f m away)." % [display_name, actor.global_position.distance_to(waypoint)])
+				route_succeeded = false
+				break
+		if not route_succeeded:
 			_finish_sequence()
 			return
 		if actor.has_method("stop_moving"):
 			actor.call("stop_moving")
+		if index < 2:
+			actor.global_position = target + IN_TENT_SLEEP_OFFSET
+		else:
+			# Match the outdoor bedroll's radial-layout tangent so Mirabel lies
+			# along the mat rather than across it.
+			actor.global_rotation.y = OUTDOOR_BEDROLL_YAW
 		_status("%s is playing Ara's lie-down transition..." % display_name)
 		if not ara.play_camp_activity("sleep"):
 			_status("FAILED: %s could not start the production camp sleep animation." % display_name)

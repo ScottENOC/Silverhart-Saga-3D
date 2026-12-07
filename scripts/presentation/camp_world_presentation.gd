@@ -571,7 +571,7 @@ func _create_rucksacks(camp_inventory: Array) -> void:
 	for item in camp_inventory:
 		if not item is Dictionary or String(item.get("id", "")) != "rucksack":
 			continue
-		var owner_offset := Vector3(-0.8, 0.0, 1.8) if index == 0 else Vector3(0.8, 0.0, 1.8)
+		var owner_offset := Vector3(-1.55, 0.0, 2.7) if index == 0 else Vector3(0.8, 0.0, 1.8)
 		var pack := Node3D.new()
 		pack.name = "Rucksack_%02d" % index
 		pack.position = owner_offset
