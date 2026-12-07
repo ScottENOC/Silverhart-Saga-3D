@@ -12,6 +12,19 @@ const COMPANY_QUEST := "seraphine_crown_and_company"
 const BORDER_QUEST := "seraphine_border_decree"
 const SECRETS_QUEST := "seraphine_what_crown_may_hide"
 const COMPANION_RUNTIME := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
+const QUEEN_POLICY_TAGS := {
+	"public_audit":{"accountable_authority":1.0,"procedural":1.0,"transparency":1.0},
+	"emergency_seizure":{"centralising":1.0,"expedient":1.0,"security_first":1.0},
+	"brokered_limits":{"pluralism":1.0,"pragmatic":1.0,"restrained_power":1.0},
+	"equal_law":{"individual_responsibility":1.0,"proportionality":1.0,"restrained_power":1.0},
+	"security_zones":{"pragmatic":1.0,"security_first":1.0,"discretion":1.0},
+	"collective_penalties":{"collective_punishment":1.0,"hierarchical":1.0,"security_first":1.0},
+	"charter_review":{"accountable_authority":1.0,"transparency":1.0,"restrained_power":1.0},
+	"narrow_seals":{"discretion":1.0,"pragmatic":1.0,"procedural":1.0},
+	"royal_secrets":{"secrecy":1.0,"centralising":1.0,"hierarchical":1.0},
+	"queen_decides":{"delegates_judgement":1.0}
+}
 const RELATIONSHIPS := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const DECISION_ANTICIPATION := preload("res://scripts/simulation/companion_decision_anticipation_service.gd")
 
@@ -557,6 +570,19 @@ static func resolve(simulation: WorldSimulation, outcome: String, queen_decides:
 	state["policies"] = policies
 	journal.world_flags[STATE_FLAG] = state
 	var effects := _apply_outcome_effects(simulation, quest_id, effective_outcome, spec)
+	var evidence_choice := "queen_decides" if queen_decides else effective_outcome
+	var evidence_tags: Dictionary = QUEEN_POLICY_TAGS.get(evidence_choice, {}).duplicate(true)
+	var behaviour_evidence: Dictionary = {}
+	if not evidence_tags.is_empty():
+		behaviour_evidence = COMPANION_RUNTIME.record_player_choice(
+			simulation,
+			"seraphine_governance:%s:%s" % [quest_id, evidence_choice],
+			quest_id,
+			evidence_choice,
+			evidence_tags,
+			{"chapter_id":quest_id,"effective_resolution":effective_outcome,"delegated_to_queen":queen_decides},
+			PARTY_REACTIONS.verified_witness_ids(simulation)
+		)
 	var player := simulation.get_character(simulation.player_character_id)
 	if player != null:
 		player.experience += 400 if quest_id == SECRETS_QUEST else 300
@@ -567,6 +593,7 @@ static func resolve(simulation: WorldSimulation, outcome: String, queen_decides:
 		"resolution": "queen_decides" if queen_decides else effective_outcome,
 		"effective_resolution": effective_outcome,
 		"world_effects": effects,
+		"behaviour_evidence": behaviour_evidence,
 		"text": String(spec.get("text", "")),
 		"status_message": "Royal arc complete: %s." % String(CHAPTERS[quest_id].get("title", quest_id))
 	}
