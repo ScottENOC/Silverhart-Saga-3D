@@ -159,7 +159,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var merged_choices: Array = merged_dialogue.get("choices", []).duplicate(true)
 		for quest_choice in mirabel_dialogue.get("choices", []):
 			var exists := false
-			for existing_choice in petra_merged_choices:
+			for existing_choice in merged_choices:
 				if String(existing_choice.get("id", "")) == String(quest_choice.get("id", "")):
 					exists = true
 					break
@@ -188,7 +188,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			for toll_choice_variant in toll_dialogue.get("choices", []):
 				var toll_choice: Dictionary = toll_choice_variant
 				var duplicate_choice := false
-				for existing_choice in merged_choices:
+				for existing_choice in petra_merged_choices:
 					if String(existing_choice.get("id", "")) == String(toll_choice.get("id", "")):
 						duplicate_choice = true
 						break
