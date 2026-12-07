@@ -172,6 +172,20 @@ static func _last_hold_dialogue(simulation: WorldSimulation) -> Dictionary:
 		choices)
 
 
+static func read_warning(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	var journal := simulation.campaign_journal
+	if String(journal.quest_state(INFESTATION_ID).get("status", "")) != "completed":
+		return {"ok": false, "reason": "sunken_deep_not_revealed"}
+	if bool(journal.world_flag(WARNING_FLAG, false)):
+		return {"ok": true, "already_read": true, "status_message": "The warning has already been copied into your journal."}
+	var saved := journal.set_world_flag(WARNING_FLAG, true)
+	if not bool(saved.get("ok", false)):
+		return {"ok": false, "reason": "warning_record_failed"}
+	return {"ok": true, "status_message": "You copy the old warning from the rune-plaque. King Balrik should see it."}
+
+
 static func dialogue_for_world_object(simulation: WorldSimulation, object_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
