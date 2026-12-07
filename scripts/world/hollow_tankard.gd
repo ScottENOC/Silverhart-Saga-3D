@@ -2039,7 +2039,8 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		if not local_status.is_empty() and resource_status_label != null:
 			resource_status_label.text = local_status
 		var local_dialogue: Variant = local_quest_result.get("dialogue", {})
-		if local_dialogue is Dictionary and not local_dialogue.is_empty():
+		var has_local_dialogue := local_dialogue is Dictionary and not local_dialogue.is_empty()
+		if has_local_dialogue:
 			_show_dialogue(
 				String(local_dialogue.get("speaker", "Campaign")),
 				String(local_dialogue.get("text", "")),
@@ -2047,8 +2048,10 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 			)
 		if bool(local_quest_result.get("quest_completed", false)):
 			_check_encounter_resolution()
+			if not has_local_dialogue and bool(local_quest_result.get("close", false)):
+				_close_dialogue()
 			return
-		if (not local_dialogue is Dictionary or local_dialogue.is_empty()) and bool(local_quest_result.get("close", false)):
+		if not has_local_dialogue and bool(local_quest_result.get("close", false)):
 			_close_dialogue()
 		return
 	var ambassador_result := CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE.resolve_choice(simulation, choice)
