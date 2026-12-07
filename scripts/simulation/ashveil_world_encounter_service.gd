@@ -114,6 +114,7 @@ static func restore_actor(
 	actor.position = world_position_for_hex.call(dragon.axial)
 	actor.set_meta("character_id", ASHVEIL_ID)
 	actor.set_meta("campaign2_npc_id", ASHVEIL_ID)
+	actor.set_meta("dialogue_id", ASHVEIL_ID)
 	actor.set_meta("side", "enemy")
 	actor.set_meta("ambient_enabled", false)
 	actor.set_meta("campaign2_encounter_service_id", "ashveil")
