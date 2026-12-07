@@ -23,10 +23,9 @@
       "side": "neutral",
       "source": "Hex-crpg/campaign2Content.js:campaign2GoblinChief",
       "faction_id": "goblin_tribe",
-      "base_hp": 20,
+      "base_hp": 10,
       "exp_value": 300,
       "class_levels": [
-        "fighter",
         "fighter",
         "fighter",
         "rogue"
@@ -50,10 +49,9 @@
       "side": "neutral",
       "source": "Hex-crpg/campaign2Content.js:campaign2GoblinShaman",
       "faction_id": "goblin_tribe",
-      "base_hp": 20,
+      "base_hp": 10,
       "exp_value": 300,
       "class_levels": [
-        "cleric",
         "cleric"
       ],
       "seed": "campaign2-monster:gralk_bonecaster"
@@ -77,11 +75,11 @@
       "side": "neutral",
       "faction_id": "goblin_tribe",
       "source": "Hex-crpg/campaign2Content.js:campaign2GoblinLieutenant",
-      "base_hp": 20,
+      "base_hp": 10,
       "exp_value": 300,
       "class_levels": [
         "rogue",
-        "rogue"
+        "fighter"
       ],
       "seed": "campaign2-monster:nix_sharpear"
     },
@@ -110,6 +108,7 @@
       "base_hp": 10,
       "exp_value": 200,
       "class_levels": [
+        "fighter",
         "fighter",
         "fighter"
       ],
@@ -165,8 +164,6 @@
       "title": "The Vessel-Seeker",
       "monster_type": "revenant",
       "base_hp": 10,
-      "health": 90,
-      "max_health": 90,
       "exp_value": 550,
       "custom_skills": {
         "health": 8,
@@ -209,8 +206,6 @@
       "title": "The Lich",
       "monster_type": "revenant",
       "base_hp": 10,
-      "health": 130,
-      "max_health": 130,
       "exp_value": 550,
       "custom_skills": {
         "health": 12,
@@ -237,10 +232,6 @@
       "dialogue_id": "corvin_ashgrave_lich",
       "source": "Hex-crpg/campaign2World.js:buildLichBarrow",
       "class_levels": [
-        "fighter",
-        "fighter",
-        "fighter",
-        "fighter",
         "fighter",
         "fighter",
         "fighter",

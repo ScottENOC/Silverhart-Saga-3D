@@ -45,13 +45,18 @@ func _initialize() -> void:
 			return
 		var source_skills: Dictionary = profile.get("monster_template", {}).get("skills", {}) if bool(profile.get("uses_template_skills", false)) else profile.get("custom_skills", {})
 		for skill_id in source_skills:
-			if int(state.skills.get(skill_id, 0)) < int(source_skills[skill_id]):
+			var expected_rank := int(source_skills[skill_id])
+			var skill_definition := SkillCatalog.get_skill(String(skill_id))
+			var max_ranks := int(skill_definition.get("max_ranks", 0))
+			if max_ranks > 0:
+				expected_rank = mini(expected_rank, max_ranks)
+			if int(state.skills.get(skill_id, 0)) < expected_rank:
 				push_error("Monster-backed NPC %s lost source skill rank %s." % [character_id, skill_id])
 				quit(1)
 				return
-		var expected_base_hp := int(profile.get("base_hp", profile.get("monster_template", {}).get("base_hp", 10)))
-		var expected_max_hp := int(profile.get("max_health", expected_base_hp + int(state.skills.get("health", 0)) * 10))
-		var expected_hp := int(profile.get("health", expected_max_hp))
+		var expected_base_hp := 10
+		var expected_max_hp := expected_base_hp + int(state.skills.get("health", 0)) * 10
+		var expected_hp := expected_max_hp
 		if state.base_health != expected_base_hp or state.health != expected_hp or state.max_health != expected_max_hp:
 			push_error("Monster-backed NPC %s has incorrect health: base %d, current %d/%d expected base %d, %d/%d." % [character_id, state.base_health, state.health, state.max_health, expected_base_hp, expected_hp, expected_max_hp])
 			quit(1)

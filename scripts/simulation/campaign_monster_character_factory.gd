@@ -39,13 +39,14 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		push_error("Monster NPC %s has no resolved source template '%s'." % [character_id, monster_type])
 		return null
 
-	var base_hp := maxi(1, int(profile.get("base_hp", template.get("base_hp", 10))))
 	var state := CharacterState.new(character_id, String(profile.get("name", character_id)), spawn_hex)
 	state.progression_mode = "npc"
 	state.race = _race_for_monster_type(monster_type)
-	state.base_health = base_hp
-	state.max_health = base_hp
-	state.health = base_hp
+	# PC-style humanoid monsters use the same ten-point baseline as players.
+	# Legacy template HP is represented by class levels and purchased Health.
+	state.base_health = 10
+	state.max_health = state.base_health
+	state.health = state.max_health
 	state.side = String(profile.get("side", "neutral"))
 	state.combat_dormant = state.side == "neutral"
 
@@ -90,14 +91,12 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		class_sequence,
 		preferred_skills,
 		String(profile.get("seed", "campaign2-monster:" + character_id)),
-		{"base_health": base_hp, "innate_skills": innate_skills}
+		{"base_health": 10, "innate_skills": innate_skills}
 	)
 	if not bool(build_result.get("ok", false)):
 		push_error("Monster NPC %s could not be built through SkillProgression: %s" % [character_id, build_result])
 		return null
 
-	if profile.has("health"):
-		state.health = clampi(int(profile.get("health", state.max_health)), -state.max_health, state.max_health)
 
 	for tag_variant in template.get("tags", []):
 		_append_tag(state, String(tag_variant))
