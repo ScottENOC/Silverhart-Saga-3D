@@ -229,7 +229,7 @@ static func _register_encounter(simulation: WorldSimulation, quest_id: String, s
 			class_sequence,
 			preferred_skills,
 			"reddale-watch:" + character_id,
-			{"base_health": 10, "spend_remaining_points": false}
+			{"base_health": 10}
 		)
 		if not bool(build_result.get("ok", false)):
 			return {"ok": false, "reason": "enemy_progression_failed", "character_id": character_id, "detail": build_result}

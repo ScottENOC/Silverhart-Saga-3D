@@ -429,11 +429,11 @@ func _test_campaign_character_factory() -> void:
 	var exact_goblin_result := NPCSkillSpending.build_authored(exact_goblin, "goblin", ["fighter", "rogue"], {"health": 1, "meleeDamage": 1, "stealth_rogue": 1}, "test:exact-goblin", {"base_health": 10, "spend_remaining_points": false})
 	_check(bool(exact_goblin_result.get("ok", false)) and int(exact_goblin.skills.get("stealth_rogue", 0)) == 1, "Goblin encounter builds should purchase their authored stealth ranks")
 	var exact_ogre := CharacterState.new("exact_ogre", "Exact Ogre")
-	var exact_ogre_result := NPCSkillSpending.build_authored(exact_ogre, "ogre", ["fighter", "fighter", "fighter"], {"health": 3, "club_hit": 2, "club_dmg": 2}, "test:exact-ogre", {"base_health": 140, "spend_remaining_points": false})
-	_check(bool(exact_ogre_result.get("ok", false)) and exact_ogre.max_health == 170 and int(exact_ogre.skills.get("club_dmg", 0)) == 2, "Ogre encounter builds should derive HP and club damage from base stats and skills")
+	var exact_ogre_result := NPCSkillSpending.build_authored(exact_ogre, "ogre", ["fighter", "fighter"], {"health": 3, "club_hit": 2, "club_dmg": 2}, "test:exact-ogre", {"base_health": 10})
+	_check(bool(exact_ogre_result.get("ok", false)) and exact_ogre.base_health == 10 and exact_ogre.max_health == 10 + int(exact_ogre.skills.get("health", 0)) * 10 and int(exact_ogre.skills.get("club_dmg", 0)) == 2, "Ogre encounter builds should use ten base HP and purchased Health/club damage")
 	var exact_skeleton := CharacterState.new("exact_skeleton", "Exact Skeleton")
-	var exact_skeleton_result := NPCSkillSpending.build_authored(exact_skeleton, "skeleton", ["fighter"], {"health": 1, "sword_hit": 1, "sword_dmg": 1}, "test:exact-skeleton", {"base_health": 40, "spend_remaining_points": false})
-	_check(bool(exact_skeleton_result.get("ok", false)) and exact_skeleton.max_health == 50 and int(exact_skeleton.skills.get("sword_dmg", 0)) == 1, "Skeleton encounter builds should use the shared skill system")
+	var exact_skeleton_result := NPCSkillSpending.build_authored(exact_skeleton, "skeleton", ["fighter"], {"health": 1, "sword_hit": 1, "sword_dmg": 1}, "test:exact-skeleton", {"base_health": 10})
+	_check(bool(exact_skeleton_result.get("ok", false)) and exact_skeleton.base_health == 10 and exact_skeleton.max_health == 10 + int(exact_skeleton.skills.get("health", 0)) * 10 and int(exact_skeleton.skills.get("sword_dmg", 0)) == 1, "Skeleton encounter builds should use ten base HP and shared skill progression")
 
 	# Aldric's entry explicitly authors class levels and skill picks.
 	var aldric := CampaignCharacterFactory.create_npc_state(

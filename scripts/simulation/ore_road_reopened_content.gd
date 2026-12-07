@@ -204,7 +204,7 @@ static func register_ambush_goblins(simulation: WorldSimulation, spawn_hexes: Ar
 			["fighter"],
 			{"club_hit": 1, "club_dmg": 1},
 			"ore-road-straggler:" + character_id,
-			{"base_health": 10, "spend_remaining_points": false}
+			{"base_health": 10}
 		)
 		if not bool(build_result.get("ok", false)):
 			return {"ok": false, "reason": "goblin_progression_failed", "character_id": character_id, "detail": build_result}
