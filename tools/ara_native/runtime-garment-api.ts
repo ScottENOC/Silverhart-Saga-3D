@@ -39,6 +39,8 @@ export interface RuntimeBodySurface {
 export interface RuntimeGarmentOptions {
   kind: RuntimeGarmentKind;
   style?: Partial<GarmentStyle>;
+  topStyle?: Partial<GarmentStyle>;
+  bottomStyle?: Partial<GarmentStyle>;
   skirt?: Partial<SkirtParams> & { opacity?: number };
   /** Optional texture identifiers; defaults to runtime:// URIs. */
   texturePaths?: (key: string) => { map: string; normalMap: string };
@@ -177,7 +179,12 @@ export function buildRuntimeGarment(
     for (const id of ids) {
       const definition = SWIMWEAR.find((item) => item.id === id);
       if (!definition) throw new Error("Pinned Ara source is missing " + id);
-      for (const part of definition.build(context, style))
+      const garmentStyle: GarmentStyle = {
+        ...DEFAULT_STYLE,
+        ...options.style,
+        ...(id === "bikini_top" ? options.topStyle : options.bottomStyle),
+      };
+      for (const part of definition.build(context, garmentStyle))
         parts.push({ ...part, sourceGarment: id });
     }
   }
