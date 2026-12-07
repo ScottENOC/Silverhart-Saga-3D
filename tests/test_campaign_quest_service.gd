@@ -2269,6 +2269,8 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	dialogue_panel.free()
 	runtime_host.free()
 	simulation.free()
+	# Flush freed location colliders before the next test builds a world-site raycast.
+	await physics_frame
 
 
 func _test_crimson_court_source_flow() -> void:
