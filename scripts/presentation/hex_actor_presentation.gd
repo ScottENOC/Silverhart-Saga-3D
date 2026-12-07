@@ -27,6 +27,15 @@ func present_move_to(
 	movement_tween.set_trans(Tween.TRANS_LINEAR)
 	movement_tween.tween_property(self, "global_position", world_position, duration)
 
+	# Movement callers may provide an authored facing, but ordinary path
+	# steps should face the direction of travel automatically. This keeps
+	# actors turning correctly around bends without requiring every caller
+	# to duplicate the world-space direction calculation.
+	if is_nan(facing_rotation):
+		var travel_direction := world_position - global_position
+		travel_direction.y = 0.0
+		if travel_direction.length_squared() > 0.0001:
+			facing_rotation = atan2(-travel_direction.x, -travel_direction.z)
 	if not is_nan(facing_rotation):
 		var shortest_turn := wrapf(facing_rotation - global_rotation.y, -PI, PI)
 		movement_tween.parallel().tween_property(

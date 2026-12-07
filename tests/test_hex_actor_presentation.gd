@@ -26,7 +26,7 @@ func _run() -> void:
 	_check(character_model.play_idle(), "Ara actor can select its idle clip")
 	_check(animation_player.current_animation == "Idle", "Idle clip is playing before movement")
 
-	presentation.present_move_to(Vector3(1.0, 0.0, 0.0), PI / 3.0)
+	presentation.present_move_to(Vector3(1.0, 0.0, 0.0))
 	_check(animation_player.current_animation == "Walk", "Movement switches the Ara actor to its walk clip")
 	await create_timer(0.20).timeout
 	_check(presentation.global_position.x > 0.45 and presentation.global_position.x < 0.55,
@@ -37,8 +37,8 @@ func _run() -> void:
 	await create_timer(0.15).timeout
 	_check(presentation.global_position.is_equal_approx(Vector3(1.0, 0.0, 0.0)),
 		"Character reaches the next hex centre through continuous interpolation")
-	_check(absf(wrapf(presentation.global_rotation.y - PI / 3.0, -PI, PI)) < 0.02,
-		"Character turns to face its direction of travel")
+	_check(absf(wrapf(presentation.global_rotation.y + PI / 2.0, -PI, PI)) < 0.02,
+		"Character automatically turns to face its direction of travel when no explicit facing is supplied")
 	_check(animation_player.current_animation == "Idle",
 		"Character returns to idle after the movement tween completes")
 
