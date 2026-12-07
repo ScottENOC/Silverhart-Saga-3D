@@ -295,13 +295,13 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 			candidate_rejections[reason] = int(candidate_rejections.get(reason, 0)) + 1
 			_fail("The measured 90%-extension wrist pose is rejected by arm limits or body collision: " + reason)
 			return
-		if horizontal_to_wrist.length_squared() < 1.0e-8:
-			_fail("Cannot position Aldric's whole actor root: the wrist target has no horizontal direction")
+		if horizontal_approach_direction.length_squared() < 1.0e-8:
+			_fail("Cannot position Aldric's whole actor root: the target approach direction is degenerate")
 			return
-		# Move the entire actor along the shoulder-to-wrist line, then recompute
+		# Move the entire actor along the shoulder-to-target line, then recompute
 		# the skeleton, shoulder and weapon grip on the next iteration. This is
 		# setup placement only; both actor roots are frozen once the strike begins.
-		var root_translation := horizontal_to_wrist.normalized() * clampf(reach_error, -0.35, 0.35)
+		var root_translation := horizontal_approach_direction * clampf(reach_error, -0.35, 0.35)
 		aldric.global_position += root_translation
 		stance_correction_total += root_translation
 		await get_tree().process_frame
