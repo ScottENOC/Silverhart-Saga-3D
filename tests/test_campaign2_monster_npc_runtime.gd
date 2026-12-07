@@ -56,8 +56,8 @@ func _initialize() -> void:
 					push_error("Monster-backed NPC %s lost source-authored skill %s." % [character_id, skill_id])
 					quit(1)
 					return
-				if not is_innate and int(state.skill_spent_by_id.get(skill_id, 0)) < expected_rank:
-					push_error("Monster-backed NPC %s did not purchase source skill %s through SkillProgression." % [character_id, skill_id])
+				if not is_innate and int(state.skill_spent_by_id.get(skill_id, 0)) + int(state.free_skill_ranks.get(skill_id, 0)) < expected_rank:
+					push_error("Monster-backed NPC %s did not account for source skill %s through SkillProgression or an innate racial rank." % [character_id, skill_id])
 					quit(1)
 					return
 		var expected_max_hp := int(profile.get("max_health", int(profile.get("base_hp", 10)) + int(state.skills.get("health", 0)) * 10))
