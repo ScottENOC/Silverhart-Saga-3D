@@ -107,6 +107,8 @@ func _test_counsel_gate_and_public_audit() -> void:
 	var resolved := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "seraphine_arc_resolve:public_audit"})
 	_check(resolved.get("quest_completed", false) == true, "Public audit completes the first chapter.")
 	_check(String(simulation.campaign_journal.world_flags[CONTENT.STATE_FLAG].policies.ironbondPolicy) == "public_audit", "The chosen Ironbond policy persists.")
+	var policy_memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(is_equal_approx(policy_memory.score_for("accountable_authority"), 1.0) and is_equal_approx(policy_memory.score_for("transparency"), 1.0), "The public-audit decision records the source-authored player behaviour tags.")
 	_check(is_equal_approx(float(simulation.campaign_journal.world_flags[CONTENT.SURFACE_POWER_FLAG]), 28.0), "Public audit reduces surface power by the source-authored amount.")
 	_check(int(simulation.campaign_journal.world_flags.get("seraphine_companion_approval", {}).get("wren_talbot", 0)) == 3, "Wren's source-authored approval reaction is retained.")
 	_check(int(simulation.campaign_journal.world_flags.get("seraphine_companion_approval", {}).get("ser_aldric_thorne", 0)) == 3, "Aldric's source-authored approval reaction is retained.")
@@ -168,6 +170,9 @@ func _test_autonomous_resolution_and_posture() -> void:
 	_check(String(result.get("effective_resolution", "")) == "emergency_seizure", "A hard centralising Queen independently chooses emergency seizure.")
 	var state: Dictionary = simulation.campaign_journal.world_flags[CONTENT.STATE_FLAG]
 	_check(int(state.get("confidence", 0)) == 10, "A trusted autonomous decision grants confidence without the player-choice bonus.")
+	var delegated_memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(is_equal_approx(delegated_memory.score_for("delegates_judgement"), 1.0), "Choosing to delegate the decision to Seraphine records the source-authored delegation tag.")
+	_check(is_equal_approx(delegated_memory.score_for("security_first"), 0.0), "The Queen’s effective policy is not misattributed as the player’s own choice.")
 	_check(CONTENT.posture(simulation.campaign_journal) in ["hard_crown", "ruthless"], "The resulting posture reflects accumulated centralisation and restraint.")
 
 
