@@ -618,10 +618,12 @@ static func from_dict(data: Dictionary) -> CharacterState:
 			or race_id in ["animal", "wolf", "bear", "dire_wolf", "boar", "hawk", "siege_engine"]
 		)
 		var inferred_base_health := maxi(1, saved_max_health - saved_health_rank * 10)
-		if race_id in standard_humanoid_races:
+		if not state.creature_kind.is_empty():
+			state.base_health = inferred_base_health
+		elif race_id in standard_humanoid_races:
 			state.base_health = 10
 		elif preserve_template_base:
-			state.base_health = 10 if inferred_base_health == 100 and state.creature_kind.is_empty() else inferred_base_health
+			state.base_health = 10 if inferred_base_health == 100 else inferred_base_health
 		else:
 			state.base_health = 10
 		var migrated_max_health := state.base_health + saved_health_rank * 10

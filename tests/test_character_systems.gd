@@ -485,6 +485,12 @@ func _test_race_class_character_creation() -> void:
 		"skill_effect_ranks_applied": {"health": 2}
 	})
 	_check(legacy_monster.base_health == 20 and legacy_monster.max_health == 40 and legacy_monster.health == 20, "Legacy monster save retains its template base HP")
+	var legacy_animal := CharacterState.from_dict({
+		"id": "legacy_bear", "race": "human", "creature_kind": "bear",
+		"health": 200, "max_health": 220, "skills": {"health": 4},
+		"tags": ["animal"], "skill_effect_ranks_applied": {"health": 4}
+	})
+	_check(legacy_animal.base_health == 180 and legacy_animal.max_health == 220 and legacy_animal.health == 200, "Legacy animal templates retain their explicit base HP even when race defaults to human")
 
 	var rogue_profile := profile.duplicate(true)
 	rogue_profile["race"] = "dwarf"
