@@ -2480,7 +2480,8 @@ func _test_world_site_interaction_clicks() -> void:
 	root.add_child(dialogue_panel)
 	var conversation_controller := CONVERSATION_CONTROLLER_SCRIPT.new() as CampaignConversationController
 	root.add_child(conversation_controller)
-	assert(bool(conversation_controller.configure(dialogue_panel).get("ok", false)))
+	var conversation_config := conversation_controller.configure(dialogue_panel)
+	assert(bool(conversation_config.get("ok", false)), "Conversation controller configuration failed: %s (panel inside tree: %s, controller inside tree: %s)" % [String(conversation_config.get("reason", "unknown")), str(dialogue_panel.is_inside_tree()), str(conversation_controller.is_inside_tree())])
 	var grave_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
 	root.add_child(grave_interaction)
 	assert(bool(grave_interaction.configure(grave_simulation, grave_runtime_host, conversation_controller).get("ok", false)))
