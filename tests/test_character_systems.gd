@@ -440,6 +440,8 @@ func _test_campaign_character_factory() -> void:
 	)
 	_check(aldric.level == 2 and aldric.class_levels.size() > 0, "Factory should preserve authored companion class progression")
 	_check(aldric.npc_authored_progression and aldric.skill_progression_initialized, "Factory should initialise authored companion skill progression")
+	var civilian := CampaignCharacterFactory.create_npc_state("unprofiled_civilian", "Unprofiled Civilian", Vector2i.ZERO, {}, {})
+	_check(civilian.skill_progression_initialized and civilian.progression_mode == "civilian" and civilian.max_health == 10, "NPCs without authored class levels should still receive the civilian progression baseline")
 	var goblin := CampaignMonsterCharacterFactory.create_state({
 		"id": "progression_goblin_test", "name": "Progression Goblin", "monster_type": "goblin",
 		"monster_template": {"base_hp": 10, "tags": [], "default_equipment": []},
