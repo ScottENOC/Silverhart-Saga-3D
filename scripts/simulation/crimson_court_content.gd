@@ -106,7 +106,7 @@ static func _turn_in_evidence(simulation: WorldSimulation) -> Dictionary:
 		return _failure("The evidence was received, but the investigation could not be closed.")
 	player.gold += 30
 	player.experience += 150
-	journal.adjust_npc_reputation("adelram", 15.0, 20.0, "Delivered the ashen fang to High Cleric Adelram")
+	journal.adjust_npc_reputation(CLERIC_ID, 15.0, 20.0, "Delivered the ashen fang to High Cleric Adelram")
 	journal.adjust_faction_reputation("silverhart_kingdom", 15.0, 20.0, "Delivered proof of the western blood-drinker")
 	journal.set_world_flag(LEAD_FLAG, true)
 	journal.set_world_flag("crimson_court_resolved", true)
