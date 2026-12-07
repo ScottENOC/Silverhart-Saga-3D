@@ -47,7 +47,7 @@ const COUNSEL := {
 		"text": "Merric spreads treasury schedules across the table. “We can audit every Crown contract and survive the disruption. We can freeze Company assets immediately and discover afterward which grain wagons, payrolls and bridge crews were attached to them. Or force divestment over time and leave Ironbond strong enough to remain a counterweight. None is free. The emergency option merely sends the invoice later.”"
 	},
 	"petra": {
-		"ids": ["petra_voss", "reddale_guildmaster"],
+		"ids": ["petra_voss", "reddale_guildmaster", "guildmaster_petra_voss_human_female"],
 		"name": "Guildmaster Petra Voss",
 		"label": "What happens if the Queen freezes Ironbond’s assets?",
 		"text": "Petra Voss does not threaten you. “For a week? Chaos. For a month? The Crown learns how many things it thought were public services are actually Company contracts. Perhaps she wins. Perhaps every merchant learns property exists until the palace dislikes its owner. I sell influence. I have never pretended otherwise. Ask what she is selling.”"
@@ -71,7 +71,7 @@ const COUNSEL := {
 		"text": "Thessaly glances toward the locked shelves. “Some knowledge genuinely becomes more dangerous when broadcast. That does not mean the person holding the key should also be the only person allowed to decide whether the lock was justified.”"
 	},
 	"adelram": {
-		"ids": ["high_cleric_adelram", "high_cleric"],
+		"ids": ["high_cleric_adelram", "high_cleric", "high_cleric_adelram_human_male"],
 		"name": "High Cleric Adelram",
 		"label": "Does a Crown need powers nobody can review?",
 		"text": "Adelram considers it. “A ruler may need to act before everyone can be consulted. That is different from saying nobody may later ask what was done. Power that can never be reviewed eventually starts calling embarrassment an emergency.”"

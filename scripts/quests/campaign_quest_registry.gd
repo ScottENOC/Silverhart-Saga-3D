@@ -21,6 +21,9 @@ const DWARVEN_AMBASSADOR = preload("res://scripts/simulation/dwarven_ambassador_
 const DEEPHOLDS_LETTER = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const DEEPHOLDS_QUESTS = preload("res://scripts/simulation/deepholds_quest_content.gd")
 const KRAGMOOR_RUNESMITH = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const CRIMSON_COURT = preload("res://scripts/simulation/crimson_court_content.gd")
+const ESPIONAGE_QUESTS = preload("res://scripts/simulation/espionage_quest_content.gd")
+const MILLBROOK_DRAGON = preload("res://scripts/simulation/millbrook_dragon_content.gd")
 const CORVANE_AMBASSADOR = preload("res://scripts/simulation/corvane_ambassador_content.gd")
 const ORE_ROAD_REOPENED = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const STOLEN_DELIVERY = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
@@ -64,6 +67,10 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "balrik_last_hold", "register": Callable(DEEPHOLDS_QUESTS, "register_last_hold_definition")},
 	{"id": "kragmoor_runesmith_trust", "register": Callable(KRAGMOOR_RUNESMITH, "register_trust_definition")},
 	{"id": "kragmoor_runesmith_teach", "register": Callable(KRAGMOOR_RUNESMITH, "register_teach_definition")},
+	{"id": "crimson_court", "register": Callable(CRIMSON_COURT, "register_definitions")},
+	{"id": "spy_on_baron", "register": Callable(ESPIONAGE_QUESTS, "register_definitions")},
+	{"id": "spy_on_guild", "register": Callable(ESPIONAGE_QUESTS, "register_definitions")},
+	{"id": "millbrook_dragon", "register": Callable(MILLBROOK_DRAGON, "register_definitions")},
 	{"id": "corvane_watch", "register": Callable(CORVANE_AMBASSADOR, "register_definition")},
 	{"id": "ore_road_reopened", "register": Callable(ORE_ROAD_REOPENED, "register_definition")},
 	{"id": "buried_road", "register": Callable(ORE_ROAD_REOPENED, "register_buried_road_definition")},

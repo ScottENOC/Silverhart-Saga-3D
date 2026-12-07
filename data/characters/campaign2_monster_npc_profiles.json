@@ -260,6 +260,35 @@
         "sword",
         "heavy_armor"
       ]
+    },
+    "spider": {
+      "base_hp": 10,
+      "exp_value": 100,
+      "tags": [
+        "spider"
+      ],
+      "skills": {
+        "health": 1,
+        "meleeDamage": 1
+      },
+      "default_equipment": []
+    },
+    "dragon_young": {
+      "base_hp": 70,
+      "exp_value": 1500,
+      "tags": [
+        "dragon",
+        "flying"
+      ],
+      "skills": {
+        "health": 5,
+        "meleeDamage": 3,
+        "arcane_mana": 2,
+        "firebolt_hit": 1,
+        "firebolt_dmg": 1
+      },
+      "default_equipment": [],
+      "creature_size": 2
     }
   }
 }

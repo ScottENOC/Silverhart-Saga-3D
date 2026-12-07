@@ -152,8 +152,8 @@ static func _is_reddale_actor(npc_id: String) -> bool:
 	return npc_id in [
 		"nella_brook","reddale_innkeeper",
 		"watchman_bram_oswick","reddale_guard",
-		"baron_corwin_aldervale","reddale_baron",
-		"petra_voss","reddale_guildmaster"
+		"baron_corwin_aldervale","baron_corwin_aldervale_human_male","reddale_baron",
+		"petra_voss","guildmaster_petra_voss_human_female","reddale_guildmaster"
 	]
 
 
@@ -225,13 +225,13 @@ static func _npc_dialogue(simulation: WorldSimulation, npc_id: String) -> Dictio
 			choices.append({"id":"wren_price_night_watch","label":"Ask about the night watch when Venn’s wagons came through."})
 		if not clues.has("night_watch") and _has_skill(simulation, ["persuasion"]):
 			choices.append({"id":"wren_price_night_watch_persuasion","label":"[Persuasion] Press Bram about old orders protecting Ironbond wagons."})
-	elif npc_id in ["baron_corwin_aldervale","reddale_baron"]:
+	elif npc_id in ["baron_corwin_aldervale","baron_corwin_aldervale_human_male","reddale_baron"]:
 		if not clues.has("baron_tariff_roll") and _evidence_count(state) >= 2:
 			choices.append({"id":"wren_price_baron_tariff_roll","label":"Ask to see the old tariff rolls for Venn’s Millbrook shipments."})
 		if choices.is_empty():
 			return {}
 		base = _npc_payload("Baron Corwin Aldervale", "The Baron’s interest sharpens when he realises the question might embarrass Ironbond.", [{"id":"wren_price_delegate","label":"Other business."}])
-	elif npc_id in ["petra_voss","reddale_guildmaster"]:
+	elif npc_id in ["petra_voss","guildmaster_petra_voss_human_female","reddale_guildmaster"]:
 		if _has_skill(simulation, ["insight"]) and not clues.has("petra_recognition"):
 			choices.append({"id":"wren_price_petra_recognition","label":"[Insight] Mention “Central Discretion” and watch Petra’s reaction."})
 		var ordinary_ready := clues.has("nella_drover") and clues.has("night_watch") and clues.has("baron_tariff_roll")

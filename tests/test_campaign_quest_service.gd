@@ -23,6 +23,13 @@ const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_to
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const DEEPHOLDS_QUEST_CONTENT = preload("res://scripts/simulation/deepholds_quest_content.gd")
 const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const CRIMSON_COURT_CONTENT = preload("res://scripts/simulation/crimson_court_content.gd")
+const ESPIONAGE_QUEST_CONTENT = preload("res://scripts/simulation/espionage_quest_content.gd")
+const MILLBROOK_DRAGON_CONTENT = preload("res://scripts/simulation/millbrook_dragon_content.gd")
+const ITEM_CATALOG_SCRIPT = preload("res://scripts/simulation/item_catalog.gd")
+const WORLD_TERRAIN_DATA_SCRIPT = preload("res://scripts/world/campaign2_world_terrain_data.gd")
+const VAMPIRE_GRAVE_PRESENTATION = preload("res://scripts/world/world_vampire_grave_presentation.gd")
+const DRAGON_LAIR_PRESENTATION = preload("res://scripts/world/world_dragon_lair_presentation.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
@@ -41,6 +48,11 @@ const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campa
 
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	_test_registry_registration()
 	_test_campaign_coordinator_initialization()
 	_test_service_journal_facade()
@@ -74,6 +86,11 @@ func _initialize() -> void:
 	_test_elf_archivist_source_dialogue()
 	_test_druid_grove_and_unicorn_quest_source_flow()
 	_test_sunken_cache_stealth_placeholder()
+	_test_crimson_court_source_flow()
+	_test_espionage_quest_flows()
+	_test_baron_tribute_shared_dialogue_route()
+	_test_millbrook_dragon_source_flow()
+	_test_world_site_interaction_clicks()
 	_test_wizard_vendetta_three_resolutions()
 	await _test_wizard_vendetta_tower_ledger_interaction()
 	print("Campaign quest service tests passed.")
@@ -98,7 +115,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
-	assert(result.get("registered_quest_ids", []).size() == 45, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 49, "The central registry should register every campaign quest module.")
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
@@ -136,7 +153,7 @@ func _test_service_journal_facade() -> void:
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
 	var registered_ids: Array = registration.get("registered_quest_ids", [])
-	assert(registered_ids.size() == 45, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.size() == 49, "The service facade should expose every registered quest-content module.")
 	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
@@ -350,7 +367,7 @@ func _test_necromancer_hunt_source_flow() -> void:
 	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
 	simulation.register_character(boss)
 	assert(boss.apply_damage(200) == "died")
-	assert(boss.alive and boss.health == 45,
+	assert(boss.alive and boss.health == ceili(float(boss.max_health) * 0.5),
 		"Malachar's first lethal hit triggers the source revenant revival at half health.")
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID), -5.0))
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
@@ -431,7 +448,7 @@ func _test_malachar_revenant_before_quest_acceptance() -> void:
 	simulation._active_damage_source_id = player.id
 	assert(boss.apply_damage(200) == "died")
 	simulation._active_damage_source_id = ""
-	assert(boss.alive and boss.health == 45,
+	assert(boss.alive and boss.health == ceili(float(boss.max_health) * 0.5),
 		"Malachar's source revenant trait works even before the quest is accepted.")
 	assert(player.gold == 0 and player.experience == 0)
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing("necromancer_cult"), 0.0),
@@ -1386,7 +1403,7 @@ func _test_vessel_seeker_companion_completion_reactivity() -> void:
 	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
 	simulation.register_character(boss)
 	assert(boss.apply_damage(200) == "died", "Malachar's first defeat is only the revenant phase.")
-	assert(boss.alive and boss.health == 45)
+	assert(boss.alive and boss.health == ceili(float(boss.max_health) * 0.5))
 	assert(boss.apply_damage(200) == "died", "The second defeat completes the Vessel-Seeker quest.")
 	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "completed")
 
@@ -2221,7 +2238,8 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	root.add_child(dialogue_panel)
 	var conversation_controller := CONVERSATION_CONTROLLER_SCRIPT.new() as CampaignConversationController
 	root.add_child(conversation_controller)
-	assert(bool(conversation_controller.configure(dialogue_panel).get("ok", false)))
+	var conversation_config := conversation_controller.configure(dialogue_panel)
+	assert(bool(conversation_config.get("ok", false)), "Conversation controller configuration failed: %s (panel inside tree: %s)" % [String(conversation_config.get("reason", "unknown")), str(dialogue_panel.is_inside_tree())])
 	var world_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
 	root.add_child(world_interaction)
 	assert(bool(world_interaction.configure(simulation, runtime_host, conversation_controller).get("ok", false)))
@@ -2251,3 +2269,309 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	dialogue_panel.free()
 	runtime_host.free()
 	simulation.free()
+	# Flush freed location colliders before the next test builds a world-site raycast.
+	await physics_frame
+
+
+func _test_crimson_court_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var grave_hex := Vector2i(-256, 28)
+	var player := CharacterState.new("player", "Player", grave_hex)
+	player.side = "player"
+	simulation.register_character(player)
+	simulation.player_character_id = player.id
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(CRIMSON_COURT_CONTENT.QUEST_ID))
+	var initial_cleric := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, CRIMSON_COURT_CONTENT.CLERIC_ID)
+	assert(_has_choice_prefix(initial_cleric.get("choices", []), "crimson_court_accept"), "Adelram should offer the investigation before the player finds the fang.")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"crimson_court_accept"})
+	assert(bool(accepted.get("quest_started", false)))
+	var still_looking := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, CRIMSON_COURT_CONTENT.CLERIC_ID)
+	assert(not _has_choice_prefix(still_looking.get("choices", []), "crimson_court_turn_in"), "The active quest must wait for the fang.")
+	var read := LOCAL_QUEST_DIALOGUE.read_vampire_grave(simulation, grave_hex)
+	assert(bool(read.get("ok", false)) and bool(read.get("evidence_recovered", false)))
+	assert(_has_test_item(player, CRIMSON_COURT_CONTENT.FANG_ITEM_ID))
+	assert(not bool(simulation.campaign_journal.world_flag(CRIMSON_COURT_CONTENT.LEAD_FLAG, false)), "The source lead-confirmed flag is set on Adelram's turn-in, not when the grave is read.")
+	var repeated_read := LOCAL_QUEST_DIALOGUE.read_vampire_grave(simulation, grave_hex)
+	assert(bool(repeated_read.get("ok", false)) and bool(repeated_read.get("already_searched", false)), "The grave must not duplicate its unique evidence.")
+	var turn_in_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, CRIMSON_COURT_CONTENT.CLERIC_ID)
+	assert(_has_choice_prefix(turn_in_offer.get("choices", []), "crimson_court_turn_in"))
+	var completed := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"crimson_court_turn_in"})
+	assert(bool(completed.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state(CRIMSON_COURT_CONTENT.QUEST_ID).get("status", "")) == "completed")
+	assert(bool(simulation.campaign_journal.world_flag(CRIMSON_COURT_CONTENT.LEAD_FLAG, false)))
+	assert(player.gold == 30 and player.experience == 150)
+	assert(not _has_test_item(player, CRIMSON_COURT_CONTENT.FANG_ITEM_ID))
+	assert(float(simulation.campaign_journal.faction_standings.get("silverhart_kingdom", 0.0)) == 15.0)
+	assert(float(simulation.campaign_journal.npc_standings.get(CRIMSON_COURT_CONTENT.CLERIC_ID, 0.0)) == 15.0)
+	assert(float(simulation.campaign_journal.npc_knowledge.get(CRIMSON_COURT_CONTENT.CLERIC_ID, 0.0)) == 20.0)
+	simulation.free()
+
+
+func _test_espionage_quest_flows() -> void:
+	# Normal spy-on-the-guild outcome.
+	var guild_simulation := WorldSimulation.new()
+	var guild_player := CharacterState.new("player", "Player")
+	guild_player.side = "player"
+	guild_simulation.register_character(guild_player)
+	guild_simulation.player_character_id = guild_player.id
+	guild_simulation.campaign_journal.seed_faction_reputation(ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 20.0, 0.0)
+	var guild_registration := QUEST_REGISTRY.register_definitions(guild_simulation)
+	assert(bool(guild_registration.get("ok", false)))
+	var baron_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(guild_simulation, ESPIONAGE_QUEST_CONTENT.BARON_ID)
+	assert(_has_choice_prefix(baron_offer.get("choices", []), "spy_on_guild_accept"))
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(guild_simulation, {"id":"spy_on_guild_accept"}).get("quest_started", false)))
+	var guild_evidence := LOCAL_QUEST_DIALOGUE.read_spy_evidence(guild_simulation, ESPIONAGE_QUEST_CONTENT.SPY_ON_GUILD_ID)
+	assert(bool(guild_evidence.get("ok", false)) and String(guild_evidence.get("status_message", "")).contains("auto-success placeholder"))
+	assert(_has_test_item(guild_player, ESPIONAGE_QUEST_CONTENT.GUILD_EVIDENCE_ID))
+	var guild_state := guild_simulation.campaign_journal.quest_state(ESPIONAGE_QUEST_CONTENT.SPY_ON_GUILD_ID)
+	assert(String(guild_state.get("decisions", {}).get("stealth_resolution", "")) == "auto_success_placeholder")
+	var guild_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(guild_simulation, {"id":"spy_on_guild_turn_in"})
+	assert(bool(guild_turn_in.get("quest_completed", false)))
+	assert(guild_player.gold == 40 and guild_player.experience == 150)
+	assert(float(guild_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 0.0)) == 35.0)
+	assert(float(guild_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, 0.0)) == -20.0)
+	assert(not _has_test_item(guild_player, ESPIONAGE_QUEST_CONTENT.GUILD_EVIDENCE_ID))
+	guild_simulation.free()
+
+	# Normal spy-on-the-baron outcome, including merchant influence.
+	var baron_simulation := WorldSimulation.new()
+	var baron_player := CharacterState.new("player", "Player")
+	baron_player.side = "player"
+	baron_simulation.register_character(baron_player)
+	baron_simulation.player_character_id = baron_player.id
+	baron_simulation.campaign_journal.seed_merchant_influence(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 40.0)
+	var baron_registration := QUEST_REGISTRY.register_definitions(baron_simulation)
+	assert(bool(baron_registration.get("ok", false)))
+	var guildmaster_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(baron_simulation, ESPIONAGE_QUEST_CONTENT.GUILDMASTER_ID)
+	assert(_has_choice_prefix(guildmaster_offer.get("choices", []), "spy_on_baron_accept"))
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(baron_simulation, {"id":"spy_on_baron_accept"}).get("quest_started", false)))
+	assert(bool(LOCAL_QUEST_DIALOGUE.read_spy_evidence(baron_simulation, ESPIONAGE_QUEST_CONTENT.SPY_ON_BARON_ID).get("ok", false)))
+	var baron_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(baron_simulation, {"id":"spy_on_baron_turn_in"})
+	assert(bool(baron_turn_in.get("quest_completed", false)))
+	assert(baron_player.gold == 40 and baron_player.experience == 150)
+	assert(float(baron_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, 0.0)) == 15.0)
+	assert(float(baron_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 0.0)) == -20.0)
+	assert(is_equal_approx(baron_simulation.campaign_journal.merchant_influence_for(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, ESPIONAGE_QUEST_CONTENT.KINGDOM_ID), 50.0))
+	baron_simulation.free()
+
+	# The source double-agent path for Ironbond applies the -40 standing outcome.
+	var double_agent_simulation := WorldSimulation.new()
+	var double_agent_player := CharacterState.new("player", "Player")
+	double_agent_player.side = "player"
+	double_agent_simulation.register_character(double_agent_player)
+	double_agent_simulation.player_character_id = double_agent_player.id
+	double_agent_simulation.campaign_journal.seed_faction_reputation(ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 20.0, 0.0)
+	QUEST_REGISTRY.register_definitions(double_agent_simulation)
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(double_agent_simulation, {"id":"spy_on_guild_accept"}).get("quest_started", false)))
+	var double_cross_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(double_agent_simulation, ESPIONAGE_QUEST_CONTENT.GUILDMASTER_ID)
+	assert(_has_choice_prefix(double_cross_offer.get("choices", []), "spy_on_guild_double_agent_accept"))
+	assert(double_agent_simulation.campaign_journal.quest_state(ESPIONAGE_QUEST_CONTENT.SPY_ON_GUILD_ID).get("decisions", {}).get("double_cross_offered", "") == "yes", "The source records the offer as soon as the player sees it.")
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(double_agent_simulation, {"id":"spy_on_guild_double_agent_accept"}).get("ok", false)))
+	assert(bool(LOCAL_QUEST_DIALOGUE.read_spy_evidence(double_agent_simulation, ESPIONAGE_QUEST_CONTENT.SPY_ON_GUILD_ID).get("ok", false)))
+	var double_agent_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(double_agent_simulation, {"id":"spy_on_guild_turn_in"})
+	assert(bool(double_agent_turn_in.get("quest_completed", false)))
+	assert(double_agent_player.gold == 60)
+	assert(float(double_agent_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 0.0)) == -40.0)
+	assert(float(double_agent_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, 0.0)) == 10.0)
+	double_agent_simulation.free()
+
+	# The mirrored double-agent path at the Baron.
+	var baron_double_simulation := WorldSimulation.new()
+	var baron_double_player := CharacterState.new("player", "Player")
+	baron_double_player.side = "player"
+	baron_double_simulation.register_character(baron_double_player)
+	baron_double_simulation.player_character_id = baron_double_player.id
+	baron_double_simulation.campaign_journal.seed_merchant_influence(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 40.0)
+	QUEST_REGISTRY.register_definitions(baron_double_simulation)
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(baron_double_simulation, {"id":"spy_on_baron_accept"}).get("quest_started", false)))
+	var baron_double_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(baron_double_simulation, ESPIONAGE_QUEST_CONTENT.BARON_ID)
+	assert(_has_choice_prefix(baron_double_offer.get("choices", []), "spy_on_baron_double_agent_accept"))
+	assert(String(baron_double_simulation.campaign_journal.quest_state(ESPIONAGE_QUEST_CONTENT.SPY_ON_BARON_ID).get("decisions", {}).get("double_cross_offered", "")) == "yes")
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(baron_double_simulation, {"id":"spy_on_baron_double_agent_accept"}).get("ok", false)))
+	assert(bool(LOCAL_QUEST_DIALOGUE.read_spy_evidence(baron_double_simulation, ESPIONAGE_QUEST_CONTENT.SPY_ON_BARON_ID).get("ok", false)))
+	var baron_double_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(baron_double_simulation, {"id":"spy_on_baron_turn_in"})
+	assert(bool(baron_double_turn_in.get("quest_completed", false)))
+	assert(baron_double_player.gold == 60)
+	assert(float(baron_double_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 0.0)) == 10.0)
+	assert(float(baron_double_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, 0.0)) == -40.0)
+	baron_double_simulation.free()
+
+
+func _test_baron_tribute_shared_dialogue_route() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	simulation.player_character_id = player.id
+	QUEST_REGISTRY.register_definitions(simulation)
+	var initial_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "reddale_baron")
+	assert(_has_choice_prefix(initial_dialogue.get("choices", []), "baron_tribute_offer"), "The shared dialogue route must preserve the Baron's existing tribute quest.")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"baron_tribute_offer"})
+	assert(bool(accepted.get("handled", false)) and not accepted.get("dialogue", {}).is_empty())
+	var gem := ITEM_CATALOG_SCRIPT.create_instance("gem_red", "baron_tribute_red_gem")
+	assert(not gem.is_empty() and player.add_inventory_item(gem))
+	var present_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "reddale_baron")
+	assert(_has_choice_prefix(present_dialogue.get("choices", []), "baron_tribute_present"))
+	var completed := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"baron_tribute_present"})
+	assert(bool(completed.get("handled", false)) and bool(completed.get("quest_completed", false)))
+	assert(player.gold == 20 and not _has_test_item(player, "gem_red"))
+	assert(float(simulation.campaign_journal.faction_standings.get("silverhart_kingdom", 0.0)) == 10.0)
+	assert(float(simulation.campaign_journal.faction_knowledge.get("silverhart_kingdom", 0.0)) == 15.0)
+	assert(float(simulation.campaign_journal.npc_standings.get("baron_corwin_aldervale", 0.0)) == 20.0)
+	simulation.free()
+
+
+func _test_millbrook_dragon_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var terrain_data := WORLD_TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
+	var lair_site := terrain_data.encounter_site("ashveil_lair")
+	var lair_hex := Vector2i(int(lair_site.get("q", 0)), int(lair_site.get("r", 0)))
+	var player := CharacterState.new("player", "Player", lair_hex + Vector2i(-1, 0))
+	player.side = "player"
+	simulation.register_character(player)
+	simulation.player_character_id = player.id
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	var character_registry := CHARACTER_REGISTRY.new() as Campaign2CharacterDefinitionRegistry
+	var spawned := MILLBROOK_DRAGON_CONTENT.ensure_ashveil(simulation, character_registry, lair_hex)
+	assert(bool(spawned.get("ok", false)) and bool(spawned.get("spawned", false)))
+	var dragon := simulation.get_character(MILLBROOK_DRAGON_CONTENT.DRAGON_ID)
+	assert(dragon != null and dragon.alive and dragon.side == "enemy")
+	assert(dragon.is_flying and dragon.creature_size == 2)
+	assert(dragon.unlocked_base_spells.has("dragon_breath") and not dragon.prepared_spells.is_empty())
+	assert(dragon.gold == 750 and dragon.inventory.size() == 5, "Ashveil must retain the source hoard and gold.")
+	var repeated_spawn := MILLBROOK_DRAGON_CONTENT.ensure_ashveil(simulation, character_registry, lair_hex)
+	assert(bool(repeated_spawn.get("already_spawned", false)), "The world lair must not create duplicate Ashveil combatants.")
+	var petra_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "petra_hollis")
+	assert(_has_choice_prefix(petra_dialogue.get("choices", []), "millbrook_dragon_topic"), "Petra must expose the dragon quest alongside her existing dialogue.")
+	var topic := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"millbrook_dragon_topic"})
+	assert(_has_choice_prefix(topic.get("dialogue", {}).get("choices", []), "millbrook_dragon_accept"))
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"millbrook_dragon_accept"}).get("quest_started", false)))
+	dragon.alive = false
+	var report_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "petra_hollis")
+	assert(_has_choice_prefix(report_dialogue.get("choices", []), "millbrook_dragon_report_kill"))
+	var completed := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"millbrook_dragon_report_kill"})
+	assert(bool(completed.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state(MILLBROOK_DRAGON_CONTENT.QUEST_ID).get("status", "")) == "completed")
+	assert(float(simulation.campaign_journal.npc_standings.get("petra_hollis", 0.0)) == 50.0)
+	assert(float(simulation.campaign_journal.faction_standings.get("silverhart_kingdom", 0.0)) == 50.0)
+	simulation.free()
+
+
+func _has_test_item(character: CharacterState, item_id: String) -> bool:
+	if character == null:
+		return false
+	for item_value in character.inventory:
+		if String(item_value.get("id", "")) == item_id:
+			return true
+	return false
+
+
+func _test_world_site_interaction_clicks() -> void:
+	# Keep physical raycasts in a dedicated 3D world. The campaign test runner may
+	# have unrelated scene colliders at the same world coordinates; those must
+	# never intercept a world-site interaction test.
+	var interaction_viewport := SubViewport.new()
+	interaction_viewport.name = "WorldSiteInteractionTestViewport"
+	interaction_viewport.size = Vector2i(800, 600)
+	interaction_viewport.own_world_3d = true
+	interaction_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(interaction_viewport)
+	var terrain_data := WORLD_TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
+	var grave_site := terrain_data.encounter_site("vampire_grave")
+	var grave_hex := Vector2i(int(grave_site.get("q", 0)), int(grave_site.get("r", 0)))
+	var grave_simulation := WorldSimulation.new()
+	interaction_viewport.add_child(grave_simulation)
+	var grave_player := CharacterState.new("grave_click_player", "Grave Click Player", grave_hex)
+	grave_player.side = "player"
+	grave_simulation.register_character(grave_player)
+	grave_simulation.player_character_id = grave_player.id
+	assert(bool(QUEST_REGISTRY.register_definitions(grave_simulation).get("ok", false)))
+	var grave_runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	interaction_viewport.add_child(grave_runtime_host)
+	grave_runtime_host.configure(grave_simulation)
+	var dialogue_panel := CampaignDialoguePanel.new()
+	interaction_viewport.add_child(dialogue_panel)
+	var conversation_controller := CONVERSATION_CONTROLLER_SCRIPT.new() as CampaignConversationController
+	interaction_viewport.add_child(conversation_controller)
+	var conversation_config := conversation_controller.configure(dialogue_panel)
+	assert(bool(conversation_config.get("ok", false)), "Conversation controller configuration failed: %s (panel inside tree: %s, controller inside tree: %s)" % [String(conversation_config.get("reason", "unknown")), str(dialogue_panel.is_inside_tree()), str(conversation_controller.is_inside_tree())])
+	var grave_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
+	interaction_viewport.add_child(grave_interaction)
+	assert(bool(grave_interaction.configure(grave_simulation, grave_runtime_host, conversation_controller).get("ok", false)))
+	var grave_parent := Node3D.new()
+	interaction_viewport.add_child(grave_parent)
+	var grave_chunk_min := Vector2i(floori(float(grave_hex.x) / 24.0) * 24, floori(float(grave_hex.y) / 24.0) * 24)
+	var grave_chunk := VAMPIRE_GRAVE_PRESENTATION.present_chunk(grave_parent, terrain_data, grave_chunk_min, 24, HexGrid.DEFAULT_RADIUS_M)
+	assert(bool(grave_chunk.get("ok", false)))
+	var grave_root := grave_parent.get_node_or_null("VampireGravePresentation") as Node3D
+	var grave_area := grave_root.get_node_or_null("VampireGraveInteractionArea") as Area3D
+	assert(grave_area != null)
+	var camera := Camera3D.new()
+	interaction_viewport.add_child(camera)
+	var target_position := grave_area.global_position
+	camera.global_position = target_position + Vector3(0.0, 5.0, 8.0)
+	camera.look_at(target_position, Vector3.UP)
+	camera.current = true
+	await process_frame
+	await physics_frame
+	assert(grave_interaction.handle_screen_click(camera.unproject_position(target_position)), "A world click must reach the physical Vampire Grave interaction area.")
+	assert(_has_test_item(grave_player, CRIMSON_COURT_CONTENT.FANG_ITEM_ID), "The world click must recover the ashen fang. Object: %s; collider: %s; interaction: %s; player hex: %s; grave hex: %s; inventory: %s" % [grave_interaction.last_interaction_object_id, grave_interaction.last_interaction_collider_name, str(grave_interaction.last_interaction_result), str(grave_player.axial), str(grave_hex), str(grave_player.inventory)])
+	assert(dialogue_panel.body_label.text.contains("fang"))
+	conversation_controller.select_choice("conversation_end")
+	grave_interaction.free()
+	grave_runtime_host.free()
+	grave_simulation.free()
+	grave_parent.free()
+
+	var lair_site := terrain_data.encounter_site("ashveil_lair")
+	var lair_hex := Vector2i(int(lair_site.get("q", 0)), int(lair_site.get("r", 0)))
+	var dragon_simulation := WorldSimulation.new()
+	interaction_viewport.add_child(dragon_simulation)
+	var dragon_player := CharacterState.new("dragon_click_player", "Dragon Click Player", lair_hex + Vector2i(-1, 0))
+	dragon_player.side = "player"
+	dragon_simulation.register_character(dragon_player)
+	dragon_simulation.player_character_id = dragon_player.id
+	assert(bool(QUEST_REGISTRY.register_definitions(dragon_simulation).get("ok", false)))
+	var dragon_runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	interaction_viewport.add_child(dragon_runtime_host)
+	dragon_runtime_host.configure(dragon_simulation)
+	var dragon_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
+	interaction_viewport.add_child(dragon_interaction)
+	assert(bool(dragon_interaction.configure(dragon_simulation, dragon_runtime_host, conversation_controller).get("ok", false)))
+	var dragon_parent := Node3D.new()
+	interaction_viewport.add_child(dragon_parent)
+	var chunk_min := Vector2i(floori(float(lair_hex.x) / 24.0) * 24, floori(float(lair_hex.y) / 24.0) * 24)
+	var dragon_chunk := DRAGON_LAIR_PRESENTATION.present_chunk(dragon_parent, terrain_data, chunk_min, 24, HexGrid.DEFAULT_RADIUS_M)
+	assert(bool(dragon_chunk.get("ok", false)) and bool(dragon_chunk.get("interaction_site", false)))
+	var lair_root := dragon_parent.get_node_or_null("AshveilLairInteractionSite") as Node3D
+	var lair_area := lair_root.get_node_or_null("AshveilLairInteractionArea") as Area3D
+	assert(lair_area != null)
+	target_position = lair_area.global_position
+	camera.global_position = target_position + Vector3(0.0, 5.0, 8.0)
+	camera.look_at(target_position, Vector3.UP)
+	await process_frame
+	await physics_frame
+	assert(dragon_interaction.handle_screen_click(camera.unproject_position(target_position)), "A world click must reach the physical Ashveil lair interaction area.")
+	var ashveil := dragon_simulation.get_character(MILLBROOK_DRAGON_CONTENT.DRAGON_ID)
+	assert(ashveil != null and ashveil.alive, "Clicking the lair must register Ashveil as a hostile combatant.")
+	var actor_found := false
+	for child in lair_root.get_children():
+		if child.has_meta("campaign2_npc_id") and String(child.get_meta("campaign2_npc_id", "")) == MILLBROOK_DRAGON_CONTENT.DRAGON_ID:
+			actor_found = true
+	assert(actor_found, "Clicking the lair must attach the dragon actor to the world site presentation.")
+	assert(dialogue_panel.body_label.text.contains("Ashveil"))
+	conversation_controller.select_choice("conversation_end")
+	dragon_interaction.free()
+	dragon_runtime_host.free()
+	dragon_simulation.free()
+	dragon_parent.free()
+	camera.free()
+	conversation_controller.free()
+	dialogue_panel.free()
+	interaction_viewport.free()
+	await physics_frame
+
+

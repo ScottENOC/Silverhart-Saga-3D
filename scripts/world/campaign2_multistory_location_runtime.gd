@@ -12,6 +12,7 @@ const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_cha
 const CHARACTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
+const CAMPAIGN_NPC_PLACEMENT_REGISTRY = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
@@ -21,6 +22,7 @@ signal floor_changed(location_id: String, previous_floor: int, current_floor: in
 
 var definition: Dictionary = {}
 var character_registry: Campaign2CharacterDefinitionRegistry
+var campaign_npc_placement_registry: Campaign2CampaignNpcPlacementRegistry
 var simulation: WorldSimulation
 var _settlement_starting_loadouts: Dictionary = {}
 var location_state: Campaign2MultiStoryLocationState
@@ -55,6 +57,7 @@ func _ready() -> void:
 		push_error("Multi-story location runtime must be configured before entering the scene tree.")
 		return
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
+	campaign_npc_placement_registry = CAMPAIGN_NPC_PLACEMENT_REGISTRY.new() as Campaign2CampaignNpcPlacementRegistry
 	_settlement_starting_loadouts = CHARACTER_STATE_FACTORY.load_starting_loadouts()
 	_register_discovered_secret_doors()
 	_build_floor_presentations()
@@ -190,6 +193,10 @@ func interact_with_tile_object(character_id: String, object_id: String) -> Dicti
 			return LOCAL_QUEST_DIALOGUE_SERVICE.read_wizard_corruption_ledger(simulation)
 		"sunken_deep_warning":
 			return LOCAL_QUEST_DIALOGUE_SERVICE.read_sunken_deep_warning(simulation)
+		"baron_tariffs":
+			return LOCAL_QUEST_DIALOGUE_SERVICE.read_spy_evidence(simulation, "spy_on_baron")
+		"guild_ledgers":
+			return LOCAL_QUEST_DIALOGUE_SERVICE.read_spy_evidence(simulation, "spy_on_guild")
 		_:
 			return {"ok": false, "reason": "unsupported_read_id", "read_id": read_id}
 
@@ -691,7 +698,10 @@ func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -
 		group.add_child(wall)
 	_present_floor_objects(group, build_result.get("tile_objects", []), anchor)
 	CANOPY_PRESENTATION.present_floor(group, definition, floor_number, anchor, HEX_RADIUS)
-	_present_floor_actors(group, build_result.get("actors", []), anchor, floor_number)
+	var actor_records: Array = build_result.get("actors", []).duplicate(true)
+	if campaign_npc_placement_registry != null:
+		actor_records.append_array(campaign_npc_placement_registry.actors_for(String(definition.get("id", "")), floor_number))
+	_present_floor_actors(group, actor_records, anchor, floor_number)
 	_present_floor_creatures(group, build_result.get("creatures", []), anchor, floor_number)
 
 func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor_number: int) -> void:
