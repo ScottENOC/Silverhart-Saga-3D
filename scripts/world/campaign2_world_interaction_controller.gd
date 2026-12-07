@@ -14,6 +14,8 @@ var runtime_host: Campaign2MultiStoryRuntimeHost
 var conversation_controller: CampaignConversationController
 var character_registry: Campaign2CharacterDefinitionRegistry
 var last_interaction_result: Dictionary = {}
+var last_interaction_object_id: String = ""
+var last_interaction_collider_name: String = ""
 
 
 func configure(
@@ -49,7 +51,9 @@ func handle_screen_click(screen_position: Vector2) -> bool:
 	var collider := hit.get("collider") as Node
 	if collider == null or not collider.has_meta("campaign2_tile_object_id"):
 		return false
+	last_interaction_collider_name = collider.name
 	var object_id := String(collider.get_meta("campaign2_tile_object_id", ""))
+	last_interaction_object_id = object_id
 	var object_label := String(collider.get_meta("campaign2_tile_object_label", "Document"))
 	if object_id.is_empty():
 		return false
