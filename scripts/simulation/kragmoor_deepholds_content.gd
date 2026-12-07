@@ -112,16 +112,8 @@ static func refresh_infestation(simulation: WorldSimulation) -> Dictionary:
 	var journal := simulation.campaign_journal
 	if String(journal.quest_state(INFESTATION_ID).get("status", "")) != "active":
 		return {"ok":true,"completed_now":false}
-	var roster_value: Variant = journal.world_flag(VERMIN_ROSTER_FLAG, [])
-	if not roster_value is Array or roster_value.is_empty():
-		return {"ok":true,"completed_now":false,"reason":"vermin_roster_not_registered"}
-	for character_id_value in roster_value:
-		var character_id := String(character_id_value)
-		var vermin := simulation.get_character(character_id)
-		if vermin == null:
-			return {"ok":false,"completed_now":false,"reason":"vermin_state_missing","character_id":character_id}
-		if vermin.alive:
-			return {"ok":true,"completed_now":false,"reason":"vermin_still_alive"}
+	if _vermin_still_alive(simulation):
+		return {"ok":true,"completed_now":false,"reason":"vermin_still_alive_or_unverified"}
 	var progress := journal.set_objective_progress(INFESTATION_ID, INFESTATION_OBJECTIVE, 1.0)
 	if not bool(progress.get("ok", false)):
 		return {"ok":false,"completed_now":false,"reason":"objective_update_failed"}
@@ -154,7 +146,6 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		refresh_infestation(simulation)
 		return _king_dialogue(simulation)
 	if npc_id.to_lower() in [FOREMAN_ID, "deepholds_foreman_dwarf_male"]:
-		refresh_infestation(simulation)
 		return _foreman_dialogue(simulation)
 	return {}
 
@@ -204,9 +195,13 @@ static func _king_dialogue(simulation: WorldSimulation) -> Dictionary:
 static func _foreman_dialogue(simulation: WorldSimulation) -> Dictionary:
 	var status := String(simulation.campaign_journal.quest_state(INFESTATION_ID).get("status", ""))
 	if status == "active":
+		if _vermin_still_alive(simulation):
+			return _dialogue("Foreman Dornik Coalbeard",
+				"Sealed gallery's due north of the hall, straight tunnel. Whatever's in there, it's still in there. Mind yourself.",
+				[{"id":"deepholds_infestation_status","label":"On my way."}])
 		return _dialogue("Foreman Dornik Coalbeard",
-			"Sealed gallery's due north of the hall, straight tunnel. Whatever's in there, it's still in there. Mind yourself.",
-			[{"id":"deepholds_infestation_status","label":"On my way."}])
+			"Crews are already back at the vein. Whatever you did down there, it worked.",
+			[{"id":"deepholds_foreman_leave","label":"Good."}])
 	if status == "completed":
 		return _dialogue("Foreman Dornik Coalbeard",
 			"Crews are already back at the vein. Whatever you did, the lower tunnels have gone quiet.",
@@ -214,6 +209,19 @@ static func _foreman_dialogue(simulation: WorldSimulation) -> Dictionary:
 	return _dialogue("Foreman Dornik Coalbeard",
 		"Third gallery's sealed off — something moved in a few weeks back, webbing thick as rope. Lost two crews before I called the retreat. Talk to the King if you're looking for real work.",
 		[{"id":"deepholds_foreman_leave","label":"I'll ask him."}])
+
+
+static func _vermin_still_alive(simulation: WorldSimulation) -> bool:
+	if simulation == null or simulation.campaign_journal == null:
+		return true
+	var roster_value: Variant = simulation.campaign_journal.world_flag(VERMIN_ROSTER_FLAG, [])
+	if not roster_value is Array or roster_value.is_empty():
+		return true
+	for character_id_value in roster_value:
+		var vermin := simulation.get_character(String(character_id_value))
+		if vermin == null or vermin.alive:
+			return true
+	return false
 
 
 static func _last_hold_decision_dialogue(simulation: WorldSimulation) -> Dictionary:
