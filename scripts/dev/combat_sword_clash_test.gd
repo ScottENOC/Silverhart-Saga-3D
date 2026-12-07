@@ -821,6 +821,7 @@ func _apply_targeted_weapon_grip(
 	var reach_result: Dictionary = {}
 	var arm_converged := false
 	var grip_world := Vector3.ZERO
+	var endpoint_metrics: Dictionary = {}
 	var convergence_frames := 0
 	var convergence_grip_error := INF
 	# The shared planner limits bone rotation per frame. Allow it to complete
@@ -836,6 +837,7 @@ func _apply_targeted_weapon_grip(
 		if bool(reach_result.get("clamped", false)):
 			continue
 		grip_world = _weapon_grip_world_position(actor, skeleton, director)
+		endpoint_metrics = _live_arm_endpoint_metrics(skeleton, reach_result)
 		convergence_grip_error = grip_world.distance_to(grip_target_world)
 		if convergence_grip_error <= 0.02:
 			arm_converged = true
@@ -846,16 +848,29 @@ func _apply_targeted_weapon_grip(
 		reach_layer.blend_seconds = previous_blend_seconds
 		return {
 			"ok": false,
-			"reason": "shared arm reach did not converge to the weapon grip (frames=%d convergence_grip_error_m=%.4f valid=%s clamped=%s planner_clamped=%s shortfall_m=%.4f goal_world=%s grip_world=%s target_world=%s reasons=%s)" % [
+			"reason": "shared arm reach did not converge (frames=%d grip_error_m=%.4f valid=%s clamped=%s planner_clamped=%s shortfall_m=%.4f grip_target_world=%s solver_wrist_world=%s requested_fingertip_world=%s planner_goal_world=%s planner_solved_tip_world=%s live_wrist_world=%s live_fingertip_bone_world=%s live_grip_world=%s solver_tip_offset_dir_world=%s planner_hand_dir_world=%s reasons=%s)" % [
 				convergence_frames, convergence_grip_error, str(reach_result.get("valid", false)),
 				str(reach_result.get("clamped", false)), str(reach_result.get("planner_clamped", false)),
-				float(reach_result.get("shortfall_m", 0.0)), str(reach_result.get("goal_world", Vector3.ZERO)),
-				str(grip_world), str(grip_target_world), str(reach_result.get("reasons", []))
+				float(reach_result.get("shortfall_m", 0.0)), str(grip_target_world),
+				str(command.get("solver_wrist_world", Vector3.ZERO)),
+				str(command.get("requested_fingertip_world", Vector3.ZERO)),
+				str(reach_result.get("goal_world", Vector3.ZERO)),
+				str(endpoint_metrics.get("planner_solved_tip_world", Vector3.ZERO)),
+				str(endpoint_metrics.get("live_wrist_world", Vector3.ZERO)),
+				str(endpoint_metrics.get("live_fingertip_bone_world", Vector3.ZERO)),
+				str(grip_world),
+				str(command.get("solver_tip_offset_dir_world", Vector3.ZERO)),
+				str(command.get("planner_hand_dir_world", Vector3.ZERO)),
+				str(reach_result.get("reasons", []))
 			],
 			"shortfall_m": shortfall,
 			"convergence_grip_error_m": convergence_grip_error,
 			"convergence_frames": convergence_frames,
-			"reach_result": reach_result
+			"reach_result": reach_result,
+			"endpoint_metrics": endpoint_metrics,
+			"grip_target_world": grip_target_world,
+			"solver_wrist_world": command.get("solver_wrist_world", Vector3.ZERO),
+			"requested_fingertip_world": command.get("requested_fingertip_world", Vector3.ZERO)
 		}
 
 	# The analytic weapon-arm solver supplies the permitted wrist roll. The
@@ -1529,6 +1544,8 @@ func _reach_weapon_grip(
 	# lands at the solver's grip-derived wrist position.
 	var fingertip_target_model: Vector3 = weapon_pose["wrist"] + weapon_pose["hand_dir"] * float(rig.hand_len)
 	var fingertip_target_world: Vector3 = skeleton.global_transform * fingertip_target_model
+	var solver_wrist_world: Vector3 = skeleton.global_transform * Vector3(weapon_pose["wrist"])
+	var solver_tip_offset_dir_world: Vector3 = (skeleton.global_transform.basis * Vector3(weapon_pose.get("tip_offset_dir", weapon_pose["hand_dir"]))).normalized()
 	var hand_direction_world: Vector3 = (skeleton.global_transform.basis * weapon_pose["hand_dir"]).normalized()
 	var reach_command: Dictionary = director.reach(
 		&"right",
@@ -1539,7 +1556,35 @@ func _reach_weapon_grip(
 		return reach_command
 	reach_command["hand_roll_rad"] = float(weapon_pose.get("hand_roll_rad", 0.0))
 	reach_command["weapon_pose"] = weapon_pose
+	reach_command["solver_wrist_world"] = solver_wrist_world
+	reach_command["requested_fingertip_world"] = fingertip_target_world
+	reach_command["solver_tip_offset_dir_world"] = solver_tip_offset_dir_world
+	reach_command["planner_hand_dir_world"] = hand_direction_world
+	reach_command["solver_expected_fingertip_world"] = solver_wrist_world + solver_tip_offset_dir_world * float(rig.hand_len)
+	reach_command["planner_expected_fingertip_world"] = solver_wrist_world + hand_direction_world * float(rig.hand_len)
 	return reach_command
+
+
+
+
+func _live_arm_endpoint_metrics(skeleton: Skeleton3D, reach_result: Dictionary) -> Dictionary:
+	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
+	if bones.is_empty():
+		return {}
+	var wrist_model: Vector3 = skeleton.get_bone_global_pose(int(bones["hand"])).origin
+	var wrist_world: Vector3 = skeleton.global_transform * wrist_model
+	var fingertip_world := Vector3.ZERO
+	var fingertip_index := int(bones.get("finger_tip", -1))
+	if fingertip_index >= 0:
+		fingertip_world = skeleton.global_transform * skeleton.get_bone_global_pose(fingertip_index).origin
+	var solved_tip_world := Vector3.ZERO
+	if reach_result.has("tip"):
+		solved_tip_world = skeleton.global_transform * Vector3(reach_result["tip"])
+	return {
+		"live_wrist_world": wrist_world,
+		"live_fingertip_bone_world": fingertip_world,
+		"planner_solved_tip_world": solved_tip_world
+	}
 
 
 func _hand_finger_axis_world(skeleton: Skeleton3D) -> Vector3:
