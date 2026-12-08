@@ -27,6 +27,14 @@ func _run_tests() -> void:
 		assert(CLOTHING.SUPPORTED_VISUALS.has(String(entry.get("garment_id", ""))))
 		assert(entry.get("appearance", {}) is Dictionary and not entry.get("appearance", {}).is_empty())
 
+	var direct_buyer := CharacterState.new("clothing_direct_buyer", "Direct Buyer", Vector2i.ZERO)
+	direct_buyer.gold = 2000
+	var purchased := CLOTHING.purchase_stock(direct_buyer, village_stock[0])
+	assert(bool(purchased.get("ok", false)), "A generated clothing stock item should be purchasable.")
+	assert(direct_buyer.gold < 2000)
+	var purchased_item: Dictionary = purchased.get("item", {})
+	assert(purchased_item.get("garment_appearance", {}) is Dictionary and not purchased_item.get("garment_appearance", {}).is_empty())
+
 	var merchant_stock := MERCHANTS.stock_for("wick_hallow", 0.0)
 	var clothing_offer: Dictionary = {}
 	for offer in merchant_stock:
@@ -36,14 +44,6 @@ func _run_tests() -> void:
 	assert(not clothing_offer.is_empty(), "Village general stores should expose generated garment stock.")
 	var merchant_purchase := MERCHANTS.purchase("wick_hallow", player, String(clothing_offer.get("item_id", "")), "", 0.0)
 	assert(bool(merchant_purchase.get("ok", false)), "Generated garments should use the ordinary merchant purchase route.")
-
-	var direct_buyer := CharacterState.new("clothing_direct_buyer", "Direct Buyer", Vector2i.ZERO)
-	direct_buyer.gold = 2000
-	var purchased := CLOTHING.purchase_stock(direct_buyer, village_stock[0])
-	assert(bool(purchased.get("ok", false)), "A generated clothing stock item should be purchasable.")
-	assert(direct_buyer.gold < 2000)
-	var purchased_item: Dictionary = purchased.get("item", {})
-	assert(purchased_item.get("garment_appearance", {}) is Dictionary and not purchased_item.get("garment_appearance", {}).is_empty())
 
 	var skirt_appearance := CLOTHING.default_tailor_appearance("skirt")
 	skirt_appearance["material_id"] = "satin"
