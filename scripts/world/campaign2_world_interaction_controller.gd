@@ -9,7 +9,6 @@ const MILLBROOK_DRAGON_CONTENT = preload("res://scripts/simulation/millbrook_dra
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const UNICORN_TRACKING_SERVICE = preload("res://scripts/simulation/unicorn_tracking_service.gd")
-const DRUID_GROVE_QUEST_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 
 var simulation: WorldSimulation
 var runtime_host: Campaign2MultiStoryRuntimeHost
@@ -84,13 +83,7 @@ func interact_with_character(character_id: String) -> Dictionary:
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {"ok": false, "reason": "player_unavailable"}
-	var dialogue: Dictionary = {}
-	if character_id == "elder_nessa_wren":
-		dialogue = DRUID_GROVE_QUEST_CONTENT.dialogue_for_nessa(simulation)
-	elif character_id == "wild_unicorn":
-		dialogue = DRUID_GROVE_QUEST_CONTENT.dialogue_for_unicorn(simulation)
-	else:
-		return {"ok": false, "reason": "unsupported_character_interaction"}
+	var dialogue: Dictionary = LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_npc(simulation, character_id)
 	if dialogue.is_empty():
 		return {"ok": false, "reason": "dialogue_unavailable"}
 	var body := String(dialogue.get("text", ""))
