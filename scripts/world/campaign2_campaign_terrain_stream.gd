@@ -1,7 +1,7 @@
 extends "res://scripts/world/campaign2_regional_world_stream.gd"
+class_name Campaign2CampaignTerrainStream
 
 const DRUID_GROVE_ACTOR_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_druid_grove_actor_runtime.gd")
-class_name Campaign2CampaignTerrainStream
 ## Reuses the regional terrain renderer inside the authoritative main campaign.
 ## It deliberately does not create a second simulation, player, camera or UI.
 ## Hollowmere itself remains owned by its existing location presenter; all
