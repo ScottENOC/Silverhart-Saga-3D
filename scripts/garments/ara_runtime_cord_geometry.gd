@@ -11,7 +11,7 @@ static func build(polyline: Array[Vector3], radius: float, closed: bool, sides: 
 	for i in range(polyline.size()):
 		var previous: Vector3 = polyline[posmod(i - 1, polyline.size())] if closed else polyline[maxi(0, i - 1)]
 		var following: Vector3 = polyline[(i + 1) % polyline.size()] if closed else polyline[mini(polyline.size() - 1, i + 1)]
-		var tangent := following - previous
+		var tangent := _path_tangent(polyline, i, closed)
 		if tangent.length_squared() < 1.0e-18:
 			return _failure("Cord path contains a zero-length tangent at point %d." % i)
 		tangent = tangent.normalized()
