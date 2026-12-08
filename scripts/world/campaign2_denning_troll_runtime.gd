@@ -43,7 +43,7 @@ func _ensure_actor_for_state(character_id: String) -> void:
 	var profile := character_registry.get_monster_profile(TROLL_ID)
 	var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 	actor.name = "DenningTrollActor"
-	actor.creature_kind = "wolf"
+	actor.creature_kind = "troll"
 	actor.behaviour = "predator"
 	actor.model_path = String(profile.get("model_path", TROLL_MODEL))
 	actor.model_scale = float(profile.get("model_scale", 1.35))
