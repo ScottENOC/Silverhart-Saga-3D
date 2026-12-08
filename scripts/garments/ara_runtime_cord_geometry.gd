@@ -32,5 +32,40 @@ static func build(polyline: Array[Vector3], radius: float, closed: bool, sides: 
 	})
 
 
+static func _path_tangent(polyline: Array[Vector3], index: int, closed: bool) -> Vector3:
+	const EPSILON_SQUARED := 1.0e-18
+	var current: Vector3 = polyline[index]
+	var previous_index := -1
+	var following_index := -1
+	for offset in range(1, polyline.size()):
+		var candidate := index - offset
+		if closed:
+			candidate = posmod(candidate, polyline.size())
+		elif candidate < 0:
+			break
+		if polyline[candidate].distance_squared_to(current) > EPSILON_SQUARED:
+			previous_index = candidate
+			break
+	for offset in range(1, polyline.size()):
+		var candidate := index + offset
+		if closed:
+			candidate = posmod(candidate, polyline.size())
+		elif candidate >= polyline.size():
+			break
+		if polyline[candidate].distance_squared_to(current) > EPSILON_SQUARED:
+			following_index = candidate
+			break
+	var backward := current - polyline[previous_index] if previous_index >= 0 else Vector3.ZERO
+	var forward := polyline[following_index] - current if following_index >= 0 else Vector3.ZERO
+	if backward.length_squared() <= EPSILON_SQUARED:
+		return forward
+	if forward.length_squared() <= EPSILON_SQUARED:
+		return backward
+	var centred := backward + forward
+	# At a cusp the centred difference can cancel. Prefer the outgoing segment;
+	# otherwise retain the incoming direction rather than failing the whole garment.
+	return forward if centred.length_squared() <= EPSILON_SQUARED else centred
+
+
 static func _failure(message: String) -> Dictionary:
 	return {"ok": false, "error": message}
