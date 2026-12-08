@@ -162,7 +162,7 @@ func _run() -> void:
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Registering Wren must not refill her unequipped outer clothing slots")
 
 	var companion_overrides := [
-		{"id": "companion_mirabel_quill", "name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0, "slider": 0.0},
+		{"id": "companion_mirabel_quill", "name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1},
 		{"id": "companion_dagna", "name": "Dagna", "material": "linen", "colour": "#737D6B", "opacity": 1.0, "slider": 0.7},
 		{"id": "companion_reyna_fletcher", "name": "Reyna", "material": "lace", "colour": "#F2F0EA", "opacity": 0.8, "slider": 0.5}
 	]
