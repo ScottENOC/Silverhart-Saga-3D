@@ -12,6 +12,7 @@ func _run() -> void:
 	_test_fabric_patterns()
 	_test_all_female_profiles()
 	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
+	_test_garment_slot_coverage_and_layers()
 	var material_ids := GarmentCatalog.get_material_ids()
 	_check(material_ids.size() == 33, "Catalogue should expose 31 fabric patterns plus two openwork materials")
 	var npc_material_candidates := NpcGarmentAllocator._npc_material_candidates()
@@ -259,6 +260,70 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		push_error(message)
+
+func _test_garment_slot_coverage_and_layers() -> void:
+	var layered_state := CharacterState.new("garment_layer_test", "Garment Layer Test", Vector2i.ZERO)
+	for item_id in ["briefs", "trousers", "skirt"]:
+		var item := ItemCatalog.create_instance(item_id, "garment_layer_test_%s" % item_id)
+		_check(not item.is_empty(), "Expected item definition for %s" % item_id)
+		if item.is_empty():
+			continue
+		_check(layered_state.add_inventory_item(item), "Could not add %s to inventory" % item_id)
+		_check(layered_state.equip_inventory_item(String(item.get("instance_id", ""))), "Could not equip %s" % item_id)
+	_check(layered_state.equipped_item_data.has("underBottom"), "Briefs should occupy the underwear slot")
+	_check(layered_state.equipped_item_data.has("pants"), "Trousers should occupy the pants slot")
+	_check(layered_state.equipped_item_data.has("skirt"), "Skirt should occupy its independent slot")
+	var tights := {"instance_id": "garment_layer_test_tights", "id": "future_tights", "name": "Future Tights", "type": "clothing", "equipment_slot": "tights"}
+	_check(layered_state.add_inventory_item(tights), "Could not add future tights")
+	_check(layered_state.equip_inventory_item("garment_layer_test_tights"), "A data-defined tights slot should be equipable")
+	_check(layered_state.equipped_item_data.has("tights"), "Tights should coexist with briefs and a skirt")
+
+	var dress := {"id": "future_dress", "type": "clothing", "equipment_slot": "dress", "coverage_regions": ["torso", "hips", "legs"], "layer_role": "outer", "layer_order": 30}
+	var dress_equipment := {"dress": dress}
+	var dress_coverage := GarmentCatalog.get_equipped_coverage_regions(dress_equipment)
+	_check(dress_coverage.has("torso") and dress_coverage.has("hips") and dress_coverage.has("legs"), "Dress coverage should include torso and legs")
+	_check(not dress_equipment.has("shirt") and not dress_equipment.has("pants"), "Dress coverage must not occupy shirt or pants slots")
+	_check(GarmentCatalog.get_uncovered_coverage_regions(["torso", "hips", "legs"], dress_equipment).is_empty(), "Dress should satisfy those procedural coverage requirements")
+
+	var corset := {"id": "future_corset", "coverage_regions": ["torso"], "layer_order": 30, "layer_mode_orders": {"under_shirt": 25, "over_shirt": 35}, "layer_mode_requirements": {"under_shirt": ["shirt"], "over_shirt": ["shirt"]}}
+	var corset_under := corset.duplicate(true)
+	corset_under["garment_layer_mode"] = "under_shirt"
+	var corset_over := corset.duplicate(true)
+	corset_over["garment_layer_mode"] = "over_shirt"
+	_check(GarmentCatalog.get_layer_order_for_item(corset_under) == 25, "Corset should support an under-shirt layer order")
+	_check(GarmentCatalog.get_layer_order_for_item(corset_over) == 35, "Corset should support an over-shirt layer order")
+	_check(GarmentCatalog.get_available_layer_modes_for_item(corset, {"shirt": {}}).size() == 2, "Both corset modes should be available when a shirt is equipped")
+	_check(GarmentCatalog.get_available_layer_modes_for_item(corset, {}).is_empty(), "Corset modes should be unavailable without the compatible shirt")
+
+	var cloak := {"id": "future_cloak", "coverage_regions": ["torso", "arms"], "layer_order": 50, "layer_mode_orders": {"under_armour": 45, "over_armour": 60}, "layer_mode_requirements": {"under_armour": ["armour"], "over_armour": ["armour"]}}
+	_check(GarmentCatalog.get_layer_order_for_item({"id": "future_cloak", "layer_mode_orders": cloak.layer_mode_orders, "layer_mode_requirements": cloak.layer_mode_requirements, "layer_order": 50, "garment_layer_mode": "over_armour", "coverage_regions": ["torso"]}) == 60, "Cloak should support an over-armour layer order")
+	_check(GarmentCatalog.get_available_layer_modes_for_item(cloak, {"armour": {}}).size() == 2, "Cloak modes should be available with compatible armour")
+	_check(GarmentCatalog.get_available_layer_modes_for_item(cloak, {}).is_empty(), "Cloak modes should be unavailable without compatible armour")
+	_check(GarmentCatalog.get_render_priority_for_visual("skirt") == 30, "Skirt render priority should come from the catalogue")
+
+	var legacy_state := CharacterState.new("legacy_skirt_slot", "Legacy Skirt Slot", Vector2i.ZERO)
+	var legacy_skirt := ItemCatalog.create_instance("skirt", "legacy_saved_skirt")
+	legacy_skirt["equipment_slot"] = "pants"
+	legacy_state.equipment["pants"] = "skirt"
+	legacy_state.equipped_item_data["pants"] = legacy_skirt
+	legacy_state.inventory.append({"instance_id": "legacy_skirt_inventory", "id": "skirt", "equipment_slot": "pants", "type": "clothing"})
+	var restored := CharacterState.from_dict(legacy_state.to_dict())
+	_check(not restored.equipped_item_data.has("pants") and restored.equipped_item_data.has("skirt"), "Saved equipped skirts should migrate from pants to skirt")
+	_check(String(restored.equipped_item_data.get("skirt", {}).get("equipment_slot", "")) == "skirt", "Migrated equipped skirt should carry its new slot")
+	_check(String(restored.equipment.get("skirt", "")) == "skirt", "Equipment index should migrate with the skirt")
+	_check(String(restored.inventory[0].get("equipment_slot", "")) == "skirt", "Saved inventory skirts should also migrate to the skirt slot")
+
+	var masculine_state := CharacterState.new("masculine_bra_test", "Masculine Bra Test", Vector2i.ZERO)
+	masculine_state.gender_presentation = "Masculine"
+	var bra := ItemCatalog.create_instance("bra", "masculine_bra_test")
+	_check(masculine_state.add_inventory_item(bra), "Bra should be addable to a masculine character inventory")
+	_check(masculine_state.equip_inventory_item("masculine_bra_test"), "Equipment should not gender-restrict the bra slot")
+	var male_candidates := GarmentCatalog.get_garments_for_slot("underBottom", "male", "male")
+	var male_briefs_count := 0
+	for garment in male_candidates:
+		if String(garment.get("garment_type", "")) == "briefs":
+			male_briefs_count += 1
+	_check(male_briefs_count == 0, "Briefs should not be selected for male NPC procedural outfits")
 
 func _has_inventory_instance(state: CharacterState, instance_id: String) -> bool:
 	for item in state.inventory:
