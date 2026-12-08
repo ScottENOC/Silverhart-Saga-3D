@@ -37,8 +37,13 @@ func _run() -> void:
 	_check(layer.result(&"left").get("status", "") == "out_of_reach", "unreachable planted-foot target is reported")
 	var released: Dictionary = layer.release(&"left")
 	_check(bool(released["ok"]), "foot can be released")
+	skeleton.reset_bone_poses() # simulate the animation pose being restored before this modifier pass
+	var rest_ankle: Vector3 = skeleton.get_bone_global_pose(rig.foot_bone).origin
 	layer._solve_and_apply(0.1)
 	_check(float(layer.result(&"left").get("blend", 1.0)) < 1.0, "release fades the constraint")
+	var fading_ankle: Vector3 = skeleton.get_bone_global_pose(rig.foot_bone).origin
+	_check(fading_ankle.distance_to((skeleton.global_transform.affine_inverse() * target)) < rest_ankle.distance_to((skeleton.global_transform.affine_inverse() * target)), "release still applies a partial leg correction instead of dropping the constraint")
+	skeleton.reset_bone_poses()
 	layer._solve_and_apply(0.2)
 	_check(layer.result(&"left").is_empty(), "released foot returns fully to animation and clears its result")
 	layer.free()
