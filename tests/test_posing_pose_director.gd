@@ -23,6 +23,7 @@ func _run() -> void:
 	await _test_capabilities_and_partial_rig()
 	await _test_chain_order()
 	await _test_ownership()
+	await _test_foot_script_actions()
 	await _test_bad_targets()
 	_test_script_validation()
 	await _test_script_from_file()
@@ -122,6 +123,31 @@ func _test_ownership() -> void:
 	_check(bool(d.release_foot(&"left")["ok"]), "a foot constraint can be released")
 	_check(not d.limb_owners().has(&"foot_left"), "release frees foot ownership while its blend fades")
 
+	_clear()
+
+
+func _test_foot_script_actions() -> void:
+	var c := _make()
+	var d: Node = c["director"]
+	d.set_process(false)
+	var script := {"name": "deliberate_step", "duration": 0.7, "steps": [
+		{"at": 0.0, "do": "plant_foot", "side": "left"},
+		{"at": 0.1, "do": "step_foot", "side": "left", "target": [-0.18, 0.14, -0.10], "duration": 0.4},
+		{"at": 0.6, "do": "release_foot", "side": "left"}
+	]}
+	var started: Dictionary = d.play(script)
+	_check(bool(started["ok"]) and d.is_playing(), "a foot choreography script validates and starts")
+	_check(d.limb_owners().get(&"foot_left", "") == "foot", "the time-zero plant action claims the left foot")
+	d.step_script(0.1)
+	_check(d.limb_owners().get(&"foot_left", "") == "foot", "the step action retains the foot claim")
+	d.step_script(0.5)
+	var log: Array = d.script_log()
+	_check(log.size() == 3, "all three foot choreography actions are executed")
+	var all_ok := true
+	for entry in log:
+		all_ok = all_ok and bool(entry["ok"])
+	_check(all_ok, "plant, step and release succeed through the shared PoseDirector timeline")
+	_check(not d.limb_owners().has(&"foot_left"), "the scripted release frees the foot")
 	_clear()
 
 
