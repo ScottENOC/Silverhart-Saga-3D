@@ -4,6 +4,7 @@ extends RefCounted
 ## No new dialogue panel or relationship score disclosure is introduced.
 
 const CONTENT := preload("res://scripts/simulation/companion_personality_dialogue_content.gd")
+const PERSONALITY_KNOWLEDGE := preload("res://scripts/simulation/companion_personality_knowledge_service.gd")
 const META_KEY := "companion_personality_dialogue_state"
 const DAY_SECONDS := 86400.0
 
@@ -105,6 +106,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		topic_states[key] = topic_state
 		state["topics"] = topic_states
 		simulation.set_meta(META_KEY, state)
+		PERSONALITY_KNOWLEDGE.record_personality_topic(simulation, companion_id, topic_id)
 		return {
 			"handled": true,
 			"ok": true,

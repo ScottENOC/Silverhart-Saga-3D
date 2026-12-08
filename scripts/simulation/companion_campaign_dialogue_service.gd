@@ -11,6 +11,7 @@ const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_react
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const PERSONALITY_DIALOGUE := preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
+const PERSONALITY_KNOWLEDGE := preload("res://scripts/simulation/companion_personality_knowledge_service.gd")
 const TRIAD_CONVERSATIONS := preload("res://scripts/simulation/companion_triad_conversation_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
@@ -62,6 +63,9 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append(wren_moment_choice)
 		for evergreen_choice in EVERGREEN_DIALOGUE.suggested_topics_for_companion(simulation, canonical_id):
 			wren_choices.append(evergreen_choice)
+		var wren_knowledge_choice := PERSONALITY_KNOWLEDGE.review_choice(simulation, canonical_id)
+		if not wren_knowledge_choice.is_empty():
+			wren_choices.append(wren_knowledge_choice)
 		var wren_private_barks := _append_private_reaction_choices(simulation, canonical_id, wren_choices)
 		backfill_presentation = _merge_private_reaction_barks(backfill_presentation, wren_private_barks)
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
@@ -159,6 +163,9 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		choices.append(moment_choice)
 	for evergreen_choice in EVERGREEN_DIALOGUE.suggested_topics_for_companion(simulation, canonical_id):
 		choices.append(evergreen_choice)
+	var knowledge_choice := PERSONALITY_KNOWLEDGE.review_choice(simulation, canonical_id)
+	if not knowledge_choice.is_empty():
+		choices.append(knowledge_choice)
 	var companion_private_barks := _append_private_reaction_choices(simulation, canonical_id, choices)
 	backfill_presentation = _merge_private_reaction_barks(backfill_presentation, companion_private_barks)
 	return {
@@ -321,6 +328,12 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("companion_personality_knowledge:"):
+		var knowledge_companion_id := choice_id.trim_prefix("companion_personality_knowledge:")
+		var knowledge_note := PERSONALITY_KNOWLEDGE.personality_note(simulation, knowledge_companion_id)
+		if knowledge_note.is_empty():
+			return _choice_failure(_companion_display_name(knowledge_companion_id), "You have not learned enough about them to form a note yet.")
+		return {"handled":true,"ok":true,"dialogue":{"speaker":_companion_display_name(knowledge_companion_id),"text":knowledge_note,"choices":[{"id":"continue","label":"Back","text":""}]}}
 	var triad_result := TRIAD_CONVERSATIONS.resolve_choice(simulation, choice)
 	if bool(triad_result.get("handled", false)):
 		return triad_result

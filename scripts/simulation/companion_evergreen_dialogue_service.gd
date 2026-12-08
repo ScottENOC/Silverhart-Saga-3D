@@ -5,6 +5,7 @@ extends RefCounted
 
 const STATE_META_KEY := "companion_evergreen_dialogue_state"
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const PERSONALITY_KNOWLEDGE := preload("res://scripts/simulation/companion_personality_knowledge_service.gd")
 const WREN := "wren_talbot"
 const ALDRIC := "ser_aldric_thorne"
 const DAY := 86400.0
@@ -357,6 +358,7 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 	state[id] = companion_history
 	simulation.set_meta(STATE_META_KEY, state)
 	_record_conversation_memory(simulation, id, topic_id, topic, selected_variant_index, uses + 1)
+	PERSONALITY_KNOWLEDGE.record_evergreen_topic(simulation, id, topic_id, selected_variant_index, uses + 1)
 	return {"ok":true,"speaker":_display_name(id),"text":text,"topic_id":topic_id,"character_id":id,"companion_id":id,"uses":uses + 1,"variant_index":selected_variant_index}
 
 
