@@ -31,10 +31,11 @@ func _test_character_round_trip() -> void:
 	original.max_health = 100
 	original.health = 73
 	original.time_points = 87.5
-	original.time_points_per_tick = 1.25
 	original.total_time_points_spent = 42.0
-	original.quick_recovery_rank = 4
 	original.skills["fastMovement"] = 2
+	original.skills["timePointRate"] = 5
+	original.skills["quickRecovery"] = 4
+	original.sync_skill_effects()
 	original.equipment["armour"] = "light_armor"
 	var restored := CharacterState.from_dict(original.to_dict())
 	_check(restored.id == original.id)
@@ -490,9 +491,9 @@ func _test_campaign_character_factory() -> void:
 			warlord_profile = profile
 	var nix := CampaignCharacterFactory.create_npc_state("companion_nix_sharpear", "Nix Sharpear", Vector2i.ZERO, nix_profile, loadouts)
 	_check(nix.skill_progression_initialized and nix.tags.has("campaign2_monster_npc"), "Goblin NPC profiles should use the monster skill-rank rules")
-	_check(int(nix.skills.get("dagger_hit", 0)) == 2 and int(nix.skills.get("stealth_rogue", 0)) == 2, "Nix should retain both authored second-rank skills through skill-point purchases")
+	_check(int(nix.skills.get("dagger_hit", 0)) == 2 and int(nix.skills.get("stealth_rogue", 0)) == 2, "Nix should retain both authored second-rank skills through skill-point purchases; skills=%s pools=%s tags=%s warnings=%s" % [nix.skills, nix.attributes, nix.tags, nix.npc_progression_warnings])
 	var warlord := CampaignCharacterFactory.create_npc_state("companion_warlord_grukk", "Warlord Grukk Ironhide", Vector2i.ZERO, warlord_profile, loadouts)
-	_check(warlord.skill_progression_initialized and warlord.level == 4 and int(warlord.skills.get("axe_hit", 0)) == 2, "Warlord Grukk's four-level Fighter build should fund his authored axe skills")
+	_check(warlord.skill_progression_initialized and warlord.level == 4 and int(warlord.skills.get("axe_hit", 0)) == 2, "Warlord Grukk's four-level Fighter build should fund his authored axe skills; skills=%s pools=%s tags=%s equipment=%s warnings=%s" % [warlord.skills, warlord.attributes, warlord.tags, warlord.equipment, warlord.npc_progression_warnings])
 	var old_mac := CampaignCharacterFactory.create_npc_state(
 		"old_mac", "Old Mac", Vector2i.ZERO,
 		{
@@ -678,7 +679,7 @@ func _test_race_class_character_creation() -> void:
 	easy_profile["difficulty_mode"] = "easy"
 	var easy := CharacterCreationRules.create_player_state(easy_profile, "easy", Vector2i.ZERO)
 	_check(easy.gold == 98)
-	_check(easy.max_health == 110 and easy.health == 110)
+	_check(easy.max_health == 20 and easy.health == 20, "Easy-mode bonus Health should use the canonical 10 HP humanoid base")
 	_check(int(easy.skills.get("health", 0)) == 1 and int(easy.free_skill_ranks.get("health", 0)) == 1)
 
 	var hard_profile := profile.duplicate(true)

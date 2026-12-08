@@ -46,6 +46,14 @@ static func _pool_options(character: CharacterState, skill: Dictionary) -> Array
 		options.append(tree)
 	elif tree != "misc" and int(character.attributes.get("wildcard", 0)) > 0:
 		options.append("wildcard")
+	# Authored monster NPCs can exceed player skill-rank caps. When their
+	# racial/class pools are exhausted, source-authored extra ranks may draw
+	# from another remaining pool rather than being silently discarded.
+	if options.is_empty() and character.tags.has("campaign2_monster_npc"):
+		for pool in character.attributes:
+			if int(character.attributes.get(pool, 0)) > 0:
+				options.append(String(pool))
+		options.sort()
 	return options
 
 static func _dynamic_prerequisite_met(character: CharacterState, skill: Dictionary, context: Dictionary) -> bool:

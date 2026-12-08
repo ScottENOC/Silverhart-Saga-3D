@@ -102,11 +102,6 @@ static func _build_attributes(race: String, class_sequence: Array[String]) -> Di
 		var class_bonus: Dictionary = CharacterCreationRules.class_definition(class_id).get("bonus", {})
 		for pool in class_bonus:
 			attributes[pool] = int(attributes.get(pool, 0)) + int(class_bonus[pool])
-	if _racial_tree(race).is_empty():
-		if int(attributes.get("wildcard", 0)) > 0:
-			attributes["wildcard"] = int(attributes["wildcard"]) - 1
-		var primary := class_sequence[0] if not class_sequence.is_empty() else "fighter"
-		attributes[primary] = int(attributes.get(primary, 0)) + 1
 	return attributes
 
 static func _counts(sequence: Array[String]) -> Dictionary:
