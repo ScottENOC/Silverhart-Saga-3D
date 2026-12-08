@@ -12,6 +12,7 @@ var frame_right := Vector3.RIGHT
 var frame_up := Vector3.UP
 var frame_forward := Vector3.FORWARD
 var rest_pole := Vector3.FORWARD
+var rest_foot_forward := Vector3.FORWARD
 var hip_bone := -1
 var upper_bone := -1
 var lower_bone := -1
