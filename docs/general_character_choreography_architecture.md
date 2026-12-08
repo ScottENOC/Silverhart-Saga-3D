@@ -404,3 +404,14 @@ The foot modifier is ordered after head/torso, arm reach and finger layers, and 
 **Scope boundary:** this is a local foot-anchor and stepping constraint, not yet a complete stance or locomotion system. It does not move the pelvis or actor root, compute a support polygon or centre of mass, guarantee balance, coordinate both feet with a root trajectory, or take ownership from the ordinary world-movement presentation tween. A step can therefore be correctly solved at the leg level without yet constituting a convincing full-body advance. Those are the next separate motion-facade and pelvis/balance responsibilities; do not claim the Aldric combat approach proof is complete until they exist.
 
 The next integration proof should use the same director timeline for an explicit combat stance, controlled weight shift, foot advance and recovery, with Wren stationary. Once that uses a coordinated root/pelvis solution, the same action primitives can be scheduled for dance, cutscenes and social choreography without adding scene-specific leg systems.
+
+## Fourth implementation slice: exclusive visual-root motion ownership
+
+`HexActorPresentation` now exposes an explicit choreography motion lease for the actor's **visual** world transform:
+
+- `acquire_choreography_motion(owner)` cancels any in-flight ordinary movement and locomotion-stop tween, stops the walk presentation, and returns the starting world transform.
+- `set_choreography_root_transform(owner, transform)` applies an authored world-space position and rotation while preserving the actor's presentation scale.
+- `release_choreography_motion(owner)` releases ownership without snapping the actor or automatically restarting ordinary locomotion.
+- Only the current owner may write or release the lease. Ordinary `present_move_to()` requests are ignored while the lease is held, so path-following tweens cannot fight a choreography trajectory.
+
+This is a presentation-only handoff. It does not update `CharacterState`, `WorldSimulation`, hex occupancy or logical movement; choreography must not silently move the simulated character. The caller must release its lease on completion, cancellation and actor teardown. This slice does **not** yet provide pelvis adjustment, support-polygon/centre-of-mass balance, foot/root coordination, or an Aldric combat proof. The lease only establishes unambiguous ownership of the actor transform so those systems can be built without competing with the existing path tween.
