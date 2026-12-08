@@ -76,8 +76,8 @@ static func from_skeleton(skeleton: Skeleton3D, side: StringName) -> RefCounted:
 		return null
 	if rig.toe_end_bone >= 0:
 		rig.toe_len = toe.distance_to(_pos(skeleton, rig.toe_end_bone))
-	var left_hip := _pos(skeleton, int(other["upper"])) if side == &"right" else rig.hip
-	var right_hip := rig.hip if side == &"right" else _pos(skeleton, int(other["upper"]))
+	var left_hip: Vector3 = _pos(skeleton, int(other["upper"])) if side == &"right" else rig.hip
+	var right_hip: Vector3 = rig.hip if side == &"right" else _pos(skeleton, int(other["upper"]))
 	rig.frame_right = (right_hip - left_hip).normalized()
 	var head := find_bone(skeleton, ["Head"])
 	var hips_pos := _pos(skeleton, rig.hip_bone)
@@ -87,9 +87,9 @@ static func from_skeleton(skeleton: Skeleton3D, side: StringName) -> RefCounted:
 	if rig.frame_up.length_squared() < 1e-8:
 		return null
 	rig.frame_forward = rig.frame_up.cross(rig.frame_right).normalized()
-	var knee_line := ankle - rig.hip
-	var t := (knee - rig.hip).dot(knee_line) / maxf(knee_line.length_squared(), 1e-8)
-	var projected_knee := rig.hip + knee_line * t
-	var bend := knee - projected_knee
+	var knee_line: Vector3 = ankle - rig.hip
+	var t: float = (knee - rig.hip).dot(knee_line) / maxf(knee_line.length_squared(), 1e-8)
+	var projected_knee: Vector3 = rig.hip + knee_line * t
+	var bend: Vector3 = knee - projected_knee
 	rig.rest_pole = bend.normalized() if bend.length_squared() > 1e-8 else rig.frame_forward
 	return rig
