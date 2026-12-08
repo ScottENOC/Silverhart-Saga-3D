@@ -12,8 +12,8 @@ const TRACK_PRESENTATION = preload("res://scripts/world/world_unicorn_track_pres
 
 const CHUNK_SIZE := 24
 const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
-const UNICORN_PATROL_STEP_INTERVAL := 0.4
-const UNICORN_MOVE_PRESENTATION_SECONDS := 0.4
+const UNICORN_PATROL_STEP_INTERVAL := 1.0
+const UNICORN_MOVE_PRESENTATION_SECONDS := 0.8
 const UNICORN_ID := "wild_unicorn"
 const NESSA_ID := "elder_nessa_wren"
 const WOLF_IDS: Array[String] = [
