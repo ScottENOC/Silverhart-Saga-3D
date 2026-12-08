@@ -374,3 +374,15 @@ The first full-body implementation slice is deliberately narrow and is stacked o
 This is **rig discovery and measurement only**. It does not yet rotate leg bones, plant feet, move the actor root, calculate balance, or claim that the full-body solver exists. It is intentionally the first reusable primitive before adding a leg IK application layer. The existing analytic `TwoBoneIK` is the candidate mathematical primitive for hip-knee-ankle solving; it should be reused and tested against these discovered proportions rather than duplicating another two-bone solver.
 
 The first solver layer must rebuild measurements from the live skeleton pose each modifier pass (as the arm reach layer does), so it sees pelvis/torso motion applied earlier in the modifier chain. The eventual modifier order should be: animation retargeting, torso/pelvis procedural layers, leg IK/foot constraints, arm reach, hand/prop constraints, then final anchor recording. Exact order may be adjusted once root/pelvis ownership and foot contact are implemented and measured.
+
+
+## Second implementation slice: leg IK and pose application
+
+The follow-on leg motion slice reuses the existing analytic `ik_two_bone.gd` solver rather than introducing a separate leg-only IK implementation:
+
+- `LegPoseSolver` solves a model-space ankle target from the discovered hip, segment lengths and knee pole; it reports unreachable targets instead of claiming success.
+- `LegPoseApplier` rotates the upper leg, lower leg and foot to the solved knee/ankle and measured foot-forward direction. It does not translate or scale bones, and refuses invalid solutions.
+- `LegRig` now retains the measured rest foot-forward direction.
+- A deterministic headless test checks a raised forward step, ankle target accuracy, preserved upper/lower segment lengths, foot direction and out-of-reach rejection.
+
+This is still a low-level pose primitive, not yet a planted-foot/support-polygon system. It does not move the pelvis/root, infer ground contact, blend with locomotion clips, or expose a choreography action. Those responsibilities must be layered on deliberately after this solve is validated.
