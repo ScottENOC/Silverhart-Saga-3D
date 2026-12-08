@@ -12,6 +12,19 @@ const COMPANY_QUEST := "seraphine_crown_and_company"
 const BORDER_QUEST := "seraphine_border_decree"
 const SECRETS_QUEST := "seraphine_what_crown_may_hide"
 const COMPANION_RUNTIME := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
+const QUEEN_POLICY_TAGS := {
+	"public_audit":{"accountable_authority":1.0,"procedural":1.0,"transparency":1.0},
+	"emergency_seizure":{"centralising":1.0,"expedient":1.0,"security_first":1.0},
+	"brokered_limits":{"pluralism":1.0,"pragmatic":1.0,"restrained_power":1.0},
+	"equal_law":{"individual_responsibility":1.0,"proportionality":1.0,"restrained_power":1.0},
+	"security_zones":{"pragmatic":1.0,"security_first":1.0,"discretion":1.0},
+	"collective_penalties":{"collective_punishment":1.0,"hierarchical":1.0,"security_first":1.0},
+	"charter_review":{"accountable_authority":1.0,"transparency":1.0,"restrained_power":1.0},
+	"narrow_seals":{"discretion":1.0,"pragmatic":1.0,"procedural":1.0},
+	"royal_secrets":{"secrecy":1.0,"centralising":1.0,"hierarchical":1.0},
+	"queen_decides":{"delegates_judgement":1.0}
+}
 const RELATIONSHIPS := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const DECISION_ANTICIPATION := preload("res://scripts/simulation/companion_decision_anticipation_service.gd")
 
@@ -160,6 +173,33 @@ const REACTIONS := {
 	"charter_review": {"wren_talbot": 3, "ser_aldric_thorne": 3, "mirabel_quill": 3, "reyna_fletcher": 3},
 	"narrow_seals": {"mirabel_quill": 1, "reyna_fletcher": 1},
 	"royal_secrets": {"wren_talbot": -4, "ser_aldric_thorne": -3, "mirabel_quill": -5, "reyna_fletcher": -5, "brother_alden": -2}
+}
+
+
+const QUEEN_REACTION_LINES := {
+	"emergency_seizure": [
+		{"companion_id":"ser_aldric_thorne","merge_key":"seraphine:emergency_power","urgency":2,"public_text":"Your Majesty, emergency authority should still answer to law. If the seizures are necessary, record what was taken and why.","deferred_text":"Aldric lowers his voice. “The seizure may work. What worries me is how easily necessity becomes precedent.”"},
+		{"companion_id":"reyna_fletcher","merge_key":"seraphine:emergency_power","urgency":1,"whisper_text":"Fast and effective. Also exactly the sort of power nobody gives back willingly.","deferred_text":"Reyna glances back toward the palace. “That was efficient. Efficiency is not the same thing as safety.”"}
+	],
+	"collective_penalties": [
+		{"companion_id":"wren_talbot","merge_key":"seraphine:collective_punishment","urgency":3,"public_text":"No. Punish the people who hid raiders. Do not make everyone nearby guilty because finding the right person is harder.","deferred_text":"Wren waits until nobody else is close. “If guilt belongs to a village instead of a person, power never has to prove anything.”"},
+		{"companion_id":"reyna_fletcher","merge_key":"seraphine:collective_punishment","urgency":2,"whisper_text":"This will buy quiet and destroy informants. Frightened communities stop telling patrols what they know.","deferred_text":"Reyna says quietly, “Collective penalties make intelligence worse. Everyone learns that speaking to us can punish their neighbours.”"},
+		{"companion_id":"brother_alden","merge_key":"seraphine:collective_punishment","urgency":1,"privacy_threshold":2,"deferred_text":"Alden says, “There is a difference between accepting collateral harm and declaring innocent people part of the punishment.”"}
+	],
+	"royal_secrets": [
+		{"companion_id":"mirabel_quill","merge_key":"seraphine:unreviewable_secrecy","urgency":2,"whisper_text":"Dangerous knowledge sometimes needs a locked door. It does not need a door whose existence cannot be questioned.","deferred_text":"Mirabel folds her arms. “I believe in restricted knowledge. I do not believe the person hiding it should be the only person allowed to decide whether hiding it was justified.”"},
+		{"companion_id":"reyna_fletcher","merge_key":"seraphine:unreviewable_secrecy","urgency":2,"whisper_text":"A secret council with no outside review is an intelligence service that gets to grade its own mistakes.","deferred_text":"Reyna says, “Secrets are tools. Making secrecy permanent turns the tool into the institution.”"},
+		{"companion_id":"brother_alden","merge_key":"seraphine:unreviewable_secrecy","urgency":1,"deferred_text":"Alden says, “Some things must be done quietly. I am less comfortable with deciding that nobody living later may ask what was done.”"}
+	],
+	"public_audit": [
+		{"companion_id":"mirabel_quill","merge_key":"seraphine:accountability","defer":true,"deferred_text":"Mirabel smiles faintly. “An institution voluntarily leaving evidence for people who may disagree with it later. Rarer than it should be.”"}
+	],
+	"equal_law": [
+		{"companion_id":"wren_talbot","merge_key":"seraphine:equal_law","defer":true,"deferred_text":"Wren says, “I noticed what you did in there. You made them prove who actually did something before reaching for punishment.”"}
+	],
+	"charter_review": [
+		{"companion_id":"reyna_fletcher","merge_key":"seraphine:accountability","defer":true,"deferred_text":"Reyna nods once. “Keep secrets when you must. Keep records so somebody can tell later whether you really had to.”"}
+	]
 }
 
 const THEMES := {
@@ -557,6 +597,20 @@ static func resolve(simulation: WorldSimulation, outcome: String, queen_decides:
 	state["policies"] = policies
 	journal.world_flags[STATE_FLAG] = state
 	var effects := _apply_outcome_effects(simulation, quest_id, effective_outcome, spec)
+	var evidence_choice := "queen_decides" if queen_decides else effective_outcome
+	var evidence_tags: Dictionary = QUEEN_POLICY_TAGS.get(evidence_choice, {}).duplicate(true)
+	var behaviour_evidence: Dictionary = {}
+	if not evidence_tags.is_empty():
+		behaviour_evidence = COMPANION_RUNTIME.record_player_choice(
+			simulation,
+			"seraphine_governance:%s:%s" % [quest_id, evidence_choice],
+			quest_id,
+			evidence_choice,
+			evidence_tags,
+			{"chapter_id":quest_id,"effective_resolution":effective_outcome,"delegated_to_queen":queen_decides},
+			PARTY_REACTIONS.verified_witness_ids(simulation)
+		)
+	var party_reaction_presentation := _route_queen_reactions(simulation, effective_outcome) if not queen_decides else {"immediate":[], "queued":[]}
 	var player := simulation.get_character(simulation.player_character_id)
 	if player != null:
 		player.experience += 400 if quest_id == SECRETS_QUEST else 300
@@ -567,6 +621,8 @@ static func resolve(simulation: WorldSimulation, outcome: String, queen_decides:
 		"resolution": "queen_decides" if queen_decides else effective_outcome,
 		"effective_resolution": effective_outcome,
 		"world_effects": effects,
+		"behaviour_evidence": behaviour_evidence,
+		"party_reaction_presentation": party_reaction_presentation,
 		"text": String(spec.get("text", "")),
 		"status_message": "Royal arc complete: %s." % String(CHAPTERS[quest_id].get("title", quest_id))
 	}
@@ -599,6 +655,69 @@ static func _apply_outcome_effects(simulation: WorldSimulation, quest_id: String
 	effects["companion_reactions"] = _apply_companion_reactions(simulation, quest_id, outcome)
 	journal.world_flags["seraphine_arc_last_world_effects"] = effects.duplicate(true)
 	return effects
+
+
+static func _source_reaction_channel(reaction: Dictionary) -> String:
+	if bool(reaction.get("defer", false)):
+		return "defer"
+	var companion_id := String(reaction.get("companion_id", ""))
+	var scores: Dictionary = PARTY_REACTIONS.PROFILES.get(companion_id, {"public":0.33,"whisper":0.33,"defer":0.34}).duplicate(true)
+	var urgency := float(reaction.get("urgency", 0))
+	scores["public"] = float(scores.get("public", 0.0)) + urgency * 0.08
+	scores["defer"] = float(scores.get("defer", 0.0)) - urgency * 0.05
+	if bool(reaction.get("criticism_of_player", false)):
+		scores["public"] = float(scores.get("public", 0.0)) - 0.18
+		scores["defer"] = float(scores.get("defer", 0.0)) + 0.16
+	if bool(reaction.get("sensitive", false)):
+		scores["public"] = float(scores.get("public", 0.0)) - 0.20
+		scores["whisper"] = float(scores.get("whisper", 0.0)) + 0.18
+	if not String(reaction.get("public_text", "")).strip_edges().is_empty():
+		scores["public"] = float(scores.get("public", 0.0)) + 0.08
+	if not String(reaction.get("whisper_text", "")).strip_edges().is_empty():
+		scores["whisper"] = float(scores.get("whisper", 0.0)) + 0.08
+	var preferred_channel := String(reaction.get("preferred_channel", ""))
+	if scores.has(preferred_channel):
+		scores[preferred_channel] = float(scores.get(preferred_channel, 0.0)) + 0.5
+	var channels: Array[String] = ["public", "whisper", "defer"]
+	channels.sort_custom(func(a: String, b: String) -> bool:
+		return float(scores.get(a, 0.0)) > float(scores.get(b, 0.0))
+	)
+	return channels[0] if not channels.is_empty() else "defer"
+
+
+static func _route_queen_reactions(simulation: WorldSimulation, outcome: String) -> Dictionary:
+	var presentation := {"immediate":[], "queued":[]}
+	var immediate_slot_claimed := false
+	var deferred_slot_claimed := false
+	var event_id := "seraphine:" + outcome
+	for reaction_value in QUEEN_REACTION_LINES.get(outcome, []):
+		if not reaction_value is Dictionary:
+			continue
+		var reaction: Dictionary = reaction_value
+		var companion_id := String(reaction.get("companion_id", ""))
+		if not simulation.is_party_member(companion_id) and not simulation.is_party_member("companion_" + companion_id):
+			continue
+		var source_channel := _source_reaction_channel(reaction)
+		var use_immediate_slot := source_channel != "defer" and not immediate_slot_claimed
+		if not use_immediate_slot and deferred_slot_claimed:
+			break
+		var routed := reaction.duplicate(true)
+		routed["event_id"] = event_id
+		routed["topic"] = "Queen Seraphine's decision"
+		routed["privacy_threshold"] = int(reaction.get("privacy_threshold", 2))
+		if use_immediate_slot:
+			immediate_slot_claimed = true
+			routed["channels"] = [source_channel]
+		else:
+			deferred_slot_claimed = true
+			routed["channels"] = ["defer"]
+			routed["defer"] = true
+		var result := PARTY_REACTIONS.route_reactions(simulation, [routed], event_id)
+		for immediate_value in result.get("immediate", []):
+			presentation["immediate"].append(immediate_value)
+		for queued_value in result.get("queued", []):
+			presentation["queued"].append(queued_value)
+	return presentation
 
 
 static func _apply_companion_reactions(simulation: WorldSimulation, quest_id: String, outcome: String) -> Dictionary:
@@ -790,6 +909,8 @@ static func _resolution_response(result: Dictionary) -> Dictionary:
 		"ok": true,
 		"quest_completed": true,
 		"world_effects": result.get("world_effects", {}),
+		"party_reaction_presentation": result.get("party_reaction_presentation", {}),
+		"behaviour_evidence": result.get("behaviour_evidence", {}),
 		"status_message": String(result.get("status_message", "")),
 		"dialogue": _dialogue("Queen Seraphine Corrin", String(result.get("text", "")), [{"id": "conversation_end", "label": "Then it is decided."}])
 	}

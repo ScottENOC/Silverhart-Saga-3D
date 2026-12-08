@@ -90,7 +90,7 @@ The companion interaction policy in Hex-crpg `partyConversationDynamics.js` (sou
 | Per-companion public / whisper / deferred profiles | Not yet ported |
 | Audience, hearing and line-of-sight privacy | No shared dialogue-hearing or line-of-sight policy was found in `WorldSimulation`; only world hex-distance helpers are present. Do not approximate hearing with guessed hex radii |
 | Pending private conversation queue, merging, urgency and response memory | Not yet ported as a shared runtime service |
-| Queen policy tags and governance reactions | Not yet ported from `partyConversationDynamics.js` |
+| Queen policy tags and governance reactions | Exact source tags are recorded at Seraphine's authoritative policy resolution; six authored reaction sets route through the verified public/whisper/deferred service and ambient presenter |
 | Conversation topic memory and personality clues | Silverhart has `CompanionEvergreenDialogueService` and separate personality/relationship services; parity against source `companionConversationMemory.js` and its topic registry still needs a branch-by-branch audit |
 
 This separates actual port coverage from the presence of similarly named systems. In particular, having character skills and a dialogue panel is not proof that party expertise, conditional voice options or overhearing behaviour has been ported.
@@ -111,6 +111,8 @@ Added `CompanionPartyReactionState` and `CompanionPartyReactionService` as simul
 
 **Integration boundary:** the active Hollowmere `HollowTankard` world adapter now configures and refreshes the shared perception adapter before companion conversations and choice resolution, and presents immediate reactions through the existing ambient presenter. Other world scenes with independent actor maps must configure the same adapter if they are to support the same reaction behaviour.
 
+**Queen policy reaction integration:** Seraphine's nine direct policy outcomes now record the source tag mappings (including delegation only when the player asks the Queen to decide). The six source outcomes with spoken companion reactions preserve their authored public, whisper and deferred lines. The source's one-immediate/one-deferred cap is retained; unknown perception queues the reaction rather than guessing who heard it. `HollowTankard` hands immediate lines to the existing ambient speech-bubble presenter. The three other policy outcomes have no source-authored spoken reaction and therefore do not gain invented lines.
+
 ## Deliberately not included yet
 
 The following source features remain separate follow-up work:
@@ -119,7 +121,7 @@ The following source features remain separate follow-up work:
 2. Wire the same perception/presentation adapter into any additional world scenes that do not use the HollowTankard world controller. The current active Hollowmere scene is wired; no other scene should invent its own hearing or privacy thresholds.
 3. Add companion expertise/voice weighting from actual character skills, classes and races.
 4. Add behaviour-conditioned player voice variants.
-5. Add Queen Seraphine's governance tags and reaction rules against real target quest outcomes.
+5. Complete the branch-by-branch parity audit for companion conversation topic memory and personality clue discovery.
 
 The private queue, expiry, merge policy, privacy thresholds, response memory and save/restore are implemented in phase 4. Do not implement hearing distance as guessed hex thresholds; the world host must own perception facts.
 

@@ -12,6 +12,7 @@ var failures := 0
 func _initialize() -> void:
 	_test_influence_gate_and_dialogue_routing()
 	_test_counsel_gate_and_public_audit()
+	_test_source_queen_reaction_routing()
 	_test_learned_personality_review_is_knowledge_gated()
 	_test_border_and_secrets_chapters()
 	_test_autonomous_resolution_and_posture()
@@ -115,6 +116,52 @@ func _test_counsel_gate_and_public_audit() -> void:
 	_check(CONTENT.can_start(simulation, CONTENT.BORDER_QUEST), "The Border Decree unlocks after twelve in-game hours.")
 
 
+
+func _test_source_queen_reaction_routing() -> void:
+	_check(CONTENT.QUEEN_REACTION_LINES.size() == 6, "All six source-authored Queen reaction sets are present.")
+	var simulation := _new_simulation()
+	simulation.party_member_ids.append("ser_aldric_thorne")
+	simulation.party_member_ids.append("reyna_fletcher")
+	var snapshot := {
+		"verified":true,
+		"captured_at":simulation.clock.world_seconds,
+		"recipients":{
+			"ser_aldric_thorne":{
+				"channels":["public", "whisper"],
+				"private_conversation_allowed":false,
+				"privacy_level":0,
+				"witnessed_choice":true
+			},
+			"reyna_fletcher":{
+				"channels":["public", "whisper"],
+				"private_conversation_allowed":false,
+				"privacy_level":0,
+				"witnessed_choice":true
+			}
+		}
+	}
+	_check(simulation.set_dialogue_perception_snapshot(snapshot), "A fresh verified perception snapshot is accepted for the Queen's decision.")
+	_start_chapter(simulation, CONTENT.COMPANY_QUEST)
+	_hear_counsel(simulation, CONTENT.COMPANY_QUEST)
+	var result := CONTENT.resolve(simulation, "emergency_seizure")
+	_check(bool(result.get("quest_completed", false)), "The emergency-seizure choice resolves before its companion reactions are presented.")
+	var presentation: Dictionary = result.get("party_reaction_presentation", {})
+	var immediate: Array = presentation.get("immediate", [])
+	var queued: Array = presentation.get("queued", [])
+	_check(immediate.size() == 1, "The source permits only one immediate Queen-policy companion interjection.")
+	_check(queued.size() == 1, "The source permits one additional deferred Queen-policy conversation.")
+	if immediate.size() == 1:
+		_check(String(immediate[0].get("companion_id", "")) == "ser_aldric_thorne", "Aldric receives the source's first emergency-power interjection.")
+		_check(String(immediate[0].get("text", "")).begins_with("Your Majesty, emergency authority should still answer to law."), "Aldric's authored public line is preserved verbatim.")
+	if queued.size() == 1:
+		_check(String(queued[0].get("companion_id", "")) == "reyna_fletcher", "Reyna's second reaction is deferred rather than shown alongside Aldric.")
+		_check(String(queued[0].get("deferred_text", "")).contains("Efficiency is not the same thing as safety."), "Reyna's authored deferred line is preserved.")
+	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(is_equal_approx(memory.score_for("centralising"), 1.0), "The Queen's selected policy records the source-authored player behaviour tags.")
+	_check(is_equal_approx(memory.score_for("security_first"), 1.0), "The Queen's selected policy records its complete source tag set.")
+	simulation.free()
+
+
 func _test_learned_personality_review_is_knowledge_gated() -> void:
 	var simulation := _new_simulation()
 	simulation.party_member_ids.append("wren_talbot")
@@ -169,6 +216,11 @@ func _test_autonomous_resolution_and_posture() -> void:
 	var state: Dictionary = simulation.campaign_journal.world_flags[CONTENT.STATE_FLAG]
 	_check(int(state.get("confidence", 0)) == 10, "A trusted autonomous decision grants confidence without the player-choice bonus.")
 	_check(CONTENT.posture(simulation.campaign_journal) in ["hard_crown", "ruthless"], "The resulting posture reflects accumulated centralisation and restraint.")
+	var delegated_memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(is_equal_approx(delegated_memory.score_for("delegates_judgement"), 1.0), "Letting Seraphine decide records only the source delegation tag.")
+	_check(is_equal_approx(delegated_memory.score_for("security_first"), 0.0), "The Queen's effective policy is not misattributed to the player.")
+	var presentation: Dictionary = result.get("party_reaction_presentation", {})
+	_check(presentation.get("immediate", []).is_empty() and presentation.get("queued", []).is_empty(), "Letting Seraphine decide does not trigger player-choice companion interjections.")
 
 
 func _test_existing_consequences_are_idempotent() -> void:
