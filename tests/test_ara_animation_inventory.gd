@@ -18,6 +18,8 @@ func _run() -> void:
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(actor)
 	_check(actor.configure(BODY_PATH), "Ara actor configures with the shared animation carrier")
+	_check(actor.animation_player != null, "Ara actor exposes its animation player")
+	_check(actor.animation_source_root != null, "Ara actor exposes the shared animation source root")
 	if actor.animation_player == null or actor.animation_source_root == null:
 		_finish()
 		return
