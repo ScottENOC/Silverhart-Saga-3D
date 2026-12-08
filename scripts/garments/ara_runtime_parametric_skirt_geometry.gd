@@ -281,6 +281,7 @@ static func _make_slit_plans(slits: Array, rows: Array, centres: Array, ys: Arra
 				top_row = i
 				break
 		plans.append({"col": best, "angle": angle, "top_row": top_row, "width_dm": hip_width * width_ratio, "top_y": top_y})
+	plans.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("col", 0)) < int(b.get("col", 0)))
 	return plans
 
 
