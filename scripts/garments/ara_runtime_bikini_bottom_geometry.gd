@@ -117,6 +117,7 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 			"back_ray_misses": int(back_result.misses),
 			"gusset_ray_samples": int(gusset_result.samples),
 			"gusset_ray_misses": int(gusset_result.misses),
+			"gusset_width_factor": float(gusset_result.width_factor),
 			"rows": ROWS,
 			"columns": columns
 		}
@@ -323,7 +324,9 @@ static func _build_gusset(body: AraRuntimeBody, keep_faces: PackedInt32Array, fr
 	var cloth_columns: Array = []
 	var ray_misses := 0
 	var ray_samples := 0
-	var narrow := 0.3 + 0.4 * minf(coverage_front, coverage_back)
+	# Keep the gusset width responsive to both coverage controls at every setting.
+	# Back coverage is the dominant influence; front coverage contributes a smaller share.
+	var narrow := 0.3 + 0.4 * (0.8 * coverage_back + 0.2 * coverage_front)
 	for c in range(centre_columns.size()):
 		var low_anchor := minf(front_anchor[c].y, back_anchor[c].y) - 0.35
 		var high_anchor := maxf(front_anchor[c].y, back_anchor[c].y) + 0.35
@@ -395,7 +398,7 @@ static func _build_gusset(body: AraRuntimeBody, keep_faces: PackedInt32Array, fr
 				var z := lerpf(front_anchor[c].z, back_anchor[c].z, t)
 				row.append(Vector3(x, y, z))
 		gusset.append(row)
-	return {"ok": true, "grid": gusset, "samples": ray_samples, "misses": ray_misses}
+	return {"ok": true, "grid": gusset, "samples": ray_samples, "misses": ray_misses, "width_factor": narrow}
 
 
 static func _lower_hull(ts: Array[float], ys: Array[float]) -> Array[float]:
