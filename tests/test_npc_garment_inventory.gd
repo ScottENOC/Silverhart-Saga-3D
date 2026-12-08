@@ -20,8 +20,8 @@ func _run() -> void:
 			fabric_pattern_count += 1
 	_check(fabric_pattern_count == 31, "Catalogue should retain all 31 Ara fabric pattern definitions")
 	_check(material_ids.has("open_lace") and material_ids.has("fishnet"), "The two additional openwork materials should be distinct entries")
-	for material_id in ["solid", "khaki", "jersey", "linen", "workwear"]:
-		_check(float(GarmentCatalog.get_material(material_id).get("npc_weight", 0.0)) > 0.0, "Common medieval-town fabric should be eligible for NPC clothing: " + material_id)
+	for material_id in material_ids:
+		_check(float(GarmentCatalog.get_material(material_id).get("npc_weight", 0.0)) > 0.0, "Every catalogue material should be eligible for unspecified NPC clothing: " + material_id)
 	var recipe := GarmentCatalog.get_recipe("open_lace_jersey_gusset")
 	_check(String(recipe.get("regions", {}).get("body", {}).get("material", "")) == "open_lace", "Composite recipe body should use open lace")
 	_check(String(recipe.get("regions", {}).get("gusset", {}).get("material", "")) == "jersey", "Composite recipe gusset should use jersey")
@@ -89,7 +89,8 @@ func _run() -> void:
 	_check(String(locked_female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(locked_female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom" and String(locked_female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Locked female NPCs should receive the complete fitted set")
 	_check(not locked_female.equipped_item_data.has("shirt") and not locked_female.equipped_item_data.has("shoes"), "Locked female NPCs should not retain generic Ara outer clothing")
 	_check(not String(female_skirt.get("garment_appearance", {}).get("material_id", "")).is_empty(), "NPC skirt should persist its material selection")
-	_check([35, 45, 55, 65].has(int(female_skirt.get("garment_appearance", {}).get("skirt_length_cm", 0))), "NPC skirt should receive a supported length")
+	_check([32, 38, 45, 52, 60, 68].has(int(female_skirt.get("garment_appearance", {}).get("skirt_length_cm", 0))), "NPC skirt should receive a varied supported length")
+	_check([2.0, 4.0, 6.5, 9.5, 13.0].has(float(female_skirt.get("garment_appearance", {}).get("skirt_hem_flare_cm", -1.0))), "NPC skirt should receive a varied hem flare")
 	_check(not female_skirt.get("garment_appearance", {}).get("regions", {}).is_empty(), "NPC skirt should persist per-region appearance")
 
 	var equipped_count := female.equipped_item_data.size()
