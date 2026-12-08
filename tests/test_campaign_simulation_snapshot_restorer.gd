@@ -19,6 +19,13 @@ func _run() -> void:
 	player.side = "player"
 	simulation.register_character(player)
 
+	# This round-trip fixture is testing persistence of a partially injured
+	# character, not the new 10-HP humanoid default. Give it an explicit 100-HP
+	# base so the saved health value is valid under the canonical health model.
+	player.base_health = 100
+	player.max_health = 100
+	player.health = 100
+	player.sync_skill_effects()
 	var saved_player := player.to_dict()
 	saved_player["display_name"] = "Restored Hero"
 	saved_player["health"] = 37
