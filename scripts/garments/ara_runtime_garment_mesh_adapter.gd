@@ -181,6 +181,15 @@ func _build_material(part: Dictionary, textures: Dictionary) -> StandardMaterial
 
 	var texture_key := String(part.get("textureKey", ""))
 	var normal_key := String(part.get("normalTextureKey", ""))
+	# Native garment parts carry the source material/pattern identity rather than
+	# per-character texture assets. Generate the same cached procedural swatch for
+	# every wearer and tint it with the inventory item's colour.
+	var pattern_id := String(data.get("pattern_id", ""))
+	if not pattern_id.is_empty():
+		material.albedo_texture = GarmentFabricPatterns.get_texture(pattern_id)
+		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if pattern_id in ["open_lace", "fishnet"]:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if not texture_key.is_empty() and textures.has(texture_key):
 		var texture_data: Dictionary = textures[texture_key]
 		var color_bytes: PackedByteArray = texture_data.get("colorPng", PackedByteArray())
