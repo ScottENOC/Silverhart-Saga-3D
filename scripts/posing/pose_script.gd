@@ -19,10 +19,12 @@ const VERBS := {
 	"stop_reach": {"required": ["side"], "optional": []},
 	"grip": {"required": ["side"], "optional": ["amount"]},
 	"release_grip": {"required": ["side"], "optional": []},
+	"step": {"required": ["side", "target"], "optional": ["lift_m", "duration_s"]},
+	"stop_step": {"required": ["side"], "optional": []},
 	"relax": {"required": [], "optional": []},
 }
 const SIDES := ["right", "left"]
-## Words that mean the script is asking for legs or feet, which are not implemented yet.
+## Words that suggest unsupported leg/gait actions when the verb itself is unknown.
 const LEG_WORDS := ["leg", "foot", "feet", "step", "walk", "run", "kick", "crouch", "kneel", "sit", "stand", "hip", "knee", "jump"]
 
 
@@ -77,7 +79,7 @@ static func validate(script: Variant, known_targets: Variant = null) -> Dictiona
 				warnings.append("%s: %s" % [where, problem.trim_prefix("warning:")])
 			elif problem != "":
 				errors.append("%s: %s" % [where, problem])
-		for key in ["amount", "speed", "forward_deg", "side_deg", "twist_deg"]:
+		for key in ["amount", "speed", "forward_deg", "side_deg", "twist_deg", "lift_m", "duration_s"]:
 			if s.has(key) and not (s[key] is float or s[key] is int):
 				errors.append("%s: '%s' must be a number" % [where, key])
 	if data.has("duration") and (not (data["duration"] is float or data["duration"] is int) or float(data["duration"]) < latest):
@@ -141,5 +143,5 @@ static func _unknown_verb_hint(verb: String) -> String:
 	var lower := verb.to_lower()
 	for word in LEG_WORDS:
 		if lower.contains(word):
-			return "Legs and feet are not implemented yet, so there are no leg verbs. Supported verbs: %s" % ", ".join(VERBS.keys())
+			return "Basic single-foot stepping is supported; continuous gait, balance and footfall planning are not. Supported verbs: %s" % ", ".join(VERBS.keys())
 	return "Supported verbs: %s" % ", ".join(VERBS.keys())

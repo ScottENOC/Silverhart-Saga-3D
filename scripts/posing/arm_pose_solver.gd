@@ -64,11 +64,14 @@ func plan_approach(rig: RefCounted, tip_for_dir: Callable, surface_normal: Vecto
 ## Returns {valid, status, reasons, swivel_deg, shoulder, elbow, wrist, tip, hand_dir,
 ##          elbow_flexion_deg, shoulder_extension_deg, wrist_deviation_deg, min_clearance_m}.
 ## status is "ok", "out_of_reach" or "no_valid_pose".
-func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array = [], swivel_hint_deg: float = 0.0, swivel_step_deg: float = SWIVEL_STEP_DEG, search_limit_deg: float = 180.0) -> Dictionary:
+func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array = [], swivel_hint_deg: float = 0.0, swivel_step_deg: float = SWIVEL_STEP_DEG, search_limit_deg: float = 180.0, tip_offset_dir: Vector3 = Vector3.ZERO, collision_hand_dir: Vector3 = Vector3.ZERO, collision_hand_len: float = -1.0) -> Dictionary:
 	var dir := hand_dir.normalized()
-	var wrist_target: Vector3 = tip_target - dir * float(rig.hand_len)
+	var offset_dir := tip_offset_dir.normalized() if tip_offset_dir.length_squared() >= 1e-8 else dir
+	var collision_dir := collision_hand_dir.normalized() if collision_hand_dir.length_squared() >= 1e-8 else dir
+	var collision_len := collision_hand_len if collision_hand_len > 0.0 else float(rig.hand_len)
+	var wrist_target: Vector3 = tip_target - offset_dir * float(rig.hand_len)
 
-	var first := _evaluate(rig, wrist_target, dir, touch_ids, deg_to_rad(swivel_hint_deg))
+	var first: Dictionary = _evaluate(rig, wrist_target, dir, offset_dir, touch_ids, deg_to_rad(swivel_hint_deg), collision_dir, collision_len)
 	if first["status"] == "out_of_reach":
 		return first
 	if bool(first["valid"]):
@@ -77,9 +80,9 @@ func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: A
 	var best := first
 	var steps := int(maxf(0.0, search_limit_deg) / swivel_step_deg)
 	for i in range(1, steps + 1):
-		for sign_value in [1.0, -1.0]:
+		for sign_value: float in [1.0, -1.0]:
 			var angle: float = swivel_hint_deg + swivel_step_deg * float(i) * sign_value
-			var candidate := _evaluate(rig, wrist_target, dir, touch_ids, deg_to_rad(angle))
+			var candidate: Dictionary = _evaluate(rig, wrist_target, dir, offset_dir, touch_ids, deg_to_rad(angle), collision_dir, collision_len)
 			if bool(candidate["valid"]):
 				return candidate
 			if (candidate["reasons"] as Array).size() < (best["reasons"] as Array).size():
@@ -90,16 +93,19 @@ func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: A
 
 ## One pose, no search: the arm with the fingertip on `tip_target`, the hand pointing along `hand_dir` and the elbow at
 ## exactly `swivel_deg`. Same result as solve(). For callers that do their own search over swivel or hand direction.
-func evaluate(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array, swivel_deg: float) -> Dictionary:
+func evaluate(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array, swivel_deg: float, tip_offset_dir: Vector3 = Vector3.ZERO, collision_hand_dir: Vector3 = Vector3.ZERO, collision_hand_len: float = -1.0) -> Dictionary:
 	var dir := hand_dir.normalized()
-	return _evaluate(rig, tip_target - dir * float(rig.hand_len), dir, touch_ids, deg_to_rad(swivel_deg))
+	var offset_dir := tip_offset_dir.normalized() if tip_offset_dir.length_squared() >= 1e-8 else dir
+	var collision_dir := collision_hand_dir.normalized() if collision_hand_dir.length_squared() >= 1e-8 else dir
+	var collision_len := collision_hand_len if collision_hand_len > 0.0 else float(rig.hand_len)
+	return _evaluate(rig, tip_target - offset_dir * float(rig.hand_len), dir, offset_dir, touch_ids, deg_to_rad(swivel_deg), collision_dir, collision_len)
 
 
-func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, touch_ids: Array, swivel_rad: float) -> Dictionary:
+func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, tip_offset_dir: Vector3, touch_ids: Array, swivel_rad: float, collision_hand_dir: Vector3, collision_hand_len: float) -> Dictionary:
 	var ik := TwoBoneIK.solve(rig.shoulder, wrist_target, rig.upper_len, rig.fore_len, rig.rest_pole, swivel_rad)
 	var elbow: Vector3 = ik["mid"]
 	var wrist: Vector3 = ik["end"]
-	var tip: Vector3 = wrist + hand_dir * float(rig.hand_len)
+	var tip: Vector3 = wrist + tip_offset_dir * float(rig.hand_len)
 	var reasons: Array = []
 
 	var upper_dir: Vector3 = (elbow - rig.shoulder).normalized()
@@ -116,7 +122,8 @@ func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, touch_
 	var upper_start: Vector3 = rig.shoulder + upper_dir * minf(rig.root_skip_m, rig.upper_len * 0.9)
 	var upper_clear := BodyProxy.min_clearance(upper_start, elbow, rig.upper_radius, rig.proxies)
 	var fore_clear := BodyProxy.min_clearance(elbow, wrist, rig.fore_radius, rig.proxies)
-	var hand_clear := BodyProxy.min_clearance(wrist, tip, rig.hand_radius, rig.proxies, touch_ids)
+	var collision_hand_end := wrist + collision_hand_dir * collision_hand_len
+	var hand_clear := BodyProxy.min_clearance(wrist, collision_hand_end, rig.hand_radius, rig.proxies, touch_ids)
 	if upper_clear < 0.0:
 		reasons.append("upper_arm_collision")
 	if fore_clear < 0.0:
@@ -137,9 +144,11 @@ func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, touch_
 		"wrist": wrist,
 		"tip": tip,
 		"hand_dir": hand_dir,
+		"tip_offset_dir": tip_offset_dir,
 		"elbow_flexion_deg": flexion,
 		"shoulder_extension_deg": extension,
 		"wrist_deviation_deg": deviation,
+		"hand_clearance_m": hand_clear,
 		"min_clearance_m": minf(upper_clear, minf(fore_clear, hand_clear)),
 	}
 

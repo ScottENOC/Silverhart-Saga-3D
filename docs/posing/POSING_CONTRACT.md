@@ -41,6 +41,7 @@ These layers extend the original contact/IK slice. They are additive animation m
 | `scripts/posing/finger_grip_layer.gd` and `finger_grip_modifier.gd` | Close Ara fingers toward the extracted fist pose, with contact stopping | implemented; grip data and tests added |
 | `scripts/posing/arm_reach_layer.gd` and `arm_reach_planner.gd` | Blend an animated arm toward a fingertip target with tracked swivel, wrist direction and bounded turns | implemented; synthetic planner tests and benchmark added |
 | `scripts/posing/pose_director.gd`, `pose_script.gd`, `pose_target_registry.gd`, `pose_anchor_recorder.gd` | Coordinate look, lean, reach and grip actions; validate timelines and share named targets | implemented; fixed-FPS integration tests added |
+| `scripts/posing/leg_rig_builder.gd`, `leg_step_layer.gd`, `leg_step_modifier.gd` | Resolve humanoid hip-knee-foot chains and layer a single-foot raised step over Ara animation | first implementation; synthetic regression added, real Ara rig validation pending |
 
 Two-handed sword actions are deliberately not part of this implementation. The sword reach notes are research only; the two-arm sword solver and continuity tests were excluded.
 

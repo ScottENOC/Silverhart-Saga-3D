@@ -5,6 +5,19 @@ on:
     branches: [dev]
     paths:
       - 'scripts/ui/combat_initiative_*.gd'
+      - 'scripts/dev/combat_sword_clash_test.gd'
+      - 'scripts/dev/combat_hex_approach_test.gd'
+      - 'scenes/dev/combat_hex_approach_test.tscn'
+      - 'tools/review/capture_combat_hex_approach.gd'
+      - 'scripts/dev/aldric_stance_step_test.gd'
+      - 'tools/review/capture_aldric_stance_step.gd'
+      - 'scenes/dev/aldric_stance_step_test.tscn'
+      - 'scripts/posing/**'
+      - 'scripts/presentation/ara_character_actor.gd'
+      - 'scenes/dev/combat_sword_clash_test.tscn'
+      - 'tools/review/capture_combat_sword_clash.gd'
+      - 'tools/review/capture_combat_approach.gd'
+      - 'tools/review/capture_combat_sword_clash.gd'
       - 'scripts/world/hollow_tankard.gd'
       - 'scripts/simulation/**'
       - 'tests/**'
@@ -37,6 +50,46 @@ jobs:
       - name: Verify engine version
         run: godot --version
 
+      - name: Set up Node.js for the pinned Ara prop generator
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Build the pinned Ara sword prop used by the combat preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/olatunde85/3d-gen.git /tmp/ara-3d-gen
+          git -C /tmp/ara-3d-gen checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+          python tools/ara/patch_medieval_weapons.py /tmp/ara-3d-gen
+          cd /tmp/ara-3d-gen
+          corepack enable
+          pnpm install --no-frozen-lockfile
+          npm run setup-assets
+          cat > /tmp/silverhart-sword.params.json <<'JSON'
+          {
+            "name": "silverhart_prop",
+            "gender": 0,
+            "age": 0.5,
+            "muscle": 0.5,
+            "weight": 0.5,
+            "weapon": "sword",
+            "animations": false,
+            "faceBones": false,
+            "faceShapes": false,
+            "speechShapes": false
+          }
+          JSON
+          mkdir -p /tmp/silverhart-sword-out
+          npm run export -- --params /tmp/silverhart-sword.params.json --detail high --formats glb --out /tmp/silverhart-sword-out
+          PROP_ZIP="$(find /tmp/silverhart-sword-out -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          test -n "$PROP_ZIP"
+          PROP_ENTRY="$(unzip -Z1 "$PROP_ZIP" | grep 'silverhart_prop_sword.glb' | head -n 1)"
+          test -n "$PROP_ENTRY"
+          mkdir -p "$GITHUB_WORKSPACE/art/characters/ara_runtime/props"
+          unzip -p "$PROP_ZIP" "$PROP_ENTRY" > "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/sword.glb"
+          test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/sword.glb"
+
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
@@ -55,6 +108,92 @@ jobs:
         run: |
           mkdir -p artifacts
           xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_initiative_timeline.gd
+
+      - name: Install FFmpeg and virtual display
+        run: sudo apt-get install -y ffmpeg xvfb libgl1-mesa-dri
+
+      # The standalone pelvis/COM stance experiment is retained in source for
+      # later diagnosis, but it is not the reviewed Wren approach baseline.
+      # Gate this iteration on the two-character one-hex approach capture below.
+
+      - name: Capture isolated one-hex-gap Aldric approach
+        run: |
+          set -euo pipefail
+          mkdir -p build/combat-approach
+          xvfb-run -a godot --rendering-method gl_compatibility --fixed-fps 24 --path . --script res://tools/review/capture_combat_hex_approach.gd
+
+      - name: Assemble one-hex-gap approach GIF
+        if: always()
+        run: |
+          set -euo pipefail
+          FRAME_DIR="build/combat-approach/frames"
+          if [[ -s "$FRAME_DIR/frame_000.png" ]]; then
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" "build/combat-approach/palette.png"
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" -i "build/combat-approach/palette.png" -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" -loop 0 "build/combat-approach/aldric-one-hex-approach.gif"
+          else
+            echo "No isolated approach frames were captured."
+          fi
+
+      - name: Upload one-hex-gap approach preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aldric-one-hex-approach-preview
+          path: |
+            build/combat-approach/aldric-one-hex-approach.gif
+            build/combat-approach/validation.txt
+            build/combat-approach/frames/*.png
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Require successful one-hex-gap approach validation
+        if: always()
+        run: |
+          set -euo pipefail
+          REPORT="build/combat-approach/validation.txt"
+          test -f "$REPORT"
+          cat "$REPORT"
+          grep -Fq 'COMBAT_APPROACH_VALIDATION=passed' "$REPORT"
+
+      - name: Capture Aldric approach and target-directed sword strike against Wren
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p build/combat-sword-clash
+          xvfb-run -a godot --rendering-method gl_compatibility --fixed-fps 24 --path . --script res://tools/review/capture_combat_sword_clash.gd
+
+      - name: Assemble Aldric strike GIF
+        if: always()
+        run: |
+          set -euo pipefail
+          FRAME_DIR="build/combat-sword-clash/frames"
+          if [[ -s "$FRAME_DIR/frame_000.png" ]]; then
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" "build/combat-sword-clash/palette.png"
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" -i "build/combat-sword-clash/palette.png" -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" -loop 0 "build/combat-sword-clash/aldric-approach-strike.gif"
+          else
+            echo "No approach-and-strike frames were captured."
+          fi
+
+      - name: Upload Aldric strike diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aldric-approach-strike-preview
+          path: |
+            build/combat-sword-clash/aldric-approach-strike.gif
+            build/combat-sword-clash/validation.txt
+            build/combat-sword-clash/frames/*.png
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Require valid Aldric strike geometry and balance
+        if: always()
+        run: |
+          set -euo pipefail
+          REPORT="build/combat-sword-clash/validation.txt"
+          test -f "$REPORT"
+          cat "$REPORT"
+          grep -Fq 'COMBAT_SWORD_CLASH_VALIDATION=passed' "$REPORT"
 
       - name: Upload test report and screenshot
         if: always()

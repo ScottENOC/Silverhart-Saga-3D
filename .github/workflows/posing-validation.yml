@@ -53,7 +53,7 @@ jobs:
             bash tools/ci/run_godot_checked.sh godot --headless --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
           done
-          for test in test_posing_arm_reach_layer test_posing_arm_reach_planner test_posing_pose_director; do
+          for test in test_posing_arm_reach_layer test_posing_arm_reach_planner test_posing_pose_director test_posing_leg_step test_combat_approach_planner; do
             echo "::group::$test"
             bash tools/ci/run_godot_checked.sh godot --headless --fixed-fps 60 --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"

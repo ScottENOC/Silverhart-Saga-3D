@@ -22,6 +22,8 @@ func _run() -> void:
 		return
 	await _test_capabilities_and_partial_rig()
 	await _test_chain_order()
+	_test_wrist_roll_preserves_fingertip_axis()
+	_test_equipment_grip_roll_solver()
 	await _test_ownership()
 	await _test_bad_targets()
 	_test_script_validation()
@@ -69,7 +71,7 @@ func _test_capabilities_and_partial_rig() -> void:
 	var caps: Dictionary = full["caps"]
 	for key in ["ok", "look", "lean", "reach_right", "reach_left", "fingers_right", "fingers_left"]:
 		_check(bool(caps[key]), "a full character can: %s" % key)
-	_check(caps["legs"] == false and caps["feet"] == false, "legs and feet are reported as not implemented")
+	_check(caps["legs"] == true and caps["feet"] == true and caps["leg_right"] and caps["leg_left"], "both legs and feet are reported when the rig contains both chains")
 	var partial := _make({}, ["LeftArm", "LeftForeArm", "LeftHand", "LeftHandMiddle1", "LeftHandMiddle2", "LeftHandMiddle3", "LeftHandMiddle4"])
 	_check(partial["caps"]["reach_right"] == true and partial["caps"]["reach_left"] == false, "a character without a left arm can reach with the right only")
 	var refused: Dictionary = partial["director"].reach(&"left", Vector3(0, 1, -0.4))
@@ -82,6 +84,9 @@ func _test_chain_order() -> void:
 	var d: Node = c["director"]
 	var late := SkeletonModifier3D.new()
 	(c["skeleton"] as Skeleton3D).add_child(late)   # something added after setup
+	var equipment_constraint := SkeletonModifier3D.new()
+	(c["skeleton"] as Skeleton3D).add_child(equipment_constraint)
+	_check(bool(d.register_post_pose_modifier(equipment_constraint)), "the director accepts an equipment constraint after procedural IK")
 	d.ensure_chain()
 	var children: Array = (c["skeleton"] as Skeleton3D).get_children()
 	var order: Array = []
@@ -91,8 +96,49 @@ func _test_chain_order() -> void:
 	var increasing := true
 	for i in range(1, order.size()):
 		increasing = increasing and order[i] > order[i - 1]
-	_check(increasing and order[0] > children.find(late), "the chain runs torso and look, then arm reach, then fingers, after everything else %s" % [order])
+	var post_index := children.find(equipment_constraint)
+	var recorder_index := children.find(d.anchor_recorder)
+	_check(increasing and order[0] > children.find(late), "the core chain runs torso/look, arm reach and fingers after earlier modifiers %s" % [order])
+	_check(post_index > order[-1] and post_index < recorder_index, "equipment wrist constraints run after procedural IK and before final-pose recording")
 	_clear()
+
+
+
+func _test_wrist_roll_preserves_fingertip_axis() -> void:
+	const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
+	const WristRollModifier := preload("res://scripts/posing/wrist_roll_modifier.gd")
+	var c := _make()
+	var skeleton: Skeleton3D = c["skeleton"]
+	var bones := ArmRigBuilder.arm_bones(skeleton, &"right")
+	var hand := int(bones["hand"])
+	var tip := int(bones["finger_tip"])
+	var before_tip := skeleton.get_bone_global_pose(tip).origin
+	var before_rotation := skeleton.get_bone_pose_rotation(hand)
+	var modifier := WristRollModifier.new()
+	skeleton.add_child(modifier)
+	_check(modifier.configure_for_hand(skeleton, &"right", 35.0), "wrist roll configures from the actual hand-to-fingertip axis")
+	modifier._process_modification_with_delta(0.0)
+	var after_tip := skeleton.get_bone_global_pose(tip).origin
+	var after_rotation := skeleton.get_bone_pose_rotation(hand)
+	_check(before_tip.distance_to(after_tip) < 0.0001, "axial wrist roll preserves the fingertip position (%.5f m)" % before_tip.distance_to(after_tip))
+	_check(rad_to_deg(before_rotation.angle_to(after_rotation)) > 30.0, "axial wrist roll changes hand orientation")
+	_clear()
+
+
+
+
+func _test_equipment_grip_roll_solver() -> void:
+	const EquipmentGripSolver := preload("res://scripts/posing/equipment_grip_solver.gd")
+	var hand_axis := Vector3.RIGHT
+	var current_blade := Vector3.UP
+	var desired_blade := Vector3.FORWARD
+	var solved: Dictionary = EquipmentGripSolver.axial_roll_delta(current_blade, desired_blade, hand_axis)
+	_check(bool(solved["valid"]), "equipment solver accepts a reachable axial roll")
+	var rotated := Quaternion(hand_axis, float(solved["delta_radians"])) * current_blade
+	_check(rotated.angle_to(desired_blade) < 0.001, "equipment solver aligns blade projection by rotating around the hand axis")
+	var impossible: Dictionary = EquipmentGripSolver.axial_roll_delta(Vector3.UP, Vector3(0.7, 0.7, 0.0).normalized(), hand_axis)
+	_check(not bool(impossible["valid"]) and String(impossible["reason"]).contains("wrist roll alone"), "equipment solver rejects a blade pitch change that axial wrist roll cannot achieve")
+
 
 
 func _test_ownership() -> void:
@@ -154,7 +200,7 @@ func _test_script_validation() -> void:
 		var text := " | ".join(checked["errors"])
 		_check(not bool(checked["ok"]) and text.contains(String(cases[label][1])), "validation rejects %s with a useful message (%s)" % [label, text])
 	var legs := PoseScript.validate({"steps": [{"at": 0.0, "do": "step_forward"}]}, known)
-	_check(" | ".join(legs["errors"]).contains("Legs and feet are not implemented"), "a leg verb says that legs are not implemented yet")
+	_check(" | ".join(legs["errors"]).contains("Supported verbs"), "an unknown leg verb lists the supported step verbs")
 	var unregistered := PoseScript.validate({"steps": [{"at": 0.0, "do": "look_at", "target": "later.head"}]}, known)
 	_check(bool(unregistered["ok"]) and (unregistered["warnings"] as Array).size() == 1, "an unregistered target name is a warning, since it may be registered later")
 	_check(not bool(PoseScript.validate("nonsense")["ok"]), "a script that is not a Dictionary is rejected")
