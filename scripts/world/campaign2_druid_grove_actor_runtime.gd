@@ -8,7 +8,6 @@ const CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_f
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const ANIMAL_CATALOG = preload("res://scripts/simulation/animal_catalog.gd")
-const GROVE_QUEST_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const TRACK_PRESENTATION = preload("res://scripts/world/world_unicorn_track_presentation.gd")
 
 const CHUNK_SIZE := 24
@@ -198,6 +197,7 @@ func _on_character_moved(character_id: String, _from_hex: Vector2i, to_hex: Vect
 		return
 	var world_position := _world_position_for_hex(to_hex)
 	if actor is CreatureActor:
+		(actor as CreatureActor).axial_hex = to_hex
 		(actor as CreatureActor).play_move()
 	var tween := create_tween()
 	tween.tween_property(actor, "position", world_position, 0.32)
@@ -213,7 +213,7 @@ func _sync_presentations() -> void:
 	_ensure_actor_for_state(UNICORN_ID)
 	for wolf_id in WOLF_IDS:
 		_ensure_actor_for_state(wolf_id)
-	for character_id in actors_by_id.keys():
+	for character_id in actors_by_id.keys().duplicate():
 		var actor := actors_by_id[character_id] as Node3D
 		var state := simulation.get_character(String(character_id))
 		if actor == null or not is_instance_valid(actor):
