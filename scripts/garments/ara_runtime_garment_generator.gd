@@ -9,10 +9,32 @@ static func attach_equipped_garment(
 	garment_id: String,
 	appearance: Dictionary
 ) -> Dictionary:
+	var batch := attach_equipped_garments(model_root, body_variant, {garment_id: appearance})
+	var attachments: Dictionary = batch.get("attachments", {})
+	if not attachments.has(garment_id):
+		return _failure(String(batch.get("errors", {}).get(garment_id, batch.get("error", "Runtime garment generation failed."))))
+	return {
+		"ok": true,
+		"meshes": attachments[garment_id],
+		"garment_id": garment_id,
+		"diagnostics": batch.get("diagnostics", {})
+	}
+
+
+## Extracts and analyses the live wearer once, then generates every requested equipped
+## garment against that same body surface and transfers all skin weights in one pass.
+static func attach_equipped_garments(
+	model_root: Node3D,
+	body_variant: String,
+	garment_appearances: Dictionary
+) -> Dictionary:
 	if model_root == null or not is_instance_valid(model_root):
-		return _failure("Equipped garment has no live character model root.")
-	if garment_id not in ["bikini_top", "bikini_bottom", "skirt"]:
-		return _failure("Native runtime generator does not yet support garment visual '%s'." % garment_id)
+		return _failure("Equipped garments have no live character model root.")
+	if garment_appearances.is_empty():
+		return _failure("No equipped garment items were supplied.")
+	for garment_variant in garment_appearances.keys():
+		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt"]:
+			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
 	if not extracted.get("ok", false):
@@ -26,19 +48,30 @@ static func attach_equipped_garment(
 	var body: AraRuntimeBody = body_result.body
 
 	var raw_parts: Array[Dictionary] = []
-	var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, raw_parts)
-	if not build_result.get("ok", false):
-		return _failure(String(build_result.get("error", "Native garment geometry generation failed.")))
+	var part_garments: Array[String] = []
+	var errors: Dictionary = {}
+	for garment_variant in garment_appearances.keys():
+		var garment_id := String(garment_variant)
+		var built_parts: Array[Dictionary] = []
+		var build_result := _build_garment_parts(body, body_variant, garment_id, garment_appearances[garment_variant], built_parts)
+		if not build_result.get("ok", false) or built_parts.is_empty():
+			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
+			continue
+		for part in built_parts:
+			raw_parts.append(part)
+			part_garments.append(garment_id)
 	if raw_parts.is_empty():
-		return _failure("Native garment generator produced no geometry for '%s'." % garment_id)
+		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
 
 	var skin_source: Dictionary = assembled.surface.get("skin_source", {})
 	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source)
 	if not transferred.get("ok", false):
 		return _failure(String(transferred.get("error", "Could not transfer garment skin weights to the wearer.")))
 
-	var final_parts: Array[Dictionary] = []
-	for raw_part in raw_parts:
+	var final_by_garment: Dictionary = {}
+	for part_index in range(raw_parts.size()):
+		var raw_part: Dictionary = raw_parts[part_index]
+		var garment_id := part_garments[part_index]
 		var mesh: Dictionary = raw_part.get("mesh", {}).duplicate(true)
 		mesh["skin"] = {
 			"j": mesh.get("joints", PackedInt32Array()),
@@ -47,11 +80,14 @@ static func attach_equipped_garment(
 		raw_part["mesh"] = mesh
 		var converted := AraRuntimeMeshAssembler.build_part(raw_part)
 		if not converted.get("ok", false):
-			return _failure(String(converted.get("error", "Could not assemble the skinned runtime garment mesh.")))
+			errors[garment_id] = String(converted.get("error", "Could not assemble the skinned runtime garment mesh."))
+			continue
 		var final_part: Dictionary = converted.duplicate(true)
 		final_part["region"] = String(raw_part.get("region", "body"))
 		final_part["sourceGarment"] = garment_id
-		final_parts.append(final_part)
+		if not final_by_garment.has(garment_id):
+			final_by_garment[garment_id] = []
+		final_by_garment[garment_id].append(final_part)
 
 	var skeleton := _find_skeleton(model_root)
 	if skeleton == null:
@@ -61,27 +97,36 @@ static func attach_equipped_garment(
 	if target_skin == null or target_parent == null:
 		return _failure("Wearer's body GLB has no usable target Skin or attachment parent.")
 
+	var attachments: Dictionary = {}
 	var adapter := AraRuntimeGarmentMeshAdapter.new()
-	var meshes := adapter.attach_result(
-		target_parent,
-		extracted.get("targetTransform", Transform3D.IDENTITY),
-		skeleton,
-		target_skin,
-		{"parts": final_parts, "textures": {}},
-		garment_id
-	)
-	if meshes.is_empty():
-		return _failure("Generated '%s' geometry could not be attached to the wearer's live skeleton." % garment_id)
-	for index in range(meshes.size()):
-		meshes[index].set_meta("garment_region", String(final_parts[index].get("region", "body")))
-		meshes[index].set_meta("ara_runtime_generated_garment", true)
+	for garment_variant in final_by_garment.keys():
+		var garment_id := String(garment_variant)
+		var meshes := adapter.attach_result(
+			target_parent,
+			extracted.get("targetTransform", Transform3D.IDENTITY),
+			skeleton,
+			target_skin,
+			{"parts": final_by_garment[garment_variant], "textures": {}},
+			garment_id
+		)
+		if meshes.is_empty():
+			errors[garment_id] = "Generated geometry could not be attached to the wearer's live skeleton."
+			continue
+		for index in range(meshes.size()):
+			meshes[index].set_meta("garment_region", String(final_by_garment[garment_variant][index].get("region", "body")))
+			meshes[index].set_meta("ara_runtime_generated_garment", true)
+		attachments[garment_id] = meshes
+
 	return {
-		"ok": true,
-		"meshes": meshes,
-		"garment_id": garment_id,
-		"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
-		"garment_parts": meshes.size(),
-		"skin_transfer": transferred
+		"ok": not attachments.is_empty(),
+		"attachments": attachments,
+		"errors": errors,
+		"diagnostics": {
+			"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
+			"generated_garments": attachments.size(),
+			"garment_parts": raw_parts.size(),
+			"skin_transfer": transferred
+		}
 	}
 
 
