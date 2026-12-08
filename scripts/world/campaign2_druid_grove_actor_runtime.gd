@@ -58,7 +58,7 @@ func present_chunk(_chunk_root: Node3D, chunk_min: Vector2i, chunk_size: int) ->
 		_ensure_nessa_registered(nessa_hex)
 	var vale_centre := grove_centre + Vector2i(-20, 14)
 	if _chunk_intersects_disk(chunk_min, chunk_size, vale_centre, TRACK_PRESENTATION.PATROL_RADIUS + 2.0):
-		_ensure_unicorn_registered(vale_centre)
+		_ensure_unicorn_registered(grove_centre)
 	_sync_presentations()
 	return {"ok": true, "registered": actors_by_id.keys()}
 
