@@ -108,6 +108,7 @@ func _ensure_troll_registered(source_hex: Vector2i) -> void:
 	state.display_name = "Denning Troll"
 	state.side = "neutral"
 	state.combat_dormant = false
+	state.impassable_to_player = true
 	if not state.tags.has("orc_stronghold_denning_troll"):
 		state.tags.append("orc_stronghold_denning_troll")
 	if not state.tags.has("campaign2_streamed_npc"):
