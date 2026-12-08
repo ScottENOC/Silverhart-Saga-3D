@@ -75,7 +75,7 @@ static func is_dev_hidden_npc_equipment_slot(
 ) -> bool:
 	if actor_id.is_empty() or actor_id == "player":
 		return false
-	return (hide_outer_clothing and slot in ["shirt", "pants"]) or (hide_underwear and slot in ["underTop", "underBottom"])
+	return (hide_outer_clothing and slot in ["shirt", "pants", "skirt", "dress", "cloak"]) or (hide_underwear and slot in ["underTop", "underBottom"])
 
 
 func configure(glb_path: String) -> bool:
@@ -260,9 +260,12 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 			return
 	elif not garment_attachments.has(garment_id) and not _load_garment_attachment(garment_id):
 		return
+	var render_priority := GarmentCatalog.get_render_priority_for_visual(garment_id)
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
 			instance.visible = true
+			if instance is GeometryInstance3D:
+				instance.render_priority = render_priority
 
 
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
