@@ -223,7 +223,7 @@ static func _body_ring(source: Array[Vector3], y: float, torso_z: float, hip_y: 
 		var radius := maxf(0.00001, delta.length())
 		var angle := atan2(delta.x, delta.y)
 		var bin := posmod(roundi(((angle + PI) / TAU) * 96.0), 96)
-		var farthest := maxf(far[(bin + 95) % 96], far[bin], far[(bin + 1) % 96])
+		var farthest := maxf(maxf(far[(bin + 95) % 96], far[bin]), far[(bin + 1) % 96])
 		var star := minf(farthest, radius) if farthest > 0.0 else radius
 		var safe_radius := lerpf(star, radius, blend) + ease
 		output.append(Vector3(centre.x + delta.x / radius * safe_radius, y, centre.y + delta.y / radius * safe_radius))
