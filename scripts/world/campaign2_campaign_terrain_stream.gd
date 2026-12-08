@@ -1,4 +1,6 @@
 extends "res://scripts/world/campaign2_regional_world_stream.gd"
+
+const DRUID_GROVE_ACTOR_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_druid_grove_actor_runtime.gd")
 class_name Campaign2CampaignTerrainStream
 ## Reuses the regional terrain renderer inside the authoritative main campaign.
 ## It deliberately does not create a second simulation, player, camera or UI.
@@ -44,6 +46,17 @@ func _ready() -> void:
 		return
 
 	_create_materials()
+	druid_grove_actor_runtime = DRUID_GROVE_ACTOR_RUNTIME_SCRIPT.new() as Node
+	var actor_runtime_configuration: Dictionary = druid_grove_actor_runtime.call(
+		"configure", campaign_simulation, terrain_data, self
+	)
+	if not bool(actor_runtime_configuration.get("ok", false)):
+		push_error("Druid Grove actor runtime could not configure: %s" % actor_runtime_configuration)
+		druid_grove_actor_runtime.free()
+		druid_grove_actor_runtime = null
+	else:
+		druid_grove_actor_runtime.name = "DruidGroveActorRuntime"
+		add_child(druid_grove_actor_runtime)
 
 	var player_id := campaign_simulation.player_character_id
 	var player_state := campaign_simulation.get_character(player_id)
