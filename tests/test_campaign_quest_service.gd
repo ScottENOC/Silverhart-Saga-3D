@@ -2075,6 +2075,21 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 		assert(wolf.race == "animal" and wolf.creature_kind == "wolf", "The feral den actors must use the real wolf animal profile.")
 		assert(wolf.side == "enemy" and not wolf.combat_dormant, "Feral wolves must be live hostile encounter actors.")
 		wolf.alive = false
+	var previous_states: Dictionary = {}
+	for wolf_id in DRUID_GROVE_CONTENT.WOLF_IDS:
+		previous_states[wolf_id] = {"side": "enemy", "combat_dormant": false}
+	var combat_resolution := DRUID_GROVE_CONTENT.resolve_combat(
+		simulation,
+		simulation.campaign_journal,
+		["player"],
+		{
+			"party_ids": ["player"],
+			"enemy_ids": DRUID_GROVE_CONTENT.WOLF_IDS.duplicate(),
+			"previous_states": previous_states,
+			"enemy_defeat_requires_death": true
+		}
+	)
+	assert(bool(combat_resolution.get("resolved", false)) and String(combat_resolution.get("outcome", "")) == "victory")
 	var resolved := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
 	assert(bool(resolved.get("ok", false)))
 	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.OLD_FAITH_ID).get("status", "") == "completed")
