@@ -3,11 +3,20 @@ extends Node3D
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const STARTING_LOCATION = preload("res://data/world/locations/hollowmere.gd")
 const CHARACTER_CREATOR_SCRIPT = preload("res://scripts/ui/player_character_creator.gd")
-const HOLLOWMERE_CAMPAIGN_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
-const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
-const FARM_WOLVES_QUEST = preload("res://scripts/simulation/farm_wolves_quest.gd")
+const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
+const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coordinator.gd")
+const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
+const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
+const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
+const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
+const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 
 var simulation: WorldSimulation
+var campaign_hud: CampaignHUD
+var campaign_coordinator: CampaignCoordinator
+var multistory_runtime_host: Campaign2MultiStoryRuntimeHost
+var world_interaction_controller: Campaign2WorldInteractionController
 var settlement_presentation: Node3D
 var tavern: Node3D
 var loading_layer: CanvasLayer
@@ -15,6 +24,8 @@ var loading_label: Label
 var loading_bar: ProgressBar
 var loading_detail: Label
 var pending_save_data: Dictionary = {}
+var pending_narrative_cutscene: Dictionary = {}
+var _dev_level_grant_sequence: int = 0
 
 func _ready() -> void:
 	_create_loading_overlay()
@@ -51,16 +62,12 @@ func _ready() -> void:
 	loading_layer.visible = false
 
 func _initialize_campaign_simulation(profile: Dictionary) -> void:
-	# Campaign rules and initial state belong to the campaign composition
-	# root, not to whichever location happens to present the opening scene.
-	simulation.clock.set_world_seconds(11.0 * 3600.0)
-	simulation.campaign_journal.register_quest_definition(HOLLOWMERE_CAMPAIGN_CONTENT.shakedown_quest_definition())
-	simulation.campaign_journal.register_quest_definition(FARM_WOLVES_QUEST.definition())
-	COMPANION_CAMPAIGN_CONTENT.register_quest_definitions(simulation.campaign_journal)
-	HOLLOWMERE_CAMPAIGN_CONTENT.initialize_social_standings(
-		simulation.campaign_journal,
-		String(profile.get("race", "human"))
-	)
+	campaign_coordinator = CAMPAIGN_COORDINATOR_SCRIPT.new()
+	campaign_coordinator.name = "CampaignCoordinator"
+	add_child(campaign_coordinator)
+	var result: Dictionary = campaign_coordinator.initialize(simulation, profile)
+	if not bool(result.get("ok", false)):
+		push_error("Campaign initialisation failed: %s" % result)
 
 func _create_loading_overlay() -> void:
 	loading_layer = CanvasLayer.new()
@@ -145,15 +152,34 @@ func _on_character_created(profile: Dictionary) -> void:
 	# components are instantiated by the generic data-driven location loader.
 	simulation = WorldSimulation.new()
 	simulation.name = "WorldSimulation"
+	simulation.add_to_group("world_simulations")
 	add_child(simulation)
 	_initialize_campaign_simulation(profile)
+	campaign_hud = CAMPAIGN_HUD_SCRIPT.new() as CampaignHUD
+	campaign_hud.name = "CampaignHUD"
+	add_child(campaign_hud)
+	campaign_coordinator.narrative_cutscene_requested.connect(_on_narrative_cutscene_requested)
+	campaign_coordinator.contextual_banter_requested.connect(_on_contextual_banter_requested)
+	campaign_coordinator.triad_conversation_available.connect(campaign_hud.show_social_notification)
+	campaign_hud.narrative_cutscene_choice_selected.connect(_on_narrative_cutscene_choice_selected)
+	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
+	campaign_hud.dev_level_up_requested.connect(_on_dev_level_up_requested)
+
+	# The campaign root owns multi-story site runtimes. Individual settlement
+	# components receive this host as a service; they do not own its lifecycle.
+	multistory_runtime_host = MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	multistory_runtime_host.name = "Campaign2MultiStoryRuntimeHost"
+	multistory_runtime_host.configure(simulation)
+	add_child(multistory_runtime_host)
 
 	var location_result: Dictionary = LOCATION_LOADER.load_location(
 		self,
 		starting_location_definition,
 		simulation,
 		profile,
-		pending_save_data
+		pending_save_data,
+		campaign_hud,
+		multistory_runtime_host
 	)
 	if not bool(location_result.get("ok", false)):
 		push_error("Could not load Campaign 2 location %s: %s" % [starting_location_id, location_result])
@@ -181,6 +207,29 @@ func _on_character_created(profile: Dictionary) -> void:
 	if tavern.has_method("apply_player_profile"):
 		tavern.apply_player_profile(profile)
 
+	var conversation_controller := tavern.get("conversation_controller") as CampaignConversationController
+	if conversation_controller == null:
+		push_warning("Campaign location has no shared conversation controller; physical world-object clicks are disabled.")
+	else:
+		world_interaction_controller = WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
+		world_interaction_controller.name = "Campaign2WorldInteractionController"
+		add_child(world_interaction_controller)
+		var interaction_configuration := world_interaction_controller.configure(
+			simulation,
+			multistory_runtime_host,
+			conversation_controller
+		)
+		if not bool(interaction_configuration.get("ok", false)):
+			push_warning("Campaign world-object interaction controller could not configure: %s" % interaction_configuration)
+			world_interaction_controller.queue_free()
+			world_interaction_controller = null
+		elif tavern.has_method("configure_world_interaction_controller"):
+			tavern.call("configure_world_interaction_controller", world_interaction_controller)
+		else:
+			push_warning("Campaign interior controller has no shared world-interaction input hook.")
+			world_interaction_controller.queue_free()
+			world_interaction_controller = null
+
 	_set_loading_stage(
 		"Hollowmere is ready",
 		"Entering the Main Campaign…",
@@ -188,3 +237,96 @@ func _on_character_created(profile: Dictionary) -> void:
 	)
 	await get_tree().process_frame
 	loading_layer.visible = false
+
+
+func _on_dev_teleport_to_reyna() -> void:
+	if not DEV_MODE_ACCESS.is_enabled() or simulation == null:
+		return
+	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
+	if reyna == null:
+		reyna = simulation.get_character("reyna_fletcher")
+	if reyna == null:
+		for value in simulation.characters.values():
+			if value is CharacterState and String(value.display_name).strip_edges().to_lower() == "reyna":
+				reyna = value
+				break
+	if reyna == null:
+		push_warning("Developer teleport failed: Reyna is not currently registered in the campaign simulation.")
+		return
+	var result: Dictionary = simulation.relocate_party_to_hex(reyna.axial)
+	if not bool(result.get("ok", false)):
+		push_warning("Developer teleport to Reyna failed: %s" % result)
+		return
+	print("[Developer teleport] Moved the player party beside Reyna at %s (%s)." % [reyna.axial, reyna.display_name])
+
+
+
+func _on_dev_level_up_requested(class_id: String) -> void:
+	if not DEV_MODE_ACCESS.is_enabled() or simulation == null:
+		return
+	var player: CharacterState = simulation.get_character("player")
+	if player == null:
+		push_warning("Developer level-up failed: player character is not registered.")
+		return
+	_dev_level_grant_sequence += 1
+	var grant_id := "developer_level_%d_%s_%06d" % [player.level + 1, class_id, _dev_level_grant_sequence]
+	var result: Dictionary = SKILL_PROGRESSION_SCRIPT.grant_level(player, class_id, grant_id)
+	if not bool(result.get("ok", false)):
+		push_warning("Developer level-up failed: %s" % result)
+		return
+	if campaign_hud != null:
+		campaign_hud.refresh_character_panel()
+	print("[Developer progression] Granted level %d in %s. Skill pools: %s" % [
+		player.level,
+		class_id,
+		result.get("pools", {})
+	])
+
+
+func _on_narrative_cutscene_requested(cutscene: Dictionary) -> void:
+	pending_narrative_cutscene = cutscene.duplicate(true)
+	_try_present_pending_narrative_cutscene()
+
+
+func _process(_delta: float) -> void:
+	_try_present_pending_narrative_cutscene()
+
+
+func _try_present_pending_narrative_cutscene() -> void:
+	if pending_narrative_cutscene.is_empty() or campaign_hud == null or campaign_hud.dialogue_panel == null:
+		return
+	if campaign_hud.dialogue_panel.visible:
+		return
+	campaign_hud.present_narrative_cutscene(pending_narrative_cutscene)
+	pending_narrative_cutscene.clear()
+
+
+func _on_contextual_banter_requested(cutscene: Dictionary) -> void:
+	if cutscene.is_empty():
+		return
+	pending_narrative_cutscene = cutscene.duplicate(true)
+	_try_present_pending_narrative_cutscene()
+
+
+func _on_narrative_cutscene_choice_selected(choice: Dictionary) -> void:
+	if simulation == null:
+		return
+	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("companion_context:"):
+		var contextual_result := CONTEXTUAL_BANTER.resolve_choice(simulation, choice)
+		if bool(contextual_result.get("ok", false)):
+			var contextual_dialogue: Dictionary = contextual_result.get("dialogue", {})
+			if not contextual_dialogue.is_empty() and campaign_hud != null:
+				campaign_hud.present_narrative_cutscene(contextual_dialogue)
+		return
+	if not choice_id.begins_with("wren_cutscene:"):
+		return
+	var result := WREN_ROMANCE_CUTSCENES.resolve_choice(simulation, choice)
+	if not bool(result.get("handled", false)) or not bool(result.get("ok", false)):
+		push_warning("Wren cutscene choice was not applied: %s" % result)
+		return
+	var dialogue: Dictionary = result.get("dialogue", {})
+	if not dialogue.is_empty() and campaign_hud != null:
+		campaign_hud.present_narrative_cutscene(dialogue)
+	elif bool(result.get("close", false)) and campaign_hud != null and campaign_hud.dialogue_panel != null:
+		campaign_hud.dialogue_panel.dismiss()

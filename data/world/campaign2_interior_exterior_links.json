@@ -1,0 +1,1357 @@
+{
+  "schema_version": 1,
+  "coordinate_system": "campaign2_local_axial_qr",
+  "description": "Explicit identity join between Campaign 2 multi-story interior locations and authored exterior building/site definitions. Runtime identity comes only from these stable IDs; coordinates are validation evidence, never lookup keys.",
+  "source_manifests": [
+    "data/world/campaign2_multistory_locations.json",
+    "data/world/campaign2_settlement_layouts.json",
+    "data/settlements/hollowmere/buildings.gd"
+  ],
+  "links": [
+    {
+      "location_id": "hollowmere_chapel",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "chapel"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "hollowmere_chapel_room",
+          "building_id": "chapel",
+          "source_catalogue": "hollowmere_buildings",
+          "basis": "explicit_hollowmere_building_definition"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "hollowmere_general_store",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "general_store"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "hollowmere_general_store_room",
+          "building_id": "general_store",
+          "source_catalogue": "hollowmere_buildings",
+          "basis": "explicit_hollowmere_building_definition"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "hollowmere_house",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "elder_house"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "hollowmere_house_room",
+          "building_id": "elder_house",
+          "source_catalogue": "hollowmere_buildings",
+          "basis": "explicit_hollowmere_building_definition"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "hollowmere_store",
+      "integration_kind": "building",
+      "status": "legacy_unreferenced",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "The original Hex-crpg build calls carveBuilding(14,0,...) for this obsolete placeholder but never registers that region in interiorRegions. The active General Store is separately authored at (0,18) and is linked to the general_store exterior record. Do not create a second exterior building for this stale carve."
+      ]
+    },
+    {
+      "location_id": "hollowmere_tavern",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "hollow_tankard"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "hollowmere_tavern_room",
+          "building_id": "hollow_tankard",
+          "source_catalogue": "hollow_tankard_layout",
+          "basis": "explicit_bespoke_building_id_and_source_location_anchor"
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "The bespoke Hollow Tankard presentation layout declares BUILDING_ID = hollow_tankard, its own physical shell, front door, and upper floor. This is the canonical exterior identity for the source-authored tavern room at (0,0); it remains a continuous-world building, not a teleport destination."
+      ]
+    },
+    {
+      "location_id": "mira_house",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "mira_house"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "mira_house_room",
+          "building_id": "mira_house",
+          "source_catalogue": "hollowmere_buildings",
+          "basis": "explicit_hollowmere_building_definition"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "oskar_house",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "oskar_house"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "oskar_house_room",
+          "building_id": "oskar_house",
+          "source_catalogue": "hollowmere_buildings",
+          "basis": "explicit_hollowmere_building_definition"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "hollowmere_guild_den",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "hollowmere_guild_den"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "hollowmere_guild_den_room",
+          "building_id": "hollowmere_guild_den",
+          "source_catalogue": "hollowmere_buildings",
+          "basis": "source_authored_guild_den_centre_footprint_and_south_door"
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "The original Hex-crpg defines a single unassuming den at (-12,-8), half-width/half-height 2, with its south door at (-12,-6). A discreet, windowless exterior now uses that exact centre, footprint class and threshold; no teleport or separate interior zone is introduced."
+      ]
+    },
+    {
+      "location_id": "kragmoor",
+      "integration_kind": "cave_site",
+      "status": "site_transition",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "physical_surface_entrance_streamed_deep_floors",
+      "notes": [
+        "A physical surface entrance is required; deep floors may remain explicitly streamed where a continuous rendered cave is impractical."
+      ]
+    },
+    {
+      "location_id": "emberlode_bunkhouse",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "emberlode_bunkhouse"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "emberlode_bunkhouse_room",
+          "building_id": "emberlode_bunkhouse",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "emberlode_foremans_hall",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "emberlode_foremans_hall"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "emberlode_foremans_hall_room",
+          "building_id": "emberlode_foremans_hall",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "emberlode_mine",
+      "integration_kind": "cave_site",
+      "status": "site_transition",
+      "building_ids": [
+        "emberlode_mine_entrance"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "mine_entrance",
+          "building_id": "emberlode_mine_entrance",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        },
+        {
+          "floor": -1,
+          "room_id": "working_vein",
+          "building_id": "emberlode_mine_entrance",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        },
+        {
+          "floor": -2,
+          "room_id": "old_seam",
+          "building_id": "emberlode_mine_entrance",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_surface_entrance_streamed_deep_floors",
+      "notes": [
+        "A physical surface entrance is required; deep floors may remain explicitly streamed where a continuous rendered cave is impractical."
+      ]
+    },
+    {
+      "location_id": "old_mac_farmhouse",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "old_mac_farmhouse"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "old_mac_farmhouse_room",
+          "building_id": "old_mac_farmhouse",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "reddale_guardhouse",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "reddale_guardhouse"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "reddale_guardhouse_room",
+          "building_id": "reddale_guardhouse",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "reddale_guildhouse",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "reddale_ironbond_guildhouse"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "reddale_guildhouse_room",
+          "building_id": "reddale_ironbond_guildhouse",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "reddale_inn",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "reddale_inn"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "reddale_inn_room",
+          "building_id": "reddale_inn",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "reddale_manor",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "reddale_baron_manor"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "reddale_manor_room",
+          "building_id": "reddale_baron_manor",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "reddale_reeve_house",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "reddale_reeve_house"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "reddale_reeve_house_room",
+          "building_id": "reddale_reeve_house",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "reddale_smithy",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "reddale_smithy"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "reddale_smithy_room",
+          "building_id": "reddale_smithy",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silthandriel",
+      "integration_kind": "settlement_site",
+      "status": "site_transition",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Settlement-scale canopy site; not a single exterior building record."
+      ]
+    },
+    {
+      "location_id": "silverhart_palace",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_grand_hall",
+        "silverhart_queens_bedroom"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "grand_hall",
+          "building_id": "silverhart_grand_hall",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        },
+        {
+          "floor": 0,
+          "room_id": "queen_private_chambers",
+          "building_id": "silverhart_queens_bedroom",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        },
+        {
+          "floor": 1,
+          "room_id": "grand_hall_gallery",
+          "building_id": "silverhart_grand_hall",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_palace_barracks",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_barracks"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "barracks",
+          "building_id": "silverhart_barracks",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        },
+        {
+          "floor": 1,
+          "room_id": "barracks_loft",
+          "building_id": "silverhart_barracks",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_palace_wizard_tower",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_royal_wizard_tower"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "wizard_tower",
+          "building_id": "silverhart_royal_wizard_tower",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        },
+        {
+          "floor": 1,
+          "room_id": "wizard_study",
+          "building_id": "silverhart_royal_wizard_tower",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        },
+        {
+          "floor": 2,
+          "room_id": "wizard_observatory",
+          "building_id": "silverhart_royal_wizard_tower",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_palace_council_chamber",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_council_chamber"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "council_chamber",
+          "building_id": "silverhart_council_chamber",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_thieves_guild",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_thieves_guild",
+        "silverhart_thieves_guild_vault"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "thieves_guild",
+          "building_id": "silverhart_thieves_guild",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        },
+        {
+          "floor": 0,
+          "room_id": "hidden_vault",
+          "building_id": "silverhart_thieves_guild_vault",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_stables",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_stables"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "stables",
+          "building_id": "silverhart_stables",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_general_goods",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_general_goods"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "general_goods",
+          "building_id": "silverhart_general_goods",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_clothier",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_clothier"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "clothier",
+          "building_id": "silverhart_clothier",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_magic_shop",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_magic_shop"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "magic_shop",
+          "building_id": "silverhart_magic_shop",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "thieves_cove",
+      "integration_kind": "cave_site",
+      "status": "site_transition",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "physical_surface_entrance_streamed_deep_floors",
+      "notes": [
+        "A physical surface entrance is required; deep floors may remain explicitly streamed where a continuous rendered cave is impractical."
+      ]
+    },
+    {
+      "location_id": "corvin_ashgrave_barrow",
+      "integration_kind": "dungeon_site",
+      "status": "linked",
+      "building_ids": [
+        "corvin_ashgrave_barrow_site"
+      ],
+      "entrance_door_id": "barrow_entrance_door",
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "lich_barrow_antechamber",
+          "building_id": "corvin_ashgrave_barrow_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        },
+        {
+          "floor": 0,
+          "room_id": "corvin_lich_sanctum",
+          "building_id": "corvin_ashgrave_barrow_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        }
+      ],
+      "transition_policy": "physical_entrance_continuous_single_floor",
+      "notes": [
+        "Both source-authored rooms and their open internal passage share one stable site identity; the west cave mouth is the physical entrance."
+      ]
+    },
+    {
+      "location_id": "vessel_seekers_crypt",
+      "integration_kind": "dungeon_site",
+      "status": "linked",
+      "building_ids": [
+        "vessel_seekers_crypt_site"
+      ],
+      "entrance_door_id": "crypt_entrance_door",
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "crypt_entrance_chamber",
+          "building_id": "vessel_seekers_crypt_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        },
+        {
+          "floor": 0,
+          "room_id": "crypt_ossuary",
+          "building_id": "vessel_seekers_crypt_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        },
+        {
+          "floor": 0,
+          "room_id": "crypt_ritual_chamber",
+          "building_id": "vessel_seekers_crypt_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        }
+      ],
+      "transition_policy": "physical_entrance_continuous_single_floor",
+      "notes": [
+        "All three source-authored rooms and their internal openings share one stable site identity; the west cave mouth is the physical entrance."
+      ]
+    },
+    {
+      "location_id": "millbrook_house",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "millbrook_house"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "millbrook_house_room",
+          "building_id": "millbrook_house",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_palace_tunnel",
+      "integration_kind": "special_network",
+      "status": "site_transition",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "named_secret_tunnel_network_exception",
+      "notes": [
+        "Part of the deliberate three-node secret tunnel network; retain the explicit fast-travel shortcut until a continuous authored corridor exists."
+      ]
+    },
+    {
+      "location_id": "silverhart_city_tunnel",
+      "integration_kind": "special_network",
+      "status": "site_transition",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "named_secret_tunnel_network_exception",
+      "notes": [
+        "Part of the deliberate three-node secret tunnel network; retain the explicit fast-travel shortcut until a continuous authored corridor exists."
+      ]
+    },
+    {
+      "location_id": "northwatch_keep",
+      "integration_kind": "fort_site",
+      "status": "linked",
+      "building_ids": [
+        "northwatch_keep"
+      ],
+      "room_links": [],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "The keep uses the source radius-four hex disk, six corner openings and east entrance at (273,-21). Existing regional fort terrain features supply the keep floor and wall presentation; this record supplies the shared interior identity and walkable mask."
+      ],
+      "footprint_link": {
+        "floor": 0,
+        "building_id": "northwatch_keep",
+        "geometry_kind": "explicit_axial_mask",
+        "source_catalogue": "campaign2_multistory_locations.json",
+        "basis": "source_authored_northwatch_keep_masks"
+      }
+    },
+    {
+      "location_id": "ridgehold_keep",
+      "integration_kind": "fort_site",
+      "status": "linked",
+      "building_ids": [
+        "ridgehold_keep"
+      ],
+      "room_links": [],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "The keep uses the source flat-room floor/wall masks and south entrance at (426,45). Existing regional fort terrain features supply the keep floor and wall presentation; this record supplies the shared interior identity and walkable mask."
+      ],
+      "footprint_link": {
+        "floor": 0,
+        "building_id": "ridgehold_keep",
+        "geometry_kind": "explicit_axial_mask",
+        "source_catalogue": "campaign2_multistory_locations.json",
+        "basis": "source_authored_ridgehold_keep_masks"
+      }
+    },
+    {
+      "location_id": "silverhart_elven_embassy",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_elven_embassy"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_elven_embassy_room",
+          "building_id": "silverhart_elven_embassy",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_dwarven_embassy",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_dwarven_embassy"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_dwarven_embassy_room",
+          "building_id": "silverhart_dwarven_embassy",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_aldenreach_embassy",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_aldenreach_embassy"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_aldenreach_embassy_room",
+          "building_id": "silverhart_aldenreach_embassy",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_corvane_embassy",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_corvane_embassy"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_corvane_embassy_room",
+          "building_id": "silverhart_corvane_embassy",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "explicit_source_building_id_and_source_corvane_center_formula",
+          "origin_offset": {
+            "q": 0,
+            "r": -1
+          }
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Stable building ID is explicit in the canonical Silverhart settlement catalogue and in the source interior's named Corvane embassy. The source-authored room centre is one axial hex south of the exterior centre; preserve that authored origin offset (q:0, r:-1) rather than moving either source."
+      ]
+    },
+    {
+      "location_id": "silverhart_ironbond_office",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_ironbond_office"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_ironbond_office_room",
+          "building_id": "silverhart_ironbond_office",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_grand_cathedral",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_grand_cathedral"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_grand_cathedral_room",
+          "building_id": "silverhart_grand_cathedral",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_commons_inn",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_commons_inn"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_commons_inn_room",
+          "building_id": "silverhart_commons_inn",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_warrens_shack_west",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_warrens_shack_1"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_warrens_shack_west_room",
+          "building_id": "silverhart_warrens_shack_1",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_warrens_shack_centre",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_warrens_shack_2"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_warrens_shack_centre_room",
+          "building_id": "silverhart_warrens_shack_2",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_warrens_shack_east",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_warrens_shack_3"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_warrens_shack_east_room",
+          "building_id": "silverhart_warrens_shack_3",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_north_cottage_one",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_north_cottage_1"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_north_cottage_one_room",
+          "building_id": "silverhart_north_cottage_1",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_north_cottage_two",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_north_cottage_2"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_north_cottage_two_room",
+          "building_id": "silverhart_north_cottage_2",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_north_cottage_three",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_north_cottage_3"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_north_cottage_three_room",
+          "building_id": "silverhart_north_cottage_3",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_east_house_one",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_east_house_1"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_east_house_one_room",
+          "building_id": "silverhart_east_house_1",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_east_house_two",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_east_house_2"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_east_house_two_room",
+          "building_id": "silverhart_east_house_2",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_east_house_three",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_east_house_3"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_east_house_three_room",
+          "building_id": "silverhart_east_house_3",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_east_house_four",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_east_house_4"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_east_house_four_room",
+          "building_id": "silverhart_east_house_4",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_east",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_middle_ring_house_1"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_middle_ring_house_east_room",
+          "building_id": "silverhart_middle_ring_house_1",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_northeast",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_middle_ring_house_2"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_middle_ring_house_northeast_room",
+          "building_id": "silverhart_middle_ring_house_2",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_north",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_middle_ring_house_3"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_middle_ring_house_north_room",
+          "building_id": "silverhart_middle_ring_house_3",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_west",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_middle_ring_house_4"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_middle_ring_house_west_room",
+          "building_id": "silverhart_middle_ring_house_4",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_southwest",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_middle_ring_house_5"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_middle_ring_house_southwest_room",
+          "building_id": "silverhart_middle_ring_house_5",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_southeast",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_middle_ring_house_6"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_middle_ring_house_southeast_room",
+          "building_id": "silverhart_middle_ring_house_6",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_corstane_manor",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_corstane_manor"
+      ],
+      "room_links": [],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Stable building identity and the full source-authored interior floor/wall masks now resolve to the same exterior building. This roomless floor is represented by an explicit axial mask rather than a rectangular room record."
+      ],
+      "footprint_link": {
+        "floor": 0,
+        "building_id": "silverhart_corstane_manor",
+        "geometry_kind": "explicit_axial_mask",
+        "source_catalogue": "campaign2_multistory_locations.json",
+        "basis": "source_authored_floor_and_wall_masks"
+      }
+    },
+    {
+      "location_id": "silverhart_noble_neighbor_house",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_neighbor_house"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_noble_neighbor_house_room",
+          "building_id": "silverhart_neighbor_house",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "authored_room_and_exterior_centres_match"
+        }
+      ],
+      "transition_policy": "physical_continuous_world"
+    },
+    {
+      "location_id": "silverhart_outlying_house_east",
+      "integration_kind": "building",
+      "status": "exterior_missing",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Legacy catalogue record introduced in Silverhart-Saga-3D PR #341. No corresponding room or exterior appears in the current Hex-crpg buildSilverhartPalace source. Retain unlinked for provenance review; do not alias to the three source-authored outlying homes or invent an exterior identity."
+      ]
+    },
+    {
+      "location_id": "silverhart_outlying_house_far_east",
+      "integration_kind": "building",
+      "status": "exterior_missing",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Legacy catalogue record introduced in Silverhart-Saga-3D PR #341. No corresponding room or exterior appears in the current Hex-crpg buildSilverhartPalace source. Retain unlinked for provenance review; do not alias to the three source-authored outlying homes or invent an exterior identity."
+      ]
+    },
+    {
+      "location_id": "silverhart_outlying_house_west",
+      "integration_kind": "building",
+      "status": "exterior_missing",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Legacy catalogue record introduced in Silverhart-Saga-3D PR #341. No corresponding room or exterior appears in the current Hex-crpg buildSilverhartPalace source. Retain unlinked for provenance review; do not alias to the three source-authored outlying homes or invent an exterior identity."
+      ]
+    },
+    {
+      "location_id": "silverhart_builder_house",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_builder_house"
+      ],
+      "room_links": [],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Stable building identity and the full source-authored polygon floor/wall masks now resolve to the same exterior building. Preserve the one-hex-south interior anchor offset (q:0, r:-1) and both source door thresholds; this footprint uses an explicit axial mask rather than a rectangular room record."
+      ],
+      "anchor_offset": {
+        "q": 0,
+        "r": -1
+      },
+      "footprint_link": {
+        "floor": 0,
+        "building_id": "silverhart_builder_house",
+        "geometry_kind": "explicit_axial_mask",
+        "source_catalogue": "campaign2_multistory_locations.json",
+        "basis": "source_polygon_floor_and_wall_masks"
+      }
+    },
+    {
+      "location_id": "silverhart_outlying_house_1",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_outlying_house_1"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_outlying_house_1_room",
+          "building_id": "silverhart_outlying_house_1",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_silverhart_outlying_specs"
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Source buildSilverhartPalace outlyingSpecs[0]: throneCenter + (15,-50), south door + (0,2). Exterior centre and threshold have been corrected to match the source-authored interior room and door."
+      ]
+    },
+    {
+      "location_id": "silverhart_outlying_house_2",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_outlying_house_2"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_outlying_house_2_room",
+          "building_id": "silverhart_outlying_house_2",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_silverhart_outlying_specs"
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Source buildSilverhartPalace outlyingSpecs[1]: throneCenter + (40,-50), south door + (0,2). Exterior centre and threshold have been corrected to match the source-authored interior room and door."
+      ]
+    },
+    {
+      "location_id": "silverhart_outlying_house_3",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silverhart_outlying_house_3"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_outlying_house_3_room",
+          "building_id": "silverhart_outlying_house_3",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_silverhart_outlying_specs"
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "Source buildSilverhartPalace outlyingSpecs[2]: throneCenter + (-40,20), east door + (2,0). Exterior centre and threshold have been corrected to match the source-authored interior room and door."
+      ]
+    },
+    {
+      "location_id": "abandoned_house",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "abandoned_house"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "abandoned_house_room",
+          "building_id": "abandoned_house",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_regional_site_and_matching_west_door"
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "The source-authored abandoned house uses the corrected flat-room footprint centred at (14,-176), with its west door at (11,-176). Its generic cottage shell and continuous ground floor share the stable abandoned_house identity."
+      ]
+    },
+    {
+      "location_id": "lich_chapterhouse",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silver_flame_chapterhouse"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silver_flame_chapterhouse",
+          "building_id": "silver_flame_chapterhouse",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_regional_site_and_matching_east_door"
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "The Chapterhouse of the Silver Flame is centred at (-39,-346), with its source-authored east entrance at (-36,-346). The generic stone chapel shell and continuous ground floor share the stable silver_flame_chapterhouse identity."
+      ]
+    }
+  ]
+}

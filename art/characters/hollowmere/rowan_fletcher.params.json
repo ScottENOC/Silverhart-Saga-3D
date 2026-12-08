@@ -19,19 +19,17 @@
   ],
   "tattooInk": "#4b3a2c",
   "outfit": "none",
-  "top": "tattered_shirt",
+  "top": "none",
   "underTop": "none",
   "underBottom": "none",
   "jacket": "none",
-  "bottom": "trousers",
+  "bottom": "none",
   "underwear": false,
-  "shoes": "combat_boots",
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
-  "accessories": [
-    "crossed_straps"
-  ],
+  "accessories": [],
   "garmentStyles": {
     "tattered_shirt": {
       "pattern": "tattered",
@@ -55,5 +53,7 @@
   "hairColor": "#241A16",
   "legs": 0.68,
   "skinTint": "#A87552",
-  "name": "Rowan Fletcher"
+  "name": "Rowan Fletcher",
+  "earrings": "none",
+  "piercings": []
 }

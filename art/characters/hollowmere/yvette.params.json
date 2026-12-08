@@ -18,19 +18,17 @@
   ],
   "tattooInk": "#6b5140",
   "outfit": "none",
-  "top": "tunic",
-  "underTop": "bra",
+  "top": "none",
+  "underTop": "none",
   "underBottom": "none",
   "jacket": "none",
-  "bottom": "wrapper_knee",
+  "bottom": "none",
   "underwear": false,
-  "shoes": "sandals",
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
-  "accessories": [
-    "bead_necklace"
-  ],
+  "accessories": [],
   "garmentStyles": {
     "tunic": {
       "pattern": "solid",
@@ -55,5 +53,7 @@
   "legs": 0.48,
   "breasts": 0.58,
   "skinTint": "#D0A17D",
-  "name": "Yvette Marlow"
+  "name": "Yvette Marlow",
+  "earrings": "none",
+  "piercings": []
 }

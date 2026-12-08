@@ -16,7 +16,7 @@ const UPPER_FLOOR_Y := 3.38
 
 const BUILDING_ID := "hollow_tankard"
 const FRONT_DOOR_ID := "hollow_tankard_front_door"
-const DOOR_HEX := Vector2i(0, 3)
+const DOOR_HEX := Vector2i(0, 4)
 const UPPER_FLOOR_ORIGIN := Vector2i(100, 100)
 const STAIR_GROUND_HEX := Vector2i(3, 0)
 const STAIR_UPPER_HEX := UPPER_FLOOR_ORIGIN + Vector2i(3, -1)
@@ -38,9 +38,9 @@ const LOGICAL_DEFINITION := {
 		"wall_blockers": [
 			{"x_min": -9.1, "x_max": -6.9, "z_min": -5.5, "z_max": 5.5},
 			{"x_min": 6.9, "x_max": 9.1, "z_min": -5.5, "z_max": 5.5},
-			{"x_min": -INF, "x_max": INF, "z_min": -6.6, "z_max": -4.4},
-			{"x_min": -INF, "x_max": -1.1, "z_min": 4.4, "z_max": 6.6},
-			{"x_min": 1.1, "x_max": INF, "z_min": 4.4, "z_max": 6.6}
+			{"x_min": -9.1, "x_max": 9.1, "z_min": -6.6, "z_max": -4.4},
+			{"x_min": -9.1, "x_max": -1.1, "z_min": 4.4, "z_max": 6.6},
+			{"x_min": 1.1, "x_max": 9.1, "z_min": 4.4, "z_max": 6.6}
 		],
 		"furniture_blockers": [
 			{"x_min": -1.2, "x_max": 6.2, "z_min": -5.5, "z_max": -4.0},
@@ -83,8 +83,8 @@ const LOGICAL_DEFINITION := {
 		"id": FRONT_DOOR_ID,
 		"building_id": BUILDING_ID,
 		"hex": DOOR_HEX,
-		"starts_open": true,
-		"starts_locked": false,
+		"starts_open": false,
+		"starts_locked": true,
 		"durability": 20
 	}
 }
@@ -128,6 +128,8 @@ const DEFINITION := {
 	"door": {
 		"parent": "HollowTankardBuilding",
 		"pivot_name": "FrontDoorHinge",
+		"door_hex": DOOR_HEX,
+		"door_side": "south",
 		"pivot_position": Vector3(-0.8, 0.0, 5.5),
 		"leaf_name": "FrontDoorLeaf",
 		"leaf_position": Vector3(0.65, 1.25, 0.0),

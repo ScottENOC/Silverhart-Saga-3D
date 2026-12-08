@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ILSA_WATCH_CAPTAIN_CONTENT = preload("res://scripts/simulation/ilsa_watch_captain_content.gd")
+
 var _failures: int = 0
 
 
@@ -7,7 +9,9 @@ func _initialize() -> void:
 	_test_dialogue_tree_memory()
 	_test_seraphine_personal_response_thresholds()
 	_test_wizard_vendetta_consequences()
+	_test_ilsa_watch_captain_reflections()
 	_test_seraphine_campaign_dialogue()
+	_test_seraphine_greeting_uses_simulation_state()
 	if _failures > 0:
 		push_error("%d persistent NPC dialogue assertion(s) failed." % _failures)
 		quit(1)
@@ -132,6 +136,56 @@ func _test_seraphine_campaign_dialogue() -> void:
 	var vouched := content.seraphine_greeting({"player_is_greenskin":true,"goblin_vouched_by_marta":true}, PersistentCharacterRelationshipState.new())
 	_check(str(vouched.get("text", "")).contains("Elder Marta vouches"))
 
+	var simulation := WorldSimulation.new()
+	var reported := content.resolve_seraphine_campaign_choice(
+		simulation,
+		"seraphine_report_chancellor_tunnel",
+		{"chancellor_tunnel_discovered":true},
+		PersistentCharacterRelationshipState.new(),
+		"player"
+	)
+	_check(bool(reported.get("handled", false)) and bool(reported.get("ok", false)), "The Queen's tunnel report should resolve as a campaign choice.")
+	_check(bool(simulation.get_meta("chancellor_tunnel_reported_to_queen", false)), "Reporting the tunnel should persist its campaign flag.")
+	_check(is_equal_approx(simulation.campaign_journal.faction_standing("silverhart_kingdom"), 15.0), "Reporting the tunnel should improve royal standing.")
+	_check(is_equal_approx(simulation.campaign_journal.faction_standing("thieves_guild"), -20.0), "Reporting the tunnel should reduce thieves' guild standing.")
+	var state_derived_simulation := WorldSimulation.new()
+	state_derived_simulation.campaign_journal.adjust_faction_standing("goblin_tribe", 35, "test_seraphine_context")
+	var state_derived := content.resolve_seraphine_campaign_choice_from_state(
+		state_derived_simulation,
+		"seraphine_topic_greenskins",
+		PersistentCharacterRelationshipState.new(),
+		"player"
+	)
+	_check(bool(state_derived.get("handled", false)) and bool(state_derived.get("ok", false)), "Seraphine choices derive their context from campaign state.")
+	_check(String(state_derived.get("dialogue", {}).get("text", "")).contains("Peace with the goblin tribe"), "The derived faction standing selects the authored response.")
+	state_derived_simulation.free()
+
+	var leave := content.resolve_seraphine_campaign_choice(
+		simulation, "seraphine_leave", {}, PersistentCharacterRelationshipState.new(), "player"
+	)
+	_check(bool(leave.get("handled", false)) and bool(leave.get("close", false)), "Leaving the audience should return a presentation-neutral close action.")
+	var unrelated := content.resolve_seraphine_campaign_choice(
+		simulation, "not_seraphine", {}, PersistentCharacterRelationshipState.new(), "player"
+	)
+	_check(not bool(unrelated.get("handled", true)), "Unrelated dialogue choices should be left to their own handler.")
+	simulation.free()
+
+
+func _test_seraphine_greeting_uses_simulation_state() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.campaign_journal.adjust_faction_standing("silverhart_kingdom", 65, "test_queen_greeting")
+	simulation.campaign_journal.adjust_faction_standing("goblin_tribe", 35, "test_queen_greeting")
+	simulation.campaign_journal.adjust_merchant_influence("ironbond_company", "silverhart_kingdom", 70, "test_queen_greeting")
+	var relationships := PersistentCharacterRelationshipState.new()
+	var content := PersistentCharacterDialogueContent.new()
+	var greeting := content.seraphine_greeting_from_simulation(simulation, relationships)
+	_check(bool(greeting.get("ok", false)), "The streamed Queen greeting should resolve from simulation state.")
+	_check(String(greeting.get("text", "")).contains("crown remembers"), "Royal standing should select the authored high-standing greeting.")
+	var choices: Array = greeting.get("choices", [])
+	_check(choices.any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")) == "seraphine_topic_greenskins"))
+	_check(choices.any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")) == "seraphine_topic_ironbond"))
+	simulation.free()
+
 
 func _test_wizard_vendetta_consequences() -> void:
 	var relationships := PersistentCharacterRelationshipState.new()
@@ -156,3 +210,42 @@ func _test_wizard_vendetta_consequences() -> void:
 	var noble := content.apply_wizard_vendetta_resolution(relationships, "noble", true)
 	_check(bool(noble.get("applied", false)))
 	_check(int(relationships.snapshot("court_wizard_thessaly").get("trust", -1)) == 0)
+
+
+func _test_ilsa_watch_captain_reflections() -> void:
+	var journal := CampaignJournal.new()
+	var relationships := PersistentCharacterRelationshipState.new()
+	var first := ILSA_WATCH_CAPTAIN_CONTENT.greeting(journal, relationships)
+	_check(bool(first.get("ok", false)), "Ilsa's streamed dialogue should build without quest prerequisites")
+	_check(String(first.get("text", "")).contains("Keep your nose clean in Reddale"))
+	_check(int(first.relationship.get("familiarity", -1)) == 5, "Opening Ilsa's dialogue records one audience event")
+	var repeated := ILSA_WATCH_CAPTAIN_CONTENT.greeting(journal, relationships)
+	_check(int(repeated.relationship.get("familiarity", -1)) == 5, "Repeated greetings do not farm familiarity")
+	_check(not _has_choice(first.choices, "ilsa_philosophy_law_and_truth"), "The Watch philosophy topic stays locked below familiarity eight")
+
+	relationships.set_relationship("ilsa_rennick", {"familiarity": 8, "trust": 20, "friendship": 10})
+	var familiar := ILSA_WATCH_CAPTAIN_CONTENT.greeting(journal, relationships)
+	_check(_has_choice(familiar.choices, "ilsa_philosophy_law_and_truth"), "The law-and-truth reflection unlocks at familiarity eight")
+	_check(not _has_choice(familiar.choices, "ilsa_philosophy_command_uncertainty"), "The command reflection remains locked below familiarity ten")
+	var law := ILSA_WATCH_CAPTAIN_CONTENT.resolve_choice(journal, relationships, "ilsa_philosophy_law_and_truth")
+	_check(bool(law.get("ok", false)))
+	_check(String(law.get("text", "")).contains("Law is useful when it makes people more willing"))
+	_check(int(law.relationship.get("trust", -1)) == 21)
+	_check(int(law.relationship.get("friendship", -1)) == 14)
+	var repeated_law := ILSA_WATCH_CAPTAIN_CONTENT.resolve_choice(journal, relationships, "ilsa_philosophy_law_and_truth")
+	_check(repeated_law.relationship == law.relationship, "Repeating the same reflection does not duplicate its relationship reward")
+
+	var familiar_again := ILSA_WATCH_CAPTAIN_CONTENT.greeting(journal, relationships)
+	_check(_has_choice(familiar_again.choices, "ilsa_philosophy_command_uncertainty"), "The command reflection unlocks at familiarity ten")
+	var command := ILSA_WATCH_CAPTAIN_CONTENT.resolve_choice(journal, relationships, "ilsa_philosophy_command_uncertainty")
+	_check(bool(command.get("ok", false)))
+	_check(String(command.get("text", "")).contains("Command is deciding with incomplete information"))
+	var locked := ILSA_WATCH_CAPTAIN_CONTENT.resolve_choice(journal, PersistentCharacterRelationshipState.new(), "ilsa_philosophy_command_uncertainty")
+	_check(not bool(locked.get("ok", true)), "A locked reflection cannot be forced through a stale choice")
+
+
+func _has_choice(choices: Array, choice_id: String) -> bool:
+	for choice_value in choices:
+		if String(choice_value.get("id", "")) == choice_id:
+			return true
+	return false

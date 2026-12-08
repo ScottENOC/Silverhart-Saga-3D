@@ -16,13 +16,13 @@
   "beardColor": "#898176",
   "tattoos": [],
   "outfit": "none",
-  "top": "long_tunic",
+  "top": "none",
   "underTop": "none",
   "underBottom": "none",
   "jacket": "none",
-  "bottom": "trousers",
+  "bottom": "none",
   "underwear": false,
-  "shoes": "sandals",
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
@@ -50,5 +50,7 @@
   "hairColor": "#17120F",
   "legs": 0.4,
   "skinTint": "#70452F",
-  "name": "Wick Hallow"
+  "name": "Wick Hallow",
+  "earrings": "none",
+  "piercings": []
 }

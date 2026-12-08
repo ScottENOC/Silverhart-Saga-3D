@@ -1,5 +1,8 @@
 extends SceneTree
 
+const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
+
 var _failures: int = 0
 
 
@@ -9,6 +12,8 @@ func _initialize() -> void:
 	_test_alliance_follow_up_dialogue()
 	_test_threat_resolution_paths()
 	_test_favour_consequences()
+	_test_allied_mine_raid_quest_lifecycle()
+	_test_greenskin_spy_quest_lifecycle()
 	if _failures > 0:
 		push_error("%d Skarn-tooth campaign assertion(s) failed." % _failures)
 		quit(1)
@@ -156,3 +161,105 @@ func _test_favour_consequences() -> void:
 	var raid := content.resolve_favour(raid_journal, "raid")
 	_check(bool(raid.get("ok", false)))
 	_check(str(raid_journal.quest_state("goblin_threat").get("decisions", {}).get("resolution", "")) == "betrayal")
+
+
+func _test_allied_mine_raid_quest_lifecycle() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.gold = 10
+	simulation.register_character(player)
+	var content := GoblinThreatCampaignContent.new()
+	var registry_result := REGISTRY.register_definitions(simulation)
+	_check(bool(registry_result.get("ok", false)))
+	var blocked := content.begin_mine_raid(simulation)
+	_check(not bool(blocked.get("ok", true)), "The mine raid is only available after the goblin alliance.")
+	_check(str(blocked.get("reason", "")) == "goblin_alliance_required")
+
+	var journal := simulation.campaign_journal
+	_check(journal.quest_definitions.has(GoblinThreatCampaignContent.QUEST_ID), "The central registry already provides the goblin threat quest definition.")
+	_check(bool(journal.start_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
+	_check(bool(journal.record_decision(GoblinThreatCampaignContent.QUEST_ID, "resolution", "goblin_alliance").get("ok", false)))
+	_check(bool(journal.set_objective_progress(GoblinThreatCampaignContent.QUEST_ID, "resolved", 1.0).get("ok", false)))
+	_check(bool(journal.complete_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
+	journal.world_flags["goblin_scout_note_read"] = true
+
+	var available := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
+	var available_choices: Array = available.get("choices", [])
+	_check(not available_choices.is_empty() and str(available_choices[0].get("id", "")) == "skarnub_start_mine_raid")
+	var started := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_start_mine_raid"})
+	_check(bool(started.get("quest_started", false)))
+	_check(str(journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID).get("status", "")) == "active")
+	var active := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
+	var active_choices: Array = active.get("choices", [])
+	_check(not active_choices.is_empty() and str(active_choices[0].get("id", "")) == "skarnub_resolve_mine_raid")
+
+	var resolved := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_resolve_mine_raid"})
+	_check(bool(resolved.get("quest_completed", false)))
+	_check(bool(resolved.get("world_effects", {}).get("emberlode_raided", false)), "The dialogue service must propagate the Emberlode world effect to the campaign runtime.")
+	_check(str(journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID).get("status", "")) == "completed")
+	_check(str(journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID).get("decisions", {}).get("resolution", "")) == "raid_mine")
+	_check(player.gold == 70 and player.experience == 50)
+	_check(bool(journal.world_flags.get("emberlode_raided", false)))
+	_check(is_equal_approx(journal.region_stat_value("emberlode", "security"), 10.0))
+	_check(is_equal_approx(journal.region_stat_value("emberlode", "prosperity"), 0.0))
+	_check(is_equal_approx(journal.faction_standing("goblin_tribe"), 15.0))
+	_check(is_equal_approx(journal.faction_standing("silverhart_kingdom"), -15.0))
+	var aldric_relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+	_check(is_equal_approx(float(aldric_relationships.snapshot("ser_aldric_thorne").get("approval", 0.0)), 35.0), "Aldric's approval falls by 15 after the mine raid.")
+	var next := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
+	var next_choices: Array = next.get("choices", [])
+	_check(not next_choices.is_empty() and str(next_choices[0].get("id", "")) == "skarnub_start_spy", "The note plus completed mine raid unlocks the Northwatch spy follow-up.")
+	var repeated := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_resolve_mine_raid"})
+	_check(not bool(repeated.get("ok", true)) and player.gold == 70, "The mine raid reward cannot be paid twice.")
+	simulation.free()
+
+func _test_greenskin_spy_quest_lifecycle() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var content := GoblinThreatCampaignContent.new()
+	var registration := REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)))
+	_check(simulation.campaign_journal.quest_definitions.has(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID))
+
+	var journal := simulation.campaign_journal
+	_check(bool(journal.start_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
+	_check(bool(journal.record_decision(GoblinThreatCampaignContent.QUEST_ID, "resolution", "goblin_alliance").get("ok", false)))
+	_check(bool(journal.set_objective_progress(GoblinThreatCampaignContent.QUEST_ID, "resolved", 1.0).get("ok", false)))
+	_check(bool(journal.complete_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
+	var note_gate := content.begin_greenskin_spy(simulation)
+	_check(not bool(note_gate.get("ok", true)) and String(note_gate.get("reason", "")) == "scout_note_required")
+
+	journal.world_flags["goblin_scout_note_read"] = true
+	var mine_gate := content.begin_greenskin_spy(simulation)
+	_check(not bool(mine_gate.get("ok", true)) and String(mine_gate.get("reason", "")) == "mine_raid_required")
+	var mine_started := content.begin_mine_raid(simulation)
+	_check(bool(mine_started.get("quest_started", false)))
+	var mine_resolved := content.resolve_mine_raid(simulation)
+	_check(bool(mine_resolved.get("quest_completed", false)))
+	var spy_offer := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
+	var spy_offer_choices: Array = spy_offer.get("choices", [])
+	_check(not spy_offer_choices.is_empty() and str(spy_offer_choices[0].get("id", "")) == "skarnub_start_spy")
+
+	var spy_started := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_start_spy"})
+	_check(bool(spy_started.get("quest_started", false)))
+	_check(String(journal.quest_state(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID).get("status", "")) == "active")
+	_check(bool(journal.world_flags.get("player_aiding_greenskins", false)))
+
+	var security_before := journal.region_stat_value("aldervale", "security")
+	var wrong_side := LOCAL_DIALOGUE.resolve_greenskin_spy_siege_outcome(simulation, "siege_broken")
+	_check(bool(wrong_side.get("ok", false)) and not bool(wrong_side.get("applied", true)))
+	_check(String(journal.quest_state(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID).get("status", "")) == "active")
+
+	var captured := LOCAL_DIALOGUE.resolve_greenskin_spy_siege_outcome(simulation, "fort_fallen")
+	_check(bool(captured.get("quest_completed", false)))
+	_check(String(journal.quest_state(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID).get("status", "")) == "completed")
+	_check(String(journal.quest_state(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID).get("decisions", {}).get("resolution", "")) == "fort_fallen")
+	_check(bool(journal.world_flags.get("northwatch_taken_by_greenskins", false)))
+	_check(is_equal_approx(journal.faction_standing("orc_raiders"), 15.0))
+	_check(is_equal_approx(journal.region_stat_value("aldervale", "security"), security_before - 15.0))
+	var repeated := LOCAL_DIALOGUE.resolve_greenskin_spy_siege_outcome(simulation, "fort_fallen")
+	_check(bool(repeated.get("ok", false)) and not bool(repeated.get("applied", true)), "Northwatch capture consequences are idempotent.")
+	simulation.free()
+
+

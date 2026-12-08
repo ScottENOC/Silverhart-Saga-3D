@@ -1,0 +1,25 @@
+{
+  "name": "look_and_point",
+  "steps": [
+    {
+      "at": 0.0,
+      "do": "look_at",
+      "target": "stage.focus"
+    },
+    {
+      "at": 0.4,
+      "do": "reach",
+      "side": "right",
+      "target": "stage.focus"
+    },
+    {
+      "at": 1.6,
+      "do": "stop_reach",
+      "side": "right"
+    },
+    {
+      "at": 2.0,
+      "do": "stop_looking"
+    }
+  ]
+}

@@ -5,9 +5,16 @@ const SETTLEMENT_BUILDER = preload("res://scripts/world/campaign2_settlement_bui
 
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
+	# Settlement NPC actors now require persistent CharacterState inventory and
+	# equipment. Exercise the production contract rather than the retired
+	# presentation-only path, and wait until the SceneTree has entered its first
+	# frame before the builder queries parent.get_tree().
+	var test_simulation := WorldSimulation.new()
+	root.add_child(test_simulation)
+	await process_frame
 	var parent := Node3D.new()
 	root.add_child(parent)
-	var builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts)
+	var builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, test_simulation)
 	builder.add_settlements_in_chunk(parent, Vector2i(0, -384), 24)
 	if parent.get_node_or_null("millbrook_house") == null:
 		push_error("Canonical Millbrook building was not presented in its owning chunk.")
@@ -94,6 +101,66 @@ func _initialize() -> void:
 			push_error("Old Mac's source feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+	# Named monster-backed NPCs must use the same persistent state and
+	# proximity-discoverable actor path as ordinary settlement residents.
+	var goblin_camp_chunk := Node3D.new()
+	root.add_child(goblin_camp_chunk)
+	builder.add_settlements_in_chunk(goblin_camp_chunk, Vector2i(192, 0), 26)
+	var expected_goblin_dialogue_ids := {
+		"chief_skarnub": "chief_skarnub",
+		"nix_sharpear": "nix_sharpear",
+		"gralk_bonecaster": "",
+		"grondle": "goblin_trader"
+	}
+	for npc_id in ["chief_skarnub", "nix_sharpear", "gralk_bonecaster", "grondle"]:
+		var goblin_actor := goblin_camp_chunk.get_node_or_null("NPC_" + npc_id) as Node3D
+		var goblin_state := test_simulation.get_character(npc_id) as CharacterState
+		if goblin_actor == null or goblin_state == null:
+			push_error("Source goblin camp NPC %s must spawn with persistent simulation state." % npc_id)
+			quit(1)
+			return
+		if not goblin_actor.is_in_group("campaign2_npc") or String(goblin_actor.get_meta("dialogue_id", "")) != String(expected_goblin_dialogue_ids.get(npc_id, "")):
+			push_error("Goblin camp NPC %s must retain its source dialogue and proximity-interaction identity." % npc_id)
+			quit(1)
+			return
+		if not goblin_state.tags.has("faction:goblin_tribe") or goblin_state.side != "neutral" or not goblin_state.combat_dormant:
+			push_error("Goblin camp NPC %s must retain its neutral goblin faction state." % npc_id)
+			quit(1)
+			return
+
+	var orc_hold_chunk := Node3D.new()
+	root.add_child(orc_hold_chunk)
+	builder.add_settlements_in_chunk(orc_hold_chunk, Vector2i(408, 0), 24)
+	for npc_id in ["warlord_grukk_ironhide", "kesh"]:
+		var orc_actor := orc_hold_chunk.get_node_or_null("NPC_" + npc_id) as Node3D
+		var orc_state := test_simulation.get_character(npc_id) as CharacterState
+		if orc_actor == null or orc_state == null:
+			push_error("Source orc stronghold NPC %s must spawn with persistent simulation state." % npc_id)
+			quit(1)
+			return
+		if not orc_actor.is_in_group("campaign2_npc") or not orc_state.tags.has("faction:orc_raiders"):
+			push_error("Orc stronghold NPC %s must retain its faction and proximity-interaction identity." % npc_id)
+			quit(1)
+			return
+
+	var northwatch_chunk := Node3D.new()
+	root.add_child(northwatch_chunk)
+	builder.add_settlements_in_chunk(northwatch_chunk, Vector2i(264, -24), 24)
+	var commander_actor := northwatch_chunk.get_node_or_null("NPC_northwatch_commander") as Node3D
+	if commander_actor == null:
+		push_error("Commander Ysolde Hart was not spawned into the Northwatch keep chunk.")
+		quit(1)
+		return
+	if String(commander_actor.get_meta("dialogue_id", "")) != "northwatch_commander":
+		push_error("Commander Ysolde Hart must retain the dialogue ID used by Alden and Reyna's shared investigation.")
+		quit(1)
+		return
+	var commander_state := test_simulation.get_character("northwatch_commander") as CharacterState
+	if commander_state == null or commander_state.axial != Vector2i(268, -22):
+		push_error("Commander Ysolde Hart must register at her source-authored keep-floor hex.")
+		quit(1)
+		return
+
 	var pasture_chunk := Node3D.new()
 	root.add_child(pasture_chunk)
 	builder.add_settlements_in_chunk(pasture_chunk, Vector2i(-24, 192), 24)
@@ -194,6 +261,14 @@ func _initialize() -> void:
 	palace_simulation_builder.add_settlements_in_chunk(palace_runtime_chunk, Vector2i(0, -504), 24)
 	var queen_actor := palace_runtime_chunk.get_node_or_null("NPC_queen_seraphine_corrin") as Node3D
 	var queen_state := palace_simulation.get_character("queen_seraphine_corrin")
+	if not palace_simulation.building_registry.definitions.has("silverhart_grand_hall") or not palace_simulation.building_registry.definitions.has("silverhart_queens_bedroom"):
+		push_error("The production settlement builder must integrate the Palace's two linked buildings as one continuous compound.")
+		quit(1)
+		return
+	if palace_simulation.building_registry.get_door("grand_hall_front_door") == null or palace_simulation.building_registry.get_door("queen_chambers_rear_door") == null:
+		push_error("Both Palace room thresholds must register with shared door state through the production builder.")
+		quit(1)
+		return
 	if queen_actor == null or queen_state == null:
 		push_error("Streamed Queen Seraphine must have both a presentation actor and persistent CharacterState.")
 		quit(1)
@@ -229,6 +304,27 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	# Outlying residences were present in the settlement catalogue but their
+	# centres had drifted away from the source interior coordinates. The
+	# corrected positions must stream and integrate as physical houses.
+	var outlying_specs := [
+		{"id": "silverhart_outlying_house_1", "chunk": Vector2i(0, -552), "door": "silverhart_outlying_house_1_south_door"},
+		{"id": "silverhart_outlying_house_2", "chunk": Vector2i(48, -552), "door": "silverhart_outlying_house_2_south_door"},
+		{"id": "silverhart_outlying_house_3", "chunk": Vector2i(-48, -480), "door": "silverhart_outlying_house_3_east_door"}
+	]
+	for spec in outlying_specs:
+		var outlying_chunk := Node3D.new()
+		root.add_child(outlying_chunk)
+		palace_simulation_builder.add_settlements_in_chunk(outlying_chunk, spec.chunk, 24)
+		if outlying_chunk.get_node_or_null(spec.id) == null:
+			push_error("Source-corrected outlying house did not stream in its owning chunk: " + String(spec.id))
+			quit(1)
+			return
+		if palace_simulation.building_registry.get_door(String(spec.door)) == null:
+			push_error("Source-corrected outlying house did not integrate its physical door: " + String(spec.door))
+			quit(1)
+			return
+
 	var silverhart_warrens_chunk := Node3D.new()
 	root.add_child(silverhart_warrens_chunk)
 	builder.add_settlements_in_chunk(silverhart_warrens_chunk, Vector2i(0, -432), 24)
@@ -238,11 +334,63 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	# The production builder must merge the guild and hidden vault into the
+	# same continuous map while leaving the concealed door discovery-controlled.
+	var guild_simulation := WorldSimulation.new()
+	var guild_simulation_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, guild_simulation)
+	var guild_runtime_chunk := Node3D.new()
+	root.add_child(guild_runtime_chunk)
+	guild_simulation_builder.add_settlements_in_chunk(guild_runtime_chunk, Vector2i(0, -432), 24)
+	if not guild_simulation.building_registry.definitions.has("silverhart_thieves_guild") or not guild_simulation.building_registry.definitions.has("silverhart_thieves_guild_vault"):
+		push_error("The production settlement builder must integrate the Guild and hidden vault as one compound.")
+		quit(1)
+		return
+	if guild_simulation.building_registry.get_door("thieves_guild_front_door") == null or guild_simulation.building_registry.get_door("guild_hidden_vault_door") != null:
+		push_error("Guild entrance must be a shared door, while its concealed vault door remains undiscovered.")
+		quit(1)
+		return
+	if guild_simulation.map_data.is_walkable(Vector2i(19, -426)) or guild_simulation.map_data.is_walkable(Vector2i(21, -426)):
+		push_error("The concealed Guild vault must not become walkable before discovery.")
+		quit(1)
+		return
+
 	var vault_building := silverhart_warrens_chunk.get_node_or_null("silverhart_thieves_guild_vault")
 	if vault_building != null and vault_building.get_node_or_null("DoorFrame") != null:
 		push_error("The Silverhart guild vault must not present a visible standard entrance.")
 		quit(1)
 		return
+
+	# Mirabel's source-authored Reddale placement is a distant world NPC,
+	# not a companion created at the player's default origin. Exercise the same
+	# production settlement/chunk path used by Campaign2CampaignTerrainStream.
+	var mirabel_simulation := WorldSimulation.new()
+	var distant_player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	mirabel_simulation.register_character(distant_player)
+	var mirabel_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, mirabel_simulation)
+	var mirabel_chunk := Node3D.new()
+	root.add_child(mirabel_chunk)
+	mirabel_builder.add_settlements_in_chunk(mirabel_chunk, Vector2i(144, 24), 24)
+	var mirabel_actor := mirabel_chunk.get_node_or_null("NPC_mirabel_quill") as Node3D
+	var mirabel_state := mirabel_simulation.get_character("mirabel_quill") as CharacterState
+	var mirabel_authored_hex := Vector2i(156, 26)
+	if mirabel_actor == null or mirabel_state == null:
+		push_error("Mirabel must be instantiated by the Reddale chunk that owns her authored world placement.")
+		quit(1)
+		return
+	if mirabel_state.axial != mirabel_authored_hex:
+		push_error("Mirabel's persistent simulation position must retain her authored Reddale hex; expected %s, got %s." % [mirabel_authored_hex, mirabel_state.axial])
+		quit(1)
+		return
+	if mirabel_actor.position.distance_to(HexGrid.axial_to_world(mirabel_authored_hex, HexGrid.DEFAULT_RADIUS_M)) > 0.01:
+		push_error("Mirabel's streamed actor must render at her authored Reddale world position.")
+		quit(1)
+		return
+	if mirabel_state.axial == distant_player.axial:
+		push_error("Chunk-loaded Mirabel must not spawn on the player's origin hex.")
+		quit(1)
+		return
+	mirabel_chunk.free()
+	mirabel_simulation.free()
 
 	print("Campaign 2 canonical settlement builder tests passed.")
 	quit(0)

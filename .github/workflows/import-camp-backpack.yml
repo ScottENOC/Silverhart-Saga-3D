@@ -1,0 +1,83 @@
+name: Import CC0 camp props
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+    paths:
+      - .github/workflows/import-camp-backpack.yml
+      - tools/import-camp-assets.py
+      - tools/convert-camp-glb.mjs
+      - tests/test_camp_prop_assets.gd
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-camp-props-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  import-camp-props:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the requested branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: true
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install glTF conversion dependencies
+        run: npm install --no-save --package-lock=false --no-audit --no-fund @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 meshoptimizer@0.23.0
+      - name: Download and convert pinned CC0 camp props
+        run: |
+          mkdir -p art/environment/camp/cookware
+          curl --fail --location --retry 3 https://tevy.dev/models/canvas-backpack-bedroll/v1/lod0.glb --output /tmp/canvas_backpack_bedroll_source.glb
+          node tools/convert-camp-glb.mjs /tmp/canvas_backpack_bedroll_source.glb art/environment/camp/canvas_backpack_bedroll.glb
+          curl --fail --location --retry 3 https://www.innerscene.com/api/library/cast-iron-skillet-dd43d836/download --output art/environment/camp/cookware/cast-iron-skillet.glb
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          paths = [
+              Path("art/environment/camp/canvas_backpack_bedroll.glb"),
+              Path("art/environment/camp/cookware/cast-iron-skillet.glb"),
+          ]
+          for path in paths:
+              data = path.read_bytes()
+              if len(data) < 1024 or data[:4] != b"glTF":
+                  raise SystemExit(f"Downloaded asset is not a valid GLB: {path}")
+              if path.name == "canvas_backpack_bedroll.glb":
+                  json_length = int.from_bytes(data[12:16], "little")
+                  document = json.loads(data[20:20 + json_length].decode("utf-8").rstrip(chr(0) + " "))
+                  unsupported = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
+                  remaining = unsupported.intersection(document.get("extensionsUsed", []))
+                  if remaining:
+                      raise SystemExit(f"Backpack still uses unsupported extensions: {sorted(remaining)}")
+              print(f"Validated {path}: {len(data):,} bytes")
+          PY
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - name: Import camp props through Godot 4.7.2
+        run: godot --headless --editor --path . --quit
+      - name: Test imported camp prop scenes and mesh scale
+        run: godot --headless --path . --script res://tests/test_camp_prop_assets.gd
+      - name: Commit imported assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/environment/camp/canvas_backpack_bedroll.glb art/environment/camp/cookware/cast-iron-skillet.glb
+          if git diff --cached --quiet; then
+            echo "Camp assets are already current."
+            exit 0
+          fi
+          git commit -m "art: import Godot-compatible CC0 camp props"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

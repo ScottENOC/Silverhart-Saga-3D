@@ -3,10 +3,11 @@ extends RefCounted
 ## Character appearance lives in the character manifest; this file alone owns
 ## where those characters and settlement creatures begin in the continuous world.
 
+const CROSSROADS_HEX := Vector2i(8, 24)
 const PLAYER_START_HEX := Vector2i(-1, 2)
 const CHARACTER_STARTS := {
 	"wren_talbot": Vector2i(-2, 1),
-	"garrick_holt": Vector2i(-3, -2),
+	"garrick_holt": Vector2i(1, -2),
 	"mira_ashbrook": Vector2i(2, -2),
 	"oskar_vinn": Vector2i(3, -2),
 	"wick_hallow": Vector2i(0, 15),
@@ -35,6 +36,8 @@ const DEFERRED_COMPANIONS := {
 }
 const OLD_MAC_START_HEX := Vector2i(12, 58)
 const MISSING_CHILD_START_HEX := Vector2i(27, 62)
+## Original Hex-crpg world data places Elder Marta’s locket inside the chapel.
+const ELDER_LOCKET_PICKUP_HEX := Vector2i(-14, 0)
 const REYNA_SHELTER_HEX := Vector2i(27, 62)
 const REYNA_CLUE_HEX := Vector2i(22, 61)
 const FARMSTEAD_DIRE_WOLF_HEX := Vector2i(30, 58)
@@ -46,7 +49,10 @@ const SHAKEDOWN_SOLDIER_WAIT_HEXES: Array[Vector2i] = [
 	Vector2i(-1, 6), Vector2i(0, 6), Vector2i(1, 6)
 ]
 const SHAKEDOWN_SOLDIER_INTERIOR_PREFERRED_HEXES: Array[Vector2i] = [
-	Vector2i(0, 3), Vector2i(-2, 3), Vector2i(2, 3)
+	# Keep Dray one hex deeper than the threshold. The door opens onto a
+	# narrow approach; parking the first soldier at (0, 3) blocks Tomlin and
+	# Hask from following him through the same doorway.
+	Vector2i(0, 2), Vector2i(-2, 3), Vector2i(2, 3)
 ]
 const SHAKEDOWN_SOLDIER_INTERIOR_FALLBACK_HEXES: Array[Vector2i] = [
 	Vector2i(-1, 3), Vector2i(1, 3), Vector2i(0, 2), Vector2i(2, 2), Vector2i(-2, 2)

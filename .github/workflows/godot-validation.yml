@@ -1,39 +1,9 @@
-name: Godot validation
-# Full validation is intentionally triggered on the reconciled terrain-chain head.
+name: Godot full regression
 
+# Broad regression is intentionally separate from per-PR validation.
 on:
-  pull_request:
-    branches: [dev, dev_2, "feature/**"]
-    paths:
-      - "**/*.gd"
-      - "**/*.tscn"
-      - "**/*.tres"
-      - "**/*.json"
-      - ".editorconfig"
-      - "project.godot"
-      - "export_presets.cfg"
-      - "art/characters/**"
-      - "art/ui/**"
-      - "art/environment/**"
-      - "art/creatures/**"
-      - "scenes/**"
-      - "scripts/**"
-      - "data/**"
-      - "tests/**"
-      - "tools/ci/**"
-      - ".github/workflows/godot-validation.yml"
-  push:
-    branches: [dev, dev_2, "feature/**"]
-    paths:
-      - "project.godot"
-      - "export_presets.cfg"
-      - "art/characters/**"
-      - "art/ui/**"
-      - "scenes/**"
-      - "scripts/**"
-      - "data/**"
-      - "tests/**"
-      - ".github/workflows/godot-validation.yml"
+  schedule:
+    - cron: "0 16 * * *"
   workflow_dispatch:
     inputs:
       target_ref:
@@ -46,14 +16,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: godot-validation-${{ github.ref }}
+  group: godot-full-regression-${{ inputs.target_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
   headless-tests:
-    name: Godot 4.7.2 headless tests
+    name: Godot 4.7.2 full regression
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -84,6 +54,24 @@ jobs:
         run: |
           godot --version
           godot --headless --editor --path . --quit
+      - name: Run simulation encounter service tests
+        run: godot --headless --path . --script res://tests/test_combat_encounter_service.gd
+      - name: Test Ara modular garment morph-target mapping
+        run: python tests/test_assemble_modular_glb.py
+      - name: Test shared barbell piercing geometry
+        run: godot --headless --path . --script res://tests/test_accessory_piercing_barbell.gd
+      - name: Test Wren uses the shared runtime piercing fitting
+        if: ${{ hashFiles('art/characters/companions/wren_runtime_piercing.json', 'art/characters/companions/wren.glb') != '' }}
+        run: godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+      - name: Test inventory-backed NPC garment allocation when runtime garments are installed
+        if: ${{ hashFiles('art/characters/ara_runtime/garments/female_bra.glb', 'art/characters/ara_runtime/garments/female_briefs.glb', 'art/characters/ara_runtime/garments/male_briefs.glb', 'art/characters/ara_runtime/garments/female_tunic_over_bra.glb', 'art/characters/ara_runtime/garments/male_tunic.glb', 'art/characters/ara_runtime/garments/female_trousers.glb', 'art/characters/ara_runtime/garments/male_trousers.glb') != '' }}
+        run: godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
+      - name: Test Wren bikini attachments when their separate runtime assets are installed
+        if: ${{ hashFiles('art/characters/companions/wren.glb', 'art/characters/ara_runtime/garments/female_bikini_top.glb', 'art/characters/ara_runtime/garments/female_bikini_bottom.glb', 'art/characters/ara_runtime/garments/female_fatigue_shirt.glb', 'art/characters/ara_runtime/garments/female_fatigue_pants.glb', 'art/characters/ara_runtime/garments/female_combat_boots.glb') != '' }}
+        run: godot --headless --path . --script res://tests/test_wren_bikini_runtime.gd
+      - name: Test settlement NPC equipped clothing rendering when runtime assets are installed
+        if: ${{ hashFiles('art/characters/ara_runtime/ara_player_female_body.glb', 'art/characters/ara_runtime/ara_player_male_body.glb', 'art/characters/ara_runtime/garments/female_bra.glb', 'art/characters/ara_runtime/garments/female_briefs.glb', 'art/characters/ara_runtime/garments/male_briefs.glb', 'art/characters/ara_runtime/garments/female_tunic_over_bra.glb', 'art/characters/ara_runtime/garments/male_tunic.glb', 'art/characters/ara_runtime/garments/female_trousers.glb', 'art/characters/ara_runtime/garments/male_trousers.glb') != '' }}
+        run: godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
       - name: Run player body asset import regression test when generated assets are present
         if: ${{ hashFiles('art/characters/ara_runtime/ara_player_female_body.glb', 'art/characters/ara_runtime/ara_player_male_body.glb') != '' }}
         run: godot --headless --path . --script res://tests/test_player_body_assets.gd
@@ -117,6 +105,26 @@ jobs:
         run: godot --headless --path . --script res://tests/test_skill_tree_panel.gd
       - name: Run split campaign content tests
         run: godot --headless --path . --script res://tests/test_campaign_content.gd
+      - name: Load Missing Boy content module directly
+        run: godot --headless --path . --script res://tests/test_missing_child_content_load.gd
+      - name: Run campaign quest service tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_quest_service.gd
+      - name: Run Reddale innkeeper quest content tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_reddale_innkeeper_content.gd
+      - name: Run Elder Marta locket quest content tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_elder_marta_content.gd
+      - name: Run Aldenreach quiet-word quest content tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_aldenreach_message_content.gd
+      - name: Run Dwarven ambassador content tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_dwarven_ambassador_content.gd
+      - name: Run Corvane ambassador content tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_corvane_ambassador_content.gd
+      - name: Run Baron's Tribute content tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_baron_tribute_content.gd
+      - name: Run Toll-Taker quest content tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_toll_taker_quest_content.gd
+      - name: Run Toll-Taker world encounter tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_toll_taker_quest_encounter.gd
       - name: Run companion relationship state tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_relationship_state.gd
       - name: Run companion-to-companion bond tests
@@ -125,10 +133,16 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_dwelling_state.gd
       - name: Run in-world camp simulation tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_simulation.gd
+      - name: Run camp night ambush encounter tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_night_ambush_encounter.gd
       - name: Run autonomous companion camp dialogue tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_companion_dialogue.gd
       - name: Run persistent NPC relationship state tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_persistent_character_relationship_state.gd
+      - name: Run Rowan Fletcher recurring camp encounter tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_rowan_fletcher_encounters.gd
+      - name: Run campaign world service extraction tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_world_services.gd
       - name: Run persistent NPC dialogue content tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_persistent_character_dialogue_content.gd
       - name: Run campaign faction state tests
@@ -160,6 +174,8 @@ jobs:
           fi
       - name: Run split combat and reaction tests
         run: godot --headless --path . --script res://tests/test_combat_and_reactions.gd
+      - name: Run shared encounter controller lifecycle tests
+        run: godot --headless --path . --script res://tests/test_combat_encounter_controller.gd
       - name: Run split animal and riding tests
         run: godot --headless --path . --script res://tests/test_animals_and_riding.gd
       - name: Run reusable building and door tests
@@ -172,6 +188,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_silverhart_city_wall_gate.gd
       - name: Run border fort presentation tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_border_fort_presentation.gd
+      - name: Campaign 2 fortification gates
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_fortification_gates.gd
       - name: Run Ashveil dragon lair presentation tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_dragon_lair_presentation.gd
       - name: Run Mirabel spider ruin presentation tests
@@ -186,6 +204,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_cave_entrance_presentation.gd
       - name: Run abandoned-house approach presentation tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_abandoned_house_approach_presentation.gd
+      - name: Run abandoned-house quest lifecycle tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_abandoned_house_quest_lifecycle.gd
       - name: Run Vampire Grave presentation tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_vampire_grave_presentation.gd
       - name: Run Silthandriel canopy settlement presentation tests
@@ -211,6 +231,10 @@ jobs:
         run: godot --headless --path . --script res://tests/test_campaign_ui.gd
       - name: Run SaveManager round-trip tests
         run: godot --headless --path . --script res://tests/test_save_manager.gd
+      - name: Run campaign simulation snapshot restorer tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_restorer.gd
+      - name: Run campaign simulation snapshot builder tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_builder.gd
       - name: Diagnose direct HollowTankard script load
         run: godot --headless --path . --script res://tests/diagnose_tavern_script_load.gd
       - name: Run campaign save/restore scene integration tests
@@ -227,10 +251,18 @@ jobs:
         run: godot --headless --path . --script res://tests/test_seasonal_trees.gd
       - name: Run wilderness resource visual tests
         run: godot --headless --path . --script res://tests/test_wilderness_resource_visuals.gd
+      - name: Run wilderness creature spawn service tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_wilderness_creature_spawn_service.gd
       - name: Run farm wolf quest and creature asset tests
         run: godot --headless --path . --script res://tests/test_farm_wolves_quest.gd
+      - name: Run farm wolf quest lifecycle tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_farm_wolves_quest_lifecycle.gd
+      - name: Run Reyna rescue quest boundary tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_reyna_rescue_service.gd
       - name: Run Hollowmere map and character profile tests
         run: godot --headless --path . --script res://tests/test_hollowmere_village.gd
+      - name: Run Campaign 2 tunnel interaction content tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_tunnel_interaction_content.gd
       - name: Run Campaign 2 road manifest tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_road_paths.gd
       - name: Run Campaign 2 geography manifest tests
@@ -243,6 +275,10 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_world_cell_loader.gd
       - name: Run source-authored multi-story location tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_registry.gd
+      - name: Run interior/exterior identity contract tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_interior_exterior_links.gd
+      - name: Run continuous ground-floor interior integration tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_continuous_interior_integrator.gd
       - name: Run Thieves' Cove source map-object tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_registry.gd
       - name: Run source-authored multi-story floor map tests
@@ -253,6 +289,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_runtime.gd
       - name: Run Campaign 2 regional authored terrain feature tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_regional_features.gd
+      - name: Run shared regional terrain stream inheritance tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_campaign_terrain_stream.gd
       - name: Run player cottage plot map tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_player_cottage_plot.gd
       - name: Run Campaign 2 regional hydrology tests
@@ -271,6 +309,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_settlement_layouts.gd
       - name: Run Campaign 2 character definition registry tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_character_definition_registry.gd
+      - name: Run world simulation spatial query tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_simulation_spatial_queries.gd
       - name: Run shared campaign NPC interaction service tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_npc_interaction_service.gd
       - name: Run Campaign 2 canonical settlement builder tests
@@ -282,6 +322,7 @@ jobs:
       - name: Validate Hollowmere and item data JSON
         run: |
           python -m json.tool data/characters/hollowmere_npcs.json > /dev/null
+          python -m json.tool data/characters/campaign2_named_npc_profiles.json > /dev/null
           python -m json.tool data/characters/hollowmere_loadouts.json > /dev/null
           python -m json.tool data/characters/character_creation_rules.json > /dev/null
           python -m json.tool data/items/item_definitions.json > /dev/null

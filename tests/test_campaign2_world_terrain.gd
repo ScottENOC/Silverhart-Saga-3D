@@ -17,6 +17,16 @@ func _initialize() -> void:
 	_check(terrain.terrain_for_hex(Vector2i(5, -366)) == "path", "Millbrook's door spur must be rendered as a path")
 	_check(terrain.terrain_for_hex(Vector2i(7, -366)) == "path", "The Millbrook road endpoint must be retained")
 	_check(terrain.terrain_for_hex(Vector2i(908, -626)) == "mountain", "Kragmoor must sit in the north-east mountain region")
+	var kragmoor_peak := terrain.elevation_for_hex(Vector2i(908, -626))
+	var kragmoor_mid_slope := terrain.elevation_for_hex(Vector2i(908, -613))
+	var kragmoor_foothill := terrain.elevation_for_hex(Vector2i(900, -601))
+	_check(kragmoor_peak > 20.0, "Kragmoor's massif centre must rise into a distinct mountain peak")
+	_check(kragmoor_peak > kragmoor_mid_slope and kragmoor_mid_slope > kragmoor_foothill, "Kragmoor's authored massif must descend from peak through slope to foothill")
+	_check(kragmoor_foothill > 0.0, "Kragmoor's massif must retain a raised foothill edge")
+	_check(terrain.elevation_for_hex(Vector2i(908, -626)) == kragmoor_peak, "Kragmoor mountain relief must be deterministic")
+	_check(is_zero_approx(terrain.elevation_for_hex(Vector2i(908, -608))), "The Kragmoor gate hall floor must remain at the valley datum")
+	_check(is_zero_approx(terrain.elevation_for_hex(Vector2i(908, -593))), "The southern Kragmoor approach must remain a level traversable road")
+	_test_border_fort_gate_approaches(terrain)
 	_check(terrain.terrain_for_hex(Vector2i(8, 934)) == "forest", "The southern elven forest belt must remain continuous")
 	_check(terrain.terrain_for_hex(Vector2i(-700, 24)) == "water", "The far-west edge must resolve to the western sea")
 	_check(terrain.terrain_for_hex(Vector2i(3000, 24)) == "void", "Coordinates outside the 16x16 world must not generate terrain")
@@ -28,6 +38,17 @@ func _initialize() -> void:
 	_check(unicorn_vale.get("kind", "") == "roaming_encounter_area", "Unicorn Vale must resolve through the canonical encounter-site lookup")
 	_check(terrain.encounter_site_at(Vector2i(-286, 24)).get("id", "") == "unicorn_vale", "Unicorn Vale lookup must resolve its source patrol-area anchor")
 	_check(not terrain.is_location_marker_visible(unicorn_vale), "Unicorn Vale must remain an exploration encounter area, not a permanent public map marker")
+	var exploration_sites := {
+		"thieves_cove": "cave_network",
+		"vessel_seekers_crypt": "dungeon",
+		"corvin_ashgrave_barrow": "dungeon",
+	}
+	for cave_id in exploration_sites:
+		var cave_site := terrain.encounter_site(cave_id)
+		_check(cave_site.get("kind", "") == exploration_sites[cave_id], "%s must retain its source-authored site kind in the canonical registry" % cave_id)
+		var cave_hex := Vector2i(int(cave_site.get("q", 0)), int(cave_site.get("r", 0)))
+		_check(terrain.encounter_site_at(cave_hex).get("id", "") == cave_id, "%s must resolve by its source geography anchor" % cave_id)
+		_check(not terrain.is_location_marker_visible(cave_site), "%s must remain an exploration site, not a permanent public map marker" % cave_id)
 	var farmstead_den := terrain.encounter_site("farm_wolf_den")
 	_check(farmstead_den.get("kind", "") == "wolf_den", "Old Mac farmstead wolf den must be available from the encounter-site registry")
 	_check(terrain.encounter_site_at(Vector2i(-59, 204)).get("id", "") == "farm_wolf_den", "Wolf den lookup must resolve its source axial coordinate")
@@ -190,6 +211,12 @@ func _test_chunk_boundary_consistency(terrain) -> void:
 		Vector2i(24, -11),
 		"Ordinary terrain across the q=24 chunk boundary"
 	)
+	_assert_shared_chunk_edge(
+		terrain,
+		Vector2i(911, -626),
+		Vector2i(912, -626),
+		"Kragmoor mountain relief across the q=912 chunk boundary"
+	)
 	var crossing_a := Vector2i(382, 23)
 	var crossing_b := Vector2i(382, 24)
 	_check(
@@ -310,3 +337,54 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+
+func _test_border_fort_gate_approaches(terrain) -> void:
+	# Northwatch deliberately keeps a closed gate wall. Its approach must reach
+	# the immediately adjacent outside hex without overwriting the gate itself.
+	var northwatch_gate := Vector2i(268, -2)
+	var northwatch_fort_tip := Vector2i(268, -3)
+	_check(terrain.terrain_for_hex(northwatch_gate) == "path", "Northwatch's gate threshold must be a state-driven path cell")
+	_check(terrain.is_walkable_for_hex(northwatch_gate), "Northwatch's underlying gate threshold must be walkable for the gate-state overlay")
+	_check(terrain.terrain_for_hex(northwatch_fort_tip) == "dirt", "Northwatch's source star-fort tip must remain a fort floor")
+	_check(terrain.is_walkable_for_hex(northwatch_fort_tip), "Northwatch's star-fort tip must remain traversable")
+	var northwatch_path_count := 0
+	for r in range(21, -5, -1):
+		var cell := Vector2i(268, r)
+		if cell == northwatch_gate or cell == northwatch_fort_tip:
+			continue
+		_check(terrain.terrain_for_hex(cell) == "path", "Northwatch's gate spur must be continuous at %s" % cell)
+		_check(terrain.is_walkable_for_hex(cell), "Northwatch's gate spur must be walkable at %s" % cell)
+		northwatch_path_count += 1
+	_check(northwatch_path_count >= 20, "Northwatch's south approach must retain its full-length spur")
+
+	# Ridgehold's source road terminates at the open west gate; every road cell
+	# in the corridor must remain a traversable path after fort walls are built.
+	var ridgehold_start := Vector2i(398, 23)
+	var ridgehold_gate := Vector2i(407, 43)
+	_check(terrain.terrain_for_hex(ridgehold_gate) == "path", "Ridgehold's west gate must remain an open path")
+	_check(terrain.terrain_for_hex(ridgehold_start) == "path", "Ridgehold's road must retain its source approach endpoint")
+	_check(terrain.is_walkable_for_hex(ridgehold_gate) and terrain.is_walkable_for_hex(ridgehold_start), "Ridgehold's road and open gate must be traversable")
+	var ridgehold_corridor_cells: Dictionary = {}
+	for q in range(397, 409):
+		for r in range(22, 45):
+			var cell := Vector2i(q, r)
+			if terrain.terrain_for_hex(cell) == "path" and HexGrid.distance(cell, ridgehold_start) <= HexGrid.distance(ridgehold_start, ridgehold_gate):
+				ridgehold_corridor_cells[cell] = true
+	_check(ridgehold_corridor_cells.size() >= 8, "Ridgehold's corrected road must contain a connected run of approach cells")
+	var visited: Dictionary = {_hex_key_for_test(ridgehold_start): true}
+	var queue: Array[Vector2i] = [ridgehold_start]
+	while not queue.is_empty():
+		var current: Vector2i = queue.pop_front()
+		for direction in HexGrid.DIRECTIONS:
+			var neighbour: Vector2i = current + direction
+			var key := _hex_key_for_test(neighbour)
+			if ridgehold_corridor_cells.has(neighbour) and not visited.has(key):
+				visited[key] = true
+				queue.append(neighbour)
+	_check(visited.has(_hex_key_for_test(ridgehold_gate)), "Ridgehold's road must connect continuously from its source endpoint to the open gate")
+
+
+func _hex_key_for_test(hex: Vector2i) -> Vector2i:
+	return hex
+

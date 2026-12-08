@@ -37,7 +37,12 @@ func _test_northwatch_siege_engine() -> void:
 	root.add_child(parent)
 	var result := _present_at(data, parent, hex)
 	_check(int(result.get("props", 0)) == 1, "Northwatch siege-engine chunk should contain one authored prop")
-	_check(parent.get_node_or_null("NorthwatchSiegeEngine") != null, "Northwatch should visibly retain its source siege engine")
+	var engine := parent.get_node_or_null("NorthwatchSiegeEngine") as Node3D
+	_check(engine != null, "Northwatch should visibly retain its source siege engine")
+	if engine != null:
+		_check(engine.is_in_group("campaign2_northwatch_siege_engine"), "The siege engine should expose its stable runtime interaction group.")
+		_check(String(engine.get_meta("character_id", "")) == "northwatch_siege_engine", "The siege engine should expose its stable character ID.")
+		_check(engine.get_meta("campaign2_world_hex", Vector2i.ZERO) == hex, "The siege engine should retain its authored world hex.")
 	parent.free()
 
 func _test_northwatch_catapult() -> void:

@@ -6,23 +6,30 @@ extends RefCounted
 signal camp_started(site: Dictionary)
 signal activity_assigned(character_id: String, activity: String)
 signal night_resolved(summary: Dictionary)
+signal morning_routine_completed(summary: Dictionary)
 signal animal_care_completed(animal_id: String, action: String, handler_id: String, care: Dictionary)
+signal food_consumed(person_days: int)
+signal meal_cooking_completed()
+signal meal_ready(summary: Dictionary)
 
 const EXPLORATION_SECONDS_PER_REAL_SECOND := 5.0
 const DEFAULT_NIGHT_HOURS := 8.0
+const MEAL_COOKING_DURATION_WORLD_SECONDS := 60.0
 const TENT_COMFORTABLE_CAPACITY := 3
 const TENT_MAX_CAPACITY := 5
 const PLAYER_OVERRIDE_SECONDS := 10.0
 const ROUTINE_STAGE_THRESHOLDS := [120.0, 360.0]
+const MORNING_STAGE_THRESHOLDS := [15.0, 35.0, 65.0, 110.0, 145.0]
 const WEATHER_CONTEXT_KEYS: Array[String] = [
 	"weather_type", "weather_label", "season", "month_index", "temperature_c",
 	"night_temperature_c", "wind_speed", "rain_intensity", "storm", "heavy_rain",
 	"snow", "fog", "visibility_multiplier"
 ]
 const ACTIVITY_IDS: Array[String] = [
-	"gather_wood", "set_up_tents", "fetch_water", "cook", "repair_gear",
+	"gather_wood", "set_up_tents", "fetch_water", "start_fire", "cook", "repair_gear",
 	"study_map", "train", "socialise", "watch", "sleep",
-	"care_horse_water", "care_horse_feed", "care_horse_groom", "care_horse_tether"
+	"care_horse_water", "care_horse_feed", "care_horse_groom", "care_horse_tether",
+	"wake", "dress", "breakfast", "extinguish_fire", "pack_camp", "depart", "serve_meal", "eat_meal"
 ]
 
 var phase: String = "inactive"
@@ -43,10 +50,20 @@ var conditions: Dictionary = {}
 var evening_activity_history: Dictionary = {}
 var elapsed_world_seconds: float = 0.0
 var routine_stage: int = 0
+var morning_elapsed_world_seconds: float = 0.0
+var morning_summary: Dictionary = {}
 var _preparations_completed: bool = false
 var companion_profiles: Dictionary = {}
 var _default_assignments: Dictionary = {}
 var lodging_profile: Dictionary = {}
+var night_index: int = 0
+var night_watch_schedule: Array[Dictionary] = []
+var night_encounter_result: Dictionary = {}
+var night_planned_hours: float = 0.0
+var night_elapsed_hours: float = 0.0
+var night_has_meal: bool = false
+var night_has_water: bool = false
+var night_resources_consumed: bool = false
 
 
 func begin_camp(site_data: Dictionary, member_ids: Array, environment_data: Dictionary = {}, resource_data: Dictionary = {}) -> Dictionary:
@@ -70,6 +87,9 @@ func begin_camp(site_data: Dictionary, member_ids: Array, environment_data: Dict
 	lodging_profile = site.get("dwelling_profile", {}).duplicate(true)
 	party_ids = validated_ids
 	environment = environment_data.duplicate(true)
+	# New wilderness camps start with an unlit fire; saved camps restore their saved state.
+	if not bool(lodging_profile.get("is_sheltered", false)):
+		environment["fire_lit"] = false
 	occupants.clear()
 	animal_care.clear()
 	animal_care_tasks.clear()
@@ -84,19 +104,33 @@ func begin_camp(site_data: Dictionary, member_ids: Array, environment_data: Dict
 		for occupant_data in supplied_occupants:
 			if occupant_data is Dictionary:
 				register_camp_occupant(occupant_data)
+	var tent_capacity := maxi(1, int(resource_data.get("tent_capacity", TENT_COMFORTABLE_CAPACITY)))
+	var tent_max_capacity := maxi(tent_capacity, int(resource_data.get("tent_max_capacity", TENT_MAX_CAPACITY)))
 	resources = {
 		"wood": maxi(0, int(resource_data.get("wood", 0))),
 		"rations": maxi(0, int(resource_data.get("rations", 0))),
 		"water": maxi(0, int(resource_data.get("water", 0))),
 		"tents": maxi(0, int(resource_data.get("tents", 0))),
+		"tent_capacity": tent_capacity,
+		"tent_max_capacity": tent_max_capacity,
 		"sleeping_bags": maxi(0, int(resource_data.get("sleeping_bags", 0))),
 		"repair_kits": maxi(0, int(resource_data.get("repair_kits", 0))),
 		"fodder": maxi(0, int(resource_data.get("fodder", 0)))
 	}
 	assignments.clear()
 	_default_assignments.clear()
+	night_index = 0
+	night_watch_schedule.clear()
+	night_encounter_result.clear()
+	night_planned_hours = 0.0
+	night_elapsed_hours = 0.0
+	night_has_meal = false
+	night_has_water = false
+	night_resources_consumed = false
 	companion_profiles = environment.get("companion_profiles", {}).duplicate(true)
 	routine_stage = 0
+	morning_elapsed_world_seconds = 0.0
+	morning_summary.clear()
 	_preparations_completed = false
 	sleeping_arrangements.clear()
 	evening_activity_history.clear()
@@ -149,6 +183,13 @@ func register_camp_occupant(data: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "invalid_occupant_needs"}
 	clean["needs"] = needs.duplicate()
 	occupants[occupant_id] = clean
+	if kind == "guest" and bool(clean.get("can_sleep", false)) and not conditions.has(occupant_id):
+		conditions[occupant_id] = {
+			"fatigue": 25.0, "hunger": 0.0, "thirst": 0.0,
+			"warmth": 50.0, "comfort": 50.0, "social_satisfaction": 0.0
+		}
+	if kind == "guest" and bool(clean.get("can_sleep", false)) and phase in ["evening", "night", "interrupted"]:
+		_append_guest_sleeping_arrangement(clean)
 	if kind == "animal" and String(clean.get("species", "")).to_lower() in ["horse", "equine"]:
 		_ensure_horse_care_state(occupant_id)
 	else:
@@ -453,6 +494,11 @@ func remove_camp_occupant(occupant_id: String) -> Dictionary:
 		return {"ok": false, "reason": "cannot_remove_party_member"}
 	var removed: Dictionary = occupants[occupant_id]
 	var removed_kind := String(removed.get("kind", ""))
+	var remaining_arrangements: Array[Dictionary] = []
+	for arrangement in sleeping_arrangements:
+		if not (arrangement.get("character_ids", []) as Array).has(occupant_id):
+			remaining_arrangements.append(arrangement)
+	sleeping_arrangements = remaining_arrangements
 	var affected_animals: Dictionary = {}
 	if removed_kind == "animal":
 		_restore_horse_care_handler(occupant_id)
@@ -505,15 +551,24 @@ func occupants_of_kind(kind: String) -> Array[Dictionary]:
 
 
 func _plan_initial_activities() -> void:
+	# Camp chores are companion-led. The player remains directly controllable,
+	# while companions take the autonomous setup and preparation assignments.
 	var available := party_ids.duplicate()
-	if resources.wood <= 0 and bool(environment.get("trees_nearby", false)):
-		_assign_from_pool(available, "gather_wood", 1)
+	var player_id := String(environment.get("player_character_id", "player"))
+	if available.has(player_id):
+		available.erase(player_id)
+	# Shelter is the first camp priority: do not send the only companion off
+	# to gather wood while the party is still sleeping in the open.
 	var outdoor_sleepers := maxi(0, party_ids.size() - _indoor_sleeping_capacity())
 	if resources.tents > 0 and outdoor_sleepers > 0:
 		_assign_from_pool(available, "set_up_tents", mini(resources.tents, 1))
+	if resources.wood <= 0 and bool(environment.get("trees_nearby", false)):
+		_assign_from_pool(available, "gather_wood", 1)
+	elif resources.wood > 0 and not bool(environment.get("fire_lit", false)):
+		_assign_from_pool(available, "start_fire", 1)
 	if bool(environment.get("water_nearby", false)) and resources.water < party_ids.size():
 		_assign_from_pool(available, "fetch_water", 1)
-	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false))):
+	if resources.rations > 0 and bool(environment.get("fire_lit", false)):
 		_assign_from_pool(available, "cook", 1)
 	if resources.repair_kits > 0:
 		_assign_from_pool(available, "repair_gear", 1)
@@ -521,6 +576,8 @@ func _plan_initial_activities() -> void:
 		_assign_from_pool(available, "study_map", 1)
 	for character_id in available:
 		_set_assignment(character_id, "socialise")
+	if not player_id.is_empty() and party_ids.has(player_id):
+		_set_assignment(player_id, "socialise")
 
 
 func _assign_from_pool(available: Array, activity: String, count: int) -> void:
@@ -546,7 +603,7 @@ func _activity_suitability(character_id: String, activity: String) -> float:
 	var personality := String(profile.get("personality", "")).to_lower()
 	var score := 0.0
 	match activity:
-		"gather_wood", "set_up_tents":
+		"gather_wood", "set_up_tents", "start_fire":
 			if role in ["ranger", "fighter", "barbarian", "druid"] or personality in ["practical", "dutiful", "outdoors"]:
 				score += 3.0
 		"fetch_water":
@@ -653,6 +710,126 @@ func next_day_effects(character_id: String) -> Dictionary:
 	}
 
 
+func complete_meal_preparation_if_due() -> void:
+	if phase == "evening" and not _preparations_completed:
+		if bool(environment.get("meal_cooking_complete", false)):
+			environment["meal_cooking_pending"] = false
+		_complete_evening_preparations()
+
+
+## Start a clock-driven cooking task. The camp presenter supplies the visible
+## pan/ingredient choreography; this simulation owns the cooking duration and
+## only marks the meal ready after 60 in-world seconds have elapsed.
+func begin_meal_cooking() -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if not bool(environment.get("fire_lit", false)):
+		return {"ok": false, "reason": "campfire_unlit"}
+	if int(resources.get("rations", 0)) <= 0:
+		return {"ok": false, "reason": "no_rations"}
+	if not _has_activity("cook"):
+		return {"ok": false, "reason": "no_cook_assigned"}
+	if bool(environment.get("meal_cooking_in_progress", false)):
+		return {"ok": true, "already_cooking": true}
+	environment["meal_cooking_pending"] = true
+	for character_id_value in assignments:
+		var assignment: Dictionary = assignments[character_id_value]
+		if String(assignment.get("activity", "")) == "cook":
+			environment["meal_cook_character_id"] = String(character_id_value)
+			break
+	environment["meal_cooking_in_progress"] = true
+	environment["meal_cooking_remaining_world_seconds"] = MEAL_COOKING_DURATION_WORLD_SECONDS
+	environment["meal_cooking_complete"] = false
+	return {"ok": true, "remaining_world_seconds": MEAL_COOKING_DURATION_WORLD_SECONDS}
+
+
+func _advance_meal_cooking(world_delta: float) -> void:
+	if phase != "evening" or not bool(environment.get("meal_cooking_in_progress", false)):
+		return
+	var remaining := maxf(0.0, float(environment.get("meal_cooking_remaining_world_seconds", 0.0)) - world_delta)
+	environment["meal_cooking_remaining_world_seconds"] = remaining
+	if remaining <= 0.0:
+		complete_meal_cooking()
+
+
+func complete_meal_cooking() -> void:
+	if not bool(environment.get("meal_cooking_in_progress", false)):
+		return
+	environment["meal_cooking_in_progress"] = false
+	# Keep the meal pending until the cook returns to the hearth, removes the
+	# finished pan and completes serving. The director uses this flag to route
+	# the cook back instead of starting a second pickup cycle.
+	environment["meal_cooking_pending"] = true
+	environment["meal_cooking_remaining_world_seconds"] = 0.0
+	environment["meal_cooking_complete"] = true
+	meal_cooking_completed.emit()
+
+
+## Select the next essential chore for a companion who has just finished
+## another camp task. Do not duplicate work already assigned to someone else.
+func next_essential_evening_activity() -> String:
+	if phase != "evening":
+		return "socialise"
+	var sheltered := bool(lodging_profile.get("is_sheltered", false))
+	if not sheltered and not bool(environment.get("fire_lit", false)):
+		if int(resources.get("wood", 0)) > 0:
+			return "socialise" if _has_activity("start_fire") else "start_fire"
+		if bool(environment.get("trees_nearby", false)):
+			return "socialise" if _has_activity("gather_wood") else "gather_wood"
+	if (
+		bool(environment.get("fire_lit", false))
+		and int(resources.get("rations", 0)) > 0
+		and not bool(environment.get("meal_cooking_complete", false))
+		and not bool(environment.get("meal_cooking_in_progress", false))
+	):
+		return "socialise" if _has_activity("cook") else "cook"
+	return "socialise"
+
+
+## Resolve the visible tent-erection chore after the assigned companion reaches
+## the tent footprint and completes the setup animation.
+func complete_tent_setup(character_id: String) -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if String(assignments.get(character_id, {}).get("activity", "")) != "set_up_tents":
+		return {"ok": false, "reason": "tent_setup_not_assigned"}
+	if int(resources.get("tents", 0)) <= 0:
+		return {"ok": false, "reason": "no_tent_available"}
+	if bool(environment.get("tent_setup_complete", false)):
+		return {"ok": true, "already_complete": true}
+	environment["tent_setup_complete"] = true
+	environment["tent_setup_character_id"] = character_id
+	return {"ok": true, "tent_setup_complete": true}
+
+
+## Resolve the visible wood-gathering chore. Wood is added only after the
+## assigned companion reaches the gathering station and completes the action.
+func complete_wood_gathering(character_id: String, wood_amount: int) -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if String(assignments.get(character_id, {}).get("activity", "")) != "gather_wood":
+		return {"ok": false, "reason": "wood_gathering_not_assigned"}
+	if not bool(environment.get("trees_nearby", false)):
+		return {"ok": false, "reason": "no_trees_nearby"}
+	if wood_amount <= 0:
+		return {"ok": false, "reason": "no_wood_harvested"}
+	resources["wood"] = int(resources.get("wood", 0)) + wood_amount
+	return {"ok": true, "wood_gathered": wood_amount, "wood_total": int(resources.wood)}
+
+
+func ignite_campfire() -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if bool(environment.get("fire_lit", false)):
+		return {"ok": true, "already_lit": true}
+	if int(resources.get("wood", 0)) < 1:
+		return {"ok": false, "reason": "no_firewood"}
+	resources["wood"] = int(resources.wood) - 1
+	environment["fire_lit"] = true
+	environment["fire_ignited"] = true
+	return {"ok": true, "fire_lit": true, "wood_remaining": int(resources.wood)}
+
+
 func assign_activity(character_id: String, activity: String, player_instruction: bool = true) -> Dictionary:
 	if phase == "inactive" or phase == "resolved":
 		return {"ok": false, "reason": "camp_not_active"}
@@ -665,6 +842,8 @@ func assign_activity(character_id: String, activity: String, player_instruction:
 		"player_override": player_instruction,
 		"override_remaining": PLAYER_OVERRIDE_SECONDS if player_instruction else 0.0
 	}
+	if activity == "cook" and phase == "evening" and int(resources.get("rations", 0)) > 0 and bool(environment.get("fire_lit", false)) and not bool(environment.get("meal_cooking_complete", false)):
+		environment["meal_cooking_pending"] = true
 	activity_assigned.emit(character_id, activity)
 	return {"ok": true, "assignment": assignments[character_id].duplicate(true)}
 
@@ -675,6 +854,11 @@ func advance_real_time(real_delta: float) -> float:
 	if phase == "inactive" or phase == "resolved" or real_delta <= 0.0:
 		return 0.0
 	var world_delta := real_delta * EXPLORATION_SECONDS_PER_REAL_SECOND
+	if phase == "morning":
+		morning_elapsed_world_seconds += world_delta
+		_advance_morning_routine()
+		return 0.0
+	_advance_meal_cooking(world_delta)
 	_advance_companion_fatigue(world_delta)
 	_advance_animal_care_tasks(world_delta)
 	for character_id in assignments.keys():
@@ -718,6 +902,8 @@ func _advance_companion_fatigue(world_delta: float) -> void:
 				fatigue_rate = 0.040
 			"repair_gear":
 				fatigue_rate = 0.008
+			"start_fire":
+				fatigue_rate = 0.008
 			"cook":
 				fatigue_rate = 0.006
 			"study_map":
@@ -735,7 +921,6 @@ func _advance_companion_fatigue(world_delta: float) -> void:
 func _advance_evening_routines(stage: int) -> void:
 	if stage == 1 and not _preparations_completed:
 		_complete_evening_preparations()
-		_preparations_completed = true
 	for character_id in party_ids:
 		var current: Dictionary = assignments.get(character_id, {})
 		if bool(current.get("animal_care_task", false)):
@@ -762,6 +947,8 @@ func _routine_activity_for(character_id: String, stage: int) -> String:
 		return "fetch_water"
 	if int(resources.wood) <= 0 and bool(environment.get("trees_nearby", false)) and not bool(environment.get("fire_lit", false)):
 		return "gather_wood"
+	if int(resources.wood) > 0 and not bool(environment.get("fire_lit", false)) and not has_dwelling:
+		return "start_fire"
 	if severe_weather and not has_dwelling:
 		return "socialise"
 	if stage == 1:
@@ -865,11 +1052,13 @@ func plan_sleeping_arrangements(tent_count: int, bonds: CompanionBondState = nul
 			"sleeping_bag_character_ids": [floor_user] if has_floor_bag else [],
 			"comfort_penalty": 8 if not has_floor_bag else 3
 		})
-	var tent_limit := mini(maxi(0, tent_count), ceili(float(remaining.size()) / float(TENT_COMFORTABLE_CAPACITY)))
+	var comfortable_capacity := maxi(1, int(resources.get("tent_capacity", TENT_COMFORTABLE_CAPACITY)))
+	var maximum_capacity := maxi(comfortable_capacity, int(resources.get("tent_max_capacity", TENT_MAX_CAPACITY)))
+	var tent_limit := mini(maxi(0, tent_count), ceili(float(remaining.size()) / float(comfortable_capacity)))
 	var next_tent_index := 0
 	while tent_limit > 0 and not remaining.is_empty():
 		var group: Array[String] = [String(remaining.pop_front())]
-		var target_size := mini(TENT_MAX_CAPACITY, maxi(TENT_COMFORTABLE_CAPACITY, remaining.size() + 1 - (tent_limit - 1) * TENT_COMFORTABLE_CAPACITY))
+		var target_size := mini(maximum_capacity, maxi(comfortable_capacity, remaining.size() + 1 - (tent_limit - 1) * comfortable_capacity))
 		while group.size() < target_size and not remaining.is_empty():
 			var best_index := _best_sleeping_candidate(remaining, group, bonds)
 			group.append(String(remaining.pop_at(best_index)))
@@ -898,7 +1087,27 @@ func plan_sleeping_arrangements(tent_count: int, bonds: CompanionBondState = nul
 			"sleeping_bag_character_ids": [character_id] if has_bag else [],
 			"comfort_penalty": 0
 		})
+	for occupant in occupants_of_kind("guest"):
+		if bool(occupant.get("can_sleep", false)) and bool(occupant.get("staying_overnight", false)):
+			_append_guest_sleeping_arrangement(occupant)
 	return sleeping_arrangements.duplicate(true)
+
+
+func _append_guest_sleeping_arrangement(occupant: Dictionary) -> void:
+	var guest_id := String(occupant.get("occupant_id", ""))
+	if guest_id.is_empty() or not bool(occupant.get("can_sleep", false)):
+		return
+	for arrangement in sleeping_arrangements:
+		if (arrangement.get("character_ids", []) as Array).has(guest_id):
+			return
+	var sheltered := bool(lodging_profile.get("is_sheltered", false))
+	sleeping_arrangements.append({
+		"tent_index": -2, "shelter_type": "dwelling" if sheltered else "open_air",
+		"sleeping_surface": "floor" if sheltered else "ground",
+		"dwelling_id": String(lodging_profile.get("dwelling_id", "")) if sheltered else "",
+		"character_ids": [guest_id], "sleeping_bag_character_ids": [],
+		"comfort_penalty": 0, "occupant_kind": "guest", "counts_for_exposure": false
+	})
 
 func _best_sleeping_candidate(candidates: Array, group: Array[String], bonds: CompanionBondState) -> int:
 	if candidates.size() <= 1 or bonds == null:
@@ -920,24 +1129,158 @@ func _best_sleeping_candidate(candidates: Array, group: Array[String], bonds: Co
 func begin_night() -> Dictionary:
 	if phase != "evening":
 		return {"ok": false, "reason": "not_in_evening_phase"}
+	if bool(environment.get("meal_cooking_pending", false)) or bool(environment.get("meal_cooking_in_progress", false)):
+		return {"ok": false, "reason": "meal_still_cooking"}
 	_complete_evening_preparations()
 	evening_activity_history.clear()
 	for character_id in party_ids:
 		evening_activity_history[character_id] = String(assignments.get(character_id, {}).get("activity", ""))
 	phase = "night"
-	var available_watchers := party_ids.duplicate()
+	night_index += 1
+	night_watch_schedule = _build_night_watch_schedule(DEFAULT_NIGHT_HOURS)
+	night_encounter_result.clear()
+	var first_shift_watchers: Array = night_watch_schedule[0].get("watcher_ids", []) if not night_watch_schedule.is_empty() else []
 	for character_id in party_ids:
-		var current: Dictionary = assignments.get(character_id, {})
-		if String(current.get("activity", "")) == "watch":
-			available_watchers.erase(character_id)
-	var required_watchers := watch_slots_for_party(party_ids.size())
-	while _count_watchers() < required_watchers and not available_watchers.is_empty():
-		var watcher_id := String(available_watchers.pop_back())
-		_set_assignment(watcher_id, "watch")
-	for character_id in party_ids:
-		if String(assignments.get(character_id, {}).get("activity", "")) != "watch":
-			_set_assignment(character_id, "sleep")
-	return {"ok": true, "watchers": _count_watchers()}
+		_set_assignment(character_id, "watch" if first_shift_watchers.has(character_id) else "sleep")
+	return {"ok": true, "watchers": _count_watchers(), "watch_schedule": night_watch_schedule.duplicate(true)}
+
+
+## Split the night into three watches. The schedule rotates across the whole
+## party where possible; the same companion is not kept awake for every shift.
+func _build_night_watch_schedule(hours: float) -> Array[Dictionary]:
+	var schedule: Array[Dictionary] = []
+	var slots := watch_slots_for_party(party_ids.size())
+	if slots <= 0:
+		return schedule
+	var candidates := party_ids.duplicate()
+	candidates.sort_custom(func(a: String, b: String) -> bool:
+		var score_a := _watcher_selection_score(a)
+		var score_b := _watcher_selection_score(b)
+		if not is_equal_approx(score_a, score_b):
+			return score_a > score_b
+		return a < b
+	)
+	var shift_count := 3
+	var shift_hours := hours / float(shift_count)
+	var rotation_offset := (night_index - 1) % maxi(1, candidates.size())
+	for shift_index in range(shift_count):
+		var selected: Array[String] = []
+		var cursor := (rotation_offset + shift_index * slots) % maxi(1, candidates.size())
+		var attempts := 0
+		while selected.size() < slots and attempts < candidates.size() * 2:
+			var candidate := String(candidates[cursor % candidates.size()])
+			if not selected.has(candidate):
+				selected.append(candidate)
+			cursor += 1
+			attempts += 1
+		schedule.append({
+			"shift_index": shift_index,
+			"start_hour": float(shift_index) * shift_hours,
+			"end_hour": float(shift_index + 1) * shift_hours,
+			"watcher_ids": selected
+		})
+	return schedule
+
+
+func _watcher_selection_score(character_id: String) -> float:
+	var profile: Dictionary = companion_profiles.get(character_id, {})
+	var skills: Dictionary = profile.get("skills", {}) if profile.get("skills", {}) is Dictionary else {}
+	var perception := float(profile.get("perception", skills.get("keen_perception", skills.get("perception", skills.get("awareness", 0.0)))))
+	var condition: Dictionary = conditions.get(character_id, {})
+	var fatigue := float(condition.get("fatigue", 40.0))
+	return perception * 2.0 - fatigue * 0.05
+
+
+func _scale_night_watch_schedule(hours: float) -> void:
+	var scheduled_hours := 0.0
+	for shift in night_watch_schedule:
+		scheduled_hours = maxf(scheduled_hours, float(shift.get("end_hour", 0.0)))
+	if scheduled_hours <= 0.0:
+		return
+	var scale := hours / scheduled_hours
+	for index in range(night_watch_schedule.size()):
+		var shift: Dictionary = night_watch_schedule[index]
+		shift["start_hour"] = float(shift.get("start_hour", 0.0)) * scale
+		shift["end_hour"] = float(shift.get("end_hour", 0.0)) * scale
+		night_watch_schedule[index] = shift
+
+
+func _watch_hours_by_character(start_hour: float, end_hour: float) -> Dictionary:
+	var totals: Dictionary = {}
+	for shift in night_watch_schedule:
+		var shift_start := maxf(start_hour, float(shift.get("start_hour", 0.0)))
+		var shift_end := minf(end_hour, float(shift.get("end_hour", 0.0)))
+		var duration := maxf(0.0, shift_end - shift_start)
+		for watcher_id in shift.get("watcher_ids", []):
+			var key := String(watcher_id)
+			totals[key] = float(totals.get(key, 0.0)) + duration
+	return totals
+
+## Weather exposure is reduced by a tent and almost eliminated indoors.
+## Wind and rain are separate from the temperature-driven cold penalty so a
+## mild but wet/windy night still has a meaningful comfort cost.
+func _sleep_weather_penalties(in_tent: bool, in_dwelling: bool) -> Dictionary:
+	var exposure := 0.08 if in_dwelling else (0.35 if in_tent else 1.0)
+	var wind_speed := maxf(0.0, float(environment.get("wind_speed", 0.0)))
+	var wind_load := clampf(maxf(0.0, wind_speed - 8.0) * 0.18, 0.0, 10.0)
+	var rain_intensity := clampf(float(environment.get("rain_intensity", 0.0)), 0.0, 1.0)
+	if bool(environment.get("heavy_rain", false)) or bool(environment.get("storm", false)):
+		rain_intensity = maxf(rain_intensity, 0.75)
+	var rain_load := rain_intensity * 14.0
+	return {
+		"comfort": clampf((wind_load + rain_load) * exposure, 0.0, 20.0),
+		"warmth": clampf((wind_load * 0.5 + rain_intensity * 5.0) * exposure, 0.0, 15.0)
+	}
+
+
+func _resolve_night_threat(ambush_chance: float, night_hours: float) -> Dictionary:
+	var seed_value := int(environment.get("night_seed", 0))
+	if seed_value == 0:
+		var seed_text := String(site.get("site_id", site.get("location_id", "camp")))
+		for character_id in party_ids:
+			seed_text += ":" + character_id
+		seed_value = int(seed_text.hash()) + night_index * 7919
+	if seed_value == 0:
+		seed_value = 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var attack_roll := rng.randf()
+	var attacked := attack_roll < ambush_chance
+	if not attacked:
+		return {"attacked": false, "detected": false, "attack_roll": attack_roll, "detection_chance": 0.0, "attack_hour": 0.0, "seed": seed_value}
+	var best_detection := 0.0
+	var detecting_watcher := ""
+	var visibility := clampf(float(environment.get("visibility_multiplier", 1.0)), 0.1, 1.5)
+	if bool(environment.get("fog", false)) or bool(environment.get("heavy_rain", false)):
+		visibility *= 0.7
+	for shift_index in range(night_watch_schedule.size()):
+		var shift: Dictionary = night_watch_schedule[shift_index]
+		var shift_detection := 0.0
+		var shift_watcher := ""
+		for watcher_value in shift.get("watcher_ids", []):
+			var watcher_id := String(watcher_value)
+			var profile: Dictionary = companion_profiles.get(watcher_id, {})
+			var skills: Dictionary = profile.get("skills", {}) if profile.get("skills", {}) is Dictionary else {}
+			var perception := float(profile.get("perception", skills.get("keen_perception", skills.get("perception", skills.get("awareness", 0.0)))))
+			var fatigue := float(conditions.get(watcher_id, {}).get("fatigue", 40.0))
+			var chance := clampf((0.35 + perception * 0.05 - fatigue * 0.002) * visibility, 0.05, 0.9)
+			if chance > shift_detection:
+				shift_detection = chance
+				shift_watcher = watcher_id
+		if shift_detection > best_detection:
+			best_detection = shift_detection
+			detecting_watcher = shift_watcher
+		var detection_roll := rng.randf()
+		if detection_roll < shift_detection:
+			var detected_attack_hour := (float(shift.get("start_hour", 0.0)) + float(shift.get("end_hour", night_hours))) * 0.5
+			return {"attacked": true, "detected": true, "attack_roll": attack_roll, "detection_roll": detection_roll, "detection_chance": shift_detection, "watcher_id": shift_watcher, "shift_index": shift_index, "attack_hour": detected_attack_hour, "seed": seed_value}
+	var undetected_attack_hour := night_hours / 6.0
+	var attack_shift_index := -1
+	if not night_watch_schedule.is_empty():
+		attack_shift_index = night_watch_schedule.size() - 1
+		var last_shift: Dictionary = night_watch_schedule[attack_shift_index]
+		undetected_attack_hour = (float(last_shift.get("start_hour", 0.0)) + float(last_shift.get("end_hour", night_hours))) * 0.5
+	return {"attacked": true, "detected": false, "attack_roll": attack_roll, "detection_roll": 1.0, "detection_chance": best_detection, "watcher_id": detecting_watcher, "shift_index": attack_shift_index, "attack_hour": undetected_attack_hour, "seed": seed_value}
 
 
 func _has_activity(activity: String) -> bool:
@@ -958,17 +1301,65 @@ func _count_watchers() -> int:
 func _complete_evening_preparations() -> void:
 	if _preparations_completed:
 		return
-	if int(resources.wood) <= 0 and bool(environment.get("trees_nearby", false)) and _has_activity("gather_wood"):
-		resources["wood"] = 1
 	if bool(environment.get("water_nearby", false)) and _has_activity("fetch_water"):
 		resources["water"] = maxi(int(resources.water), party_ids.size())
-	if int(resources.wood) > 0 and not bool(environment.get("fire_lit", false)):
-		resources["wood"] = maxi(0, int(resources.wood) - 1)
-		environment["fire_lit"] = true
-	if bool(environment.get("fire_lit", false)) and int(resources.rations) >= party_ids.size() and _has_activity("cook"):
-		resources["rations"] = int(resources.rations) - party_ids.size()
-		environment["meal_prepared"] = true
+	# Fire ignition is a visible companion task, committed separately by ignite_campfire().
+	# Hold food while a viable wilderness fire is still being prepared. The
+	# ignition task will retry preparation after the cook is assigned.
+	if (
+		int(resources.rations) > 0
+		and (
+			bool(environment.get("meal_cooking_pending", false))
+			or bool(environment.get("meal_cooking_in_progress", false))
+			or (
+				bool(environment.get("fire_lit", false))
+				and _has_activity("cook")
+				and not bool(environment.get("meal_cooking_complete", false))
+			)
+		)
+	):
+		return
+	if (
+		int(resources.rations) > 0
+		and not bool(environment.get("fire_lit", false))
+		and not bool(lodging_profile.get("is_sheltered", false))
+		and (int(resources.wood) > 0 or bool(environment.get("trees_nearby", false)))
+	):
+		return
+	if not bool(environment.get("meal_prepared", false)) and int(resources.rations) > 0:
+		var servings := mini(int(resources.rations), party_ids.size())
+		resources["rations"] = int(resources.rations) - servings
+		food_consumed.emit(servings)
+		var recipients: Array[String] = []
+		var remaining_ids := party_ids.duplicate()
+		# Allocate scarce portions to the hungriest campers first.
+		for _serving in range(servings):
+			if remaining_ids.is_empty():
+				break
+			var hungriest_id := String(remaining_ids[0])
+			var highest_hunger := -INF
+			for candidate_id_value in remaining_ids:
+				var candidate_id := String(candidate_id_value)
+				var candidate_condition: Dictionary = condition_for(candidate_id)
+				var hunger := float(candidate_condition.get("hunger", 0.0))
+				if hunger > highest_hunger:
+					highest_hunger = hunger
+					hungriest_id = candidate_id
+			recipients.append(hungriest_id)
+			remaining_ids.erase(hungriest_id)
+		environment["meal_recipient_ids"] = recipients
+		environment["meal_servings"] = servings
+		var cooked := bool(environment.get("fire_lit", false)) and bool(environment.get("meal_cooking_complete", false))
+		environment["meal_is_cooked"] = cooked
+		environment["meal_prepared"] = cooked and servings >= party_ids.size()
+		environment["meal_ready"] = servings > 0
 	_preparations_completed = true
+	if int(environment.get("meal_servings", 0)) > 0:
+		meal_ready.emit({
+			"recipient_ids": environment.get("meal_recipient_ids", []).duplicate(),
+			"servings": int(environment.get("meal_servings", 0)),
+			"cooked": bool(environment.get("meal_is_cooked", false))
+		})
 
 
 func skip_to_morning(hours: float = DEFAULT_NIGHT_HOURS) -> Dictionary:
@@ -977,19 +1368,36 @@ func skip_to_morning(hours: float = DEFAULT_NIGHT_HOURS) -> Dictionary:
 	return resolve_night(hours)
 
 
-func resolve_night(hours: float = DEFAULT_NIGHT_HOURS) -> Dictionary:
-	if phase != "night":
+func resolve_night(hours: float = DEFAULT_NIGHT_HOURS, allow_encounter: bool = true) -> Dictionary:
+	var continuing := phase == "interrupted"
+	if phase != "night" and not continuing:
 		return {"ok": false, "reason": "night_not_started"}
-	var night_hours := clampf(hours, 1.0, 16.0)
+	if continuing and allow_encounter:
+		return {"ok": false, "reason": "interrupted_night_requires_resume"}
+	if not continuing:
+		night_planned_hours = clampf(hours, 1.0, 16.0)
+		night_elapsed_hours = 0.0
+		_scale_night_watch_schedule(night_planned_hours)
+		night_has_meal = bool(environment.get("meal_prepared", false))
+		night_has_water = int(resources.water) >= party_ids.size()
+		night_resources_consumed = false
+	var remaining_hours := maxf(0.0, night_planned_hours - night_elapsed_hours)
+	if remaining_hours <= 0.001:
+		phase = "resolved"
+		return {"ok": true, "summary": {"hours": 0.0, "planned_hours": night_planned_hours, "sleep_interrupted": false, "remaining_hours": 0.0}}
+	var segment_start := night_elapsed_hours
+	var segment_hours := remaining_hours
 	var party_size := party_ids.size()
 	var has_fire := bool(environment.get("fire_lit", false))
-	var has_meal := bool(environment.get("meal_prepared", false))
-	var has_water := int(resources.water) >= party_size
+	var has_meal := night_has_meal
+	var has_water := night_has_water
 	var watchers := _count_watchers()
 	var danger := clampf(float(environment.get("danger", 0.25)), 0.0, 1.0)
 	var base_ambush_chance := clampf(danger * 0.45 - float(watchers) * 0.07, 0.0, 0.45)
 	var exposure_total := 0.0
 	for arrangement in sleeping_arrangements:
+		if not bool(arrangement.get("counts_for_exposure", true)):
+			continue
 		var exposure := 1.0
 		match String(arrangement.get("shelter_type", "open_air")):
 			"dwelling":
@@ -998,19 +1406,27 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS) -> Dictionary:
 				exposure = 0.65
 		exposure_total += exposure * (arrangement.get("character_ids", []) as Array).size()
 	var exposure_ratio := exposure_total / float(maxi(1, party_size))
-	# A solid dwelling substantially reduces exposure; tents provide partial cover.
 	var shelter_multiplier := 0.35 + 0.65 * exposure_ratio
 	var ambush_chance := base_ambush_chance * shelter_multiplier
+	var threat_result := night_encounter_result.duplicate(true) if continuing else _resolve_night_threat(ambush_chance, night_planned_hours)
+	var sleep_interrupted := not continuing and bool(threat_result.get("attacked", false))
+	if sleep_interrupted:
+		var attack_hour := clampf(float(threat_result.get("attack_hour", night_planned_hours)), segment_start + 0.25, night_planned_hours)
+		segment_hours = attack_hour - segment_start
+	var segment_end := segment_start + segment_hours
+	var sleep_fraction := segment_hours / maxf(1.0, night_planned_hours)
+	var watch_hours_by_character := _watch_hours_by_character(segment_start, segment_end)
 	var starting_temperature := float(environment.get("night_temperature_c", 10.0))
 	var temperature_change := float(environment.get("temperature_change_per_hour", -0.4))
-	var temperature := starting_temperature + temperature_change * night_hours
+	var temperature := starting_temperature + temperature_change * segment_end
 	var cold_penalty := maxf(0.0, 10.0 - temperature) * 2.0
 	var bagged_characters: Dictionary = {}
 	for arrangement in sleeping_arrangements:
 		for bagged_id in arrangement.get("sleeping_bag_character_ids", []):
 			bagged_characters[String(bagged_id)] = true
-	if has_water:
+	if has_water and not night_resources_consumed:
 		resources["water"] = maxi(0, int(resources.water) - party_size)
+	night_resources_consumed = true
 	var results: Dictionary = {}
 	var total_comfort := 0.0
 	for character_id in party_ids:
@@ -1028,46 +1444,212 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS) -> Dictionary:
 				break
 		var has_sleeping_bag := bool(bagged_characters.get(character_id, false))
 		var dwelling_warmth := float(lodging_profile.get("warmth_bonus", 0.0)) if in_dwelling else 0.0
-		var warmth := clampf(45.0 + (15.0 if in_tent else 0.0) + (20.0 if has_sleeping_bag else 0.0) + (10.0 if has_fire else 0.0) + dwelling_warmth - cold_penalty, 0.0, 100.0)
-		var nutrition := 90.0 if has_meal else (55.0 if int(resources.rations) > 0 else 35.0)
+		var weather_penalties := _sleep_weather_penalties(in_tent, in_dwelling)
+		var warmth := clampf(45.0 + (15.0 if in_tent else 0.0) + (20.0 if has_sleeping_bag else 0.0) + (10.0 if has_fire else 0.0) + dwelling_warmth - cold_penalty - float(weather_penalties.warmth), 0.0, 100.0)
+		var has_meal_for_character := has_meal or (environment.get("meal_recipient_ids", []) as Array).has(character_id)
+		var has_cooked_meal_for_character := has_meal or (bool(environment.get("meal_is_cooked", false)) and has_meal_for_character)
+		var nutrition := 90.0 if has_cooked_meal_for_character else (65.0 if has_meal_for_character else 35.0)
 		var hydration := 90.0 if has_water else 35.0
 		var dwelling_security := float(lodging_profile.get("security_bonus", 0.0)) if in_dwelling else 0.0
 		var security := clampf(55.0 + float(watchers) * 15.0 - danger * 30.0 + dwelling_security, 0.0, 100.0)
-		# Social interactions can happen during any activity. The old dedicated
-		# "socialise" assignment is merely idle behaviour, not a social-time gate.
 		var social := clampf(50.0 + float(condition.get("social_satisfaction", 0.0)), 0.0, 100.0)
-		condition["social_satisfaction"] = maxf(0.0, float(condition.get("social_satisfaction", 0.0)) - 5.0)
-		var sleep_quality := clampf((warmth + nutrition + hydration + security) * 0.25 - tent_penalty, 0.0, 100.0)
+		condition["social_satisfaction"] = maxf(0.0, float(condition.get("social_satisfaction", 0.0)) - 5.0 * sleep_fraction)
+		# Sleep quality measures the sleeping arrangement itself. Warmth, food,
+		# water and security already have their own weighted inputs above; folding
+		# them into this term as well unintentionally double-counted them.
+		var sleep_quality := clampf(70.0 + (10.0 if in_tent else 0.0) + (25.0 if sleeping_surface == "bed" else 0.0) + (8.0 if has_sleeping_bag else 0.0) - tent_penalty, 0.0, 100.0)
 		var dwelling_comfort := float(lodging_profile.get("comfort_bonus", 0.0)) if in_dwelling else 0.0
-		var surface_comfort := 10.0 if sleeping_surface == "bed" else (3.0 if has_sleeping_bag else 0.0)
-		var comfort := clampf((warmth * 0.23 + nutrition * 0.18 + hydration * 0.14 + security * 0.15 + sleep_quality * 0.20 + social * 0.10) + dwelling_comfort + surface_comfort, 0.0, 100.0)
-		var watch_penalty := 10.0 if String(assignments.get(character_id, {}).get("activity", "")) == "watch" else 0.0
-		var fatigue_recovered := minf(float(condition.fatigue), maxf(0.0, 20.0 + comfort * 0.35 - watch_penalty))
+		var watched_hours := float(watch_hours_by_character.get(character_id, 0.0))
+		var watch_penalty := clampf(watched_hours / maxf(1.0, night_planned_hours) * 12.0, 0.0, 12.0)
+		var weather_comfort_penalty := float(weather_penalties.comfort)
+		var comfort := clampf((warmth * 0.23 + nutrition * 0.18 + hydration * 0.14 + security * 0.15 + sleep_quality * 0.20 + social * 0.10) + dwelling_comfort - watch_penalty - weather_comfort_penalty, 0.0, 100.0)
+		# Watch duty's fatigue cost is represented through its personal comfort
+		# penalty, avoiding a second independent penalty to the same rest outcome.
+		var fatigue_recovered := minf(float(condition.fatigue), maxf(0.0, (20.0 + comfort * 0.35) * sleep_fraction))
 		condition["fatigue"] = maxf(0.0, float(condition.fatigue) - fatigue_recovered)
-		condition["hunger"] = clampf(float(condition.hunger) + night_hours * 2.0 - (25.0 if has_meal else 0.0), 0.0, 100.0)
-		condition["thirst"] = clampf(float(condition.thirst) + night_hours * 2.5 - (30.0 if has_water else 0.0), 0.0, 100.0)
+		condition["hunger"] = clampf(float(condition.hunger) + segment_hours * 2.0 - (25.0 if has_cooked_meal_for_character else (15.0 if has_meal_for_character else 0.0)) * sleep_fraction, 0.0, 100.0)
+		condition["thirst"] = clampf(float(condition.thirst) + segment_hours * 2.5 - (30.0 if has_water else 0.0) * sleep_fraction, 0.0, 100.0)
 		condition["warmth"] = warmth
 		condition["comfort"] = comfort
 		conditions[character_id] = condition
 		total_comfort += comfort
 		results[character_id] = {
-			"comfort": comfort, "warmth": warmth, "nutrition": nutrition,
+			"comfort": comfort, "warmth": warmth, "nutrition": nutrition, "meal_received": has_meal_for_character, "meal_cooked": has_cooked_meal_for_character,
 			"hydration": hydration, "security": security, "social": social,
+			"sleep_quality": sleep_quality,
+			"watch_hours": watched_hours, "watch_duty_penalty": watch_penalty,
+			"weather_comfort_penalty": weather_comfort_penalty,
+			"weather_warmth_penalty": float(weather_penalties.warmth),
+			"sleep_arrangement_penalty": tent_penalty,
 			"fatigue_recovered": fatigue_recovered,
 			"sleeping_surface": sleeping_surface,
 			"shelter_type": "dwelling" if in_dwelling else ("tent" if in_tent else "open_air")
 		}
-	phase = "resolved"
+	var guest_results: Dictionary = {}
+	for guest in occupants_of_kind("guest"):
+		var guest_id := String(guest.get("occupant_id", ""))
+		if not bool(guest.get("can_sleep", false)) or not bool(guest.get("staying_overnight", false)):
+			continue
+		var guest_condition: Dictionary = conditions.get(guest_id, {}).duplicate(true)
+		var guest_arrangement: Dictionary = {}
+		for arrangement in sleeping_arrangements:
+			if (arrangement.get("character_ids", []) as Array).has(guest_id):
+				guest_arrangement = arrangement
+				break
+		var guest_in_dwelling := String(guest_arrangement.get("shelter_type", "")) == "dwelling"
+		var guest_warmth := clampf(45.0 + (10.0 if has_fire else 0.0) + (float(lodging_profile.get("warmth_bonus", 0.0)) if guest_in_dwelling else 0.0) - cold_penalty, 0.0, 100.0)
+		var guest_security := clampf(55.0 + float(watchers) * 15.0 - danger * 30.0 + (float(lodging_profile.get("security_bonus", 0.0)) if guest_in_dwelling else 0.0), 0.0, 100.0)
+		var guest_comfort := clampf(guest_warmth * 0.35 + guest_security * 0.35 + 30.0, 0.0, 100.0)
+		var guest_recovery := minf(float(guest_condition.get("fatigue", 25.0)), maxf(0.0, (20.0 + guest_comfort * 0.35) * sleep_fraction))
+		guest_condition["fatigue"] = maxf(0.0, float(guest_condition.get("fatigue", 25.0)) - guest_recovery)
+		guest_condition["warmth"] = guest_warmth
+		guest_condition["comfort"] = guest_comfort
+		conditions[guest_id] = guest_condition
+		guest_results[guest_id] = {
+			"comfort": guest_comfort, "warmth": guest_warmth,
+			"fatigue_recovered": guest_recovery,
+			"sleeping_surface": String(guest_arrangement.get("sleeping_surface", "ground")),
+			"shelter_type": String(guest_arrangement.get("shelter_type", "open_air")),
+			"consumed_party_supplies": false
+		}
+	night_elapsed_hours = segment_end
+	phase = "interrupted" if sleep_interrupted else "morning"
 	var summary := {
-		"hours": night_hours, "party_size": party_size, "watchers": watchers,
-		"ambush_chance": ambush_chance, "base_ambush_chance": base_ambush_chance,
-		"exposure_ratio": exposure_ratio, "shelter_multiplier": shelter_multiplier,
+		"hours": segment_hours,
+		"elapsed_hours": night_elapsed_hours,
+		"planned_hours": night_planned_hours,
+		"remaining_hours": maxf(0.0, night_planned_hours - night_elapsed_hours),
+		"sleep_interrupted": sleep_interrupted,
+		"continuation": continuing,
+		"party_size": party_size,
+		"watchers": watchers,
+		"ambush_chance": ambush_chance,
+		"base_ambush_chance": base_ambush_chance,
+		"night_index": night_index,
+		"watch_schedule": night_watch_schedule.duplicate(true),
+		"night_encounter": threat_result.duplicate(true),
+		"exposure_ratio": exposure_ratio,
+		"shelter_multiplier": shelter_multiplier,
 		"average_comfort": total_comfort / float(maxi(1, party_size)),
 		"characters": results,
+		"overnight_guests": guest_results,
 		"resources_remaining": resources.duplicate(true)
 	}
-	night_resolved.emit(summary.duplicate(true))
-	return {"ok": true, "summary": summary}
+	if not continuing:
+		# Persist both peaceful and hostile outcomes. A resumed interrupted
+		# night reuses the original result and must not overwrite or reroll it.
+		night_encounter_result = threat_result.duplicate(true)
+	if sleep_interrupted:
+		night_resolved.emit(summary.duplicate(true))
+	else:
+		var departed_guests := _remove_guests_leaving_at_dawn()
+		morning_elapsed_world_seconds = 0.0
+		routine_stage = 0
+		morning_summary = summary.duplicate(true)
+		morning_summary["guests_departed_at_dawn"] = departed_guests
+		_begin_morning_stage(0)
+	return {"ok": true, "summary": morning_summary.duplicate(true) if not sleep_interrupted else summary, "phase": phase}
+
+
+func _begin_morning_stage(stage: int) -> void:
+	var activity := "wake"
+	match stage:
+		1:
+			activity = "dress"
+		2:
+			activity = "breakfast"
+			# One food unit is one person-day, covering both the evening meal and
+			# breakfast. Reuse the evening's allocated recipients; do not charge a
+			# second ration for the morning meal.
+			var breakfast_recipients: Array = environment.get("meal_recipient_ids", [])
+			var breakfast_covers_party := bool(environment.get("meal_prepared", false)) and breakfast_recipients.is_empty()
+			var breakfast_count := party_ids.size() if breakfast_covers_party else mini(party_ids.size(), breakfast_recipients.size())
+			for character_id_value in party_ids:
+				var character_id := String(character_id_value)
+				var condition: Dictionary = conditions.get(character_id, {}).duplicate(true)
+				if breakfast_covers_party or breakfast_recipients.has(character_id):
+					condition["hunger"] = maxf(0.0, float(condition.get("hunger", 0.0)) - 25.0)
+					condition["breakfast_eaten"] = true
+				else:
+					condition["breakfast_eaten"] = false
+					condition["hunger"] = minf(100.0, float(condition.get("hunger", 0.0)) + 5.0)
+				conditions[character_id] = condition
+			morning_summary["breakfast_servings"] = breakfast_count
+			morning_summary["breakfast_shortfall"] = party_ids.size() - breakfast_count
+		3:
+			activity = "pack_camp"
+			var fire_handler := ""
+			if bool(environment.get("fire_lit", false)) and not bool(lodging_profile.get("is_sheltered", false)):
+				var player_id := String(environment.get("player_character_id", party_ids[0] if not party_ids.is_empty() else ""))
+				for character_id in party_ids:
+					if character_id != player_id:
+						fire_handler = character_id
+						break
+				if fire_handler.is_empty() and not party_ids.is_empty():
+					fire_handler = party_ids[0]
+			for character_id in party_ids:
+				_set_assignment(character_id, "extinguish_fire" if character_id == fire_handler else "pack_camp")
+			return
+		4:
+			activity = "depart"
+			if bool(environment.get("fire_lit", false)) and not bool(lodging_profile.get("is_sheltered", false)):
+				environment["fire_extinguished"] = true
+				environment["fire_lit"] = false
+				environment["fire_buried"] = true
+				environment["fire_extinguishing_method"] = "covered_with_soil"
+			for character_id in party_ids:
+				_set_assignment(character_id, "depart")
+			return
+		5:
+			environment["camp_packed"] = true
+			phase = "resolved"
+			morning_summary["camp_packed"] = true
+			morning_summary["fire_extinguished"] = bool(environment.get("fire_extinguished", false))
+			morning_summary["resources_remaining"] = resources.duplicate(true)
+			morning_routine_completed.emit(morning_summary.duplicate(true))
+			return
+	for character_id in party_ids:
+		_set_assignment(character_id, activity)
+
+
+func _advance_morning_routine() -> void:
+	while phase == "morning" and routine_stage < MORNING_STAGE_THRESHOLDS.size():
+		if morning_elapsed_world_seconds < float(MORNING_STAGE_THRESHOLDS[routine_stage]):
+			break
+		routine_stage += 1
+		_begin_morning_stage(routine_stage)
+
+
+func continue_sleep() -> Dictionary:
+	if phase != "interrupted":
+		return {"ok": false, "reason": "no_interrupted_sleep"}
+	return resolve_night(maxf(1.0, night_planned_hours - night_elapsed_hours), false)
+
+
+func _remove_guests_leaving_at_dawn() -> Array[String]:
+	var departed_guests: Array[String] = []
+	for guest in occupants_of_kind("guest"):
+		if not bool(guest.get("leaves_at_dawn", false)):
+			continue
+		var guest_id := String(guest.get("occupant_id", ""))
+		if bool(remove_camp_occupant(guest_id).get("ok", false)):
+			departed_guests.append(guest_id)
+	return departed_guests
+
+
+func finish_interrupted_night() -> Dictionary:
+	if phase != "interrupted":
+		return {"ok": false, "reason": "no_interrupted_sleep"}
+	var departed_guests := _remove_guests_leaving_at_dawn()
+	morning_summary["guests_departed_at_dawn"] = departed_guests
+	phase = "resolved"
+	return {
+		"ok": true,
+		"remaining_hours": maxf(0.0, night_planned_hours - night_elapsed_hours),
+		"guests_departed_at_dawn": departed_guests
+	}
+
+
 
 
 func to_dict() -> Dictionary:
@@ -1078,16 +1660,24 @@ func to_dict() -> Dictionary:
 		"sleeping_arrangements": sleeping_arrangements.duplicate(true),
 		"conditions": conditions.duplicate(true), "evening_activity_history": evening_activity_history.duplicate(true),
 		"elapsed_world_seconds": elapsed_world_seconds, "lodging_profile": lodging_profile.duplicate(true),
-		"routine_stage": routine_stage, "preparations_completed": _preparations_completed,
+		"routine_stage": routine_stage, "morning_elapsed_world_seconds": morning_elapsed_world_seconds,
+		"morning_summary": morning_summary.duplicate(true), "preparations_completed": _preparations_completed,
 		"companion_profiles": companion_profiles.duplicate(true),
 		"occupants": occupants.duplicate(true), "animal_care": animal_care.duplicate(true),
-		"animal_care_tasks": animal_care_tasks.duplicate(true)
+		"animal_care_tasks": animal_care_tasks.duplicate(true),
+		"night_index": night_index, "night_watch_schedule": night_watch_schedule.duplicate(true),
+		"night_encounter_result": night_encounter_result.duplicate(true),
+		"night_planned_hours": night_planned_hours,
+		"night_elapsed_hours": night_elapsed_hours,
+		"night_has_meal": night_has_meal,
+		"night_has_water": night_has_water,
+		"night_resources_consumed": night_resources_consumed
 	}
 
 
 func from_dict(data: Dictionary) -> bool:
 	var saved_phase := String(data.get("phase", "inactive"))
-	if not ["inactive", "evening", "night", "resolved"].has(saved_phase):
+	if not ["inactive", "evening", "night", "interrupted", "morning", "resolved"].has(saved_phase):
 		return false
 	var saved_party: Variant = data.get("party_ids", [])
 	var saved_conditions: Variant = data.get("conditions", {})
@@ -1098,6 +1688,10 @@ func from_dict(data: Dictionary) -> bool:
 	var saved_occupants: Variant = data.get("occupants", {})
 	var saved_animal_care: Variant = data.get("animal_care", {})
 	var saved_animal_care_tasks: Variant = data.get("animal_care_tasks", [])
+	var saved_watch_schedule: Variant = data.get("night_watch_schedule", [])
+	var saved_encounter_result: Variant = data.get("night_encounter_result", {})
+	if not saved_watch_schedule is Array or not saved_encounter_result is Dictionary:
+		return false
 	if not saved_animal_care_tasks is Array:
 		return false
 	if not saved_animal_care is Dictionary:
@@ -1110,6 +1704,12 @@ func from_dict(data: Dictionary) -> bool:
 		if character_id.is_empty() or ids.has(character_id):
 			return false
 		ids.append(character_id)
+	for shift in saved_watch_schedule:
+		if not shift is Dictionary or not shift.get("watcher_ids", []) is Array:
+			return false
+		for watcher_id in shift.get("watcher_ids", []):
+			if not ids.has(String(watcher_id)):
+				return false
 	for character_id in saved_assignments:
 		if (not ids.has(String(character_id)) and not saved_occupants.has(character_id)) or not saved_assignments[character_id] is Dictionary:
 			return false
@@ -1150,6 +1750,18 @@ func from_dict(data: Dictionary) -> bool:
 			if not saved_occupants.has(character_id):
 				return false
 	phase = saved_phase
+	night_index = maxi(0, int(data.get("night_index", 0)))
+	night_watch_schedule.clear()
+	for shift in saved_watch_schedule:
+		night_watch_schedule.append(shift.duplicate(true))
+	night_encounter_result = saved_encounter_result.duplicate(true)
+	night_planned_hours = maxf(0.0, float(data.get("night_planned_hours", 0.0)))
+	night_elapsed_hours = clampf(float(data.get("night_elapsed_hours", 0.0)), 0.0, night_planned_hours)
+	night_has_meal = bool(data.get("night_has_meal", false))
+	night_has_water = bool(data.get("night_has_water", false))
+	night_resources_consumed = bool(data.get("night_resources_consumed", false))
+	if saved_phase == "interrupted" and (night_planned_hours <= 0.0 or night_elapsed_hours >= night_planned_hours):
+		return false
 	site = data.get("site", {}).duplicate(true)
 	lodging_profile = saved_lodging.duplicate(true)
 	party_ids = ids
@@ -1161,7 +1773,9 @@ func from_dict(data: Dictionary) -> bool:
 	conditions = saved_conditions.duplicate(true)
 	evening_activity_history = data.get("evening_activity_history", {}).duplicate(true)
 	elapsed_world_seconds = maxf(0.0, float(data.get("elapsed_world_seconds", 0.0)))
-	routine_stage = clampi(int(data.get("routine_stage", 0)), 0, ROUTINE_STAGE_THRESHOLDS.size())
+	routine_stage = clampi(int(data.get("routine_stage", 0)), 0, MORNING_STAGE_THRESHOLDS.size())
+	morning_elapsed_world_seconds = maxf(0.0, float(data.get("morning_elapsed_world_seconds", 0.0)))
+	morning_summary = data.get("morning_summary", {}).duplicate(true)
 	_preparations_completed = bool(data.get("preparations_completed", false))
 	companion_profiles = saved_profiles.duplicate(true)
 	occupants = saved_occupants.duplicate(true)

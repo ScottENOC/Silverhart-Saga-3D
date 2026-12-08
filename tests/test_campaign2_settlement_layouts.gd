@@ -8,7 +8,7 @@ var failures: int = 0
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
 	var entries: Array = terrain.settlement_layouts
-	_check(entries.size() == 8, "Canonical registry should expose Hollowmere, Silverhart, Millbrook, Emberlode, Reddale, Old Mac's Farmstead and both greenskin sites")
+	_check(entries.size() == 13, "Canonical registry should expose Hollowmere, the seven original settlements, four authored keep/house/chapterhouse sites and Emberwood Grove")
 	var millbrook_entry := _entry_by_id(entries, "millbrook")
 	_check(not millbrook_entry.is_empty(), "Canonical Millbrook definition must be available")
 	if millbrook_entry.is_empty():
@@ -64,6 +64,7 @@ func _initialize() -> void:
 	_test_old_mac_farmstead(terrain, entries)
 	_test_skarn_tooth_camp(terrain, entries)
 	_test_skarnaks_hold(terrain, entries)
+	_test_northwatch(terrain, entries)
 
 	var hollowmere_entry := _entry_by_id(entries, "hollowmere")
 	_check(not hollowmere_entry.is_empty(), "Canonical Hollowmere definition must remain available")
@@ -149,7 +150,7 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 	var props: Array = layout.get("props", [])
 	_check(String(definition.get("presentation", {}).get("mode", "")) == "chunked", "Silverhart must be owned by the streamed chunk presenter")
 	var placements: Array = definition.get("placements", {}).get("characters", [])
-	_check(placements.size() == 38, "Silverhart must retain its 38 named palace, guard, merchant, diplomatic, residential and guild NPCs")
+	_check(placements.size() == 41, "Silverhart must retain its 39 existing named NPCs plus Merra Vale and Elspeth Vane for Wren's Crown chapter")
 	var character_registry = CHARACTER_REGISTRY.new()
 	var placement_ids: Dictionary = {}
 	for placement in placements:
@@ -163,7 +164,8 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 		"ambassador_elarion", "ambassador_brokk_stonehammer", "ambassador_cassia_wren",
 		"ambassador_toren_aldwyn", "factor_willem_drass", "high_cleric_adelram",
 		"hollis_vane", "sergeant_bell", "nix_the_cutpurse", "osric_fenn", "greta_aldwyn", "tomlin_reed",
-		"tessa_nightshade", "corvin_ashe_guildmaster", "marsh_dobbins", "silas_crane"
+		"tessa_nightshade", "corvin_ashe_guildmaster", "marsh_dobbins", "silas_crane",
+		"crown_archivist_merra_vale", "elspeth_vane"
 	]:
 		_check(placement_ids.has(required_id), "Silverhart must preserve source NPC placement " + required_id)
 	_check(layout.get("buildings", []).size() == 40, "Silverhart must include palace, merchant, noble, diplomatic, commons, middle-ring and Warrens buildings")
@@ -182,14 +184,21 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 			_check(BUILDING_FACTORY.supports_definition(district_building), "Silverhart district building archetype must be supported: " + building_id)
 
 	var outlying_house_specs := {
-		"silverhart_outlying_house_1": {"centre": Vector2i(63, -546), "door": Vector2i(63, -544)},
-		"silverhart_outlying_house_2": {"centre": Vector2i(88, -546), "door": Vector2i(88, -544)},
-		"silverhart_outlying_house_3": {"centre": Vector2i(20, -476), "door": Vector2i(22, -476)}
+		"silverhart_outlying_house_1": {"centre": Vector2i(23, -546), "door": Vector2i(23, -544)},
+		"silverhart_outlying_house_2": {"centre": Vector2i(48, -546), "door": Vector2i(48, -544)},
+		"silverhart_outlying_house_3": {"centre": Vector2i(-32, -476), "door": Vector2i(-30, -476)}
 	}
 	for building_id in outlying_house_specs:
 		var outlying: Dictionary = _find_record(layout.get("buildings", []), building_id)
 		_assert_axial(outlying.get("center", {}), outlying_house_specs[building_id]["centre"], building_id + " source centre")
 		_assert_axial(outlying.get("door", {}), outlying_house_specs[building_id]["door"], building_id + " source door")
+	var hallis_house: Dictionary = _find_record(layout.get("buildings", []), "silverhart_builder_house")
+	var hallis_geometry: Dictionary = hallis_house.get("footprint_geometry", {})
+	_check(String(hallis_geometry.get("mode", "")) == "explicit_axial_mask", "Hallis's source polygon must replace the rectangular manor approximation")
+	_check(hallis_geometry.get("floor_hexes", []).size() == 40 and hallis_geometry.get("wall_hexes", []).size() == 28, "Hallis's polygon must retain all 40 source floor cells and 28 wall cells")
+	_check(hallis_geometry.get("doors", []).size() == 2, "Hallis's polygon must retain both source entrances")
+	_assert_axial(hallis_geometry.get("doors", [])[0].get("position", {}), Vector2i(34, -493), "Hallis west door")
+	_assert_axial(hallis_geometry.get("doors", [])[1].get("position", {}), Vector2i(38, -486), "Hallis south door")
 	for road_id in [
 		"silverhart_merchant_near_street", "silverhart_merchant_far_street", "silverhart_merchant_cross_alley",
 		"silverhart_noble_near_street", "silverhart_noble_far_street", "silverhart_noble_cross_alley",
@@ -261,11 +270,11 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 		_check(terrain.terrain_for_hex(gate_cell) == "path", "Every source outer gate cell must be traversable path: " + str(gate_cell))
 	for warrens_node in [Vector2i(2, -430), Vector2i(5, -430), Vector2i(11, -430)]:
 		_check(terrain.terrain_for_hex(warrens_node) == "path", "Source Warrens road node must remain paved at " + str(warrens_node))
-	_check(terrain.settlement_wall_cells.size() == 495, "Both Silverhart palisade rings must be indexed for gameplay traversal")
+	_check(terrain.settlement_wall_cells.size() == 494, "Both Silverhart palisade rings must be indexed, excluding the dynamic inner gate opening")
 	_check(terrain.settlement_ladder_cells.size() == 2, "The two inner-wall ladders must be registered as climbable crossings")
-	_check(terrain.terrain_for_hex(Vector2i(8, -473)) == "palisade_wall", "Inner curtain wall must be exposed as palisade terrain")
+	_check(terrain.terrain_for_hex(Vector2i(8, -473)) != "palisade_wall", "Dynamic inner gate opening must not retain static palisade terrain")
 	_check(terrain.is_walkable_for_hex(Vector2i(8, -473)), "Palisade walls must remain traversable at a high movement cost, as in the source game")
-	_check(terrain.movement_multiplier_for_hex(Vector2i(8, -473)) == 15.0, "Unassisted palisade crossing must carry the source high movement cost")
+	_check(terrain.movement_multiplier_for_hex(Vector2i(8, -473)) < 0.0, "Dynamic inner gate opening must not retain the static palisade crossing cost")
 	_check(terrain.is_walkable_for_hex(Vector2i(20, -519)), "Authored ladder cells must allow wall crossing")
 	_check(terrain.movement_multiplier_for_hex(Vector2i(20, -519)) == 2.0, "A ladder must reduce its palisade crossing to the source low movement cost")
 	_check(terrain.terrain_for_hex(Vector2i(68, -496)) == "palisade_wall", "Outer city wall must be exposed as palisade terrain")
@@ -316,7 +325,7 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 	for ring_corner in [Vector2i(38, -496), Vector2i(38, -526), Vector2i(8, -526), Vector2i(-22, -496), Vector2i(-22, -466), Vector2i(8, -466)]:
 		_check(terrain.terrain_for_hex(ring_corner) == "path", "Silverhart source outer ring road must be indexed at " + str(ring_corner))
 	_check(terrain.terrain_for_hex(Vector2i(8, -472)) == "path", "Silverhart gate exterior road must meet the southern ring-road corner")
-	_check(props.size() == 513, "Silverhart must include both palisade rings, nine watchtowers, two ladders, two gate arches, one plaza fountain, bounty board and Commons market table")
+	_check(props.size() == 512, "Silverhart must include both palisade rings, nine watchtowers, two ladders, two gate arches, one plaza fountain, bounty board and Commons market table")
 	var wall_cells := 0
 	var tower_ids: Array[String] = []
 	var ladder_ids: Array[String] = []
@@ -328,7 +337,7 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 			tower_ids.append(prop_id)
 		elif prop_id.begins_with("silverhart_wall_ladder_"):
 			ladder_ids.append(prop_id)
-	_check(wall_cells == 138, "Curtain wall must follow every radius-23 source hex")
+	_check(wall_cells == 137, "Curtain wall must retain all non-gate radius-23 segments; the gate opening is presented dynamically")
 	_check(tower_ids.size() == 7, "All seven source watchtower positions must be represented")
 	_check(ladder_ids.size() == 2, "Both source ladder access points must be represented")
 	for tower in [
@@ -398,6 +407,27 @@ func _test_old_mac_farmstead(terrain: Campaign2WorldTerrainData, entries: Array)
 	var materials: Dictionary = definition.get("presentation", {}).get("materials", {})
 	_check(materials.get("agriculture", {}).has("pasture") and materials.get("agriculture", {}).has("fence"), "Farmstead agriculture must have shared material bindings")
 	_check(layout.get("fields", []).size() > 0 and layout.fields[0].get("corners", []).size() == 4, "Pasture boundary must remain a four-corner authored polygon")
+	var pasture: Dictionary = layout.fields[0]
+	var expected_pasture := [Vector2i(-9, 190), Vector2i(-3, 190), Vector2i(-3, 198), Vector2i(-9, 198)]
+	_check(pasture.get("corners", []) == expected_pasture, "Pasture corners must preserve the source-authored -9..-3 by 190..198 footprint")
+	var expected_fences := {
+		"old_mac_pasture_north_fence": [Vector2i(-9, 190), Vector2i(-3, 190)],
+		"old_mac_pasture_south_fence": [Vector2i(-9, 198), Vector2i(-3, 198)],
+		"old_mac_pasture_west_fence_upper": [Vector2i(-9, 190), Vector2i(-9, 193)],
+		"old_mac_pasture_west_fence_lower": [Vector2i(-9, 195), Vector2i(-9, 198)],
+		"old_mac_pasture_east_fence_upper": [Vector2i(-3, 190), Vector2i(-3, 191)],
+		"old_mac_pasture_east_fence_lower": [Vector2i(-3, 197), Vector2i(-3, 198)]
+	}
+	for fence_id in expected_fences:
+		var fence := _find_record(layout.get("fields", []), fence_id)
+		_check(not fence.is_empty(), "Source pasture fence run must be present: " + fence_id)
+		if not fence.is_empty():
+			_check(fence.get("points", []) == expected_fences[fence_id], "Pasture fence run must preserve source endpoints: " + fence_id)
+	var farmhouse_spur := _find_record(layout.get("paths", []), "old_mac_farmhouse_road_spur")
+	_check(not farmhouse_spur.is_empty(), "Farmhouse door-to-road spur must retain its stable source ID")
+	if not farmhouse_spur.is_empty():
+		_assert_axial(farmhouse_spur.get("from", {}), Vector2i(4, 194), "Farmhouse spur start outside east door")
+		_assert_axial(farmhouse_spur.get("to", {}), Vector2i(5, 194), "Farmhouse spur road endpoint")
 
 
 func _test_skarn_tooth_camp(terrain: Campaign2WorldTerrainData, entries: Array) -> void:
@@ -423,6 +453,15 @@ func _test_skarn_tooth_camp(terrain: Campaign2WorldTerrainData, entries: Array) 
 		if not building.is_empty():
 			_assert_axial(building.get("center", {}), expected[building_id], building_id + " source position")
 			_check(BUILDING_FACTORY.supports_definition(building), "Goblin camp structure must use a supported shared archetype: " + building_id)
+	for building in buildings:
+		var building_id := String(building.get("id", ""))
+		if building_id.begins_with("skarn_tooth_") and String(building.get("kind", "")) == "hut":
+			_check(int(building.get("half_q", -1)) == 0 and int(building.get("half_r", -1)) == 0, "Source hut %s must occupy its single authored tile, not a blocking 3x3 footprint" % building_id)
+	var campfire := _find_record(buildings, "skarn_tooth_campfire")
+	_check(campfire.get("blocks_movement", true) == false, "The source campfire must remain a traversable map prop")
+	_check(not terrain.settlement_building_cells.has("203,23"), "Campfire must not be indexed as a blocking building")
+	_check(terrain.terrain_for_hex(Vector2i(203, 23)) == "path", "East-border road must remain visible beneath the central campfire")
+	_check(terrain.is_walkable_for_hex(Vector2i(203, 23)), "Central campfire must not block the east-border road")
 	_check(terrain.terrain_for_hex(Vector2i(203, 21)) == "authored", "Chief hut footprint must suppress procedural terrain")
 	_check(terrain.settlement_building_cells.has("203,21"), "Chief hut occupancy must be indexed by streamed world terrain")
 	var props: Array = definition.get("layout", {}).get("props", [])
@@ -435,6 +474,19 @@ func _test_skarn_tooth_camp(terrain: Campaign2WorldTerrainData, entries: Array) 
 		_check(scout_note.get("parts", []).size() == 4, "Goblin scout note must render parchment and its three ink lines")
 		_check(String(scout_note.get("source", "")).contains("goblin_scout_note"), "Goblin scout note must retain source journal identity")
 	_check(String(definition.get("source", "")).contains("buildGoblinCamp"), "Goblin camp must retain source traceability")
+	var camp_placements: Array = definition.get("placements", {}).get("characters", [])
+	var expected_camp_actors := {
+		"chief_skarnub": Vector2i(203, 22),
+		"nix_sharpear": Vector2i(201, 23),
+		"gralk_bonecaster": Vector2i(205, 23),
+		"grondle": Vector2i(202, 25)
+	}
+	_check(camp_placements.size() == expected_camp_actors.size(), "Skarn-tooth Camp must retain all four source-authored named goblin NPC placements")
+	for npc_id in expected_camp_actors:
+		var placement := _find_record(camp_placements, npc_id)
+		_check(not placement.is_empty(), "Source goblin camp NPC placement must be present: " + npc_id)
+		if not placement.is_empty():
+			_assert_axial(placement.get("position", {}), expected_camp_actors[npc_id], npc_id + " source position")
 
 
 func _test_skarnaks_hold(terrain: Campaign2WorldTerrainData, entries: Array) -> void:
@@ -466,6 +518,43 @@ func _test_skarnaks_hold(terrain: Campaign2WorldTerrainData, entries: Array) -> 
 	_check(terrain.terrain_for_hex(Vector2i(420, 17)) == "path", "Stronghold west gate must connect to the authored road approach")
 	_check(terrain.terrain_for_hex(Vector2i(436, 17)) == "climbable_wall", "Orc stronghold perimeter must remain a climbable wall")
 	_check(String(definition.get("source", "")).contains("buildOrcStronghold"), "Orc stronghold must retain source traceability")
+	var hold_placements: Array = definition.get("placements", {}).get("characters", [])
+	var expected_hold_actors := {
+		"warlord_grukk_ironhide": Vector2i(428, 15),
+		"kesh": Vector2i(427, 19)
+	}
+	_check(hold_placements.size() == expected_hold_actors.size(), "Skarnak's Hold must retain its two source-authored named orc NPC placements")
+	for npc_id in expected_hold_actors:
+		var placement := _find_record(hold_placements, npc_id)
+		_check(not placement.is_empty(), "Source orc stronghold NPC placement must be present: " + npc_id)
+		if not placement.is_empty():
+			_assert_axial(placement.get("position", {}), expected_hold_actors[npc_id], npc_id + " source position")
+
+
+func _test_northwatch(terrain: Campaign2WorldTerrainData, entries: Array) -> void:
+	var entry := _entry_by_id(entries, "northwatch_keep_site")
+	_check(not entry.is_empty(), "Northwatch Keep must remain an authored settlement integration site")
+	if entry.is_empty():
+		return
+	var definition: Dictionary = entry.get("definition", {})
+	var buildings: Array = definition.get("layout", {}).get("buildings", [])
+	var keep := _find_record(buildings, "northwatch_keep")
+	_check(not keep.is_empty(), "Northwatch must retain its source-authored keep footprint")
+	if not keep.is_empty():
+		_check(not bool(keep.get("render_shell", true)), "Northwatch keep must remain an integration-only identity without a duplicate shell")
+		var floor_cells: Array = keep.get("footprint_geometry", {}).get("floor_hexes", [])
+		var commander_cell_found := false
+		for cell in floor_cells:
+			if int(cell.get("q", 999999)) == 268 and int(cell.get("r", 999999)) == -22:
+				commander_cell_found = true
+		_check(commander_cell_found, "Commander Ysolde Hart must stand on a walkable keep-floor cell")
+	var placements: Array = definition.get("placements", {}).get("characters", [])
+	_check(placements.size() == 1, "Northwatch Keep must have one authored commander placement")
+	var commander := _find_record(placements, "northwatch_commander")
+	_check(not commander.is_empty(), "Commander Ysolde Hart must be placed in Northwatch Keep")
+	if not commander.is_empty():
+		_assert_axial(commander.get("position", {}), Vector2i(268, -22), "Commander Ysolde Hart source position")
+	_check(String(definition.get("source", "")).contains("buildNorthwatchFort"), "Northwatch Keep placement must retain source traceability")
 
 func _entry_by_id(entries: Array, settlement_id: String) -> Dictionary:
 	for entry in entries:

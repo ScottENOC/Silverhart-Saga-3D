@@ -1,0 +1,135 @@
+{
+  "source": "Hex-crpg/campaign2Content.js:campaign2BoneTrader and campaign2BoneTraderItems",
+  "merchants": {
+    "bone_trader": {
+      "name": "The Bone Trader",
+      "title": "Grave-Goods Merchant",
+      "dialogue_id": "bone_trader",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "sword",
+        "axe",
+        "heavy_armor",
+        "nasal_helm",
+        "wooden_shield",
+        "potion_health"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2BoneTraderItems"
+    },
+    "del_ashworth": {
+      "name": "Del Ashworth",
+      "title": "Fence",
+      "dialogue_id": "thieves_guild_fence",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "dagger",
+        "light_armor",
+        "potion_health"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildFenceItems"
+    },
+    "del_ashworth_member": {
+      "name": "Del Ashworth",
+      "title": "Fence",
+      "dialogue_id": "thieves_guild_fence",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "dagger",
+        "featherweight_dagger",
+        "light_armor",
+        "potion_health",
+        "shadowcloak"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildFenceMemberItems"
+    },
+    "tessa_nightshade": {
+      "name": "Tessa Nightshade",
+      "title": "Fence",
+      "dialogue_id": "thieves_guild_fence",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "dagger",
+        "light_armor",
+        "potion_health"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildFenceItems"
+    },
+    "tessa_nightshade_member": {
+      "name": "Tessa Nightshade",
+      "title": "Fence",
+      "dialogue_id": "thieves_guild_fence",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "dagger",
+        "featherweight_dagger",
+        "light_armor",
+        "potion_health",
+        "shadowcloak"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildFenceMemberItems"
+    },
+    "wick_hallow": {
+      "name": "Wick Hallow",
+      "title": "General Store",
+      "dialogue_id": "wick_hallow",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "club",
+        "sword",
+        "axe",
+        "spear",
+        "dagger",
+        "light_armor",
+        "medium_armor",
+        "wooden_shield",
+        "nasal_helm",
+        "torch",
+        "potion_health",
+        "pickaxe",
+        "provisions"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:hollowmereStoreItems"
+    },
+    "reddale_innkeeper": {
+      "name": "Nella Brook",
+      "title": "Innkeeper",
+      "dialogue_id": "reddale_innkeeper",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "provisions"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2ReddaleInnkeeper"
+    },
+    "silverhart_general_goods": {
+      "name": "Perrin Vance",
+      "title": "General Goods",
+      "dialogue_id": "silverhart_general_goods",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "club",
+        "sword",
+        "axe",
+        "spear",
+        "dagger",
+        "light_armor",
+        "medium_armor",
+        "wooden_shield",
+        "nasal_helm",
+        "torch",
+        "potion_health",
+        "provisions"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2SilverhartGeneralGoodsItems"
+    },
+    "silverhart_innkeeper": {
+      "name": "Hollis Vane",
+      "title": "Innkeeper",
+      "dialogue_id": "silverhart_innkeeper",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "provisions"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2SilverhartInnkeeper"
+    }
+  }
+}

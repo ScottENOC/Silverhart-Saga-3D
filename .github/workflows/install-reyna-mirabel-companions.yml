@@ -1,0 +1,133 @@
+name: Install accepted Reyna and Mirabel companion models
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - ".github/workflows/install-reyna-mirabel-companions.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: install-reyna-mirabel-companions
+  cancel-in-progress: false
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: dev
+          persist-credentials: true
+
+      - name: Download accepted Reyna native Ara build #82
+        uses: actions/download-artifact@v8
+        with:
+          name: reyna-native-ara-82
+          repository: ${{ github.repository }}
+          run-id: 44450745488
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/accepted-reyna
+
+      - name: Download accepted Mirabel native Ara build #87
+        uses: actions/download-artifact@v8
+        with:
+          name: mirabel-native-ara-87
+          repository: ${{ github.repository }}
+          run-id: 44450745447
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/accepted-mirabel
+
+      - name: Install the accepted GLBs and record provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s /tmp/accepted-reyna/Reyna.glb
+          test -s /tmp/accepted-mirabel/Mirabel.glb
+          mkdir -p art/characters/companions
+          cp /tmp/accepted-reyna/Reyna.glb art/characters/companions/reyna.glb
+          cp /tmp/accepted-mirabel/Mirabel.glb art/characters/companions/mirabel.glb
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("art/characters/companions")
+          manifest_path = root / "manifest.json"
+          manifest = json.loads(manifest_path.read_text())
+          assets = manifest.setdefault("assets", {})
+          sources = {
+              "reyna.glb": {
+                  "character": "Reyna Fletcher",
+                  "workflow_run": 44450745488,
+                  "build": 82,
+                  "accepted_source_commit": "89f67d1aab3b33bed7c146b742a3a583ac92340f",
+              },
+              "mirabel.glb": {
+                  "character": "Mirabel Quill",
+                  "workflow_run": 44450745447,
+                  "build": 87,
+                  "accepted_source_commit": "89f67d1aab3b33bed7c146b742a3a583ac92340f",
+              },
+          }
+          for filename, provenance in sources.items():
+              payload = (root / filename).read_bytes()
+              if len(payload) < 1_000_000:
+                  raise SystemExit(f"Unexpectedly small companion GLB: {filename}")
+              assets[filename] = {
+                  **provenance,
+                  "size_bytes": len(payload),
+                  "sha256": hashlib.sha256(payload).hexdigest(),
+              }
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+          PY
+
+      - name: Import companion assets and run asset-resolution regression
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Validate installed companion assets in Godot
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit
+          test -s art/characters/companions/reyna.glb.import
+          test -s art/characters/companions/mirabel.glb.import
+          godot --headless --path . --script res://tests/test_campaign_character_asset_resolution.gd
+
+      - name: Commit the accepted companion models to dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f \
+            art/characters/companions/reyna.glb \
+            art/characters/companions/reyna.glb.import \
+            art/characters/companions/mirabel.glb \
+            art/characters/companions/mirabel.glb.import \
+            art/characters/companions/manifest.json
+          git commit -m "Install accepted Reyna and Mirabel companion models"
+          for attempt in 1 2 3; do
+            # Godot's headless editor can leave unrelated tracked or untracked
+            # import/cache changes in the checkout. The GLBs, their .import
+            # sidecars and manifest have already been committed above, so keep
+            # the remaining workspace changes out of the rebase.
+            if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+              git stash push --include-untracked -m "Godot import workspace changes"
+            fi
+
+            git fetch origin dev
+            git rebase origin/dev
+            if git push origin HEAD:dev; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Unable to push accepted companion models after three retries."
+              exit 1
+            fi
+          done

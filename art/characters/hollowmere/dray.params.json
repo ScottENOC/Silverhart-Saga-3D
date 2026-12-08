@@ -19,19 +19,17 @@
   ],
   "tattooInk": "#202020",
   "outfit": "none",
-  "top": "uniform_shirt",
+  "top": "none",
   "underTop": "none",
   "underBottom": "none",
   "jacket": "none",
-  "bottom": "fatigue_pants",
+  "bottom": "none",
   "underwear": false,
-  "shoes": "combat_boots",
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
-  "accessories": [
-    "arm_guards"
-  ],
+  "accessories": [],
   "garmentStyles": {
     "uniform_shirt": {
       "pattern": "solid",
@@ -55,5 +53,7 @@
   "hairColor": "#2B1B16",
   "legs": 0.74,
   "skinTint": "#8F6045",
-  "name": "Dray Coltayne"
+  "name": "Dray Coltayne",
+  "earrings": "none",
+  "piercings": []
 }

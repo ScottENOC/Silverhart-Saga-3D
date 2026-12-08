@@ -26,7 +26,39 @@ static func present_chunk(parent: Node3D, terrain_data: Campaign2WorldTerrainDat
 			placements.append(hex)
 	for hex in placements:
 		_add_outcrop_rock(parent, terrain_data, hex, hex_radius)
-	return {"ok": true, "rock_count": placements.size(), "anchor": centre}
+	var interaction_site_presented := _contains(centre, chunk_min, chunk_size)
+	if interaction_site_presented:
+		_add_lair_interaction_site(parent, terrain_data, centre, hex_radius)
+	return {"ok": true, "rock_count": placements.size(), "anchor": centre, "interaction_site": interaction_site_presented}
+
+
+
+static func _add_lair_interaction_site(parent: Node3D, terrain_data: Campaign2WorldTerrainData, centre: Vector2i, radius: float) -> void:
+	var site_root := Node3D.new()
+	site_root.name = "AshveilLairInteractionSite"
+	site_root.position = HexGrid.axial_to_world(centre, radius, terrain_data.elevation_for_hex(centre))
+	site_root.set_meta("campaign2_world_site_id", "ashveil_lair")
+	site_root.set_meta("campaign2_world_site_hex", centre)
+	site_root.set_meta("campaign2_world_site_hex_radius", radius)
+	parent.add_child(site_root)
+	var interaction_area := Area3D.new()
+	interaction_area.name = "AshveilLairInteractionArea"
+	interaction_area.position = Vector3(0.0, 0.95, 0.0)
+	interaction_area.collision_layer = 1
+	interaction_area.collision_mask = 0
+	interaction_area.input_ray_pickable = true
+	interaction_area.set_meta("campaign2_tile_object_id", "ashveil_lair")
+	interaction_area.set_meta("campaign2_tile_object_label", "Ashveil's Lair")
+	interaction_area.set_meta("campaign2_world_site_hex", centre)
+	interaction_area.set_meta("campaign2_world_site_hex_radius", radius)
+	var interaction_collision := CollisionShape3D.new()
+	interaction_collision.name = "InteractionCollision"
+	var interaction_shape := SphereShape3D.new()
+	interaction_shape.radius = 2.0
+	interaction_collision.shape = interaction_shape
+	interaction_area.add_child(interaction_collision)
+	site_root.add_child(interaction_area)
+
 
 static func _add_outcrop_rock(parent: Node3D, terrain_data: Campaign2WorldTerrainData, hex: Vector2i, radius: float) -> void:
 	var root := Node3D.new()

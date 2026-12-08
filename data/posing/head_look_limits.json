@@ -1,0 +1,38 @@
+{
+  "_note": "Game-tuning placeholders, not measured. Look angles are the MAXIMUM TURN PER SIDE in degrees; the code doubles them because Godot's LookAtModifier3D limit is the total swing. neck.share is the fraction of a turn the neck takes before the head finishes it. torso: the chest starts turning once the head would have to turn past start_deg, takes ratio of the excess, up to max_twist_deg in total. lean.weights split a lean across the spine bones and are renormalised over the bones a rig has.",
+  "neck": {
+    "max_yaw_deg": 35,
+    "max_pitch_deg": 25,
+    "share": 0.4
+  },
+  "head": {
+    "max_yaw_deg": 55,
+    "max_pitch_deg": 35
+  },
+  "eye": {
+    "max_yaw_deg": 25,
+    "max_pitch_deg": 20
+  },
+  "torso": {
+    "enabled": true,
+    "start_deg": 45,
+    "ratio": 0.6,
+    "max_twist_deg": 40,
+    "speed_deg_s": 120
+  },
+  "lean": {
+    "enabled": true,
+    "max_forward_deg": 30,
+    "max_back_deg": 15,
+    "max_side_deg": 20,
+    "max_twist_deg": 30,
+    "speed_deg_s": 120,
+    "weights": {
+      "spine": 0.3,
+      "spine1": 0.3,
+      "spine2": 0.4
+    }
+  },
+  "damp_threshold": 0.7,
+  "transition_s": 0.25
+}

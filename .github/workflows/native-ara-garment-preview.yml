@@ -1,0 +1,54 @@
+name: Native Ara garment visual preview
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/garments/ara_runtime_*.gd"
+      - "tools/review/ara_native_garment_preview.gd"
+      - "art/characters/ara_runtime/ara_player_female_body.glb"
+      - ".github/workflows/native-ara-garment-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-ara-garment-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render-production-wearer:
+    name: Render native garments on production Ara player body
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Import production Ara player GLB
+        run: godot --headless --editor --path . --quit
+      - name: Render native garment geometry on production wearer
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x1280x24" \
+            godot --path . --rendering-method gl_compatibility \
+            --rendering-driver opengl3 \
+            --script res://tools/review/ara_native_garment_preview.gd
+      - name: Upload native garment preview and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-ara-garment-preview-${{ github.run_number }}
+          path: build/ara-native-garment-preview/
+          if-no-files-found: warn
+          retention-days: 30

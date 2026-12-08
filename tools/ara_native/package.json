@@ -1,0 +1,22 @@
+{
+  "name": "silverhart-ara-native-garments",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsx build-fitting-data.ts",
+    "generate": "tsx generate-ara-garment.ts",
+    "generate:bikini": "tsx generate-ara-garment.ts --garment bikini",
+    "generate:skirt": "tsx generate-ara-garment.ts --garment skirt"
+  },
+  "dependencies": {
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "tsx": "4.23.0",
+    "typescript": "5.9.3",
+    "@types/node": "^22.15.30"
+  }
+}

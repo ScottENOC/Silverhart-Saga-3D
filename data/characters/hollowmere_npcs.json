@@ -71,12 +71,16 @@
         "hairColor": "#38251D",
         "legs": 0.62,
         "breasts": 0.76,
-        "skinTint": "#A77A55"
+        "skinTint": "#A77A55",
+        "piercings": [
+          "nipple_left"
+        ]
       },
       "party": {
         "starts_in_party": true,
         "never_voluntarily_leaves": true
-      }
+      },
+      "extra_inventory": ["rucksack"]
     },
     {
       "id": "garrick_holt",
@@ -904,8 +908,8 @@
       "role": "companion",
       "detail": "runtime",
       "anatomy_size": {
-        "length_scale": 1.10,
-        "girth_scale": 1.10
+        "length_scale": 1.1,
+        "girth_scale": 1.1
       },
       "progression": {
         "race": "human",
@@ -1107,7 +1111,7 @@
       "params": {
         "seed": 1112680012,
         "gender": 0,
-        "age": 0.34,
+        "age": 0.5,
         "muscle": 0.78,
         "weight": 0.25,
         "height": 0.56,

@@ -23,7 +23,22 @@ const STORY_INFLUENCE := {
 	"parents_investigation:support": {"player": {"personalLoyalty": 5, "mercy": 2}, "wrenModel": {"personalLoyalty": 3, "mercy": 2}, "wrenImpact": {"security": 7}, "reason": "put Wren's choice ahead of deciding her grief for her"},
 	"parents_investigation:restore_names": {"player": {"personalLoyalty": -1, "mercy": 3}, "wrenModel": {"personalLoyalty": -2, "mercy": 3}, "wrenImpact": {"security": 6}, "reason": "answered private grief by restoring a public truth"},
 	"parents_investigation:closure": {"player": {"mercy": 2}, "wrenModel": {"mercy": 1}, "wrenImpact": {"security": 4}, "reason": "helped Wren face the truth without directing what came next"},
+	"price_of_silence:intro_proof": {"player": {"personalLoyalty": -2, "mercy": 3}, "wrenModel": {"personalLoyalty": -2, "mercy": 2}, "wrenImpact": {"security": 2}, "reason": "promised Wren that evidence, not anger, would lead the Reddale investigation"},
+	"price_of_silence:intro_vengeance": {"player": {"personalLoyalty": 5, "mercy": -5}, "wrenModel": {"personalLoyalty": 4, "mercy": -4}, "wrenImpact": {"security": 1}, "reason": "promised retaliation against anyone who helped kill Wren’s parents"},
+	"price_of_silence:intro_wren_leads": {"player": {"personalLoyalty": 2, "mercy": 3}, "wrenModel": {"mercy": 2}, "wrenImpact": {"security": 5}, "reason": "let Wren decide what she needed from the investigation"},
+	"price_of_silence:resolution_proof": {"player": {"personalLoyalty": -3, "mercy": 4}, "wrenModel": {"personalLoyalty": -3, "mercy": 3}, "wrenImpact": {"security": 4}, "reason": "chose to follow the Silverhart evidence before taking revenge"},
+	"price_of_silence:resolution_protect_petra": {"player": {"personalLoyalty": -2, "mercy": 7}, "wrenModel": {"personalLoyalty": -2, "mercy": 6}, "wrenImpact": {"security": 5}, "reason": "protected a frightened witness instead of punishing the nearest Ironbond face"},
+	"price_of_silence:resolution_vengeance": {"player": {"personalLoyalty": 6, "mercy": -9}, "wrenModel": {"personalLoyalty": 5, "mercy": -7}, "wrenImpact": {"security": 1}, "reason": "promised blood for whoever authorised the Talbots’ murder"},
+	"price_of_silence:resolution_leverage": {"player": {"personalLoyalty": 4, "mercy": -4}, "wrenModel": {"personalLoyalty": 3, "mercy": -3}, "wrenImpact": {"security": -1}, "reason": "treated the evidence as leverage against Ironbond before pursuing the truth"},
+	"crown_quiet_hand:intro_record": {"player": {"personalLoyalty": -2, "mercy": 2}, "wrenModel": {"personalLoyalty": -2, "mercy": 2}, "wrenImpact": {"security": 3}, "reason": "promised to finish Wren’s family investigation through evidence rather than assumption"},
+	"crown_quiet_hand:intro_agency": {"player": {"mercy": 3}, "wrenModel": {"mercy": 2}, "wrenImpact": {"security": 7}, "reason": "gave Wren ownership of what justice for her parents would mean"},
+	"crown_quiet_hand:vane_regret": {"player": {"mercy": 2}, "wrenModel": {"mercy": 2}, "wrenImpact": {"security": 2}, "reason": "made the person who buried the Talbots’ deaths account for the choice rather than reducing her to a monster"},
+	"crown_quiet_hand:resolution_public_inquiry": {"player": {"personalLoyalty": -4, "mercy": 4}, "wrenModel": {"personalLoyalty": -4, "mercy": 4}, "wrenImpact": {"security": 8}, "reason": "chose a public record and institutional accountability for the Talbots’ cover-up"},
+	"crown_quiet_hand:resolution_restore_names": {"player": {"personalLoyalty": -2, "mercy": 8}, "wrenModel": {"personalLoyalty": -2, "mercy": 7}, "wrenImpact": {"security": 9}, "reason": "put the Talbots’ names and a sworn confession ahead of maximum punishment"},
+	"crown_quiet_hand:resolution_wren_decides": {"player": {"mercy": 3}, "wrenImpact": {"security": 11}, "reason": "trusted Wren to choose what justice for her parents meant once she finally had the truth"},
+	"crown_quiet_hand:resolution_bury_for_stability": {"player": {"personalLoyalty": 2, "mercy": -3}, "wrenModel": {"personalLoyalty": 2, "mercy": -2}, "wrenImpact": {"security": -8}, "reason": "accepted institutional stability as a reason to keep the Talbots’ cover-up out of the record"},
 	"player_became_lich": {"player": {"mercy": -20}, "wrenModel": {"mercy": -8}, "wrenImpact": {"security": -15}, "reason": "chose undeath despite what it would do to the people beside them"}
+
 }
 const DIALOGUE_CHOICES := {
 	"people_do_not_give_up": {"player": {"personalLoyalty": 6, "mercy": 2}, "wrenModel": {"personalLoyalty": 6, "mercy": 2}, "wrenImpact": {"security": 2}, "relationship": {"approval": 2, "trust": 2, "familiarity": 1}, "reason": "told Wren that people should not give up on each other"},
@@ -45,7 +60,7 @@ var history: Array[Dictionary] = []
 static func state_for(simulation: WorldSimulation) -> WrenCharacterArcState:
 	if simulation == null:
 		return null
-	var existing: Variant = simulation.get_meta(META_KEY, null)
+	var existing: Variant = simulation.get_meta(META_KEY) if simulation.has_meta(META_KEY) else null
 	if existing is WrenCharacterArcState:
 		return existing
 	var state := WrenCharacterArcState.new()

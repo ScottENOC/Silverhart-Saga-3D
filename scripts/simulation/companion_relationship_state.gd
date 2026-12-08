@@ -14,6 +14,8 @@ const VOICE_LINES := {
 	"brother_alden": {"asexual_romance": "I don’t desire you sexually. I do choose you. Neither statement makes the other less true.", "close_friend": "Peace is easier around some people. I’ve noticed it is easier around you.", "romantic": "What I want is closeness, constancy, and a life shared honestly. I have never needed desire to know love."}
 }
 
+const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
+
 const AXES: Array[String] = [
 	"approval",
 	"familiarity",
@@ -212,6 +214,8 @@ func ensure(companion_id: String, presentation: String = "masculine") -> Diction
 		"known_conversation_keys": [],
 		"known_event_keys": [],
 		"known_trust_event_keys": [],
+		"relationship_moment_uses": 0,
+		"relationship_moment_last_at": -1.0,
 		"last_shared_party_day": null,
 		"history": []
 	}
@@ -240,6 +244,30 @@ func set_presentation(companion_id: String, presentation: String) -> Dictionary:
 	_apply_caps(companion_id, state)
 	states[companion_id] = state
 	return {"ok": true, "state": snapshot(companion_id)}
+
+
+
+## Explicit developer-only override for narrative QA. Unlike authored relationship
+## changes, this bypasses orientation/presentation caps so tests can exercise
+## otherwise unreachable combinations. It is unavailable outside Dev Mode.
+func set_developer_values(companion_id: String, values: Dictionary, reason: String = "developer override") -> Dictionary:
+	if not OS.is_debug_build() or not DEV_MODE_ACCESS.is_enabled():
+		return {"ok": false, "reason": "developer_mode_disabled"}
+	var state := ensure(companion_id)
+	if state.is_empty():
+		return {"ok": false, "reason": "unknown_companion"}
+	var before := snapshot(companion_id)
+	for axis_value in values:
+		var axis := String(axis_value)
+		if not AXES.has(axis):
+			continue
+		state[axis] = float(clampi(roundi(float(values[axis_value])), 0, 100))
+	states[companion_id] = state
+	var after := snapshot(companion_id)
+	if before != after:
+		_append_history(state, {"reason": reason, "developer_override": true, "state": after})
+		states[companion_id] = state
+	return {"ok": true, "state": after, "changed": before != after}
 
 
 func adjust(companion_id: String, changes: Dictionary, reason: String = "") -> Dictionary:
@@ -359,6 +387,26 @@ func set_agreement(companion_id: String, updates: Dictionary, world_seconds: flo
 	return {"ok": true, "agreement": agreement.duplicate(true)}
 
 
+func set_romance_state(companion_id: String, romance_state: String, reason: String = "") -> Dictionary:
+	var state := ensure(companion_id)
+	if state.is_empty():
+		return {"ok": false, "reason": "unknown_companion"}
+	if romance_state.strip_edges().is_empty():
+		return {"ok": false, "reason": "empty_romance_state"}
+	var previous := String(state.get("romance_state", "unspoken"))
+	if previous == romance_state:
+		return {"ok": true, "changed": false, "romance_state": romance_state}
+	state["romance_state"] = romance_state
+	state["romance_state_reason"] = reason
+	states[companion_id] = state
+	return {
+		"ok": true,
+		"changed": true,
+		"previous": previous,
+		"romance_state": romance_state
+	}
+
+
 func note_personal_dialogue(companion_id: String, dialogue_key: String) -> Dictionary:
 	var state := ensure(companion_id)
 	if state.is_empty():
@@ -366,6 +414,24 @@ func note_personal_dialogue(companion_id: String, dialogue_key: String) -> Dicti
 	if float(state.get("familiarity", 0.0)) >= 60.0:
 		return {"ok": true, "changed": false, "state": snapshot(companion_id)}
 	return note_conversation(companion_id, "personal_dialogue:" + dialogue_key, minf(2.0, 60.0 - float(state.get("familiarity", 0.0))))
+
+
+func record_relationship_moment(companion_id: String, world_seconds: float) -> Dictionary:
+	var state := ensure(companion_id)
+	if state.is_empty():
+		return {"ok": false, "reason": "unknown_companion"}
+	var last_at := float(state.get("relationship_moment_last_at", -1.0))
+	if is_equal_approx(last_at, world_seconds):
+		return {
+			"ok": true,
+			"changed": false,
+			"uses": int(state.get("relationship_moment_uses", 0))
+		}
+	var uses := int(state.get("relationship_moment_uses", 0)) + 1
+	state["relationship_moment_uses"] = uses
+	state["relationship_moment_last_at"] = world_seconds
+	states[companion_id] = state
+	return {"ok": true, "changed": true, "uses": uses}
 
 
 func tick_shared_familiarity(companion_id: String, day_index: int) -> Dictionary:

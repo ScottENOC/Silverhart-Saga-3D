@@ -1,0 +1,109 @@
+extends SceneTree
+
+const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
+const BOTTOM = preload("res://scripts/garments/ara_runtime_bikini_bottom_geometry.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var body = BODY.new()
+	body.landmarks = {"hip_y": 0.0, "torso_z": 0.0}
+	var coords := PackedFloat32Array()
+	var normals := PackedFloat32Array()
+	var regions := PackedByteArray()
+	var layers: Array[float] = [-1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2]
+	const SEGMENTS := 32
+	for layer in range(layers.size()):
+		var y: float = layers[layer]
+		var radius := 0.58 if y < 0.0 else 0.5
+		var region := AraRuntimeBody.REGION_UPPERLEG if y < -0.8 else AraRuntimeBody.REGION_HIPS if y <= 0.0 else AraRuntimeBody.REGION_TORSO
+		for sample in range(SEGMENTS):
+			var angle := TAU * float(sample) / float(SEGMENTS)
+			var point := Vector3(sin(angle) * radius, y, cos(angle) * radius)
+			coords.append_array(PackedFloat32Array([point.x, point.y, point.z]))
+			var normal := Vector3(point.x, 0.0, point.z).normalized()
+			normals.append_array(PackedFloat32Array([normal.x, normal.y, normal.z]))
+			regions.append(region)
+			body.info.append({"region": region, "side": 1 if point.x >= 0.0 else -1, "t": 0.25 if region == AraRuntimeBody.REGION_UPPERLEG else 0.5, "theta": angle, "tt": 0.5, "tth": angle, "ax": absf(point.x)})
+	# A centreline lower-trunk landmark gives the pattern its true crotch reference.
+	var centre_index := regions.size()
+	coords.append_array(PackedFloat32Array([0.0, -0.9, 0.0]))
+	normals.append_array(PackedFloat32Array([0.0, -1.0, 0.0]))
+	regions.append(AraRuntimeBody.REGION_HIPS)
+	body.info.append({"region": AraRuntimeBody.REGION_HIPS, "side": 1, "t": 0.1, "theta": 0.0, "tt": 0.1, "tth": 0.0, "ax": 0.0})
+	body.coords = coords
+	body.normals = normals
+	body.regions = regions
+	var sizes := PackedByteArray()
+	var verts := PackedInt32Array()
+	for layer in range(layers.size() - 1):
+		for sample in range(SEGMENTS):
+			var next := (sample + 1) % SEGMENTS
+			sizes.append(4)
+			verts.append(layer * SEGMENTS + sample)
+			verts.append(layer * SEGMENTS + next)
+			verts.append((layer + 1) * SEGMENTS + next)
+			verts.append((layer + 1) * SEGMENTS + sample)
+	# Bottom fan closes the surface for underside projection.
+	var bottom_centre := centre_index + 1
+	coords.append_array(PackedFloat32Array([0.0, -1.2, 0.0]))
+	normals.append_array(PackedFloat32Array([0.0, -1.0, 0.0]))
+	regions.append(AraRuntimeBody.REGION_UPPERLEG)
+	body.info.append({"region": AraRuntimeBody.REGION_UPPERLEG, "side": 1, "t": 0.1, "theta": 0.0, "tt": 0.0, "tth": 0.0, "ax": 0.0})
+	body.coords = coords
+	body.normals = normals
+	body.regions = regions
+	for sample in range(SEGMENTS):
+		sizes.append(3)
+		verts.append(bottom_centre)
+		verts.append((sample + 1) % SEGMENTS)
+		verts.append(sample)
+	body.face_sizes = sizes
+	body.face_verts = verts
+
+	var result: Dictionary = BOTTOM.build(body, {
+		"rise": 0.6,
+		"front_coverage": 0.8,
+		"back_coverage": 0.5,
+		"leg_cut": 0.2,
+		"fabric_tension": 0.6
+	})
+	assert(result.ok, String(result.get("error", "bikini bottom build failed")))
+	assert(result.front_grid.size() == 20)
+	assert(result.back_grid.size() == 20)
+	assert(result.gusset_grid.size() == 15)
+	assert(result.front_grid[0].size() == 21)
+	assert(result.back_grid[0].size() == 21)
+	assert(result.gusset_grid[0].size() == 5)
+	assert(result.front.face_sizes.size() == 19 * 20)
+	assert(result.back.face_sizes.size() == 19 * 20)
+	assert(result.gusset.face_sizes.size() == 14 * 4)
+	assert(result.front_trims.size() == 4, "front waist, leg and gusset-edge cords should be generated")
+	assert(result.back_trims.size() == 2, "back waist and leg cords should be generated")
+	assert(result.side_seams.size() == 2, "both side seams should be generated")
+	assert(result.front.positions.size() > 0 and result.back.positions.size() > 0 and result.gusset.positions.size() > 0)
+	for mesh in [result.front, result.back, result.gusset, result.front_trims[0], result.front_trims[1], result.front_trims[2], result.front_trims[3], result.back_trims[0], result.back_trims[1], result.side_seams[0], result.side_seams[1]]:
+		for coordinate in mesh.positions:
+			assert(is_finite(coordinate), "garment mesh must not contain NaN or infinite coordinates")
+	for point in result.gusset_grid[0]:
+		assert(point is Vector3, "gusset front join must reuse the front panel's centre edge")
+	for point in result.gusset_grid[result.gusset_grid.size() - 1]:
+		assert(point is Vector3, "gusset back join must reuse the back panel's centre edge")
+	# Mirabel's authored minimum settings must remain valid at the true TypeScript
+	# slider lower bound, not a guessed 0.1 substitute.
+	var minimum_result: Dictionary = BOTTOM.build(body, {
+		"rise": 0.0,
+		"front_coverage": 0.0,
+		"back_coverage": 0.0,
+		"leg_cut": 0.0,
+		"fabric_tension": 0.6,
+		"bottom_cut": "string"
+	})
+	assert(minimum_result.get("ok", false), String(minimum_result.get("error", "minimum bikini-bottom fit settings failed")))
+	for mesh in [minimum_result.front, minimum_result.back, minimum_result.gusset]:
+		for coordinate in mesh.positions:
+			assert(is_finite(coordinate), "minimum garment settings must not create NaN or infinite coordinates")
+	assert(minimum_result.front.positions.size() > 0 and minimum_result.back.positions.size() > 0, "minimum coverage still creates both brief panels")
+	print("ARA_NATIVE_BIKINI_BOTTOM_GEOMETRY_OK")
+	quit(0)

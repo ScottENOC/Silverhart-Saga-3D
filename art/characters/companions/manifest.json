@@ -11,9 +11,9 @@
     },
     "aldric.glb": {
       "character": "Ser Aldric Thorne",
-      "workflow_run": 45117533492,
-      "build": 164,
-      "source_commit": "9754b7f53a4de8dd082080e8d451b980cf9be68f",
+      "workflow_run": 47020982929,
+      "build": 246,
+      "source_commit": "bcce53be4247c00e77ba884e8f90bb61206fd0d8",
       "size_bytes": 32492740,
       "sha256": "dc0d29fb624614bec6354c2c760afe92adf9f6c1a83ea532a80420d914529be7"
     },
@@ -24,6 +24,22 @@
       "accepted_source_commit": "912093e383ac802285d7d3491ffd9affed572b51",
       "size_bytes": 23520392,
       "sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e"
+    },
+    "reyna.glb": {
+      "character": "Reyna Fletcher",
+      "workflow_run": 44450745488,
+      "build": 82,
+      "accepted_source_commit": "89f67d1aab3b33bed7c146b742a3a583ac92340f",
+      "size_bytes": 28093548,
+      "sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07"
+    },
+    "mirabel.glb": {
+      "character": "Mirabel Quill",
+      "workflow_run": 44450745447,
+      "build": 87,
+      "accepted_source_commit": "89f67d1aab3b33bed7c146b742a3a583ac92340f",
+      "size_bytes": 22063484,
+      "sha256": "ad65b9828bd0e2a5c0ce0a09be225c6ca07741f31b22d933b5a4159c7afac8b5"
     }
   }
 }

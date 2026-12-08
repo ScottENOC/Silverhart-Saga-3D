@@ -2,11 +2,24 @@ extends SceneTree
 
 var _failures: int = 0
 
+const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
+const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const SETTLEMENT_REGISTRY = preload("res://scripts/world/campaign2_settlement_definition_registry.gd")
+const QUEST_ID_FENN := "fenn_living_boundary"
+
 
 func _initialize() -> void:
 	_test_authored_fenn_quest_data()
 	_test_clue_gates_and_managed_spillway()
 	_test_compensation_cost_is_atomic()
+	_test_fenn_all_resolution_branches()
+	_test_fenn_living_boundary_dialogue_integration()
+	_test_reyna_empty_blind_source_data_and_resolution()
+	_test_reyna_empty_blind_dialogue_integration()
+	_test_alden_uncounted_source_data_and_resolution()
+	_test_alden_uncounted_dialogue_integration()
 	if _failures > 0:
 		push_error("%d companion prerequisite quest assertion(s) failed." % _failures)
 		quit(1)
@@ -67,7 +80,7 @@ func _test_clue_gates_and_managed_spillway() -> void:
 	var absent_party: Array[String] = []
 	var unavailable: Dictionary = chains.start_prerequisite("fenn_living_boundary", journal, absent_party, relationships, 1000.0)
 	_check(String(unavailable.get("reason", "")) == "companion_not_in_party")
-	var started := _start_fenn(chains, journal, relationships)
+	var started: Dictionary = _start_fenn(chains, journal, relationships)
 	_check(bool(started.get("ok", false)))
 	var quest_state := journal.quest_state("fenn_living_boundary")
 	_check(quest_state.get("clues", {}).has("changed_flow"), "Opening automatically records the changed drainage clue")
@@ -87,8 +100,8 @@ func _test_clue_gates_and_managed_spillway() -> void:
 	_check(String(result.get("line", "")).contains("Not restored. Not untouched. Managed."), "Hydrology knowledge changes the authored resolution line")
 	_check(float(result.get("arc_state", {}).get("stewardship", 0.0)) == 12.0)
 	_check(float(result.get("arc_state", {}).get("independence", 0.0)) == 13.0)
-	_check(float(journal.npc_standings.get("old_mac_human_male", 0.0)) == 6.0)
-	_check(float(journal.npc_standings.get("elder_nessa_wren_elf_female", 0.0)) == 6.0)
+	_check(float(journal.npc_standings.get("old_mac", 0.0)) == 6.0)
+	_check(float(journal.npc_standings.get("elder_nessa_wren", 0.0)) == 6.0)
 	_check(bool(result.get("outcome_flags", {}).get("managed_flow", false)))
 	_check(String(journal.quest_state("fenn_living_boundary").get("status", "")) == "completed")
 
@@ -118,3 +131,410 @@ func _test_compensation_cost_is_atomic() -> void:
 	_check(bool(completed.get("ok", false)))
 	_check(player.gold == 0, "The 60 gold compensation is deducted exactly once")
 	_check(bool(completed.get("outcome_flags", {}).get("compensated_farm", false)))
+
+
+func _test_reyna_empty_blind_source_data_and_resolution() -> void:
+	var chains: Variant = _new_chain_state()
+	if chains == null:
+		return
+	var definition: Dictionary = chains.prerequisite_for("reyna_empty_blind")
+	_check(not definition.is_empty(), "The Empty Blind is loaded from source-authored prerequisite data")
+	_check(String(definition.get("title", "")) == "The Empty Blind")
+	_check(definition.get("clues", {}).size() == 4, "All four source clues are present")
+	_check(definition.get("resolutions", {}).size() == 4, "All four source resolution paths are present")
+	_check(definition.get("confront_clues", []).size() == 3, "Tamsin can only be confronted after the three investigation clues")
+	_check(float(definition.get("initial_arc", {}).get("interdependence", 0.0)) == -25.0)
+	_check(float(definition.get("initial_arc", {}).get("institutionalTrust", 0.0)) == -20.0)
+
+	var journal := CampaignJournal.new()
+	chains.register_quest_definitions(journal)
+	var relationships := CompanionRelationshipState.new()
+	relationships.ensure("reyna_fletcher", "feminine")
+	var no_party: Array[String] = []
+	var denied: Dictionary = chains.start_prerequisite("reyna_empty_blind", journal, no_party, relationships, 1000.0)
+	_check(String(denied.get("reason", "")) == "companion_not_in_party", "The first Reyna personal quest requires her to be recruited")
+	var party_ids: Array[String] = ["reyna_fletcher"]
+	var started: Dictionary = chains.start_prerequisite("reyna_empty_blind", journal, party_ids, relationships, 1000.0)
+	_check(bool(started.get("ok", false)), "Reyna can start The Empty Blind once she is in the party")
+	var relationship := relationships.snapshot("reyna_fletcher")
+	_check(float(relationship.get("approval", 0.0)) == 55.0, "The authored starting approval is applied only to a fresh relationship")
+	_check(float(relationship.get("trust", 0.0)) == 20.0, "The authored starting trust is preserved")
+	_check(float(relationship.get("familiarity", 0.0)) == 19.0, "Opening the quest also records the source conversation familiarity")
+	var arc: Dictionary = chains.arc_states.get("reyna_fletcher", {})
+	_check(float(arc.get("interdependence", 0.0)) == -25.0)
+	_check(float(arc.get("institutionalTrust", 0.0)) == -20.0)
+	var quest_state := journal.quest_state("reyna_empty_blind")
+	_check(quest_state.get("clues", {}).has("frontier_fletching"), "The recovered border arrows are the automatic opening clue")
+	_check(String(quest_state.get("clues", {}).get("frontier_fletching", {}).get("source", "")) == "border-raider gear")
+
+	var prior_journal := CampaignJournal.new()
+	chains.register_quest_definitions(prior_journal)
+	var prior_relationships := CompanionRelationshipState.new()
+	prior_relationships.ensure("reyna_fletcher", "feminine")
+	prior_relationships.record_event("reyna_fletcher", "prior_player_choice", {"approval":12}, "pre-existing player-earned approval")
+	var prior_started: Dictionary = chains.start_prerequisite("reyna_empty_blind", prior_journal, party_ids, prior_relationships, 1500.0)
+	_check(bool(prior_started.get("ok", false)))
+	var preserved := prior_relationships.snapshot("reyna_fletcher")
+	_check(float(preserved.get("approval", 0.0)) == 62.0, "Reyna's authored start never overwrites prior approval")
+	_check(float(preserved.get("trust", 0.0)) == 10.0, "Reyna's authored start never overwrites a relationship with prior history")
+
+	_check(not chains.can_confront_prerequisite("reyna_empty_blind", journal))
+	chains.add_prerequisite_clue("reyna_empty_blind", "missing_trackers", "Quartermaster Voss", journal, 1100.0)
+	_check(not chains.can_confront_prerequisite("reyna_empty_blind", journal))
+	chains.add_prerequisite_clue("reyna_empty_blind", "leaked_routes", "Commander Hart", journal, 1200.0)
+	_check(chains.can_confront_prerequisite("reyna_empty_blind", journal), "The three source investigation clues unlock the hunting blind")
+	_check(not chains.can_resolve_prerequisite("reyna_empty_blind", journal), "Tamsin's coercion account is required before the four-way resolution")
+	chains.add_prerequisite_clue("reyna_empty_blind", "coercion", "Tamsin Vale", journal, 1300.0)
+	_check(chains.can_resolve_prerequisite("reyna_empty_blind", journal))
+
+	var player := CharacterState.new("player", "Player")
+	var resolved: Dictionary = chains.resolve_prerequisite("reyna_empty_blind", "witness_deal", journal, relationships, 1400.0, player)
+	_check(bool(resolved.get("ok", false)), "The witness-deal resolution completes the quest")
+	_check(String(journal.quest_state("reyna_empty_blind").get("status", "")) == "completed")
+	_check(bool(resolved.get("outcome_flags", {}).get("trackers_protected", false)))
+	_check(float(resolved.get("arc_state", {}).get("interdependence", 0.0)) == -10.0)
+	_check(float(resolved.get("arc_state", {}).get("institutionalTrust", 0.0)) == -8.0)
+	var after_relationship := relationships.snapshot("reyna_fletcher")
+	_check(float(after_relationship.get("approval", 0.0)) == 65.0)
+	_check(float(after_relationship.get("trust", 0.0)) == 32.0)
+	_check(float(after_relationship.get("friendship", 0.0)) == 24.0)
+	_check(float(after_relationship.get("romantic_bond", 0.0)) == 3.0)
+	_check(float(after_relationship.get("attraction", 0.0)) == 13.0)
+
+	var expected_flags := {
+		"turn_in":"trackers_prosecuted",
+		"double_agent":"double_agents",
+		"let_disappear":"trackers_escaped"
+	}
+	for resolution_id_value in expected_flags:
+		var resolution_id := String(resolution_id_value)
+		var branch_chain: Variant = _new_chain_state()
+		var branch_journal := CampaignJournal.new()
+		branch_chain.register_quest_definitions(branch_journal)
+		var branch_relationships := CompanionRelationshipState.new()
+		branch_relationships.ensure("reyna_fletcher", "feminine")
+		var branch_party: Array[String] = ["reyna_fletcher"]
+		var branch_started: Dictionary = branch_chain.start_prerequisite("reyna_empty_blind", branch_journal, branch_party, branch_relationships, 10.0)
+		_check(bool(branch_started.get("ok", false)))
+		for clue_id in ["missing_trackers", "leaked_routes", "coercion"]:
+			branch_chain.add_prerequisite_clue("reyna_empty_blind", clue_id, "source test", branch_journal, 20.0)
+		var branch_result: Dictionary = branch_chain.resolve_prerequisite("reyna_empty_blind", resolution_id, branch_journal, branch_relationships, 30.0)
+		_check(bool(branch_result.get("ok", false)), "The %s source resolution remains available." % resolution_id)
+		_check(bool(branch_result.get("outcome_flags", {}).get(String(expected_flags[resolution_id]), false)), "The %s world outcome flag is recorded." % resolution_id)
+
+	var saved_journal := journal.to_dict()
+	var restored_journal := CampaignJournal.new()
+	chains.register_quest_definitions(restored_journal)
+	restored_journal.load_dict(saved_journal)
+	var saved_chain: Dictionary = chains.to_dict()
+	var restored_chain: Variant = _new_chain_state()
+	restored_chain.from_dict(saved_chain)
+	_check(String(restored_journal.quest_state("reyna_empty_blind").get("status", "")) == "completed", "The clue and resolution state survives journal save/restore")
+	_check(float(restored_chain.arc_states.get("reyna_fletcher", {}).get("interdependence", 0.0)) == -10.0, "Reyna's character arc survives companion runtime save/restore")
+
+
+func _test_reyna_empty_blind_dialogue_integration() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	simulation.register_character(reyna)
+	simulation.set_meta("border_war_sally_active", true)
+	simulation.clock.world_seconds = 365.0 * 86400.0
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The campaign registry loads the prerequisite quest data")
+	var pre_recruitment_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
+	var premature_empty_blind := false
+	for choice_value in pre_recruitment_conversation.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "reyna_empty_blind_start":
+			premature_empty_blind = true
+	_check(not premature_empty_blind, "The Empty Blind is never offered before Reyna joins the party")
+	reyna.side = "player"
+	if not simulation.party_member_ids.has("reyna_fletcher"):
+		simulation.party_member_ids.append("reyna_fletcher")
+	var conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
+	var start_choice_found := false
+	for choice_value in conversation.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "reyna_empty_blind_start":
+			start_choice_found = true
+	_check(start_choice_found, "Reyna offers The Empty Blind when border-war context exists and she is in the party")
+
+	var opened: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"reyna_empty_blind_start"})
+	_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "The existing companion choice resolver starts the quest")
+	_check(String(opened.get("dialogue", {}).get("speaker", "")) == "Reyna Fletcher")
+	var voss: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "border_war_quartermaster", "Quartermaster Voss")
+	_check(bool(voss.get("ok", false)) and String(voss.get("text", "")).contains("Tamsin Vale"), "The quartermaster interaction records the missing trackers clue")
+	var hart: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "northwatch_commander", "Commander Hart")
+	_check(bool(hart.get("ok", false)) and String(hart.get("text", "")).contains("patrol maps"), "The commander interaction records the leaked routes clue")
+	var approach: Dictionary = COMPANION_DIALOGUE.reyna_empty_blind_proximity_action(simulation, true)
+	_check(String(approach.get("action", "")) == "spawn_tamsin", "The hunting-blind proximity API requests Tamsin only after all three investigation clues")
+	var spawn_recorded := COMPANION_DIALOGUE.record_reyna_empty_blind_tamsin_spawned(simulation)
+	_check(bool(spawn_recorded.get("ok", false)), "The world adapter can acknowledge a successful Tamsin spawn")
+	var duplicate_approach := COMPANION_DIALOGUE.reyna_empty_blind_proximity_action(simulation, true)
+	_check(String(duplicate_approach.get("action", "")) == "none", "The same Tamsin encounter cannot be requested repeatedly")
+	var tamsin: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "tamsin_vale", "Tamsin Vale")
+	_check(bool(tamsin.get("ok", false)) and String(tamsin.get("actor", "")) == "Reyna Fletcher", "Tamsin's confession is presented through Reyna")
+	var ready_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
+	var resolution_choice_found := false
+	for choice_value in ready_conversation.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "reyna_empty_blind_resolve":
+			resolution_choice_found = true
+	_check(resolution_choice_found, "The four resolutions are offered after Tamsin's confession")
+	var resolved: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {
+		"id":"reyna_empty_blind_resolve",
+		"resolution_id":"witness_deal"
+	})
+	_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)))
+	var aftermath: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"reyna_empty_blind_aftermath_prompt"})
+	_check(bool(aftermath.get("handled", false)) and bool(aftermath.get("ok", false)), "The post-quest relationship conversation is reachable")
+	var relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+	var changed: Dictionary = relationships.set_romance_state("reyna_fletcher", "friends_by_choice", "test transition")
+	_check(bool(changed.get("ok", false)))
+	_check(String(relationships.snapshot("reyna_fletcher").get("romance_state", "")) == "friends_by_choice")
+	var relationship_snapshot := relationships.to_dict()
+	var restored_relationships := CompanionRelationshipState.new()
+	restored_relationships.load_dict(relationship_snapshot)
+	_check(String(restored_relationships.snapshot("reyna_fletcher").get("romance_state", "")) == "friends_by_choice", "The authored romance state survives relationship save/restore")
+	simulation.free()
+
+
+
+func _test_alden_uncounted_source_data_and_resolution() -> void:
+	var chains: Variant = _new_chain_state()
+	if chains == null:
+		return
+	var definition: Dictionary = chains.prerequisite_for("alden_uncounted")
+	_check(not definition.is_empty(), "The Uncounted is loaded from source-authored prerequisite data")
+	_check(String(definition.get("title", "")) == "The Uncounted")
+	_check(definition.get("clues", {}).size() == 5, "All five source clues, including the optional necromancy parallel, are present")
+	_check(definition.get("required_clues", []).size() == 3, "The three records required by the source quest gate resolution")
+	_check(definition.get("resolutions", {}).size() == 4, "All four source resolution paths are present")
+	_check(float(definition.get("initial_relationship", {}).get("trust", 0.0)) == 28.0)
+	_check(float(definition.get("initial_arc", {}).get("engagement", 0.0)) == -20.0)
+	_check(float(definition.get("initial_arc", {}).get("particularity", 0.0)) == -25.0)
+
+	var journal := CampaignJournal.new()
+	chains.register_quest_definitions(journal)
+	var relationships := CompanionRelationshipState.new()
+	relationships.ensure("brother_alden", "masculine")
+	var no_party: Array[String] = []
+	var denied: Dictionary = chains.start_prerequisite("alden_uncounted", journal, no_party, relationships, 1000.0)
+	_check(String(denied.get("reason", "")) == "companion_not_in_party", "Alden's first personal quest requires him to be recruited")
+	var party_ids: Array[String] = ["brother_alden"]
+	var started: Dictionary = chains.start_prerequisite("alden_uncounted", journal, party_ids, relationships, 1000.0)
+	_check(bool(started.get("ok", false)), "Alden can start The Uncounted once he is in the party")
+	var quest_state := journal.quest_state("alden_uncounted")
+	_check(quest_state.get("clues", {}).has("alden_memory"), "Alden's memory is the automatic opening clue")
+	var relationship := relationships.snapshot("brother_alden")
+	_check(float(relationship.get("approval", 0.0)) == 58.0, "The authored starting approval is applied to a fresh relationship")
+	_check(float(relationship.get("trust", 0.0)) == 28.0, "The authored starting trust is applied")
+	_check(float(relationship.get("familiarity", 0.0)) == 21.0, "Opening the quest records the source conversation familiarity")
+
+	chains.add_prerequisite_clue("alden_uncounted", "garrison_roll", "Commander Hart", journal, 1100.0)
+	_check(not chains.can_resolve_prerequisite("alden_uncounted", journal), "The quartermaster and cathedral records are still required")
+	chains.add_prerequisite_clue("alden_uncounted", "quartermaster_names", "Rurik Voss", journal, 1200.0)
+	_check(not chains.can_resolve_prerequisite("alden_uncounted", journal), "The missing burial receipt is still required")
+	chains.add_prerequisite_clue("alden_uncounted", "cathedral_receipt", "High Cleric Adelram", journal, 1300.0)
+	_check(chains.can_resolve_prerequisite("alden_uncounted", journal), "The three required records unlock the four-way resolution")
+	var optional_clue := chains.add_prerequisite_clue("alden_uncounted", "necromancy_parallel", "Vessel-Seeker investigation", journal, 1350.0)
+	_check(bool(optional_clue.get("ok", false)), "The necromancy link can be recorded without becoming a required clue")
+
+	var player := CharacterState.new("player", "Player")
+	var resolutions := ["restore_names", "quiet_memorial", "hunt_missing", "rites_over_names"]
+	for resolution_id in resolutions:
+		var branch_chain: Variant = _new_chain_state()
+		var branch_journal := CampaignJournal.new()
+		branch_chain.register_quest_definitions(branch_journal)
+		var branch_relationships := CompanionRelationshipState.new()
+		branch_relationships.ensure("brother_alden", "masculine")
+		var branch_party: Array[String] = ["brother_alden"]
+		var branch_started := branch_chain.start_prerequisite("alden_uncounted", branch_journal, branch_party, branch_relationships, 10.0)
+		_check(bool(branch_started.get("ok", false)))
+		for clue_id in ["garrison_roll", "quartermaster_names", "cathedral_receipt"]:
+			branch_chain.add_prerequisite_clue("alden_uncounted", clue_id, "source test", branch_journal, 20.0)
+		var branch_result: Dictionary = branch_chain.resolve_prerequisite("alden_uncounted", resolution_id, branch_journal, branch_relationships, 30.0, player)
+		_check(bool(branch_result.get("ok", false)), "The %s source resolution remains available." % resolution_id)
+		_check(String(branch_journal.quest_state("alden_uncounted").get("status", "")) == "completed")
+		if resolution_id == "hunt_missing":
+			_check(bool(branch_result.get("outcome_flags", {}).get("alden_necromancer_body_trail", false)), "Hunt Missing records the necromancer body-trail outcome")
+	_check(String(journal.quest_state("alden_uncounted").get("status", "")) == "active", "Independent resolution branches do not mutate the original test journal")
+
+
+func _test_alden_uncounted_dialogue_integration() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var alden := CharacterState.new("brother_alden", "Brother Alden")
+	alden.side = "player"
+	simulation.register_character(alden)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	reyna.side = "player"
+	simulation.register_character(reyna)
+	for companion_id in ["brother_alden", "reyna_fletcher"]:
+		if not simulation.party_member_ids.has(companion_id):
+			simulation.party_member_ids.append(companion_id)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The campaign registry loads Alden's prerequisite quest data")
+	var pre_start := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
+	var start_found := false
+	for choice_value in pre_start.get("choices", []):
+		var option: Dictionary = choice_value
+		if String(option.get("id", "")) == "alden_uncounted_start":
+			start_found = true
+	_check(start_found, "Alden offers The Uncounted when he is in the party")
+	var reyna_opened: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"reyna_empty_blind_start"})
+	_check(bool(reyna_opened.get("handled", false)) and bool(reyna_opened.get("ok", false)), "The overlapping Reyna quest can be active alongside Alden’s")
+	var opened: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"alden_uncounted_start"})
+	_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "The companion dialogue resolver starts The Uncounted")
+	_check(String(opened.get("dialogue", {}).get("speaker", "")) == "Brother Alden")
+	var hart: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "northwatch_commander", "Commander Hart")
+	_check(bool(hart.get("ok", false)) and hart.get("clue_ids", []).has("garrison_roll") and hart.get("clue_ids", []).has("leaked_routes"), "Hart’s shared conversation records both Alden’s memorial clue and Reyna’s route clue")
+	var voss: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "border_war_quartermaster", "Rurik Voss")
+	_check(bool(voss.get("ok", false)) and voss.get("clue_ids", []).has("quartermaster_names") and voss.get("clue_ids", []).has("missing_trackers"), "Voss’s shared conversation records both Alden’s names and Reyna’s missing trackers")
+	var adelram: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "high_cleric_adelram", "High Cleric Adelram")
+	_check(bool(adelram.get("ok", false)) and String(adelram.get("clue_id", "")) == "cathedral_receipt", "Adelram’s consultation records the missing burial receipt")
+	var ready_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
+	var resolution_found := false
+	for choice_value in ready_conversation.get("choices", []):
+		var option: Dictionary = choice_value
+		if String(option.get("id", "")) == "alden_uncounted_resolve":
+			resolution_found = true
+	_check(resolution_found, "Alden offers the four resolutions after all three records are checked")
+	var resolved: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {
+		"id":"alden_uncounted_resolve",
+		"resolution_id":"hunt_missing"
+	})
+	_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)), "The companion dialogue resolver completes the selected outcome")
+	_check(bool(resolved.get("quest_completed", false)))
+	_check(String(simulation.campaign_journal.quest_state("alden_uncounted").get("status", "")) == "completed")
+	_check(String(simulation.campaign_journal.quest_state("alden_uncounted").get("outcome_flags", {}).get("alden_necromancer_body_trail", false)) == "true" or bool(simulation.campaign_journal.quest_state("alden_uncounted").get("outcome_flags", {}).get("alden_necromancer_body_trail", false)), "The missing-body outcome is persisted in the campaign journal")
+	var saved_journal := simulation.campaign_journal.to_dict()
+	var restored := WorldSimulation.new()
+	restored.register_character(CharacterState.new("player", "Player"))
+	QUEST_REGISTRY.register_definitions(restored)
+	restored.campaign_journal.load_dict(saved_journal)
+	_check(String(restored.campaign_journal.quest_state("alden_uncounted").get("status", "")) == "completed", "Alden's quest resolution survives journal save/restore")
+	simulation.free()
+	restored.free()
+
+func _test_fenn_living_boundary_dialogue_integration() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var fenn := CharacterState.new("fenn_oakheart", "Fenn Oakheart")
+	fenn.skills["druid_knowledge_nature"] = 1
+	fenn.side = "player"
+	simulation.register_character(fenn)
+	if not simulation.party_member_ids.has("fenn_oakheart"):
+		simulation.party_member_ids.append("fenn_oakheart")
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The campaign registry loads Fenn's prerequisite quest")
+
+	var characters := CHARACTER_REGISTRY.new()
+	var nessa_profile := characters.get_character("elder_nessa_wren")
+	_check(not nessa_profile.is_empty(), "Elder Nessa Wren resolves from the named NPC character catalogue")
+	_check(String(nessa_profile.get("dialogue_id", "")) == "elder_nessa_wren", "Elder Nessa keeps her stable dialogue ID")
+	var settlements := SETTLEMENT_REGISTRY.new()
+	_check(settlements.validation_errors.is_empty(), "The authored Emberwood Grove placement validates with the settlement catalogue")
+	var grove := settlements.get_definition("emberwood_grove_site")
+	var nessa_placement_found := false
+	for placement_value in grove.get("placements", {}).get("characters", []):
+		if placement_value is Dictionary and String(placement_value.get("character_id", "")) == "elder_nessa_wren":
+			var position_value: Variant = placement_value.get("position", {})
+			if position_value is Vector2i:
+				nessa_placement_found = position_value == Vector2i(-266, 11)
+			elif position_value is Dictionary:
+				nessa_placement_found = int(position_value.get("q", 999999)) == -266 and int(position_value.get("r", 999999)) == 11
+	_check(nessa_placement_found, "Elder Nessa is placed at the authored Emberwood Grove site")
+
+	var before := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var start_found := false
+	for choice_value in before.get("choices", []):
+		if String(choice_value.get("id", "")) == "fenn_living_boundary_start":
+			start_found = true
+	_check(start_found, "Fenn offers The Living Boundary after joining the party")
+	var opened := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"fenn_living_boundary_start"})
+	_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "The shared companion resolver starts The Living Boundary")
+	_check(simulation.campaign_journal.quest_state("fenn_living_boundary").get("clues", {}).has("changed_flow"), "The opening records the automatic changed-flow clue")
+
+	var opening_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var channel_choice_found := false
+	for choice_value in opening_conversation.get("choices", []):
+		if String(choice_value.get("id", "")) == "fenn_living_boundary_find_channel":
+			channel_choice_found = true
+	_check(channel_choice_found, "Nature training unlocks the optional old-channel investigation")
+	var channel_result := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"fenn_living_boundary_find_channel"})
+	_check(bool(channel_result.get("handled", false)) and bool(channel_result.get("ok", false)), "The optional hydrology clue can be recorded through dialogue")
+	_check(simulation.campaign_journal.quest_state("fenn_living_boundary").get("clues", {}).has("old_channel"))
+
+	var mac := COMPANION_DIALOGUE.consult_for_actor(simulation, "old_mac", "Old Mac")
+	_check(bool(mac.get("ok", false)) and String(mac.get("clue_id", "")) == "flooded_pasture", "Old Mac records the farm-impact clue")
+	var nessa := COMPANION_DIALOGUE.consult_for_actor(simulation, "elder_nessa_wren", "Elder Nessa Wren")
+	_check(bool(nessa.get("ok", false)) and String(nessa.get("clue_id", "")) == "young_marsh", "Elder Nessa records the wetland-impact clue")
+
+	var ready := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var resolution_found := false
+	for choice_value in ready.get("choices", []):
+		if String(choice_value.get("id", "")) == "fenn_living_boundary_resolve" and String(choice_value.get("resolution_id", "")) == "managed_spillway":
+			resolution_found = true
+	_check(resolution_found, "Fenn offers the authored resolutions after both affected parties are heard")
+	var resolved := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {
+		"id":"fenn_living_boundary_resolve",
+		"resolution_id":"managed_spillway"
+	})
+	_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)), "The shared companion resolver applies the selected boundary")
+	_check(bool(resolved.get("quest_completed", false)))
+	var final_state := simulation.campaign_journal.quest_state("fenn_living_boundary")
+	_check(String(final_state.get("status", "")) == "completed")
+	_check(bool(final_state.get("outcome_flags", {}).get("managed_flow", false)))
+	_check(bool(final_state.get("outcome_flags", {}).get("hydrology_understood", false)))
+	_check(String(resolved.get("dialogue", {}).get("text", "")).contains("Quest complete: The Living Boundary."), "Fenn receives the authored resolution and completion response")
+	var next_chapter_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var chapter_start_choice: Dictionary = {}
+	for choice_value in next_chapter_conversation.get("choices", []):
+		if String(choice_value.get("id", "")) == "companion_chapter_start" and String(choice_value.get("chapter_id", "")) == "fenn_fire_in_understory":
+			chapter_start_choice = choice_value
+			break
+	_check(not chapter_start_choice.is_empty(), "Completing The Living Boundary unlocks Fenn's next authored chapter")
+	var chapter_started := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, chapter_start_choice)
+	_check(bool(chapter_started.get("handled", false)) and bool(chapter_started.get("ok", false)), "Fenn's Fire in the Understory chapter starts through the shared router")
+	var nessa_chapter_consultation := COMPANION_DIALOGUE.consult_for_actor(simulation, "elder_nessa_wren", "Elder Nessa Wren")
+	_check(bool(nessa_chapter_consultation.get("ok", false)) and String(nessa_chapter_consultation.get("chapter_id", "")) == "fenn_fire_in_understory", "The placed Elder Nessa actor advances Fenn's next chapter")
+	var reckoning_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var next_resolution_found := false
+	for choice_value in reckoning_conversation.get("choices", []):
+		if String(choice_value.get("id", "")) == "companion_chapter_resolve" and String(choice_value.get("chapter_id", "")) == "fenn_fire_in_understory":
+			next_resolution_found = true
+	_check(next_resolution_found, "Fenn's next chapter reaches its authored resolution stage")
+	var saved_journal := simulation.campaign_journal.to_dict()
+	var saved_runtime := RUNTIME_STORE.to_dict(simulation)
+	var restored := WorldSimulation.new()
+	QUEST_REGISTRY.register_definitions(restored)
+	restored.campaign_journal.load_dict(saved_journal)
+	_check(RUNTIME_STORE.restore(restored, saved_runtime), "Fenn's companion runtime state restores")
+	_check(String(restored.campaign_journal.quest_state("fenn_living_boundary").get("status", "")) == "completed", "Fenn's quest completion survives journal save/restore")
+	_check(String(restored.campaign_journal.quest_state("fenn_fire_in_understory").get("status", "")) == "active", "Fenn's next chapter survives journal save/restore")
+	_check(bool(restored.campaign_journal.quest_state("fenn_fire_in_understory").get("consulted", false)), "Elder Nessa's chapter consultation survives journal save/restore")
+	_check(float(RUNTIME_STORE.quest_chain_state_for(restored).arc_states.get("fenn_oakheart", {}).get("stewardship", 0.0)) == 12.0, "Fenn's arc changes survive companion runtime save/restore")
+	restored.free()
+	simulation.free()
+
+func _test_fenn_all_resolution_branches() -> void:
+	for resolution_id in ["preserve_marsh", "drain_marsh", "compensate_preserve", "managed_spillway"]:
+		var chains: Variant = _new_chain_state()
+		if chains == null:
+			return
+		var journal := _new_fenn_journal(chains)
+		var relationships := CompanionRelationshipState.new()
+		var started := _start_fenn(chains, journal, relationships)
+		_check(bool(started.get("ok", false)), "Fenn's quest can start for the %s resolution test." % resolution_id)
+		_add_fenn_required_clues(chains, journal)
+		var player := CharacterState.new("player", "Player")
+		player.gold = 100
+		var result := chains.resolve_prerequisite(QUEST_ID_FENN, resolution_id, journal, relationships, 2000.0, player)
+		_check(bool(result.get("ok", false)), "The %s Fenn resolution is accepted." % resolution_id)
+		_check(String(journal.quest_state("fenn_living_boundary").get("status", "")) == "completed", "The %s Fenn resolution completes the quest." % resolution_id)
+

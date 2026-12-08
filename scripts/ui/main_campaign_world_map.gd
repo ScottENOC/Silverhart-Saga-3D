@@ -1,18 +1,32 @@
 extends CanvasLayer
-## Strategic reference map for the Main Campaign. This is not yet a travel UI.
+## In-campaign 3D regional map. The terrain presentation is isolated from the
+## authoritative campaign simulation; only explicit developer travel acts on it.
 
-const MAP_DATA = preload("res://scripts/world/main_campaign_world_map_data.gd")
+const REGIONAL_MAP_SCRIPT = preload("res://scripts/world/campaign2_regional_world_preview.gd")
+var developer_teleport_enabled := OS.has_feature("debug")
 
-var map_view: Control
+var campaign_simulation: WorldSimulation
+var regional_map: Node3D
+var location_selector: OptionButton
+var map_viewport: SubViewport
+var location_data_by_id: Dictionary = {}
+var developer_status: Label
+
+
+func configure(source_simulation: WorldSimulation) -> void:
+	campaign_simulation = source_simulation
+
 
 func _ready() -> void:
 	layer = 150
 	visible = false
 	_build_panel()
 
+
 func _build_panel() -> void:
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.015, 0.02, 0.03, 0.88)
+	backdrop.color = Color(0.015, 0.02, 0.03, 0.90)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 
@@ -21,11 +35,13 @@ func _build_panel() -> void:
 	add_child(centre)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(800.0, 600.0)
+	panel.custom_minimum_size = Vector2(1480.0, 820.0)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	centre.add_child(panel)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 8)
+	layout.add_theme_constant_override("separation", 10)
 	panel.add_child(layout)
 
 	var header := HBoxContainer.new()
@@ -33,112 +49,174 @@ func _build_panel() -> void:
 
 	var title := Label.new()
 	title.text = "THE SILVERHART REALMS"
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 
 	var close_button := Button.new()
 	close_button.text = "Close"
-	close_button.pressed.connect(func(): hide())
+	close_button.pressed.connect(toggle_panel)
 	header.add_child(close_button)
 
 	var subtitle := Label.new()
-	subtitle.text = "MAIN CAMPAIGN  •  REGIONAL OVERVIEW  •  16 × 16 HEXES"
+	subtitle.text = "REGIONAL TERRAIN  •  SETTLEMENTS  •  LANDMARKS"
 	subtitle.add_theme_color_override("font_color", Color(0.78, 0.76, 0.68))
 	layout.add_child(subtitle)
 
-	map_view = WorldMapView.new()
-	map_view.custom_minimum_size = Vector2(760.0, 440.0)
-	map_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layout.add_child(map_view)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 12)
+	layout.add_child(body)
 
-	var locations := Label.new()
-	locations.text = "K  Silverhart     V  Millbrook     V  Hollowmere (start)     T  Reddale\nV  Emberlode     F  Old Mac's Farmstead     S  Skarn-tooth Camp\nF  Northwatch / Ridgehold     K  Skarnak's Hold     K  Kragmoor     K  Sil'thandriel"
-	locations.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	locations.add_theme_font_size_override("font_size", 11)
-	locations.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(locations)
+	var map_container := SubViewportContainer.new()
+	map_container.name = "RegionalMapViewportContainer"
+	map_container.custom_minimum_size = Vector2(1120.0, 700.0)
+	map_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_container.stretch = true
+	body.add_child(map_container)
 
-	var note := Label.new()
-	note.text = "Human lands: west and centre  •  Orc tribes: east  •  Dwarven mountains: north-east  •  Elven forest: south\nReference map only: travel routes, fog of war and location discovery are future campaign work."
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_font_size_override("font_size", 12)
-	note.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
-	layout.add_child(note)
+	map_viewport = SubViewport.new()
+	map_viewport.name = "RegionalMapViewport"
+	map_viewport.size = Vector2i(1120, 700)
+	map_viewport.own_world_3d = true
+	map_viewport.gui_disable_input = false
+	map_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	map_container.add_child(map_viewport)
+
+	var side_panel := PanelContainer.new()
+	side_panel.custom_minimum_size = Vector2(285.0, 0.0)
+	side_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(side_panel)
+
+	var side_layout := VBoxContainer.new()
+	side_layout.add_theme_constant_override("separation", 10)
+	side_panel.add_child(side_layout)
+
+	if developer_teleport_enabled:
+		var locations_heading := Label.new()
+		locations_heading.text = "DEVELOPER TELEPORT — DEBUG BUILDS ONLY"
+		locations_heading.add_theme_font_size_override("font_size", 13)
+		locations_heading.add_theme_color_override("font_color", Color("#d7a66c"))
+		side_layout.add_child(locations_heading)
+
+		location_selector = OptionButton.new()
+		location_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side_layout.add_child(location_selector)
+		location_selector.item_selected.connect(_on_location_selected)
+
+		var help := Label.new()
+		help.text = "Selecting a destination teleports the complete party to the nearest available walkable arrival hex. Drag with the middle mouse button to orbit, right-drag to pan, and use the wheel to zoom."
+		help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		help.add_theme_font_size_override("font_size", 12)
+		help.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
+		side_layout.add_child(help)
+
+		developer_status = Label.new()
+		developer_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		developer_status.add_theme_font_size_override("font_size", 11)
+		developer_status.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
+		side_layout.add_child(developer_status)
+	else:
+		var map_help := Label.new()
+		map_help.text = "Explore the regional terrain and settlements. Location travel is handled through normal campaign play."
+		map_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		map_help.add_theme_font_size_override("font_size", 12)
+		map_help.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
+		side_layout.add_child(map_help)
+
+func _on_location_selected(index: int) -> void:
+	if regional_map == null or location_selector == null or index < 0 or index >= location_selector.item_count:
+		return
+	var location_id := String(location_selector.get_item_metadata(index))
+	if developer_teleport_enabled:
+		_teleport_party_to_location(location_id)
+	else:
+		regional_map.call("jump_to_location", location_id)
+
+
+func _teleport_party_to_location(location_id: String) -> void:
+	if not developer_teleport_enabled or campaign_simulation == null:
+		return
+	var location: Dictionary = location_data_by_id.get(location_id, {})
+	if location.is_empty():
+		if developer_status != null:
+			developer_status.text = "This location has no valid destination data."
+		return
+	var destination := Vector2i(int(location.get("q", 0)), int(location.get("r", 0)))
+	var result: Dictionary = campaign_simulation.relocate_party_to_hex(destination)
+	if not bool(result.get("ok", false)):
+		if developer_status != null:
+			developer_status.text = "Travel failed: %s" % String(result.get("reason", "unknown_error")).replace("_", " ")
+		return
+	var player_state := campaign_simulation.get_character(campaign_simulation.player_character_id)
+	if player_state != null and regional_map != null:
+		regional_map.call("focus_hex", player_state.axial)
+	if developer_status != null:
+		developer_status.text = "Party teleported to %s. Arrival avoids blocked cells, doors and virtual interior floors; campaign state is preserved." % String(location.get("name", location_id))
+
 
 func toggle_panel() -> void:
 	visible = not visible
-	if visible and map_view != null:
-		map_view.queue_redraw()
+	if regional_map != null:
+		regional_map.set_process(visible)
+		regional_map.set_process_unhandled_input(visible)
+	if not visible or campaign_simulation == null:
+		return
+	if regional_map == null:
+		_create_regional_map_presentation()
+	_focus_party_location()
+
+
+func _create_regional_map_presentation() -> void:
+	if regional_map != null or map_viewport == null:
+		return
+	regional_map = REGIONAL_MAP_SCRIPT.new() as Node3D
+	regional_map.name = "CampaignRegionalMapPresentation"
+	regional_map.call("configure_map_panel", campaign_simulation)
+	map_viewport.add_child(regional_map)
+	if developer_teleport_enabled and location_selector != null:
+		for location in regional_map.call("get_location_entries"):
+			if not location is Dictionary:
+				continue
+			var location_id := String(location.get("id", ""))
+			if location_id.is_empty():
+				continue
+			var location_name := String(location.get("name", location_id))
+			location_data_by_id[location_id] = location.duplicate(true)
+			location_selector.add_item(location_name)
+			location_selector.set_item_metadata(location_selector.item_count - 1, location_id)
+
+
+func _focus_party_location() -> void:
+	if regional_map == null or campaign_simulation == null:
+		return
+	var player_state := campaign_simulation.get_character(campaign_simulation.player_character_id)
+	if player_state == null:
+		return
+	regional_map.call("focus_hex", player_state.axial)
+	if not developer_teleport_enabled or location_selector == null:
+		return
+	var nearest_index := -1
+	var nearest_distance := 2147483647
+	for index in range(location_selector.item_count):
+		var location_id := String(location_selector.get_item_metadata(index))
+		var location: Dictionary = location_data_by_id.get(location_id, {})
+		if location.is_empty():
+			continue
+		var location_hex := Vector2i(int(location.get("q", 0)), int(location.get("r", 0)))
+		var distance := HexGrid.distance(player_state.axial, location_hex)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_index = index
+	if nearest_index >= 0:
+		location_selector.select(nearest_index)
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not (event is InputEventKey):
+	if not visible or not event is InputEventKey:
 		return
 	var key_event := event as InputEventKey
 	if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
-		hide()
+		toggle_panel()
 		get_viewport().set_input_as_handled()
-
-class WorldMapView extends Control:
-	const DATA = preload("res://scripts/world/main_campaign_world_map_data.gd")
-	const HEX_RADIUS: float = 14.0
-
-	func _draw() -> void:
-		var grid := DATA.generate_grid()
-		var dimensions := DATA.strategic_grid_size()
-		var river_path := DATA.strategic_river_path()
-		var locations := DATA.strategic_locations()
-		var x_step := HEX_RADIUS * 1.5
-		var y_step := sqrt(3.0) * HEX_RADIUS
-		var map_width := float(dimensions.x - 1) * x_step + HEX_RADIUS * 2.0
-		var map_height := float(dimensions.y - 1) * y_step + y_step
-		var origin := Vector2((size.x - map_width) * 0.5 + HEX_RADIUS, (size.y - map_height) * 0.5 + HEX_RADIUS)
-
-		for column in range(dimensions.x):
-			for row in range(dimensions.y):
-				var centre := _cell_centre(column, row, origin, x_step, y_step)
-				var points := _hex_points(centre)
-				var cell: Dictionary = grid[row][column]
-				draw_colored_polygon(points, _terrain_colour(String(cell["terrain"])))
-				var outline: PackedVector2Array = points.duplicate()
-				outline.append(points[0])
-				draw_polyline(outline, _faction_colour(String(cell["faction"])), 1.4, true)
-
-		var river_points := PackedVector2Array()
-		for cell in river_path:
-			river_points.append(_cell_centre(cell.x, cell.y, origin, x_step, y_step))
-		draw_polyline(river_points, Color("#62c7e8"), 3.0, true)
-
-		for location in locations:
-			var cell: Vector2i = location["cell"]
-			var centre := _cell_centre(cell.x, cell.y, origin, x_step, y_step)
-			draw_circle(centre, 6.0, Color("#f4d17a"))
-			draw_circle(centre, 3.2, Color("#30291b"))
-			draw_string(ThemeDB.fallback_font, centre + Vector2(-3.0, 3.5), String(location["short"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9, Color("#fff4d4"))
-
-	func _cell_centre(column: int, row: int, origin: Vector2, x_step: float, y_step: float) -> Vector2:
-		return origin + Vector2(float(column) * x_step, float(row) * y_step + (column % 2) * y_step * 0.5)
-
-	func _hex_points(centre: Vector2) -> PackedVector2Array:
-		var points := PackedVector2Array()
-		for index in range(6):
-			var angle := deg_to_rad(-30.0 + float(index) * 60.0)
-			points.append(centre + Vector2(cos(angle), sin(angle)) * HEX_RADIUS)
-		return points
-
-	func _terrain_colour(terrain: String) -> Color:
-		match terrain:
-			"ocean": return Color("#075b91")
-			"forest": return Color("#245b32")
-			"mountain": return Color("#777b7c")
-			"hills": return Color("#9b806c")
-			_: return Color("#63834d")
-
-	func _faction_colour(faction: String) -> Color:
-		match faction:
-			"humans": return Color("#e6e2d4")
-			"elves": return Color("#00d878")
-			"dwarves": return Color("#f4d000")
-			"orcs": return Color("#ff563e")
-			_: return Color("#416c86")

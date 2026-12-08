@@ -1,0 +1,235 @@
+{
+  "character": "yvette-marlow",
+  "garments": {
+    "bikini_bottom": {
+      "body_sha256": "a9ece2c46cb9207897086835666a1939817ad2ddbbc97b6081b5dcb30832eb8e",
+      "cache_key": "b0b74e989c8647adf7206f2891ca54b3c2cf5c3f3adb1b8b9aae9367bdd9b887",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
+      "output_sha256": "c210a61b360e0c9af70b4991583268c867e98de602a45005fa4f4b4a6c92e92a",
+      "review_dir": "build/all-npc-garments/yvette-marlow/bikini_bottom/review",
+      "settings": {
+        "fabric_tension": 0.6,
+        "fit_sliders": {
+          "back_coverage": 0.590224232426949,
+          "front_coverage": 0.7749533977242902,
+          "leg_cut": 0.6033411716126563,
+          "rise": 0.6204675127847434
+        },
+        "params": {
+          "accessories": [],
+          "african": 0.12,
+          "age": 0.56,
+          "animations": true,
+          "asian": 0.25,
+          "bottom": "none",
+          "breasts": 0.58,
+          "carry": "none",
+          "caucasian": 0.63,
+          "detail": "medium",
+          "earrings": "none",
+          "expression": "neutral",
+          "eyes": "bluegreen",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "tunic": {
+              "color": "#6b4c3a",
+              "color2": "#b18a59",
+              "pattern": "solid"
+            },
+            "wrapper_knee": {
+              "color": "#3d4d55",
+              "color2": "#3d4d55",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "braid01",
+          "hairColor": "#5A3826",
+          "hairTint": "#5A3826",
+          "hat": "none",
+          "height": 0.52,
+          "jacket": "none",
+          "legs": 0.48,
+          "muscle": 0.4,
+          "name": "Yvette Marlow",
+          "outfit": "none",
+          "piercings": [],
+          "proportions": 0.48,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 1508,
+          "shoes": "none",
+          "skinTint": "#D0A17D",
+          "speechShapes": false,
+          "tattooInk": "#6b5140",
+          "tattoos": [
+            "armband_l"
+          ],
+          "top": "none",
+          "underBottom": "none",
+          "underTop": "none",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.4
+        },
+        "skirt_length_cm": null,
+        "under_garment_sha256": null,
+        "wearer_id": "yvette_marlow"
+      },
+      "status": "built"
+    },
+    "bikini_top": {
+      "body_sha256": "a9ece2c46cb9207897086835666a1939817ad2ddbbc97b6081b5dcb30832eb8e",
+      "cache_key": "f0a6bdc39c6c57f29a2e6e2feb8f9bb8ef01c46530dc1943b1844d1fdaf992be",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
+      "output_sha256": "6d859095f624599877bd632a47fe92512559c573bff954b851fc4a1fe6c22ac8",
+      "review_dir": "build/all-npc-garments/yvette-marlow/bikini_top/review",
+      "settings": {
+        "fabric_tension": null,
+        "fit_sliders": null,
+        "params": {
+          "accessories": [],
+          "african": 0.12,
+          "age": 0.56,
+          "animations": true,
+          "asian": 0.25,
+          "bottom": "none",
+          "breasts": 0.58,
+          "carry": "none",
+          "caucasian": 0.63,
+          "detail": "medium",
+          "earrings": "none",
+          "expression": "neutral",
+          "eyes": "bluegreen",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "tunic": {
+              "color": "#6b4c3a",
+              "color2": "#b18a59",
+              "pattern": "solid"
+            },
+            "wrapper_knee": {
+              "color": "#3d4d55",
+              "color2": "#3d4d55",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "braid01",
+          "hairColor": "#5A3826",
+          "hairTint": "#5A3826",
+          "hat": "none",
+          "height": 0.52,
+          "jacket": "none",
+          "legs": 0.48,
+          "muscle": 0.4,
+          "name": "Yvette Marlow",
+          "outfit": "none",
+          "piercings": [],
+          "proportions": 0.48,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 1508,
+          "shoes": "none",
+          "skinTint": "#D0A17D",
+          "speechShapes": false,
+          "tattooInk": "#6b5140",
+          "tattoos": [
+            "armband_l"
+          ],
+          "top": "none",
+          "underBottom": "none",
+          "underTop": "none",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.4
+        },
+        "skirt_length_cm": null,
+        "under_garment_sha256": null,
+        "wearer_id": "yvette_marlow"
+      },
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "a9ece2c46cb9207897086835666a1939817ad2ddbbc97b6081b5dcb30832eb8e",
+      "cache_key": "c576e1f64e37e25cc7485fe314367c9bde65ce8fd4508b43957d6040cde74e53",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
+      "output_sha256": "9c9bb1a1ac2180c3c006ff3db061d4a8e8473e5c1aab5c89284bc23c6fb28716",
+      "review_dir": "build/all-npc-garments/yvette-marlow/skirt/review",
+      "settings": {
+        "fabric_tension": null,
+        "fit_sliders": null,
+        "params": {
+          "accessories": [],
+          "african": 0.12,
+          "age": 0.56,
+          "animations": true,
+          "asian": 0.25,
+          "bottom": "none",
+          "breasts": 0.58,
+          "carry": "none",
+          "caucasian": 0.63,
+          "detail": "medium",
+          "earrings": "none",
+          "expression": "neutral",
+          "eyes": "bluegreen",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "tunic": {
+              "color": "#6b4c3a",
+              "color2": "#b18a59",
+              "pattern": "solid"
+            },
+            "wrapper_knee": {
+              "color": "#3d4d55",
+              "color2": "#3d4d55",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "braid01",
+          "hairColor": "#5A3826",
+          "hairTint": "#5A3826",
+          "hat": "none",
+          "height": 0.52,
+          "jacket": "none",
+          "legs": 0.48,
+          "muscle": 0.4,
+          "name": "Yvette Marlow",
+          "outfit": "none",
+          "piercings": [],
+          "proportions": 0.48,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 1508,
+          "shoes": "none",
+          "skinTint": "#D0A17D",
+          "speechShapes": false,
+          "tattooInk": "#6b5140",
+          "tattoos": [
+            "armband_l"
+          ],
+          "top": "none",
+          "underBottom": "none",
+          "underTop": "none",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.4
+        },
+        "skirt_length_cm": "45",
+        "under_garment_sha256": "c210a61b360e0c9af70b4991583268c867e98de602a45005fa4f4b4a6c92e92a",
+        "wearer_id": "yvette_marlow"
+      },
+      "status": "built"
+    }
+  },
+  "review_candidates": {},
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}

@@ -1933,7 +1933,241 @@
             "kind": "corstane_manor",
             "floor": "wood"
           },
-          "source": "Hex-crpg/campaign2World.js:manorCenter"
+          "source": "Hex-crpg/campaign2World.js:manorCenter",
+          "footprint_geometry": {
+            "mode": "explicit_axial_mask",
+            "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; carveFlatRoom + manorOldWallQ/manorNewWallQ adjustment",
+            "floor_hexes": [
+              {
+                "q": 36,
+                "r": -502
+              },
+              {
+                "q": 37,
+                "r": -503
+              },
+              {
+                "q": 37,
+                "r": -502
+              },
+              {
+                "q": 37,
+                "r": -501
+              },
+              {
+                "q": 37,
+                "r": -500
+              },
+              {
+                "q": 37,
+                "r": -499
+              },
+              {
+                "q": 38,
+                "r": -503
+              },
+              {
+                "q": 38,
+                "r": -502
+              },
+              {
+                "q": 38,
+                "r": -501
+              },
+              {
+                "q": 38,
+                "r": -500
+              },
+              {
+                "q": 38,
+                "r": -499
+              },
+              {
+                "q": 39,
+                "r": -504
+              },
+              {
+                "q": 39,
+                "r": -503
+              },
+              {
+                "q": 39,
+                "r": -502
+              },
+              {
+                "q": 39,
+                "r": -501
+              },
+              {
+                "q": 39,
+                "r": -500
+              },
+              {
+                "q": 40,
+                "r": -504
+              },
+              {
+                "q": 40,
+                "r": -503
+              },
+              {
+                "q": 40,
+                "r": -502
+              },
+              {
+                "q": 40,
+                "r": -501
+              },
+              {
+                "q": 40,
+                "r": -500
+              },
+              {
+                "q": 41,
+                "r": -505
+              },
+              {
+                "q": 41,
+                "r": -504
+              },
+              {
+                "q": 41,
+                "r": -503
+              },
+              {
+                "q": 41,
+                "r": -502
+              },
+              {
+                "q": 41,
+                "r": -501
+              },
+              {
+                "q": 42,
+                "r": -505
+              },
+              {
+                "q": 42,
+                "r": -504
+              },
+              {
+                "q": 42,
+                "r": -503
+              },
+              {
+                "q": 42,
+                "r": -502
+              },
+              {
+                "q": 42,
+                "r": -501
+              }
+            ],
+            "wall_hexes": [
+              {
+                "q": 36,
+                "r": -503
+              },
+              {
+                "q": 36,
+                "r": -501
+              },
+              {
+                "q": 36,
+                "r": -500
+              },
+              {
+                "q": 36,
+                "r": -499
+              },
+              {
+                "q": 36,
+                "r": -498
+              },
+              {
+                "q": 36,
+                "r": -497
+              },
+              {
+                "q": 37,
+                "r": -504
+              },
+              {
+                "q": 37,
+                "r": -498
+              },
+              {
+                "q": 38,
+                "r": -504
+              },
+              {
+                "q": 38,
+                "r": -498
+              },
+              {
+                "q": 39,
+                "r": -505
+              },
+              {
+                "q": 39,
+                "r": -499
+              },
+              {
+                "q": 40,
+                "r": -505
+              },
+              {
+                "q": 40,
+                "r": -499
+              },
+              {
+                "q": 41,
+                "r": -506
+              },
+              {
+                "q": 41,
+                "r": -500
+              },
+              {
+                "q": 42,
+                "r": -506
+              },
+              {
+                "q": 42,
+                "r": -500
+              },
+              {
+                "q": 43,
+                "r": -506
+              },
+              {
+                "q": 43,
+                "r": -505
+              },
+              {
+                "q": 43,
+                "r": -504
+              },
+              {
+                "q": 43,
+                "r": -503
+              },
+              {
+                "q": 43,
+                "r": -502
+              },
+              {
+                "q": 43,
+                "r": -501
+              }
+            ],
+            "door": {
+              "q": 36,
+              "r": -502
+            },
+            "notes": "Preserves the source-authored west-wall shift: old wall column q=35 is released; floor column q=36 becomes wall except the west entrance at (36,-502). Do not approximate this footprint using half_q/half_r."
+          },
+          "geometry_incomplete": false
         },
         {
           "id": "silverhart_builder_house",
@@ -1954,7 +2188,309 @@
             "kind": "builder_house",
             "floor": "wood"
           },
-          "source": "Hex-crpg/campaign2World.js:builderHouseCorners"
+          "source": "Hex-crpg/campaign2World.js:builderHouseCorners",
+          "footprint_geometry": {
+            "mode": "explicit_axial_mask",
+            "source": "Hex-crpg/campaign2World.js:builderHouseCorners, builderHouseDoor, builderHouseSouthDoor; carvePolygonRoom",
+            "floor_hexes": [
+              {
+                "q": 34,
+                "r": -493
+              },
+              {
+                "q": 35,
+                "r": -494
+              },
+              {
+                "q": 35,
+                "r": -493
+              },
+              {
+                "q": 35,
+                "r": -492
+              },
+              {
+                "q": 35,
+                "r": -491
+              },
+              {
+                "q": 36,
+                "r": -494
+              },
+              {
+                "q": 36,
+                "r": -493
+              },
+              {
+                "q": 36,
+                "r": -492
+              },
+              {
+                "q": 36,
+                "r": -491
+              },
+              {
+                "q": 36,
+                "r": -490
+              },
+              {
+                "q": 37,
+                "r": -494
+              },
+              {
+                "q": 37,
+                "r": -493
+              },
+              {
+                "q": 37,
+                "r": -492
+              },
+              {
+                "q": 37,
+                "r": -491
+              },
+              {
+                "q": 37,
+                "r": -490
+              },
+              {
+                "q": 37,
+                "r": -489
+              },
+              {
+                "q": 38,
+                "r": -494
+              },
+              {
+                "q": 38,
+                "r": -493
+              },
+              {
+                "q": 38,
+                "r": -492
+              },
+              {
+                "q": 38,
+                "r": -491
+              },
+              {
+                "q": 38,
+                "r": -490
+              },
+              {
+                "q": 38,
+                "r": -489
+              },
+              {
+                "q": 38,
+                "r": -488
+              },
+              {
+                "q": 38,
+                "r": -486
+              },
+              {
+                "q": 39,
+                "r": -494
+              },
+              {
+                "q": 39,
+                "r": -493
+              },
+              {
+                "q": 39,
+                "r": -492
+              },
+              {
+                "q": 39,
+                "r": -491
+              },
+              {
+                "q": 39,
+                "r": -490
+              },
+              {
+                "q": 39,
+                "r": -489
+              },
+              {
+                "q": 39,
+                "r": -488
+              },
+              {
+                "q": 40,
+                "r": -494
+              },
+              {
+                "q": 40,
+                "r": -493
+              },
+              {
+                "q": 40,
+                "r": -492
+              },
+              {
+                "q": 40,
+                "r": -491
+              },
+              {
+                "q": 40,
+                "r": -490
+              },
+              {
+                "q": 41,
+                "r": -494
+              },
+              {
+                "q": 41,
+                "r": -493
+              },
+              {
+                "q": 41,
+                "r": -492
+              },
+              {
+                "q": 41,
+                "r": -491
+              }
+            ],
+            "wall_hexes": [
+              {
+                "q": 34,
+                "r": -495
+              },
+              {
+                "q": 34,
+                "r": -494
+              },
+              {
+                "q": 34,
+                "r": -492
+              },
+              {
+                "q": 34,
+                "r": -491
+              },
+              {
+                "q": 34,
+                "r": -490
+              },
+              {
+                "q": 35,
+                "r": -495
+              },
+              {
+                "q": 35,
+                "r": -490
+              },
+              {
+                "q": 35,
+                "r": -489
+              },
+              {
+                "q": 36,
+                "r": -495
+              },
+              {
+                "q": 36,
+                "r": -489
+              },
+              {
+                "q": 36,
+                "r": -488
+              },
+              {
+                "q": 37,
+                "r": -495
+              },
+              {
+                "q": 37,
+                "r": -488
+              },
+              {
+                "q": 37,
+                "r": -487
+              },
+              {
+                "q": 38,
+                "r": -495
+              },
+              {
+                "q": 38,
+                "r": -487
+              },
+              {
+                "q": 39,
+                "r": -495
+              },
+              {
+                "q": 39,
+                "r": -487
+              },
+              {
+                "q": 40,
+                "r": -495
+              },
+              {
+                "q": 40,
+                "r": -489
+              },
+              {
+                "q": 40,
+                "r": -488
+              },
+              {
+                "q": 41,
+                "r": -495
+              },
+              {
+                "q": 41,
+                "r": -490
+              },
+              {
+                "q": 42,
+                "r": -495
+              },
+              {
+                "q": 42,
+                "r": -494
+              },
+              {
+                "q": 42,
+                "r": -493
+              },
+              {
+                "q": 42,
+                "r": -492
+              },
+              {
+                "q": 42,
+                "r": -491
+              }
+            ],
+            "door": {
+              "q": 34,
+              "r": -493
+            },
+            "doors": [
+              {
+                "position": {
+                  "q": 34,
+                  "r": -493
+                },
+                "side": "west"
+              },
+              {
+                "position": {
+                  "q": 38,
+                  "r": -486
+                },
+                "side": "south"
+              }
+            ],
+            "notes": "Preserves Hallis's six-point source polygon, 40 interior floor cells, 28 wall cells, west entrance and separate south entrance. Do not approximate with half_q/half_r."
+          },
+          "geometry_incomplete": false
         },
         {
           "id": "silverhart_neighbor_house",
@@ -2279,13 +2815,13 @@
           "kind": "house",
           "archetype": "cottage",
           "center": {
-            "q": 63,
+            "q": 23,
             "r": -546
           },
           "half_q": 2,
           "half_r": 2,
           "door": {
-            "q": 63,
+            "q": 23,
             "r": -544
           },
           "door_side": "south",
@@ -2300,13 +2836,13 @@
           "kind": "house",
           "archetype": "cottage",
           "center": {
-            "q": 88,
+            "q": 48,
             "r": -546
           },
           "half_q": 2,
           "half_r": 2,
           "door": {
-            "q": 88,
+            "q": 48,
             "r": -544
           },
           "door_side": "south",
@@ -2321,13 +2857,13 @@
           "kind": "house",
           "archetype": "cottage",
           "center": {
-            "q": 20,
+            "q": -32,
             "r": -476
           },
           "half_q": 2,
           "half_r": 2,
           "door": {
-            "q": 22,
+            "q": -30,
             "r": -476
           },
           "door_side": "east",
@@ -3979,7 +4515,17 @@
           "appearance": {
             "body_variant": "male",
             "gender_presentation": "Masculine",
-            "pronouns": "he/him"
+            "pronouns": "he/him",
+            "skin_colour": "#B98260",
+            "eye_colour": "brownlight",
+            "hair_colour": "#4B2F24",
+            "hair_style": "box_braids",
+            "height": 0.35,
+            "muscle": 0.57,
+            "weight": 0.65,
+            "proportions": 0.54,
+            "breasts": 0,
+            "legs": 0.54
           },
           "source": "Hex-crpg/campaign2Content.js"
         },
@@ -4003,7 +4549,17 @@
           "appearance": {
             "body_variant": "male",
             "gender_presentation": "Masculine",
-            "pronouns": "he/him"
+            "pronouns": "he/him",
+            "skin_colour": "#C18A68",
+            "eye_colour": "green",
+            "hair_colour": "#6A3B24",
+            "hair_style": "long01",
+            "height": 0.75,
+            "muscle": 0.61,
+            "weight": 0.59,
+            "proportions": 0.48,
+            "breasts": 0,
+            "legs": 0.35
           },
           "source": "Hex-crpg/campaign2Content.js"
         },
@@ -4027,7 +4583,17 @@
           "appearance": {
             "body_variant": "female",
             "gender_presentation": "Feminine",
-            "pronouns": "she/her"
+            "pronouns": "she/her",
+            "skin_colour": "#A87552",
+            "eye_colour": "hazel",
+            "hair_colour": "#241A16",
+            "hair_style": "cornrows",
+            "height": 0.46,
+            "muscle": 0.83,
+            "weight": 0.37,
+            "proportions": 0.49,
+            "breasts": 0.51,
+            "legs": 0.69
           },
           "source": "Hex-crpg/campaign2Content.js"
         },
@@ -4051,7 +4617,17 @@
           "appearance": {
             "body_variant": "male",
             "gender_presentation": "Masculine",
-            "pronouns": "he/him"
+            "pronouns": "he/him",
+            "skin_colour": "#70452F",
+            "eye_colour": "darkbrown",
+            "hair_colour": "#17120F",
+            "hair_style": "buzz",
+            "height": 0.42,
+            "muscle": 0.52,
+            "weight": 0.25,
+            "proportions": 0.53,
+            "breasts": 0,
+            "legs": 0.57
           },
           "source": "Hex-crpg/campaign2Content.js"
         },
@@ -4387,6 +4963,76 @@
             "pronouns": "he/him"
           },
           "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildInformant"
+        },
+        {
+          "id": "preceptor_garran_vey",
+          "name": "Preceptor Garran Vey",
+          "title": "Preceptor of the Silver Vigil",
+          "dialogue_id": "aldric_silver_vigil_preceptor",
+          "faction_id": "silverhart_kingdom",
+          "side": "neutral",
+          "class_levels": [
+            "cleric"
+          ],
+          "skill_picks": [],
+          "position": {
+            "q": 12,
+            "r": -450
+          },
+          "body_variant": "male",
+          "appearance": {
+            "gender_presentation": "Masculine",
+            "pronouns": "he/him"
+          },
+          "source": "Hex-crpg/aldricMeasureOfOath.js:ensurePreceptor"
+        },
+        {
+          "id": "crown_archivist_merra_vale",
+          "name": "Crown Archivist Merra Vale",
+          "title": "Crown Archivist",
+          "race": "human",
+          "gender": "female",
+          "body_variant": "female",
+          "class_levels": [],
+          "skill_picks": [],
+          "equipment": [],
+          "side": "neutral",
+          "faction_id": "silverhart_kingdom",
+          "dialogue_id": "wren_crown_archivist",
+          "position": {
+            "q": 20,
+            "r": -535
+          },
+          "appearance": {
+            "body_variant": "female",
+            "gender_presentation": "Feminine",
+            "pronouns": "she/her"
+          },
+          "source": "Hex-crpg/wrenCrownQuietHand.js"
+        },
+        {
+          "id": "elspeth_vane",
+          "name": "Elspeth Vane",
+          "title": "Former Crown Transport Comptroller",
+          "race": "human",
+          "gender": "female",
+          "body_variant": "female",
+          "class_levels": [],
+          "skill_picks": [],
+          "equipment": [],
+          "side": "neutral",
+          "faction_id": "silverhart_kingdom",
+          "dialogue_id": "wren_former_comptroller",
+          "position": {
+            "q": 44,
+            "r": -508
+          },
+          "appearance": {
+            "body_variant": "female",
+            "gender_presentation": "Feminine",
+            "pronouns": "she/her"
+          },
+          "source": "Hex-crpg/wrenCrownQuietHand.js"
         }
       ],
       "creatures": [],
@@ -5880,27 +6526,6 @@
                 "z": 0.38
               },
               "rotation_degrees": 0
-            }
-          ]
-        },
-        {
-          "id": "silverhart_curtain_wall_70",
-          "feature_type": "landmark_props",
-          "anchor": {
-            "q": 8,
-            "r": -473
-          },
-          "parts": [
-            {
-              "name": "Palisade",
-              "type": "box",
-              "material": "timber",
-              "size": {
-                "x": 1.65,
-                "y": 2.8,
-                "z": 0.38
-              },
-              "rotation_degrees": 180
             }
           ]
         },
@@ -16026,8 +16651,8 @@
             "q": 203,
             "r": 21
           },
-          "half_q": 1,
-          "half_r": 1,
+          "half_q": 0,
+          "half_r": 0,
           "door": {
             "q": 203,
             "r": 22
@@ -16054,8 +16679,8 @@
             "q": 200,
             "r": 22
           },
-          "half_q": 1,
-          "half_r": 1,
+          "half_q": 0,
+          "half_r": 0,
           "door": {
             "q": 201,
             "r": 22
@@ -16071,8 +16696,8 @@
             "q": 206,
             "r": 22
           },
-          "half_q": 1,
-          "half_r": 1,
+          "half_q": 0,
+          "half_r": 0,
           "door": {
             "q": 205,
             "r": 22
@@ -16088,8 +16713,8 @@
             "q": 200,
             "r": 25
           },
-          "half_q": 1,
-          "half_r": 1,
+          "half_q": 0,
+          "half_r": 0,
           "door": {
             "q": 201,
             "r": 25
@@ -16105,8 +16730,8 @@
             "q": 206,
             "r": 25
           },
-          "half_q": 1,
-          "half_r": 1,
+          "half_q": 0,
+          "half_r": 0,
           "door": {
             "q": 205,
             "r": 25
@@ -16122,8 +16747,8 @@
             "q": 203,
             "r": 26
           },
-          "half_q": 1,
-          "half_r": 1,
+          "half_q": 0,
+          "half_r": 0,
           "door": {
             "q": 203,
             "r": 25
@@ -16153,13 +16778,47 @@
             "wall_colour": "#e36c2f",
             "timber_colour": "#493020"
           },
-          "source": "buildGoblinCamp:central campfire"
+          "source": "buildGoblinCamp:central campfire",
+          "blocks_movement": false
         }
       ],
       "paths": [],
-      "npcs": [],
+      "npcs": [
+        {
+          "id": "chief_skarnub",
+          "position": {
+            "q": 203,
+            "r": 22
+          },
+          "source": "campaign2World.js:buildGoblinCamp chief"
+        },
+        {
+          "id": "nix_sharpear",
+          "position": {
+            "q": 201,
+            "r": 23
+          },
+          "source": "campaign2World.js:buildGoblinCamp lieutenant"
+        },
+        {
+          "id": "gralk_bonecaster",
+          "position": {
+            "q": 205,
+            "r": 23
+          },
+          "source": "campaign2World.js:buildGoblinCamp shaman"
+        },
+        {
+          "id": "grondle",
+          "position": {
+            "q": 202,
+            "r": 25
+          },
+          "source": "campaign2World.js:buildGoblinCamp trader"
+        }
+      ],
       "creatures": [],
-      "source_note": "Map-only exterior pass. The source goblin scout journal now has a physical parchment prop; its readable text/interaction, named goblin actors, trader and faction/quest behaviours remain campaign-owned.",
+      "source_note": "Source-authored named goblin actors are placed through the shared settlement streamer. Finite guard patrols, captive Ser Aldric's separate captive/recruitment lifecycle, faction/quest behaviour and dialogue routing still require their own runtime integration.",
       "presentation": {
         "palette": {
           "parchment": "#d8c49a",
@@ -16242,7 +16901,8 @@
               "material": "ink"
             }
           ],
-          "source": "campaign2World.js:buildGoblinCamp tileObjects[center.q + 1, center.r - 2] journal (goblin_scout_note)"
+          "source": "campaign2World.js:buildGoblinCamp tileObjects[center.q + 1, center.r - 2] journal (goblin_scout_note)",
+          "interaction_id": "goblin_scout_note"
         }
       ]
     },
@@ -16436,9 +17096,710 @@
         }
       ],
       "paths": [],
+      "npcs": [
+        {
+          "id": "warlord_grukk_ironhide",
+          "position": {
+            "q": 428,
+            "r": 15
+          },
+          "source": "campaign2World.js:buildOrcStronghold warlord"
+        },
+        {
+          "id": "kesh",
+          "position": {
+            "q": 427,
+            "r": 19
+          },
+          "source": "campaign2World.js:buildOrcStronghold trader"
+        }
+      ],
+      "creatures": [],
+      "source_note": "Source-authored Warlord Grukk and Kesh are placed through the shared settlement streamer. Finite orc guard patrols, the denning troll encounter, faction/quest behaviour and dialogue routing still require their own runtime integration."
+    },
+    {
+      "id": "abandoned_house_site",
+      "name": "Abandoned House",
+      "location_id": "abandoned_house",
+      "center": {
+        "q": 14,
+        "r": -176
+      },
+      "source_builder": "Hex-crpg/campaign2World.js:buildAbandonedHouse",
+      "buildings": [
+        {
+          "id": "abandoned_house",
+          "kind": "house",
+          "archetype": "cottage",
+          "center": {
+            "q": 14,
+            "r": -176
+          },
+          "half_q": 3,
+          "half_r": 2,
+          "door": {
+            "q": 11,
+            "r": -176
+          },
+          "door_side": "west",
+          "features": [],
+          "source": "Hex-crpg/campaign2World.js:buildAbandonedHouse; carveFlatRoom(centre,3,2,west door)"
+        }
+      ],
+      "paths": [],
+      "npcs": [],
+      "creatures": []
+    },
+    {
+      "id": "silver_flame_chapterhouse_site",
+      "name": "Chapterhouse of the Silver Flame",
+      "location_id": "lich_chapterhouse",
+      "center": {
+        "q": -39,
+        "r": -346
+      },
+      "source_builder": "Hex-crpg/campaign2World.js:buildLichChapterhouse",
+      "buildings": [
+        {
+          "id": "silver_flame_chapterhouse",
+          "kind": "chapel",
+          "archetype": "chapel",
+          "center": {
+            "q": -39,
+            "r": -346
+          },
+          "half_q": 4,
+          "half_r": 3,
+          "door": {
+            "q": -36,
+            "r": -346
+          },
+          "door_side": "east",
+          "features": [
+            "fireplace"
+          ],
+          "dimensions": {
+            "width": 18,
+            "depth": 16,
+            "wall_height": 4.3,
+            "roof_rise": 2.6
+          },
+          "materials": {
+            "wall_colour": "#8f8d86",
+            "timber_colour": "#55483b",
+            "roof_colour": "#454b50"
+          },
+          "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse; carveFlatRoom(centre,4,3,east door)"
+        }
+      ],
+      "paths": [],
+      "npcs": [],
+      "creatures": []
+    },
+    {
+      "id": "northwatch_keep_site",
+      "name": "Northwatch Keep Interior",
+      "location_id": "northwatch_keep",
+      "center": {
+        "q": 268,
+        "r": -21
+      },
+      "source_builder": "Hex-crpg/campaign2World.js:buildNorthwatchFort",
+      "buildings": [
+        {
+          "id": "northwatch_keep",
+          "kind": "fort_keep",
+          "archetype": "keep",
+          "center": {
+            "q": 268,
+            "r": -21
+          },
+          "half_q": 5,
+          "half_r": 5,
+          "door": {
+            "q": 273,
+            "r": -21
+          },
+          "door_side": "east",
+          "render_shell": false,
+          "footprint_geometry": {
+            "floor_hexes": [
+              {
+                "q": 263,
+                "r": -21
+              },
+              {
+                "q": 263,
+                "r": -16
+              },
+              {
+                "q": 264,
+                "r": -21
+              },
+              {
+                "q": 264,
+                "r": -20
+              },
+              {
+                "q": 264,
+                "r": -19
+              },
+              {
+                "q": 264,
+                "r": -18
+              },
+              {
+                "q": 264,
+                "r": -17
+              },
+              {
+                "q": 265,
+                "r": -22
+              },
+              {
+                "q": 265,
+                "r": -21
+              },
+              {
+                "q": 265,
+                "r": -20
+              },
+              {
+                "q": 265,
+                "r": -19
+              },
+              {
+                "q": 265,
+                "r": -18
+              },
+              {
+                "q": 265,
+                "r": -17
+              },
+              {
+                "q": 266,
+                "r": -23
+              },
+              {
+                "q": 266,
+                "r": -22
+              },
+              {
+                "q": 266,
+                "r": -21
+              },
+              {
+                "q": 266,
+                "r": -20
+              },
+              {
+                "q": 266,
+                "r": -19
+              },
+              {
+                "q": 266,
+                "r": -18
+              },
+              {
+                "q": 266,
+                "r": -17
+              },
+              {
+                "q": 267,
+                "r": -24
+              },
+              {
+                "q": 267,
+                "r": -23
+              },
+              {
+                "q": 267,
+                "r": -22
+              },
+              {
+                "q": 267,
+                "r": -21
+              },
+              {
+                "q": 267,
+                "r": -20
+              },
+              {
+                "q": 267,
+                "r": -19
+              },
+              {
+                "q": 267,
+                "r": -18
+              },
+              {
+                "q": 267,
+                "r": -17
+              },
+              {
+                "q": 268,
+                "r": -26
+              },
+              {
+                "q": 268,
+                "r": -25
+              },
+              {
+                "q": 268,
+                "r": -24
+              },
+              {
+                "q": 268,
+                "r": -23
+              },
+              {
+                "q": 268,
+                "r": -22
+              },
+              {
+                "q": 268,
+                "r": -21
+              },
+              {
+                "q": 268,
+                "r": -20
+              },
+              {
+                "q": 268,
+                "r": -19
+              },
+              {
+                "q": 268,
+                "r": -18
+              },
+              {
+                "q": 268,
+                "r": -17
+              },
+              {
+                "q": 268,
+                "r": -16
+              },
+              {
+                "q": 269,
+                "r": -25
+              },
+              {
+                "q": 269,
+                "r": -24
+              },
+              {
+                "q": 269,
+                "r": -23
+              },
+              {
+                "q": 269,
+                "r": -22
+              },
+              {
+                "q": 269,
+                "r": -21
+              },
+              {
+                "q": 269,
+                "r": -20
+              },
+              {
+                "q": 269,
+                "r": -19
+              },
+              {
+                "q": 269,
+                "r": -18
+              },
+              {
+                "q": 270,
+                "r": -25
+              },
+              {
+                "q": 270,
+                "r": -24
+              },
+              {
+                "q": 270,
+                "r": -23
+              },
+              {
+                "q": 270,
+                "r": -22
+              },
+              {
+                "q": 270,
+                "r": -21
+              },
+              {
+                "q": 270,
+                "r": -20
+              },
+              {
+                "q": 270,
+                "r": -19
+              },
+              {
+                "q": 271,
+                "r": -25
+              },
+              {
+                "q": 271,
+                "r": -24
+              },
+              {
+                "q": 271,
+                "r": -23
+              },
+              {
+                "q": 271,
+                "r": -22
+              },
+              {
+                "q": 271,
+                "r": -21
+              },
+              {
+                "q": 271,
+                "r": -20
+              },
+              {
+                "q": 272,
+                "r": -25
+              },
+              {
+                "q": 272,
+                "r": -24
+              },
+              {
+                "q": 272,
+                "r": -23
+              },
+              {
+                "q": 272,
+                "r": -22
+              },
+              {
+                "q": 272,
+                "r": -21
+              },
+              {
+                "q": 273,
+                "r": -26
+              },
+              {
+                "q": 273,
+                "r": -21
+              }
+            ],
+            "wall_hexes": [
+              {
+                "q": 263,
+                "r": -20
+              },
+              {
+                "q": 263,
+                "r": -19
+              },
+              {
+                "q": 263,
+                "r": -18
+              },
+              {
+                "q": 263,
+                "r": -17
+              },
+              {
+                "q": 264,
+                "r": -22
+              },
+              {
+                "q": 264,
+                "r": -16
+              },
+              {
+                "q": 265,
+                "r": -23
+              },
+              {
+                "q": 265,
+                "r": -16
+              },
+              {
+                "q": 266,
+                "r": -24
+              },
+              {
+                "q": 266,
+                "r": -16
+              },
+              {
+                "q": 267,
+                "r": -25
+              },
+              {
+                "q": 267,
+                "r": -16
+              },
+              {
+                "q": 269,
+                "r": -26
+              },
+              {
+                "q": 269,
+                "r": -17
+              },
+              {
+                "q": 270,
+                "r": -26
+              },
+              {
+                "q": 270,
+                "r": -18
+              },
+              {
+                "q": 271,
+                "r": -26
+              },
+              {
+                "q": 271,
+                "r": -19
+              },
+              {
+                "q": 272,
+                "r": -26
+              },
+              {
+                "q": 272,
+                "r": -20
+              },
+              {
+                "q": 273,
+                "r": -25
+              },
+              {
+                "q": 273,
+                "r": -24
+              },
+              {
+                "q": 273,
+                "r": -23
+              },
+              {
+                "q": 273,
+                "r": -22
+              }
+            ],
+            "doors": [
+              {
+                "position": {
+                  "q": 273,
+                  "r": -21
+                },
+                "side": "east"
+              }
+            ],
+            "mode": "explicit_axial_mask"
+          },
+          "source": "Hex-crpg/campaign2World.js:buildNorthwatchFort; paired with source-authored northwatch_keep floor/wall masks"
+        }
+      ],
+      "paths": [],
+      "npcs": [
+        {
+          "id": "northwatch_commander",
+          "position": {
+            "q": 268,
+            "r": -22
+          },
+          "source": "Hex-crpg/campaign2World.js:buildNorthwatchFort campaign2NorthwatchCommander"
+        }
+      ],
+      "creatures": [],
+      "source_note": "Integration-only building identity. Existing regional fort terrain features supply the keep floor and wall presentation; this record adds no duplicate building shell."
+    },
+    {
+      "id": "ridgehold_keep_site",
+      "name": "Ridgehold Keep Interior",
+      "location_id": "ridgehold_keep",
+      "center": {
+        "q": 426,
+        "r": 43
+      },
+      "source_builder": "Hex-crpg/campaign2World.js:buildRidgeholdFort",
+      "buildings": [
+        {
+          "id": "ridgehold_keep",
+          "kind": "fort_keep",
+          "archetype": "keep",
+          "center": {
+            "q": 426,
+            "r": 43
+          },
+          "half_q": 3,
+          "half_r": 3,
+          "door": {
+            "q": 426,
+            "r": 45
+          },
+          "door_side": "south",
+          "render_shell": false,
+          "footprint_geometry": {
+            "floor_hexes": [
+              {
+                "q": 424,
+                "r": 43
+              },
+              {
+                "q": 424,
+                "r": 44
+              },
+              {
+                "q": 424,
+                "r": 45
+              },
+              {
+                "q": 425,
+                "r": 43
+              },
+              {
+                "q": 425,
+                "r": 44
+              },
+              {
+                "q": 425,
+                "r": 45
+              },
+              {
+                "q": 426,
+                "r": 42
+              },
+              {
+                "q": 426,
+                "r": 43
+              },
+              {
+                "q": 426,
+                "r": 44
+              },
+              {
+                "q": 427,
+                "r": 42
+              },
+              {
+                "q": 427,
+                "r": 43
+              },
+              {
+                "q": 427,
+                "r": 44
+              },
+              {
+                "q": 428,
+                "r": 41
+              },
+              {
+                "q": 428,
+                "r": 42
+              },
+              {
+                "q": 428,
+                "r": 43
+              }
+            ],
+            "wall_hexes": [
+              {
+                "q": 423,
+                "r": 43
+              },
+              {
+                "q": 423,
+                "r": 44
+              },
+              {
+                "q": 423,
+                "r": 45
+              },
+              {
+                "q": 423,
+                "r": 46
+              },
+              {
+                "q": 424,
+                "r": 42
+              },
+              {
+                "q": 424,
+                "r": 46
+              },
+              {
+                "q": 425,
+                "r": 42
+              },
+              {
+                "q": 425,
+                "r": 46
+              },
+              {
+                "q": 426,
+                "r": 41
+              },
+              {
+                "q": 426,
+                "r": 45
+              },
+              {
+                "q": 427,
+                "r": 41
+              },
+              {
+                "q": 427,
+                "r": 45
+              },
+              {
+                "q": 428,
+                "r": 40
+              },
+              {
+                "q": 428,
+                "r": 44
+              },
+              {
+                "q": 429,
+                "r": 40
+              },
+              {
+                "q": 429,
+                "r": 41
+              },
+              {
+                "q": 429,
+                "r": 42
+              },
+              {
+                "q": 429,
+                "r": 43
+              }
+            ],
+            "doors": [
+              {
+                "position": {
+                  "q": 426,
+                  "r": 45
+                },
+                "side": "south"
+              }
+            ],
+            "mode": "explicit_axial_mask"
+          },
+          "source": "Hex-crpg/campaign2World.js:buildRidgeholdFort; paired with source-authored ridgehold_keep floor/wall masks"
+        }
+      ],
+      "paths": [],
       "npcs": [],
       "creatures": [],
-      "source_note": "Map-only exterior pass. Warlord, Kesh the trader, orc guards, troll, faction relations and trust quest remain campaign-owned."
+      "source_note": "Integration-only building identity. Existing regional fort terrain features supply the keep floor and wall presentation; this record adds no duplicate building shell."
     }
   ]
 }

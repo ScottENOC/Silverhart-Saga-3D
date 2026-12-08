@@ -1,0 +1,1678 @@
+{
+  "schema_version": 1,
+  "source": "Hex-crpg/campaign2Content.js",
+  "description": "Supplemental named NPC identities outside the 120-person roster baseline. Placement is authored separately in settlement and multi-story location definitions or quest event data.",
+  "characters": [
+    {
+      "id": "hendra_wells",
+      "name": "Hendra Wells",
+      "title": "Worried Mother",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "dialogue_id": "hendra_wells",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2BackgroundPatrons"
+    },
+    {
+      "id": "tam_wells",
+      "name": "Tam Wells",
+      "title": "Village Boy",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "dialogue_id": "",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2Tam"
+    },
+    {
+      "id": "healer_sylwen",
+      "name": "Healer Sylwen",
+      "title": "Warden of the Sickbed",
+      "race": "elf",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "faction_id": "elven_realm",
+      "class_levels": [
+        "druid"
+      ],
+      "skill_picks": [],
+      "equipment": [],
+      "dialogue_id": "elf_healer",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfHealer",
+      "color": "#3a7a4a"
+    },
+    {
+      "id": "renn_ashby",
+      "name": "Renn Ashby",
+      "title": "Ironbond Company Investigator",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "faction_id": "ironbond_company",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [],
+      "dialogue_id": "guild_investigator",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#E8C5A5",
+        "eye_colour": "blue",
+        "hair_colour": "#C6A16B",
+        "hair_style": "bob01",
+        "height": 0.6,
+        "muscle": 0.26,
+        "weight": 0.35,
+        "proportions": 0.51,
+        "breasts": 0.5,
+        "legs": 0.43
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2GuildInvestigator",
+      "color": "#7d8fa8"
+    },
+    {
+      "id": "dwarf_king",
+      "name": "King Balrik Deepholm",
+      "dialogue_id": "dwarf_king",
+      "title": "King Under the Mountain",
+      "race": "dwarf",
+      "gender": "male",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "axe_hit",
+        "axe_dmg",
+        "heavy_armor_training"
+      ],
+      "equipment": [
+        "axe",
+        "heavy_armor",
+        "wooden_shield"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#8a6d4a",
+      "gold_gear": true,
+      "quest_hooks": [
+        "deepholds_infestation",
+        "deepholds_letter"
+      ],
+      "source": "campaign2Content.js:campaign2DwarfKing",
+      "body_variant": "male"
+    },
+    {
+      "id": "hall_guard_01",
+      "name": "Hall Guard",
+      "title": "Hall Guard",
+      "race": "dwarf",
+      "gender": "male",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "axe_hit"
+      ],
+      "equipment": [
+        "axe",
+        "medium_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#6a5a4a",
+      "source": "campaign2Content.js:campaign2DwarfGuards[0]",
+      "body_variant": "male"
+    },
+    {
+      "id": "hall_guard_02",
+      "name": "Hall Guard",
+      "title": "Hall Guard",
+      "race": "dwarf",
+      "gender": "female",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "axe_dmg"
+      ],
+      "equipment": [
+        "axe",
+        "medium_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#6a5a4a",
+      "source": "campaign2Content.js:campaign2DwarfGuards[1]",
+      "body_variant": "female"
+    },
+    {
+      "id": "deepholds_trader",
+      "name": "Ingra Silvertongue",
+      "dialogue_id": "deepholds_trader",
+      "title": "Keeper of the Vault",
+      "race": "dwarf",
+      "gender": "female",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [
+        "dagger"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#5a4a3a",
+      "shop_inventory": [
+        "sword",
+        "axe",
+        "medium_armor",
+        "heavy_armor",
+        "wooden_shield",
+        "nasal_helm"
+      ],
+      "source": "campaign2Content.js:campaign2DwarfTrader",
+      "body_variant": "female"
+    },
+    {
+      "id": "deepholds_runesmith",
+      "name": "Thrain Emberhand",
+      "dialogue_id": "deepholds_runesmith",
+      "title": "Master Runesmith",
+      "race": "dwarf",
+      "gender": "male",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [
+        "axe",
+        "medium_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#7a4a2a",
+      "source": "campaign2Content.js:campaign2DwarfRunesmith",
+      "body_variant": "male"
+    },
+    {
+      "id": "deepholds_foreman",
+      "name": "Foreman Dornik Coalbeard",
+      "dialogue_id": "deepholds_foreman",
+      "title": "Foreman of the Deep Mine",
+      "race": "dwarf",
+      "gender": "male",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [
+        "club"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#5a5a5a",
+      "source": "campaign2Content.js:campaign2DwarfForeman",
+      "body_variant": "male"
+    },
+    {
+      "id": "northwatch_commander",
+      "name": "Commander Ysolde Hart",
+      "title": "Garrison Commander of Northwatch",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "health",
+        "bow_hit",
+        "bow_dmg",
+        "sword_hit",
+        "shield_proficiency",
+        "heavy_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "wooden_shield",
+        "bow",
+        "heavy_armor",
+        "potion_health"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#2a3a6a",
+      "dialogue_id": "northwatch_commander",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2NorthwatchCommander"
+    },
+    {
+      "id": "elder_nessa_wren",
+      "name": "Elder Nessa Wren",
+      "title": "Warden of the Emberwood Grove",
+      "race": "elf",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "druid"
+      ],
+      "skill_picks": [
+        "health",
+        "barkskin_active",
+        "wild_shape_adaptation"
+      ],
+      "equipment": [
+        "club"
+      ],
+      "side": "neutral",
+      "color": "#4f7942",
+      "dialogue_id": "elder_nessa_wren",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2DruidElder"
+    },
+    {
+      "id": "sylvan_bowmaster",
+      "name": "Bowmaster Ellandrie",
+      "title": "Warden of the Silver Bow",
+      "race": "elf",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "faction_id": "elven_realm",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "bow_hit"
+      ],
+      "equipment": [
+        "bow",
+        "light_armor"
+      ],
+      "dialogue_id": "sylvan_bowmaster",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#D0A17D",
+        "eye_colour": "bluegreen",
+        "hair_colour": "#5A3826",
+        "hair_style": "short02",
+        "height": 0.48,
+        "muscle": 0.37,
+        "weight": 0.71,
+        "proportions": 0.42,
+        "breasts": 0.22,
+        "legs": 0.38
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfBowmaster (legacy key bowmaster_ellandrie_elf_female)",
+      "color": "#5a7a3a"
+    },
+    {
+      "id": "tavern_patron_human_male",
+      "name": "Tavern Patron",
+      "title": "Tavern Patron",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "color": "#cfcf8a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#C99A75",
+        "eye_colour": "brown",
+        "hair_colour": "#38251D",
+        "hair_style": "afro01",
+        "height": 0.85,
+        "muscle": 0.78,
+        "weight": 0.3,
+        "proportions": 0.66,
+        "breasts": 0,
+        "legs": 0.75
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2BackgroundPatrons[2] (legacy key: tavern_patron_human_male)",
+      "model_path": "res://art/characters/hollowmere/tavern_patron.glb"
+    },
+    {
+      "id": "guild_assassin_human_female",
+      "name": "Guild Assassin",
+      "title": "Hired Blade",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "health"
+      ],
+      "equipment": [
+        "bow",
+        "light_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "ironbond_company",
+      "color": "#222222",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#DDAE8D",
+        "eye_colour": "green",
+        "hair_colour": "#87452D",
+        "hair_style": "short02",
+        "height": 0.44,
+        "muscle": 0.65,
+        "weight": 0.76,
+        "proportions": 0.58,
+        "breasts": 0.22,
+        "legs": 0.67
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2GuildAssassin (legacy key: guild_assassin_human_female)"
+    },
+    {
+      "id": "tomas_wren_human_male",
+      "name": "Tomas Wren",
+      "title": "Builder",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "dialogue_id": "builder_tomas",
+      "color": "#8a6a3a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#8F6045",
+        "eye_colour": "brown",
+        "hair_colour": "#2B1B16",
+        "hair_style": "box_braids",
+        "height": 0.85,
+        "muscle": 0.42,
+        "weight": 0.4,
+        "proportions": 0.48,
+        "breasts": 0,
+        "legs": 0.76
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2HollowmereBuilder (legacy key: tomas_wren_human_male)"
+    },
+    {
+      "id": "del_ashworth_human_male",
+      "name": "Del Ashworth",
+      "title": "Fence",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [
+        "rogue"
+      ],
+      "skill_picks": [
+        "health",
+        "stealth_agility"
+      ],
+      "equipment": [
+        "dagger",
+        "light_armor"
+      ],
+      "side": "neutral",
+      "dialogue_id": "thieves_guild_fence",
+      "color": "#4a3a4a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#8F6045",
+        "eye_colour": "brown",
+        "hair_colour": "#2B1B16",
+        "hair_style": "buzz",
+        "height": 0.68,
+        "muscle": 0.68,
+        "weight": 0.36,
+        "proportions": 0.57,
+        "breasts": 0,
+        "legs": 0.43
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2HollowmereGuildContact (legacy key: del_ashworth_human_male)"
+    },
+    {
+      "id": "the_bone_trader_human_male",
+      "name": "The Bone Trader",
+      "title": "Grave-Goods Merchant",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "dialogue_id": "bone_trader",
+      "color": "#4a4a3a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#DDAE8D",
+        "eye_colour": "green",
+        "hair_colour": "#87452D",
+        "hair_style": "long01",
+        "height": 0.68,
+        "muscle": 0.65,
+        "weight": 0.41,
+        "proportions": 0.55,
+        "breasts": 0,
+        "legs": 0.71
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2BoneTrader (legacy key: the_bone_trader_human_male)"
+    },
+    {
+      "id": "old_hessa_dwarf_female",
+      "name": "Old Hessa",
+      "title": "Retrainer",
+      "race": "dwarf",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "dialogue_id": "silverhart_retrainer",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#C18A68",
+        "eye_colour": "hazel",
+        "hair_colour": "#38251D",
+        "hair_style": "afro01",
+        "height": 0.34,
+        "muscle": 0.69,
+        "weight": 0.64,
+        "proportions": 0.48,
+        "breasts": 0.21,
+        "legs": 0.52
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2Retrainer (legacy key: old_hessa_dwarf_female)"
+    },
+    {
+      "id": "fort_soldier_halric_human_male",
+      "name": "Fort Soldier Halric",
+      "title": "Border Soldier",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "spear_hit",
+        "spear_dmg",
+        "light_armor_training"
+      ],
+      "equipment": [
+        "spear",
+        "light_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#5a5a6a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#A87552",
+        "eye_colour": "hazel",
+        "hair_colour": "#241A16",
+        "hair_style": "afro01",
+        "height": 0.66,
+        "muscle": 0.5,
+        "weight": 0.49,
+        "proportions": 0.67,
+        "breasts": 0,
+        "legs": 0.43
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2FortSoldiers[0] (legacy key: fort_soldier_halric_human_male)"
+    },
+    {
+      "id": "fort_soldier_wenna_human_female",
+      "name": "Fort Soldier Wenna",
+      "title": "Border Soldier",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "bow_hit",
+        "bow_dmg",
+        "light_armor_training"
+      ],
+      "equipment": [
+        "dagger",
+        "bow",
+        "light_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#5a5a6a",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#B98260",
+        "eye_colour": "brownlight",
+        "hair_colour": "#4B2F24",
+        "hair_style": "box_braids",
+        "height": 0.76,
+        "muscle": 0.79,
+        "weight": 0.35,
+        "proportions": 0.65,
+        "breasts": 0.38,
+        "legs": 0.34
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2FortSoldiers[1] (legacy key: fort_soldier_wenna_human_female)"
+    },
+    {
+      "id": "fort_soldier_dunstan_human_male",
+      "name": "Fort Soldier Dunstan",
+      "title": "Border Soldier",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "shield_proficiency"
+      ],
+      "equipment": [
+        "sword",
+        "wooden_shield",
+        "light_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#5a5a6a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#70452F",
+        "eye_colour": "darkbrown",
+        "hair_colour": "#17120F",
+        "hair_style": "braid01",
+        "height": 0.74,
+        "muscle": 0.43,
+        "weight": 0.73,
+        "proportions": 0.66,
+        "breasts": 0,
+        "legs": 0.34
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2FortSoldiers[2] (legacy key: fort_soldier_dunstan_human_male)"
+    },
+    {
+      "id": "fort_soldier_ysolt_human_female",
+      "name": "Fort Soldier Ysolt",
+      "title": "Border Soldier",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "bow_hit",
+        "bow_dmg",
+        "light_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "bow",
+        "light_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#5a5a6a",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#DDAE8D",
+        "eye_colour": "green",
+        "hair_colour": "#87452D",
+        "hair_style": "afro01",
+        "height": 0.82,
+        "muscle": 0.37,
+        "weight": 0.24,
+        "proportions": 0.6,
+        "breasts": 0.72,
+        "legs": 0.33
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2FortSoldiers[3] (legacy key: fort_soldier_ysolt_human_female)"
+    },
+    {
+      "id": "fort_soldier_bram_human_male",
+      "name": "Fort Soldier Bram",
+      "title": "Border Soldier",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "spear_hit",
+        "spear_dmg",
+        "light_armor_training"
+      ],
+      "equipment": [
+        "spear",
+        "light_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#5a5a6a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#8F6045",
+        "eye_colour": "brown",
+        "hair_colour": "#2B1B16",
+        "hair_style": "braid01",
+        "height": 0.64,
+        "muscle": 0.83,
+        "weight": 0.44,
+        "proportions": 0.48,
+        "breasts": 0,
+        "legs": 0.71
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2FortSoldiers[4] (legacy key: fort_soldier_bram_human_male)"
+    },
+    {
+      "id": "fort_soldier_cadha_human_female",
+      "name": "Fort Soldier Cadha",
+      "title": "Border Soldier",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "shield_proficiency"
+      ],
+      "equipment": [
+        "sword",
+        "wooden_shield",
+        "light_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#5a5a6a",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#70452F",
+        "eye_colour": "darkbrown",
+        "hair_colour": "#17120F",
+        "hair_style": "short02",
+        "height": 0.73,
+        "muscle": 0.25,
+        "weight": 0.44,
+        "proportions": 0.5,
+        "breasts": 0.42,
+        "legs": 0.39
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2FortSoldiers[5] (legacy key: fort_soldier_cadha_human_female)"
+    },
+    {
+      "id": "sentinel_ilyndra_elf_female",
+      "name": "Sentinel Ilyndra",
+      "title": "Silverleaf Sentinel",
+      "race": "elf",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [
+        "sword",
+        "medium_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "elven_realm",
+      "color": "#3a7a4a",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#C99A75",
+        "eye_colour": "brown",
+        "hair_colour": "#38251D",
+        "hair_style": "short02",
+        "height": 0.49,
+        "muscle": 0.68,
+        "weight": 0.26,
+        "proportions": 0.51,
+        "breasts": 0.48,
+        "legs": 0.47
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfGuards[0] (legacy key: sentinel_ilyndra_elf_female)"
+    },
+    {
+      "id": "sentinel_thaeril_elf_male",
+      "name": "Sentinel Thaeril",
+      "title": "Silverleaf Sentinel",
+      "race": "elf",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [
+        "sword",
+        "medium_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "elven_realm",
+      "color": "#3a7a4a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#E3C7AE",
+        "eye_colour": "green",
+        "hair_colour": "#9B8A70",
+        "hair_style": "braid01",
+        "height": 0.69,
+        "muscle": 0.37,
+        "weight": 0.53,
+        "proportions": 0.59,
+        "breasts": 0,
+        "legs": 0.34
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfGuards[1] (legacy key: sentinel_thaeril_elf_male)"
+    },
+    {
+      "id": "loremaster_faelan_elf_male",
+      "name": "Loremaster Faelan",
+      "title": "Keeper of the Silverleaf Archive",
+      "race": "elf",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [
+        "wizard"
+      ],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "elven_realm",
+      "dialogue_id": "elf_archivist",
+      "color": "#3a7a4a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#E3C7AE",
+        "eye_colour": "bluegreen",
+        "hair_colour": "#4B382C",
+        "hair_style": "afro01",
+        "height": 0.47,
+        "muscle": 0.57,
+        "weight": 0.6,
+        "proportions": 0.63,
+        "breasts": 0,
+        "legs": 0.51
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfArchivist (legacy key: loremaster_faelan_elf_male)"
+    },
+    {
+      "id": "preceptor_garran_vey",
+      "name": "Preceptor Garran Vey",
+      "title": "Preceptor of the Silver Vigil",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "class_levels": [
+        "cleric"
+      ],
+      "skill_picks": [],
+      "equipment": [],
+      "dialogue_id": "aldric_silver_vigil_preceptor",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/aldricMeasureOfOath.js:ensurePreceptor",
+      "color": "#646b78"
+    },
+    {
+      "id": "bone_trader",
+      "name": "The Bone Trader",
+      "title": "Grave-Goods Merchant",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "dialogue_id": "bone_trader",
+      "color": "#4a4a3a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2BoneTrader"
+    },
+    {
+      "id": "millbrook_edda_crowl",
+      "name": "Edda Crowl",
+      "title": "Innkeeper",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_innkeeper",
+      "color": "#9b7358",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-inn resident (dialogue ID: millbrook_innkeeper)"
+    },
+    {
+      "id": "millbrook_bran_tallow",
+      "name": "Bran Tallow",
+      "title": "Village Smith",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_smith",
+      "color": "#6f6254",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-smithy resident (dialogue ID: millbrook_smith)"
+    },
+    {
+      "id": "millbrook_brother_cale",
+      "name": "Brother Cale",
+      "title": "Chapel Keeper",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_chapel_keeper",
+      "color": "#89836e",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-chapel resident (dialogue ID: millbrook_chapel_keeper)"
+    },
+    {
+      "id": "millbrook_marda_pell",
+      "name": "Marda Pell",
+      "title": "Storehouse Keeper",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_storehouse",
+      "color": "#8b7456",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-barn resident (dialogue ID: millbrook_storehouse)"
+    },
+    {
+      "id": "millbrook_iven_noll",
+      "name": "Iven Noll",
+      "title": "Charcoal Burner",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_iven",
+      "color": "#726557",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-1 resident (dialogue ID: millbrook_iven)"
+    },
+    {
+      "id": "millbrook_rilla_noll",
+      "name": "Rilla Noll",
+      "title": "Mender",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_rilla",
+      "color": "#8d6f65",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-2 resident (dialogue ID: millbrook_rilla)"
+    },
+    {
+      "id": "millbrook_tom_ewer",
+      "name": "Tom Ewer",
+      "title": "Goatherd",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_tom",
+      "color": "#7d725c",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-3 resident (dialogue ID: millbrook_tom)"
+    },
+    {
+      "id": "millbrook_mae_ewer",
+      "name": "Mae Ewer",
+      "title": "Cheesemaker",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_mae",
+      "color": "#9a8264",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-4 resident (dialogue ID: millbrook_mae)"
+    },
+    {
+      "id": "millbrook_elsin_ward",
+      "name": "Elsin Ward",
+      "title": "Retired Scout",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_elsin",
+      "color": "#68705d",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-5 resident (dialogue ID: millbrook_elsin)"
+    },
+    {
+      "id": "millbrook_pate_durn",
+      "name": "Pate Durn",
+      "title": "Woodcutter",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_pate",
+      "color": "#6f634f",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-6 resident (dialogue ID: millbrook_pate)"
+    },
+    {
+      "id": "millbrook_sella_durn",
+      "name": "Sella Durn",
+      "title": "Herb Gatherer",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_sella",
+      "color": "#758167",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-7 resident (dialogue ID: millbrook_sella)"
+    },
+    {
+      "id": "millbrook_nim_orrel",
+      "name": "Nim Orrel",
+      "title": "Tinker",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_nim",
+      "color": "#7c7062",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-8 resident (dialogue ID: millbrook_nim)"
+    },
+    {
+      "id": "emberlode_mara_quill",
+      "name": "Mara Quill",
+      "title": "Mine Assayer",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_assayer",
+      "color": "#8f7a61",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:assay resident (dialogue ID: emberlode_assayer)"
+    },
+    {
+      "id": "emberlode_hobb_fen",
+      "name": "Hobb Fen",
+      "title": "Toolsmith",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_toolsmith",
+      "color": "#75624f",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:smithy resident (dialogue ID: emberlode_toolsmith)"
+    },
+    {
+      "id": "emberlode_dorrin_slate",
+      "name": "Dorrin Slate",
+      "title": "Supply Keeper",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_supply_keeper",
+      "color": "#8a7959",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:store resident (dialogue ID: emberlode_supply_keeper)"
+    },
+    {
+      "id": "emberlode_tansy_pike",
+      "name": "Tansy Pike",
+      "title": "Alewife",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_alewife",
+      "color": "#9a6852",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:alehouse resident (dialogue ID: emberlode_alewife)"
+    },
+    {
+      "id": "emberlode_sister_anwen",
+      "name": "Sister Anwen",
+      "title": "Shrine Keeper",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_shrine_keeper",
+      "color": "#8e8b79",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:shrine resident (dialogue ID: emberlode_shrine_keeper)"
+    },
+    {
+      "id": "emberlode_jory_kest",
+      "name": "Jory Kest",
+      "title": "Retired Miner",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_jory",
+      "color": "#77705d",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-1 resident (dialogue ID: emberlode_jory)"
+    },
+    {
+      "id": "emberlode_elka_marrow",
+      "name": "Elka Marrow",
+      "title": "Ore Sorter",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_elka",
+      "color": "#8e735f",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-2 resident (dialogue ID: emberlode_elka)"
+    },
+    {
+      "id": "emberlode_perrin_doss",
+      "name": "Perrin Doss",
+      "title": "Timberman",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_perrin",
+      "color": "#756b55",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-3 resident (dialogue ID: emberlode_perrin)"
+    },
+    {
+      "id": "emberlode_nessa_vane",
+      "name": "Nessa Vane",
+      "title": "Washerwoman",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_nessa",
+      "color": "#8b766c",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-4 resident (dialogue ID: emberlode_nessa)"
+    },
+    {
+      "id": "emberlode_cal_wren",
+      "name": "Cal Wren",
+      "title": "Cart Driver",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_cal",
+      "color": "#746452",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-5 resident (dialogue ID: emberlode_cal)"
+    },
+    {
+      "id": "queen_aelwen_silthandriel",
+      "name": "Queen Aelwen Sil'thandriel",
+      "title": "Queen of the Silver Leaf",
+      "race": "elf",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "wizard",
+        "wizard"
+      ],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "elven_realm",
+      "dialogue_id": "elf_queen",
+      "color": "#2e7d4f",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfQueen"
+    },
+    {
+      "id": "inquisitor_halden_voss",
+      "name": "Inquisitor Halden Voss",
+      "title": "Inquisitor of the Silver Flame",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "class_levels": [
+        "fighter",
+        "cleric"
+      ],
+      "skill_picks": [
+        "health",
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "heavy_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "heavy_armor",
+        "nasal_helm"
+      ],
+      "dialogue_id": "",
+      "source_tags": [
+        "isLichChapterhouseDefender"
+      ],
+      "runtime_tags": [
+        "lich_chapterhouse_defender"
+      ],
+      "exp_value": 600,
+      "gold": 60,
+      "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse inquisitor",
+      "color": "#c0c0c0"
+    },
+    {
+      "id": "witch_hunter_perren",
+      "name": "Witch Hunter Perren",
+      "title": "Witch Hunter",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "light_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "light_armor"
+      ],
+      "dialogue_id": "",
+      "source_tags": [
+        "isLichChapterhouseDefender"
+      ],
+      "runtime_tags": [
+        "lich_chapterhouse_defender"
+      ],
+      "exp_value": 250,
+      "gold": 20,
+      "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse hunter[0]",
+      "color": "#a0a0a0"
+    },
+    {
+      "id": "witch_hunter_oswin",
+      "name": "Witch Hunter Oswin",
+      "title": "Witch Hunter",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "light_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "light_armor"
+      ],
+      "dialogue_id": "",
+      "source_tags": [
+        "isLichChapterhouseDefender"
+      ],
+      "runtime_tags": [
+        "lich_chapterhouse_defender"
+      ],
+      "exp_value": 250,
+      "gold": 20,
+      "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse hunter[1]",
+      "color": "#a0a0a0"
+    },
+    {
+      "id": "queen_seraphine_corrin",
+      "name": "Queen Seraphine Corrin",
+      "title": "Queen of the Silverhart Kingdom",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "heavy_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "heavy_armor",
+        "nasal_helm"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#5a2a8a",
+      "dialogue_id": "silverhart_queen",
+      "gold_gear": true,
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2SilverhartQueen"
+    },
+    {
+      "id": "crown_archivist_merra_vale",
+      "name": "Crown Archivist Merra Vale",
+      "title": "Crown Archivist",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#6a6577",
+      "dialogue_id": "wren_crown_archivist",
+      "gold_gear": false,
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/wrenCrownQuietHand.js"
+    },
+    {
+      "id": "elspeth_vane",
+      "name": "Elspeth Vane",
+      "title": "Former Crown Transport Comptroller",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#7a6a5d",
+      "dialogue_id": "wren_former_comptroller",
+      "gold_gear": false,
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/wrenCrownQuietHand.js"
+    },
+    {
+      "id": "high_cleric_adelram_human_male",
+      "name": "High Cleric Adelram",
+      "title": "High Cleric of Silverhart",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "dialogue_id": "high_cleric_adelram",
+      "visual_archetype": "ara_human",
+      "model_status": "appearance_profile_authored",
+      "model_asset": null,
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#E0B99B",
+        "eye_colour": "grey",
+        "hair_colour": "#8A6A4C",
+        "hair_style": "ponytail01",
+        "height": 0.82,
+        "muscle": 0.56,
+        "weight": 0.32,
+        "proportions": 0.49,
+        "breasts": 0,
+        "legs": 0.46
+      },
+      "source": "Hex-crpg/campaign2Content.js",
+      "faction_id": "silverhart_kingdom"
+    },
+    {
+      "id": "baron_corwin_aldervale_human_male",
+      "name": "Baron Corwin Aldervale",
+      "title": "Baron of Reddale",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "dialogue_id": "reddale_baron",
+      "visual_archetype": "ara_human",
+      "model_status": "appearance_profile_authored",
+      "model_asset": null,
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him",
+        "skin_colour": "#C99A75",
+        "eye_colour": "brown",
+        "hair_colour": "#38251D",
+        "hair_style": "short04",
+        "height": 0.52,
+        "muscle": 0.6,
+        "weight": 0.24,
+        "proportions": 0.56,
+        "breasts": 0,
+        "legs": 0.72
+      },
+      "source": "Hex-crpg/campaign2Content.js",
+      "faction_id": "silverhart_kingdom"
+    },
+    {
+      "id": "guildmaster_petra_voss_human_female",
+      "name": "Guildmaster Petra Voss",
+      "title": "Guildmaster of Reddale",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "dialogue_id": "reddale_guildmaster",
+      "visual_archetype": "ara_human",
+      "model_status": "appearance_profile_authored",
+      "model_asset": null,
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#E0B99B",
+        "eye_colour": "grey",
+        "hair_colour": "#8A6A4C",
+        "hair_style": "bob02",
+        "height": 0.68,
+        "muscle": 0.57,
+        "weight": 0.47,
+        "proportions": 0.65,
+        "breasts": 0.21,
+        "legs": 0.48
+      },
+      "source": "Hex-crpg/campaign2Content.js",
+      "faction_id": "ironbond_company"
+    }
+  ]
+}

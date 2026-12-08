@@ -50,3 +50,16 @@ The original `Hex-crpg` behaviour includes vision modifiers, hex-ray LOS, terrai
 - The initial low-light implementation uses the source's 0.2 range factor and racial exemptions but does not calculate dynamic light fields.
 - Blocker height and terrain opacity are currently cell metadata; integration with actual door/building state remains to be designed.
 - The current helper skill IDs/ranks are source-backed but are not yet wired to the complete skill progression/effect architecture.
+
+
+## Appearance, camouflage, equipment and noise — design requirement
+
+The full stealth implementation is intentionally deferred until clothing, equipment and item data are mature enough to provide real inputs. Detection must not be based only on a generic stealth skill or a fixed character modifier.
+
+- Visual detection should consider the actual visible character: silhouette, exposed/clothed regions, colour/material appearance and distinctive features.
+- Camouflage should compare those visible properties with the current surroundings, including terrain, vegetation, architecture and lighting.
+- Carried equipment should affect visibility where it changes silhouette, reflects light or presents a distinctive outline.
+- Hearing should consider movement and action noise, surface, speed, armour and carried equipment, and should work independently of LOS.
+- Each observer must retain its own knowledge, suspicion and last-known position; detection must not become a global reveal.
+
+Do not invent a temporary clothing or item schema to satisfy the Thieves' Guild missions. The dependency and the temporary quest-completion plan are tracked in [Thieves' Guild campaign port](THIEVES_GUILD_CAMPAIGN_PORT.md). The first pass may register the source quest chain and temporarily auto-complete only the stealth-dependent quests, with an explicit `stealth_placeholder:<quest_id>` marker. Replace those placeholders when the full inputs and observer/AI loop are available.

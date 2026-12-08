@@ -385,7 +385,7 @@
         ]
       ],
       "companion_id": "fenn_oakheart",
-      "actor_id": "nessa_wren",
+      "actor_id": "elder_nessa_wren",
       "self_decision_expression": "Number(s?.stewardship||0)>=5&&Number(s?.independence||0)>=0?'mosaic_burn':'hand_clear'"
     },
     {
@@ -483,7 +483,7 @@
         ]
       ],
       "companion_id": "fenn_oakheart",
-      "actor_id": "nessa_wren",
+      "actor_id": "elder_nessa_wren",
       "self_decision_expression": "Number(s?.independence||0)>=20?'changed_charter':(Number(s?.independence||0)<=-20?'return_traditional':'remain_outside')"
     },
     {

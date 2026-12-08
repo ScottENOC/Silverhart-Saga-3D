@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "body_asset": "wren.glb",
+  "piercing_mode": "runtime",
+  "profile_entry": "nipple_left",
+  "fitting": "AccessoryAttachment",
+  "shaft_embed_percent": 80
+}

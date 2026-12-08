@@ -1,0 +1,30 @@
+{
+  "character": "ara-player-female-body",
+  "garments": {
+    "bikini_bottom": {
+      "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
+      "cache_key": "426d94dbbb82e6806737798e0df21acfa9b3c89ea45ab7b32087545084a61d60",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/ara_runtime/ara_player_female_body.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/ara-player-female-body.json', '--character-key', 'ara-player-female-body', '--display-name', 'Generic female player base', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/ara-player-female-body/bikini_bottom', '--bikini-bottom', '--rise', '0.5598667322471118', '--front-coverage', '0.440646039713475', '--back-coverage', '0.6121506691966908', '--leg-cut', '0.7119358527995348']' returned non-zero exit status 1.",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "status": "failed"
+    },
+    "bikini_top": {
+      "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
+      "cache_key": "be1022cd23b0a6f5b60cfdf8d048f59184d9c4693c30356d30558b542d3ff371",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "268b6319ac9c36786d92207d20fb2963d3aed395a3dc34ed96136d09cbd6a530",
+      "review_dir": "build/all-npc-garments/ara-player-female-body/bikini_top/review",
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
+      "cache_key": "a63b2b55f06edca1b0366775faf8df04d39804826270457ec305a6e94ea26321",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "46a288e3f3689616947a411d1a8380a622aeeee18efc02e84dacf2bc09ee1e62",
+      "review_dir": "build/all-npc-garments/ara-player-female-body/skirt/review",
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}

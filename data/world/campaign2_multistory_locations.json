@@ -230,7 +230,7 @@
           "corridors": [],
           "tile_objects": [
             {
-              "id": "hollowmere_tavern_south_door",
+              "id": "hollow_tankard_front_door",
               "type": "door_closed",
               "position": {
                 "q": 0,
@@ -288,7 +288,7 @@
       "transitions": [],
       "quest_gates": [],
       "source_notes": [
-        "The tavern floor is the source row-shifted q=-5..5/r=-3..3 footprint, represented as a 6-by-4 half-size room with the same source_building row shift. Its south door at (0,4) begins closed and locked; the fireplace and four source furniture positions are preserved.",
+        "The tavern floor is the source row-shifted q=-5..5/r=-3..3 footprint, represented as a 6-by-4 half-size room with the same source_building row shift. Its south door at (0,4) uses the shared hollow_tankard_front_door ID and begins closed and locked; the opening encounter unlocks it, opens it for the soldiers, then closes it while leaving it unlocked. The Tankard is part of the continuous Hollowmere world and deliberately has no separate exterior_entry teleport contract; the outdoor path begins at (0,5). The fireplace and four source furniture positions are preserved.",
         "NPCs, schedules, dialogue, services and quest interactions remain campaign-owned and are excluded from this map-only definition."
       ]
     },
@@ -1507,7 +1507,8 @@
               "position": {
                 "q": 147,
                 "r": 33
-              }
+              },
+              "read_id": "guild_ledgers"
             }
           ],
           "actors": [],
@@ -1637,7 +1638,8 @@
               "position": {
                 "q": 147,
                 "r": 13
-              }
+              },
+              "read_id": "baron_tariffs"
             }
           ],
           "actors": [],
@@ -2121,7 +2123,8 @@
               },
               "locked": true,
               "access_faction": "silverhart_kingdom",
-              "access_threshold": 15
+              "access_threshold": 15,
+              "access_denied_message": "A guard blocks the great hall doors. \"Her Majesty isn't holding audience for the likes of you.\""
             },
             {
               "id": "throne",
@@ -2208,11 +2211,15 @@
             },
             {
               "id": "queen_chambers_rear_door",
-              "type": "door_open",
+              "type": "door_closed",
               "position": {
                 "q": 8,
                 "r": -501
-              }
+              },
+              "locked": true,
+              "access_faction": "silverhart_kingdom",
+              "access_threshold": 40,
+              "access_denied_message": "This leads to the Queen's private chambers. It's locked, and clearly not for you."
             },
             {
               "id": "queen_chambers_bed",
@@ -2399,6 +2406,15 @@
                 "r": -494
               },
               "to_floor": 1
+            },
+            {
+              "id": "barracks_front_door",
+              "type": "door_open",
+              "position": {
+                "q": 18,
+                "r": -494
+              },
+              "source": "Hex-crpg/campaign2World.js:carveFlatRoom(barracksCenter, ..., barracksDoor) creates door_open tile object"
             }
           ],
           "actors": [
@@ -2577,6 +2593,7 @@
             },
             {
               "id": "wizard_corruption_ledger",
+              "name": "Thessaly's Ledger",
               "type": "journal",
               "read_id": "wizard_corruption_ledger",
               "position": {
@@ -2884,7 +2901,8 @@
               },
               "hidden": true,
               "concealment": 75,
-              "discovery_message": "A section of the wall doesn't quite match the rest — a hidden door swings open onto a guild vault."
+              "discovery_message": "A section of the wall doesn't quite match the rest — a hidden door swings open onto a guild vault.",
+              "building_id": "silverhart_thieves_guild_vault"
             },
             {
               "id": "guild_vault_fireplace",
@@ -3425,9 +3443,41 @@
                 "r": -160
               },
               "light_radius": 0
+            },
+            {
+              "id": "lich_phylactery_core",
+              "type": "journal",
+              "position": {
+                "q": 63,
+                "r": -162
+              },
+              "read_id": "lich_phylactery_core",
+              "light_radius": 0
             }
           ],
-          "actors": [],
+          "actors": [
+            {
+              "id": "bone_trader",
+              "name": "The Bone Trader",
+              "role": "merchant",
+              "dialogue_id": "bone_trader",
+              "position": {
+                "q": 64,
+                "r": -158
+              }
+            },
+            {
+              "id": "corvin_ashgrave_lich",
+              "character_id": "corvin_ashgrave_lich",
+              "name": "Corvin Ashgrave, the Lich",
+              "role": "boss",
+              "dialogue_id": "corvin_ashgrave_lich",
+              "position": {
+                "q": 72,
+                "r": -160
+              }
+            }
+          ],
           "creatures": []
         }
       ],
@@ -3570,7 +3620,18 @@
               "light_radius": 0
             }
           ],
-          "actors": [],
+          "actors": [
+            {
+              "id": "malachar_vessel_seeker",
+              "character_id": "malachar_vessel_seeker",
+              "name": "Malachar, the Vessel-Seeker",
+              "role": "boss",
+              "position": {
+                "q": 49,
+                "r": -154
+              }
+            }
+          ],
           "creatures": []
         }
       ],
@@ -3678,7 +3739,38 @@
               "light_radius": 6
             }
           ],
-          "actors": [],
+          "actors": [
+            {
+              "id": "inquisitor_halden_voss",
+              "character_id": "inquisitor_halden_voss",
+              "name": "Inquisitor Halden Voss",
+              "role": "defender",
+              "position": {
+                "q": -40,
+                "r": -346
+              }
+            },
+            {
+              "id": "witch_hunter_perren",
+              "character_id": "witch_hunter_perren",
+              "name": "Witch Hunter Perren",
+              "role": "defender",
+              "position": {
+                "q": -41,
+                "r": -345
+              }
+            },
+            {
+              "id": "witch_hunter_oswin",
+              "character_id": "witch_hunter_oswin",
+              "name": "Witch Hunter Oswin",
+              "role": "defender",
+              "position": {
+                "q": -37,
+                "r": -345
+              }
+            }
+          ],
           "creatures": []
         }
       ],
@@ -3687,7 +3779,8 @@
       "source_notes": [
         "The source Millbrook waypoint is the north road's 390th step from the crossroads. Applying buildMillbrook's (-6,0) offset gives Millbrook centre (1,-366); buildLichChapterhouse then applies (-40,+20), giving (-39,-346).",
         "The source uses carveFlatRoom with half-width 4 and half-height 3, a Keep Wall ring, an east door at centre + (3,0), and a fireplace at the room centre.",
-        "The inquisitor and two witch hunters are campaign actors and are intentionally excluded from this map-only definition."
+        "The inquisitor and two witch hunters are campaign actors and are intentionally excluded from this map-only definition.",
+        "The three source campaign defenders are now placed at their exact buildLichChapterhouse offsets: Halden (-1,0), Perren (-2,+1), and Oswin (+2,+1). Their source defender marker is preserved as `lich_chapterhouse_defender` state tags; the lich-hunt hostility/activation lifecycle remains separate."
       ]
     },
     {
@@ -3769,6 +3862,7 @@
       "floors": [
         {
           "floor": 0,
+          "host_surface_placeholder": true,
           "name": "Palace surface passage anchor (host location surface)",
           "terrain": "stone_floor",
           "rooms": [],
@@ -3827,6 +3921,7 @@
       "floors": [
         {
           "floor": 0,
+          "host_surface_placeholder": true,
           "name": "City surface passage anchor (host location surface)",
           "terrain": "wood_floor",
           "rooms": [],
@@ -5931,7 +6026,7 @@
         "q": 63,
         "r": -546
       },
-      "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; source-authored Noble Quarter residence interior",
+      "source": "Legacy catalogue entry introduced in Silverhart-Saga-3D PR #341; no matching room or exterior appears in current Hex-crpg/campaign2World.js:buildSilverhartPalace. Retained unlinked for provenance review.",
       "floors": [
         {
           "floor": 0,
@@ -5964,7 +6059,10 @@
         }
       ],
       "transitions": [],
-      "quest_gates": []
+      "quest_gates": [],
+      "source_notes": [
+        "Unverified legacy interior record. Do not generate an exterior building, alias it to a source outlying house, or include it in source-parity counts without independent historical source evidence."
+      ]
     },
     {
       "id": "silverhart_outlying_house_far_east",
@@ -5973,7 +6071,7 @@
         "q": 88,
         "r": -546
       },
-      "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; source-authored Noble Quarter residence interior",
+      "source": "Legacy catalogue entry introduced in Silverhart-Saga-3D PR #341; no matching room or exterior appears in current Hex-crpg/campaign2World.js:buildSilverhartPalace. Retained unlinked for provenance review.",
       "floors": [
         {
           "floor": 0,
@@ -6006,7 +6104,10 @@
         }
       ],
       "transitions": [],
-      "quest_gates": []
+      "quest_gates": [],
+      "source_notes": [
+        "Unverified legacy interior record. Do not generate an exterior building, alias it to a source outlying house, or include it in source-parity counts without independent historical source evidence."
+      ]
     },
     {
       "id": "silverhart_outlying_house_west",
@@ -6015,7 +6116,7 @@
         "q": 20,
         "r": -476
       },
-      "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; source-authored Noble Quarter residence interior",
+      "source": "Legacy catalogue entry introduced in Silverhart-Saga-3D PR #341; no matching room or exterior appears in current Hex-crpg/campaign2World.js:buildSilverhartPalace. Retained unlinked for provenance review.",
       "floors": [
         {
           "floor": 0,
@@ -6048,7 +6149,10 @@
         }
       ],
       "transitions": [],
-      "quest_gates": []
+      "quest_gates": [],
+      "source_notes": [
+        "Unverified legacy interior record. Do not generate an exterior building, alias it to a source outlying house, or include it in source-parity counts without independent historical source evidence."
+      ]
     },
     {
       "id": "silverhart_builder_house",

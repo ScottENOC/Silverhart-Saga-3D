@@ -4,9 +4,12 @@ extends RefCounted
 ## Simulation state and world placement remain owned by the caller.
 
 const ARA_CHARACTER_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const HOLLOWMERE_PROFILE_PATH := "res://art/characters/hollowmere/profiles.json"
+const WREN_PIERCING_CONFIG_PATH := "res://art/characters/companions/wren_runtime_piercing.json"
 const COMPANION_ASSETS := {
 	"wren_talbot": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
 	"wren": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
@@ -18,10 +21,15 @@ const COMPANION_ASSETS := {
 	"dagna_stoneward": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
 	"dagna": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
 	"companion_dagna": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
-	"companion_dagna_stoneward": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"}
+	"companion_dagna_stoneward": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
+	"reyna_fletcher": {"path": "res://art/characters/companions/reyna.glb", "body_variant": "female"},
+	"companion_reyna_fletcher": {"path": "res://art/characters/companions/reyna.glb", "body_variant": "female"},
+	"mirabel_quill": {"path": "res://art/characters/companions/mirabel.glb", "body_variant": "female"},
+	"companion_mirabel_quill": {"path": "res://art/characters/companions/mirabel.glb", "body_variant": "female"}
 }
 static var _hollowmere_model_index: Dictionary = {}
 static var _hollowmere_body_variant_index: Dictionary = {}
+static var _hollowmere_garment_identity_index: Dictionary = {}
 static var _hollowmere_model_index_loaded := false
 
 
@@ -37,8 +45,11 @@ static func create_actor(
 	if state == null:
 		push_error("Cannot create character presentation without simulation state.")
 		return null
+	if not is_player:
+		NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc_profile)
 
-	var body_variant := String(player_profile.get("body_variant", "female")) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", 0)) == 1 else "female")
+	var default_gender := 1 if state.gender_presentation.to_lower() in ["male", "masculine", "man", "he/him"] else 0
+	var body_variant := String(player_profile.get("body_variant", "female")) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", default_gender)) == 1 else "female")
 	var model_path := PLAYER_MALE_ASSET if body_variant == "male" else PLAYER_FEMALE_ASSET
 	if not is_player:
 		var companion_asset := _companion_asset_definition(state.id)
@@ -66,20 +77,28 @@ static func create_actor(
 	var ara_model := _get_ara_actor(actor) if actor != null else null
 	if ara_model != null:
 		state.portrait_texture = ara_model.get_portrait_texture()
+	_connect_equipment_refresh(actor, state)
 	return actor
 
 
 ## Settlement NPCs use the same Ara renderer, equipment mapping, hair
 ## attachment and nameplate as campaign characters. This builder supplies only
 ## settlement-specific appearance data and world placement.
-static func create_settlement_actor(npc: Dictionary, world_position: Vector3) -> Node3D:
+static func create_settlement_actor(npc: Dictionary, world_position: Vector3, state: CharacterState = null) -> Node3D:
 	var character_id := String(npc.get("id", "campaign2_npc"))
 	var display_name := String(npc.get("name", character_id))
+	if state == null:
+		push_error("Settlement character '%s' requires authoritative CharacterState inventory/equipment." % character_id)
+		return null
+	if String(npc.get("profile_kind", "")) == "monster_npc":
+		return _create_monster_settlement_actor(npc, world_position, state)
 	var appearance: Dictionary = npc.get("appearance", {})
 	var body_variant := String(npc.get("body_base", npc.get("body_variant", appearance.get("body_variant", ""))))
 	if body_variant.is_empty():
 		var presentation := String(appearance.get("gender_presentation", "")).to_lower()
 		body_variant = "male" if presentation in ["male", "masculine", "man"] else "female"
+	state.gender_presentation = "Masculine" if body_variant == "male" else "Feminine"
+	NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc)
 	var height_scale := float(appearance.get("height_scale", 1.0))
 	var build_scale := float(appearance.get("build_scale", 1.0))
 	var profile := {
@@ -102,7 +121,7 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3) ->
 	else:
 		body_variant = _hollowmere_body_variant_for(character_id, body_variant)
 	var model_path := _resolve_character_model_path(character_id, npc, body_variant)
-	var equipment: Dictionary = npc.get("visual_equipment", {})
+	var equipment: Dictionary = state.equipped_item_data
 	var actor := _create_actor_presentation(
 		character_id,
 		display_name,
@@ -125,13 +144,49 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3) ->
 		actor.set_meta("class_levels", npc.get("class_levels", []))
 		actor.set_meta("skill_picks", npc.get("skill_picks", []))
 		actor.set_meta("quest_hooks", npc.get("quest_hooks", []))
+		actor.set_meta("source_tags", npc.get("source_tags", []))
+		actor.set_meta("runtime_tags", npc.get("runtime_tags", []))
+		actor.set_meta("experience_value", int(npc.get("exp_value", 0)))
+		actor.set_meta("gold_value", int(npc.get("gold", 0)))
 		actor.set_meta("ambient_enabled", false)
 		actor.add_to_group("campaign2_npc")
+	_connect_equipment_refresh(actor, state)
+	return actor
+
+
+static func _create_monster_settlement_actor(npc: Dictionary, world_position: Vector3, state: CharacterState) -> Node3D:
+	var character_id := String(npc.get("id", state.id))
+	var monster_type := String(npc.get("monster_type", ""))
+	var actor := MONSTER_ACTOR_FACTORY.create_actor(state, monster_type)
+	if actor == null:
+		return null
+	actor.name = "NPC_" + character_id
+	actor.position = world_position
+	actor.set_meta("campaign2_npc_id", character_id)
+	actor.set_meta("dialogue_id", _safe_metadata_string(npc.get("dialogue_id", "")))
+	actor.set_meta("faction_id", _safe_metadata_string(npc.get("faction_id", "")))
+	actor.set_meta("side", _safe_metadata_string(npc.get("side", "neutral"), "neutral"))
+	actor.set_meta("title", _safe_metadata_string(npc.get("title", "")))
+	actor.set_meta("monster_type", monster_type)
+	actor.set_meta("runtime_tags", npc.get("runtime_tags", []))
+	actor.set_meta("experience_value", int(npc.get("exp_value", npc.get("monster_template", {}).get("exp_value", 0))))
+	actor.set_meta("ambient_enabled", false)
+	actor.add_to_group("campaign2_npc")
 	return actor
 
 
 ## Equipment refreshes are routed through the presentation factory so callers
 ## never need to know where the AraCharacterActor sits in the scene tree.
+static func _connect_equipment_refresh(actor: Node3D, state: CharacterState) -> void:
+	if actor == null or state == null or not is_instance_valid(actor):
+		return
+	var callback := func() -> void:
+		if is_instance_valid(actor):
+			apply_equipment_visuals(actor, state)
+	if not state.equipment_changed.is_connected(callback):
+		state.equipment_changed.connect(callback)
+
+
 static func apply_equipment_visuals(actor: Node3D, state: CharacterState) -> void:
 	if actor == null or state == null or not is_instance_valid(actor):
 		return
@@ -165,11 +220,34 @@ static func apply_npc_parameters(actor: Node3D, params: Dictionary) -> void:
 		var has_baked_appearance := ara.loaded_asset_path.contains("/companions/") or ara.loaded_asset_path.contains("/hollowmere/")
 		if not has_baked_appearance:
 			ara.apply_npc_parameters(params)
+		else:
+			# Companion bodies keep their authored morphs, but piercings are runtime
+			# accessories so Wren and the player share the exact same fit code.
+			ara.apply_character_details({"piercings": params.get("piercings", [])})
 
 
 
 static func _companion_asset_definition(character_id: String) -> Dictionary:
 	return (COMPANION_ASSETS.get(character_id.to_lower(), {}) as Dictionary).duplicate(true)
+
+
+static func _garment_asset_identity(character_id: String) -> String:
+	match character_id.to_lower():
+		"player", "player_avatar", "player_character", "main_character":
+			return "player"
+		"wren", "wren_talbot", "wren_talbot_companion", "companion_wren_talbot":
+			return "companion_wren_talbot"
+		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
+			return "companion_dagna"
+		"reyna_fletcher", "companion_reyna_fletcher":
+			return "companion_reyna_fletcher"
+		"mirabel_quill", "companion_mirabel_quill":
+			return "companion_mirabel_quill"
+	_ensure_hollowmere_model_index()
+	var indexed_identity := String(_hollowmere_garment_identity_index.get(character_id.to_lower(), ""))
+	if not indexed_identity.is_empty():
+		return indexed_identity
+	return character_id.to_lower().replace("-", "_")
 
 
 static func _resolve_character_model_path(character_id: String, profile: Dictionary, body_variant: String) -> String:
@@ -218,11 +296,13 @@ static func _ensure_hollowmere_model_index() -> void:
 		var model_path := "res://art/characters/hollowmere/" + model_name
 		var params: Dictionary = character.get("params", {})
 		var character_body_variant := "male" if int(params.get("gender", 0)) == 1 else "female"
+		var garment_identity := String(character.get("game_id", character.get("id", ""))).strip_edges().to_lower().replace("-", "_")
 		for key in ["id", "game_id"]:
 			var identity := String(character.get(key, "")).strip_edges().to_lower()
 			if not identity.is_empty():
 				_hollowmere_model_index[identity] = model_path
 				_hollowmere_body_variant_index[identity] = character_body_variant
+				_hollowmere_garment_identity_index[identity] = garment_identity
 
 
 static func _hollowmere_body_variant_for(character_id: String, fallback: String) -> String:
@@ -283,6 +363,7 @@ static func _create_actor_presentation(
 	actor.add_child(ara_model)
 
 	if ara_model.configure(model_path):
+		ara_model.character_id = _garment_asset_identity(character_id)
 		var has_baked_appearance := (
 		model_path.contains("/companions/")
 		or model_path.contains("/hollowmere/")
@@ -299,6 +380,24 @@ static func _create_actor_presentation(
 			ara_model.apply_npc_parameters(appearance_profile.get("params", {}))
 		else:
 			ara_model.apply_player_profile(appearance_profile)
+
+		# Apply authored runtime cosmetic details independently of body and clothing.
+		var detail_profile: Dictionary = appearance_profile.get("params", appearance_profile).duplicate(true)
+		if appearance_profile.has("character_details"):
+			detail_profile.merge(appearance_profile.get("character_details", {}), true)
+		if character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+			var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
+			if piercing_file != null:
+				var piercing_config: Variant = JSON.parse_string(piercing_file.get_as_text())
+				if piercing_config is Dictionary:
+					var entry := String(piercing_config.get("profile_entry", "nipple_left"))
+					detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
+					var piercings: Array = detail_profile.get("piercings", []).duplicate()
+					if not piercings.has(entry):
+						piercings.append(entry)
+					detail_profile["piercings"] = piercings
+		if not detail_profile.get("piercings", []).is_empty() or not detail_profile.get("tattoos", []).is_empty():
+			ara_model.apply_character_details(detail_profile)
 
 		# Individually generated Hollowmere NPCs already have their seeded size
 		# baked into the GLB. Shared generic male bases need a stable runtime draw;
@@ -324,7 +423,13 @@ static func _create_actor_presentation(
 				)
 		if model_path.contains("/ara_runtime/"):
 			_attach_ara_hair(ara_model, body_variant, hair_id)
-		ara_model.apply_equipment_visuals(equipped_item_data)
+		# Runtime garment fitting reads live global transforms from the imported body.
+		# The factory returns an unattached actor, so wait until its caller adds it
+		# to the scene tree before extracting the wearer surface. The focused
+		# campaign-content suite opts out of this expensive presentation-only work;
+		# the dedicated native garment preview exercises the complete live path.
+		if OS.get_environment("SILVERHART_SKIP_RUNTIME_GARMENT_FITTING") != "1":
+			ara_model.call_deferred("apply_equipment_visuals", equipped_item_data.duplicate(true))
 	else:
 		push_error("Character '%s' could not load Ara model '%s'. No primitive substitute will be shown." % [display_name, model_path])
 		ara_model.queue_free()

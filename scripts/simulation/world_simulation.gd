@@ -1,9 +1,18 @@
 class_name WorldSimulation
 extends Node
 
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
+const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
+const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
+const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
+var _active_damage_source_id: String = ""
+
+const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
 
 signal character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i)
+signal party_relocated(player_arrival_hex: Vector2i)
 signal world_tick(tick_index: int, world_seconds: float)
 signal combat_started
 signal combat_ended
@@ -13,6 +22,7 @@ signal reaction_requested(reactor_id: String, options: Array[Dictionary], reques
 signal reaction_resolved(reactor_id: String, choice_id: String, request_id: int, reason: String)
 signal movement_reaction_resolved(mover_id: String, halted: bool)
 signal weather_changed(conditions: Dictionary)
+signal camp_night_encounter_resolved(result: Dictionary)
 
 var campaign_journal: CampaignJournal = CampaignJournal.new()
 var map_data: HexMapData = HexMapData.new()
@@ -27,6 +37,7 @@ var clock: WorldClock = WorldClock.new()
 var weather_state: WorldWeatherState = WorldWeatherState.new()
 var turn_scheduler: CombatTurnScheduler = CombatTurnScheduler.new()
 var is_in_combat: bool = false
+var _suppress_time_point_regeneration: bool = false
 var pending_reaction: Dictionary = {}
 var next_reaction_request_id: int = 1
 var pending_attack_context: Dictionary = {}
@@ -35,8 +46,11 @@ var pending_spell_context: Dictionary = {}
 var multistory_location_states: Dictionary = {}
 var pending_multistory_location_saves: Dictionary = {}
 var camp_simulation: CampSimulation = CampSimulation.new()
+var world_loot: WorldLootSystem = WorldLootSystem.new()
 var companion_bonds: CompanionBondState = CompanionBondState.new()
 var campaign_dwellings: CampaignDwellingState = CampaignDwellingState.new()
+## One-time migration for campaigns created before the shared camp axe was part of starting gear.
+var camp_shared_axe_provisioned: bool = false
 
 signal multistory_transition_unlocked(location_id: String, quest_id: String, transitions: Array[Dictionary])
 
@@ -71,6 +85,49 @@ func _connect_camp_simulation_signals() -> void:
     var callback := Callable(self, "_on_camp_animal_care_completed")
     if not camp_simulation.animal_care_completed.is_connected(callback):
         camp_simulation.animal_care_completed.connect(callback)
+    var food_callback := Callable(self, "_on_camp_food_consumed")
+    if not camp_simulation.food_consumed.is_connected(food_callback):
+        camp_simulation.food_consumed.connect(food_callback)
+    var night_callback := Callable(self, "_on_camp_night_resolved")
+    if not camp_simulation.night_resolved.is_connected(night_callback):
+        camp_simulation.night_resolved.connect(night_callback)
+
+
+func _on_camp_food_consumed(units: int) -> void:
+    var result := world_loot.consume_party_food_units(self, units)
+    if not bool(result.get("ok", false)):
+        push_warning("Camp meal requested %d person-days but party inventory supplied %d." % [units, int(result.get("consumed", 0))])
+    action_committed.emit(SimulationEvent.new("camp_food_consumed", player_character_id, "", result))
+
+
+func begin_camp_with_party_supplies(site_data: Dictionary, member_ids: Array, environment_data: Dictionary = {}, resource_data: Dictionary = {}) -> Dictionary:
+    var supplied := resource_data.duplicate(true)
+    supplied["rations"] = world_loot.party_food_units(self, member_ids)
+    var camp_environment := environment_data.duplicate(true)
+    camp_environment["player_character_id"] = player_character_id
+    return camp_simulation.begin_camp(site_data, member_ids, camp_environment, supplied)
+
+
+func add_food_to_character(character_id: String, item_id: String, person_days: int, instance_id: String) -> bool:
+    var state := get_character(character_id)
+    return world_loot.add_food_units(state, item_id, person_days, instance_id)
+
+
+func pickup_ground_loot(ground_id: String, character_id: String, quantity: int = -1) -> Dictionary:
+    var recipient := get_character(character_id)
+    var result := world_loot.pickup(ground_id, recipient, quantity)
+    if bool(result.get("ok", false)):
+        action_committed.emit(SimulationEvent.new("world_loot_picked_up", character_id, ground_id, result))
+    return result
+
+
+func _on_camp_night_resolved(summary: Dictionary) -> void:
+    var encounter: Dictionary = summary.get("night_encounter", {})
+    if not bool(encounter.get("attacked", false)):
+        return
+    var result := encounter.duplicate(true)
+    result["night_summary"] = summary.duplicate(true)
+    camp_night_encounter_resolved.emit(result)
 
 func _on_camp_animal_care_completed(animal_id: String, action: String, handler_id: String, care: Dictionary) -> void:
     action_committed.emit(SimulationEvent.new("camp_animal_care", handler_id, animal_id, {
@@ -163,7 +220,7 @@ func advance_real_time(real_delta: float) -> int:
         if turn_scheduler.select_next_ready(characters) != null:
             clock.accumulator = 0.0
             return 0
-    if camp_simulation.phase == "evening":
+    if camp_simulation.phase in ["evening", "morning"]:
         camp_simulation.advance_real_time(real_delta)
     return clock.advance_real_time(real_delta, is_in_combat)
 
@@ -177,7 +234,7 @@ func advance_world_seconds(delta_seconds: float) -> int:
         if turn_scheduler.select_next_ready(characters) != null:
             clock.accumulator = 0.0
             return 0
-    if camp_simulation.phase == "evening" and delta_seconds > 0.0:
+    if camp_simulation.phase in ["evening", "morning"] and delta_seconds > 0.0:
         camp_simulation.advance_real_time(delta_seconds / CampSimulation.EXPLORATION_SECONDS_PER_REAL_SECOND)
     return clock.advance_world_seconds(delta_seconds)
 
@@ -192,6 +249,7 @@ func register_character(state: CharacterState) -> void:
         push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
         return
     state.sync_skill_effects()
+    ensure_npc_garments(state)
     # A combatant who enters an encounter after it has started joins with a
     # full turn available, matching the campaign's intended encounter rule.
     if is_in_combat and state.side != "neutral" and not state.combat_dormant:
@@ -243,6 +301,7 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
             _detach_character_lifecycle(previous)
         var restored := candidate_characters[character_id] as CharacterState
         characters[character_id] = restored
+        ensure_npc_garments(restored)
         _attach_character_lifecycle(restored)
 
     occupied_hexes.clear()
@@ -528,6 +587,86 @@ func reset_transient_combat_state() -> void:
 func get_character(character_id: String) -> CharacterState:
     return characters.get(character_id) as CharacterState
 
+
+## Scene adapters publish perception only after performing real visibility/hearing
+## checks in the loaded 3D world. Missing or stale snapshots are treated as unknown.
+func set_dialogue_perception_snapshot(snapshot: Dictionary) -> bool:
+    if not bool(snapshot.get("verified", false)):
+        remove_meta("dialogue_perception_snapshot")
+        return false
+    var captured_at := float(snapshot.get("captured_at", -1.0))
+    if captured_at < 0.0 or absf(clock.world_seconds - captured_at) > 3.0:
+        remove_meta("dialogue_perception_snapshot")
+        return false
+    var raw_recipients: Variant = snapshot.get("recipients", {})
+    if not raw_recipients is Dictionary:
+        remove_meta("dialogue_perception_snapshot")
+        return false
+    var recipients: Dictionary = {}
+    for character_id_value in raw_recipients:
+        var character_id := String(character_id_value).strip_edges()
+        var value: Variant = raw_recipients[character_id_value]
+        if character_id.is_empty() or not value is Dictionary:
+            continue
+        var channels: Array[String] = []
+        var raw_channels: Variant = value.get("channels", [])
+        if raw_channels is Array:
+            for channel_value in raw_channels:
+                var channel := String(channel_value)
+                if ["public", "whisper"].has(channel) and not channels.has(channel):
+                    channels.append(channel)
+        recipients[character_id] = {
+            "channels":channels,
+            "private_conversation_allowed":bool(value.get("private_conversation_allowed", false)),
+            "privacy_level":clampi(int(value.get("privacy_level", 0)), 0, 3),
+            "witnessed_choice":bool(value.get("witnessed_choice", false))
+        }
+    set_meta("dialogue_perception_snapshot", {
+        "verified":true,
+        "captured_at":captured_at,
+        "recipients":recipients
+    })
+    return true
+
+
+func get_dialogue_perception_snapshot() -> Dictionary:
+    if not has_meta("dialogue_perception_snapshot"):
+        return {}
+    var snapshot: Variant = get_meta("dialogue_perception_snapshot")
+    if not snapshot is Dictionary:
+        remove_meta("dialogue_perception_snapshot")
+        return {}
+    var captured_at := float(snapshot.get("captured_at", -1.0))
+    if captured_at < 0.0 or absf(clock.world_seconds - captured_at) > 3.0:
+        remove_meta("dialogue_perception_snapshot")
+        return {}
+    return snapshot.duplicate(true)
+
+
+func clear_dialogue_perception_snapshot() -> void:
+    remove_meta("dialogue_perception_snapshot")
+
+
+## Shared spatial queries over the authoritative axial world model. Scene
+## adapters and campaign rules consume these instead of calculating ranges.
+func hex_distance(first: Vector2i, second: Vector2i) -> int:
+    return HexGrid.distance(first, second)
+
+
+func is_hex_within_range(first: Vector2i, second: Vector2i, radius: int) -> bool:
+    return radius >= 0 and hex_distance(first, second) <= radius
+
+
+func is_character_within_hex_range(character_id: String, target_hex: Vector2i, radius: int) -> bool:
+    var state := get_character(character_id)
+    return state != null and is_hex_within_range(state.axial, target_hex, radius)
+
+
+func are_characters_within_hex_range(first_character_id: String, second_character_id: String, radius: int) -> bool:
+    var first := get_character(first_character_id)
+    var second := get_character(second_character_id)
+    return first != null and second != null and is_hex_within_range(first.axial, second.axial, radius)
+
 ## Move a character between connected building floors without spending movement TP.
 func relocate_character(character_id: String, destination: Vector2i) -> bool:
     var state := get_character(character_id)
@@ -541,6 +680,173 @@ func relocate_character(character_id: String, destination: Vector2i) -> bool:
     occupied_hexes[destination] = character_id
     character_moved.emit(character_id, origin, destination)
     return true
+
+## Developer-only relocation for the complete active party. The entire party
+## formation is validated before any state is changed, so a failed arrival
+## cannot leave only part of the party at the destination.
+func ensure_npc_garments(state: CharacterState) -> void:
+    if _should_auto_allocate_npc_garments(state):
+        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+
+
+func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
+    if state == null or state.id.is_empty() or state.id == player_character_id or not state.alive or state.race == "animal":
+        return false
+    return state.progression_mode != "player" or state.tags.has("campaign_npc") or state.tags.has("campaign2_streamed_npc")
+
+
+func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
+    if is_in_combat or has_pending_reaction():
+        return {"ok": false, "reason": "party_teleport_unavailable_during_combat"}
+    if _is_virtual_building_floor_hex(destination):
+        return {"ok": false, "reason": "destination_is_an_interior_floor"}
+
+    ensure_exploration_region(destination, 1)
+
+    var ordered_party_ids: Array[String] = [player_character_id]
+    for party_id in party_member_ids:
+        if not ordered_party_ids.has(party_id):
+            ordered_party_ids.append(party_id)
+
+    var groups: Array[Dictionary] = []
+    var party_occupancy_ids: Dictionary = {}
+    var seen_character_ids: Dictionary = {}
+    for party_id in ordered_party_ids:
+        var state := get_character(party_id)
+        if state == null or seen_character_ids.has(state.id):
+            continue
+        # A mounted animal shares its rider's position and is handled as part
+        # of that rider's movement group, not as a second party formation slot.
+        if not state.mounted_by_id.is_empty():
+            continue
+
+        var group_states: Array[CharacterState] = [state]
+        var occupancy_state := state
+        if not state.mounted_animal_id.is_empty():
+            var mount := get_character(state.mounted_animal_id)
+            if mount == null or mount.mounted_by_id != state.id:
+                return {"ok": false, "reason": "invalid_mounted_party_pair", "character_id": state.id}
+            group_states.append(mount)
+            occupancy_state = mount
+            seen_character_ids[mount.id] = true
+            party_occupancy_ids[mount.id] = true
+
+        seen_character_ids[state.id] = true
+        party_occupancy_ids[state.id] = true
+        groups.append({
+            "occupancy_id": occupancy_state.id,
+            "origin": occupancy_state.axial,
+            "states": group_states
+        })
+
+    if groups.is_empty():
+        return {"ok": false, "reason": "party_has_no_relocatable_members"}
+
+    # Search outward from the requested marker. The map marker itself may be
+    # inside a building or on blocked terrain, so arrivals use nearby walkable
+    # exterior cells instead of placing the party inside a structure.
+    var candidates: Array[Vector2i] = []
+    var frontier: Array[Vector2i] = [destination]
+    var visited: Dictionary = {_party_teleport_hex_key(destination): true}
+    for _radius in range(0, 11):
+        var next_frontier: Array[Vector2i] = []
+        for candidate in frontier:
+            var candidate_door := building_registry.get_door_at(candidate) if building_registry != null else null
+            var is_exterior_arrival := (
+                candidate != destination
+                and not _is_virtual_building_floor_hex(candidate)
+                and candidate_door == null
+            )
+            if is_exterior_arrival and map_data.has_cell(candidate) and map_data.is_walkable(candidate):
+                var occupant_id := String(occupied_hexes.get(candidate, ""))
+                if occupant_id.is_empty() or party_occupancy_ids.has(occupant_id):
+                    candidates.append(candidate)
+            for neighbour in HexGrid.neighbors(candidate):
+                var neighbour_key := _party_teleport_hex_key(neighbour)
+                if visited.has(neighbour_key):
+                    continue
+                visited[neighbour_key] = true
+                next_frontier.append(neighbour)
+        frontier = next_frontier
+        if frontier.is_empty():
+            break
+
+    candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+        var distance_a := HexGrid.distance(destination, a)
+        var distance_b := HexGrid.distance(destination, b)
+        if distance_a != distance_b:
+            return distance_a < distance_b
+        return a.x < b.x if a.x != b.x else a.y < b.y
+    )
+
+    var assignments: Array[Dictionary] = []
+    var reserved_hexes: Dictionary = {}
+    for group in groups:
+        var assigned_hex := Vector2i(2147483647, 2147483647)
+        for candidate in candidates:
+            var candidate_key := _party_teleport_hex_key(candidate)
+            if reserved_hexes.has(candidate_key):
+                continue
+            var occupant_id := String(occupied_hexes.get(candidate, ""))
+            if not occupant_id.is_empty() and not party_occupancy_ids.has(occupant_id):
+                continue
+            assigned_hex = candidate
+            reserved_hexes[candidate_key] = true
+            break
+        if assigned_hex.x == 2147483647:
+            return {"ok": false, "reason": "not_enough_walkable_arrival_hexes", "party_size": groups.size()}
+        assignments.append({
+            "destination": assigned_hex,
+            "occupancy_id": String(group["occupancy_id"]),
+            "states": group["states"]
+        })
+
+    # Commit atomically: clear every old occupied cell before assigning any
+    # destination, then notify presentation listeners for each moved state.
+    for group in groups:
+        var origin: Vector2i = group["origin"]
+        occupied_hexes.erase(origin)
+
+    var movement_events: Array[Dictionary] = []
+    for assignment in assignments:
+        var arrival: Vector2i = assignment["destination"]
+        for state in assignment["states"]:
+            var previous_hex: Vector2i = state.axial
+            state.axial = arrival
+            if not state.mounted_animal_id.is_empty():
+                var mount_state := get_character(state.mounted_animal_id)
+                if mount_state != null:
+                    state.facing_direction = mount_state.facing_direction
+            if previous_hex != arrival:
+                movement_events.append({
+                    "character_id": state.id,
+                    "from_hex": previous_hex,
+                    "to_hex": arrival
+                })
+        occupied_hexes[arrival] = String(assignment["occupancy_id"])
+
+    for movement_event in movement_events:
+        character_moved.emit(
+            String(movement_event["character_id"]),
+            movement_event["from_hex"],
+            movement_event["to_hex"]
+        )
+
+    var player_state := get_character(player_character_id)
+    if player_state != null:
+        party_relocated.emit(player_state.axial)
+
+    return {
+        "ok": true,
+        "destination": destination,
+        "party_groups_moved": assignments.size(),
+        "characters_moved": movement_events.size()
+    }
+
+
+func _party_teleport_hex_key(hex: Vector2i) -> String:
+    return "%d,%d" % [hex.x, hex.y]
+
 
 
 ## Player and recruited companion points remain unspent; ordinary NPCs auto-allocate.
@@ -737,11 +1043,87 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
     var state := get_character(character_id)
     if state == null:
         return
+    var necromancer_result: Dictionary = NECROMANCER_HUNT_CONTENT.handle_character_lifecycle(self, state, transition)
+    if bool(necromancer_result.get("revived", false)):
+        action_committed.emit(SimulationEvent.new("character_revived", character_id, "", {
+            "source": "malachar_revenant",
+            "health": int(necromancer_result.get("health", state.health)),
+            "status_message": String(necromancer_result.get("status_message", ""))
+        }))
+        return
+    if transition in ["died", "died_from_poison"] and not state.tags.has("world_loot_claimed"):
+        state.tags.append("world_loot_claimed")
+        var dropped := world_loot.drop_character_possessions(state)
+        if state.race == "animal":
+            dropped.append_array(world_loot.drop_animal_harvest(state))
+        if not dropped.is_empty():
+            action_committed.emit(SimulationEvent.new("character_loot_dropped", character_id, "", {
+                "axial_q": state.axial.x, "axial_r": state.axial.y, "items": dropped
+            }))
+    var thieves_guild_result: Dictionary = THIEVES_GUILD_CONTENT.handle_character_lifecycle(self, state, transition)
+    if bool(thieves_guild_result.get("handled", false)):
+        action_committed.emit(SimulationEvent.new("thieves_guild_target_killed", character_id, player_character_id, thieves_guild_result))
+    if transition in ["died", "died_from_poison"]:
+        var lich_kill_source_id := _active_damage_source_id
+        if lich_kill_source_id.is_empty():
+            lich_kill_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
+        if LICH_HUNT_CONTENT.record_human_kill(self, lich_kill_source_id, state):
+            action_committed.emit(SimulationEvent.new("lich_hunt_awareness_increased", character_id, lich_kill_source_id, {
+                "awareness": float(campaign_journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, 0.0)),
+                "reason": "human_killed"
+            }))
+    if bool(necromancer_result.get("quest_completed", false)):
+        campaign_journal.apply_world_effects(necromancer_result.get("world_effects", {}), "character_defeated:%s" % character_id)
+        var completed_quest_id := "necromancer_lichdom" if state.tags.has("corvin_ashgrave_lich") else "necromancer_hunt"
+        var completion_event_type := "necromancer_lichdom_completed" if completed_quest_id == "necromancer_lichdom" else "necromancer_hunt_completed"
+        action_committed.emit(SimulationEvent.new(completion_event_type, character_id, player_character_id, {
+            "quest_id": completed_quest_id,
+            "resolution": String(necromancer_result.get("resolution", "")),
+            "defeated_at": float(necromancer_result.get("defeated_at", clock.world_seconds)),
+            "world_effects": necromancer_result.get("world_effects", {}),
+            "status_message": String(necromancer_result.get("status_message", ""))
+        }))
+    elif state.tags.has("corvin_ashgrave_lich") and not String(necromancer_result.get("status_message", "")).is_empty():
+        action_committed.emit(SimulationEvent.new("lich_boss_unresolved_death", character_id, player_character_id, {
+            "quest_id": "necromancer_lichdom",
+            "status_message": String(necromancer_result.get("status_message", ""))
+        }))
+    elif not state.tags.has("corvin_ashgrave_lich") and (
+        not state.tags.has(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
+        or String(necromancer_result.get("reason", "")) == "quest_not_active"
+    ):
+        var damage_source_id := _active_damage_source_id
+        if damage_source_id.is_empty():
+            damage_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
+        var damage_source := get_character(damage_source_id)
+        NECROMANCER_HUNT_CONTENT.record_crypt_minion_kill(self, damage_source, state)
     if not state.can_act():
         if not state.mounted_animal_id.is_empty():
             _force_dismount_pair(state, get_character(state.mounted_animal_id), transition)
         elif not state.mounted_by_id.is_empty():
             _force_dismount_pair(get_character(state.mounted_by_id), state, transition)
+    if transition in ["died", "died_from_poison"] and state.tags.has("lich_hunt_combatant"):
+        var remaining_hunters := false
+        for candidate_value in characters.values():
+            var candidate := candidate_value as CharacterState
+            if candidate != null and candidate.alive and candidate.tags.has("lich_hunt_combatant"):
+                remaining_hunters = true
+                break
+        if not remaining_hunters:
+            var wave_result := LICH_HUNT_CONTENT.resolve_wave(self)
+            if bool(wave_result.get("ok", false)):
+                action_committed.emit(SimulationEvent.new("lich_hunt_wave_defeated", character_id, player_character_id, wave_result))
+    if transition in ["died", "died_from_poison"] and state.tags.has(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG):
+        var remaining_chapterhouse_defenders := false
+        for candidate_value in characters.values():
+            var candidate := candidate_value as CharacterState
+            if candidate != null and candidate.alive and candidate.tags.has(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG):
+                remaining_chapterhouse_defenders = true
+                break
+        if not remaining_chapterhouse_defenders:
+            var chapterhouse_result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
+            if bool(chapterhouse_result.get("ok", false)) and not bool(chapterhouse_result.get("already_destroyed", false)):
+                action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_destroyed", "", player_character_id, chapterhouse_result))
     if not state.can_act() and not pending_reaction.is_empty() and (String(pending_reaction.get("reactor_id", "")) == character_id or pending_reaction.get("reactor_ids", []).has(character_id)):
         _finish_pending_reaction("", "reactor_incapacitated")
     if not state.can_act() and turn_scheduler.has_active_turn() and turn_scheduler.current_character_id == character_id:
@@ -889,7 +1271,9 @@ func _complete_spell_cast(context: Dictionary) -> Dictionary:
         context.get("request_options", {})
     )
     var cast_id := "%s:%d:%s:%d" % [caster.id, clock.tick_index, spell_id, int(context.get("random_seed", 0))]
+    _active_damage_source_id = caster.id
     var effect_payload: Dictionary = _spell_effect_rules.apply(self, caster, target, prepared, variant, request, cast_id)
+    _active_damage_source_id = ""
     effect_payload["spell_id"] = spell_id
     effect_payload["spell_name"] = String(variant.get("name", spell_id))
     effect_payload["mana_cost"] = total_mana_cost
@@ -1446,6 +1830,9 @@ func _resume_pending_move(choice_id: String, reason: String) -> void:
     if not mover.spend_time_points(cost):
         movement_reaction_resolved.emit(turn_actor.id, true)
         return
+    if not _open_door_for_movement(mover, destination):
+        movement_reaction_resolved.emit(turn_actor.id, true)
+        return
     _commit_move(mover, destination)
     var payload := {"from_hex": origin, "to_hex": destination, "time_point_cost": cost, "halted_by_reaction": halt_after_step, "movement_owner_id": mover.id}
     var result_data := SimulationActionResult.new("move", true, "", turn_actor.id, "", payload).to_dict()
@@ -1466,7 +1853,9 @@ func _resolve_attack_action(attacker_id: String, target_id: String, options: Dic
     var weapon_id := String(attacker.equipment.get("weapon", ""))
     if not fury.is_empty() and weapon_id.is_empty():
         resolved_options["wild_fury_bonus"] = int(fury.get("magnitude", 0))
+    _active_damage_source_id = attacker_id
     var result := CombatRules.resolve_attack(attacker, target, resolved_options, rng)
+    _active_damage_source_id = ""
     if bool(result.get("ok", false)):
         _apply_spell_protection_triggers(attacker, target)
         attacker.remove_spell_effect("sanctuary")
@@ -1501,6 +1890,12 @@ func _submit_move(request: SimulationActionRequest) -> Dictionary:
     var cost := request.time_point_cost
     if terrain_cost:
         cost = MovementRules.step_cost(map_data, movement_state.axial, request.destination, movement_state)
+    var destination_door := building_registry.get_door_at(request.destination)
+    if destination_door != null and not destination_door.is_passable():
+        var door_permission := _door_open_permission(destination_door)
+        if not bool(door_permission.get("ok", false)):
+            return {"ok": false, "reason": String(door_permission.get("reason", "door_locked")), "message": String(door_permission.get("message", ""))}
+        cost += DOOR_OPEN_TIME_POINT_COST
     if state.has_spell_effect("entangled"):
         cost += 5.0
     if not is_finite(cost) or cost < 0.0:
@@ -1529,6 +1924,8 @@ func _submit_move(request: SimulationActionRequest) -> Dictionary:
     var origin := movement_state.axial
     if not movement_state.spend_time_points(cost):
         return {"ok": false, "reason": "insufficient_time_points"}
+    if not _open_door_for_movement(movement_state, request.destination):
+        return {"ok": false, "reason": "door_could_not_open"}
     _commit_move(movement_state, request.destination)
     var payload := {"from_hex": origin, "to_hex": request.destination, "time_point_cost": cost, "movement_owner_id": movement_state.id}
     var typed_result := SimulationActionResult.new("move", true, "", request.actor_id, "", payload)
@@ -1635,10 +2032,40 @@ func remove_dwelling_furniture(dwelling_id: String, instance_id: String, actor_i
     return campaign_dwellings.remove_furniture(dwelling_id, instance_id, actor.axial)
 
 
+## Camp membership includes the controlled protagonist plus recruited party members.
+## party_member_ids intentionally excludes the player character for party UI purposes.
+func _ensure_shared_camp_axe(member_ids: Array[String]) -> void:
+    if camp_shared_axe_provisioned:
+        return
+    for character_id in member_ids:
+        if WildernessResourceSystem.has_tool(get_character(character_id), "axe"):
+            camp_shared_axe_provisioned = true
+            return
+    var player := get_character(player_character_id)
+    if player != null:
+        var axe := ItemCatalog.create_instance("axe", "legacy_camp_axe_%s" % player.id)
+        if not axe.is_empty() and player.add_inventory_item(axe):
+            push_warning("Added the shared camp axe to this existing campaign's starting camp kit.")
+    camp_shared_axe_provisioned = true
+
+
+func _camp_party_member_ids() -> Array[String]:
+    var member_ids: Array[String] = []
+    if not player_character_id.is_empty() and get_character(player_character_id) != null:
+        member_ids.append(player_character_id)
+    for value in party_member_ids:
+        var character_id := String(value)
+        if character_id.is_empty() or member_ids.has(character_id) or get_character(character_id) == null:
+            continue
+        member_ids.append(character_id)
+    return member_ids
+
+
 func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resource_data: Dictionary = {}, actor_id: String = "") -> Dictionary:
     if is_in_combat:
         return {"ok": false, "reason": "cannot_camp_during_combat"}
     var resolved_site := site_data.duplicate(true)
+    resolved_site["started_at"] = clock.world_seconds
     if resolved_site.has("dwelling_id"):
         var dwelling_id := String(resolved_site.get("dwelling_id", ""))
         var dwelling_profile := campaign_dwellings.camp_profile_for(dwelling_id)
@@ -1661,14 +2088,22 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
             return {"ok": false, "reason": "unknown_camp_hex"}
         resolved_site["walkable"] = map_data.is_walkable(camp_hex)
         var occupant_id := String(occupied_hexes.get(camp_hex, ""))
-        resolved_site["occupied"] = not occupant_id.is_empty() and not party_member_ids.has(occupant_id)
+        resolved_site["occupied"] = not occupant_id.is_empty() and not _camp_party_member_ids().has(occupant_id)
         resolved_site["terrain_id"] = map_data.terrain_id_at(camp_hex)
     resolved_site["in_combat"] = is_in_combat
     var resolved_environment := environment_data.duplicate(true)
     var camp_terrain := String(resolved_site.get("terrain_id", ""))
     resolved_environment.merge(weather_state.conditions_at(clock.world_seconds, camp_terrain), true)
+    var steward_meal_available := String(resolved_site.get("dwelling_id", "")) == "silverhart_manor" and campaign_dwellings.steward_meals_ready > 0
+    if steward_meal_available:
+        resolved_environment["meal_prepared"] = true
+    # The controlled protagonist is not stored in party_member_ids, which only
+    # tracks recruited companions. Camp lodging, activities and sleep must
+    # include the protagonist alongside those companions.
+    var camp_member_ids := _camp_party_member_ids()
+    _ensure_shared_camp_axe(camp_member_ids)
     var companion_profiles: Dictionary = {}
-    for character_id in party_member_ids:
+    for character_id in camp_member_ids:
         var character := get_character(String(character_id))
         if character == null:
             continue
@@ -1681,15 +2116,76 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
         companion_profiles[String(character_id)] = {
             "role": character.character_class.to_lower(),
             "personality": personality,
+            "skills": character.skills.duplicate(true),
+            "perception": float(character.skills.get("keen_perception", 0)),
             "injured": character.health < character.max_health * 0.65 or character.hobbled_stacks > 0,
             "fatigue": float(camp_simulation.condition_for(String(character_id)).get("fatigue", 40.0))
         }
     resolved_environment["companion_profiles"] = companion_profiles
     resolved_environment["player_character_id"] = player_character_id
-    var result := camp_simulation.begin_camp(resolved_site, party_member_ids, resolved_environment, resource_data)
+    var carried_camp_items: Array[Dictionary] = []
+    var carried_tent_count := 0
+    for member_id_value in camp_member_ids:
+        var member_id := String(member_id_value)
+        var member_state := get_character(member_id)
+        if member_state == null:
+            continue
+        for item_value in member_state.inventory:
+            if not item_value is Dictionary:
+                continue
+            var item_id := String(item_value.get("id", ""))
+            if item_id not in ["rucksack", "canvas_tent"]:
+                continue
+            var carried_item := item_value.duplicate(true)
+            carried_item["character_id"] = member_id
+            carried_camp_items.append(carried_item)
+            if item_id == "canvas_tent":
+                carried_tent_count += maxi(1, int(item_value.get("quantity", 1)))
+    resolved_environment["camp_inventory"] = carried_camp_items
+    var resolved_resources := resource_data.duplicate(true)
+    # Food inventory is authoritative; the camp ration field is a temporary
+    # projection used by the existing activity and overnight comfort model.
+    resolved_resources["rations"] = world_loot.party_food_units(self, camp_member_ids)
+    if not resolved_resources.has("tents"):
+        resolved_resources["tents"] = carried_tent_count
+    if carried_tent_count > 0:
+        if not resolved_resources.has("tent_capacity"):
+            resolved_resources["tent_capacity"] = 2
+        if not resolved_resources.has("tent_max_capacity"):
+            resolved_resources["tent_max_capacity"] = 2
+    var result := camp_simulation.begin_camp(resolved_site, camp_member_ids, resolved_environment, resolved_resources)
     if bool(result.get("ok", false)):
+        if steward_meal_available:
+            campaign_dwellings.consume_steward_meal()
         camp_simulation.plan_sleeping_arrangements(int(camp_simulation.resources.get("tents", 0)), companion_bonds)
+        set_campfire_hex_blocked(true)
     return result
+
+
+## The campfire occupies the camp's centre hex. Keep it out of the navigation
+## graph while camp is active, and restore the cell's original walkability when
+## the camp is packed. The original value lives with the saved camp site.
+func set_campfire_hex_blocked(blocked: bool) -> bool:
+    if camp_simulation.site.is_empty():
+        return false
+    var profile: Dictionary = camp_simulation.site.get("dwelling_profile", {})
+    if bool(profile.get("is_sheltered", false)):
+        return false
+    var hex_value: Variant = camp_simulation.site.get("hex", null)
+    if not hex_value is Vector2i or not map_data.has_cell(hex_value):
+        return false
+    var camp_hex: Vector2i = hex_value
+    var site: Dictionary = camp_simulation.site
+    if blocked:
+        if not site.has("campfire_base_walkable"):
+            site["campfire_base_walkable"] = map_data.is_walkable(camp_hex)
+        map_data.set_walkable(camp_hex, false)
+    else:
+        if site.has("campfire_base_walkable"):
+            map_data.set_walkable(camp_hex, bool(site.get("campfire_base_walkable", true)))
+            site.erase("campfire_base_walkable")
+    camp_simulation.site = site
+    return true
 
 
 ## Public world-simulation entry point for camp animal care. Successful
@@ -1717,10 +2213,16 @@ func record_companion_interaction(from_id: String, to_id: String, interaction_ki
 
 
 func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
-    var result := camp_simulation.skip_to_morning(hours)
+    return skip_camp_rest(hours)
+
+
+func continue_camp_sleep() -> Dictionary:
+    if is_in_combat:
+        return {"ok": false, "reason": "combat_active"}
+    var result := camp_simulation.continue_sleep()
     if not bool(result.get("ok", false)):
         return result
-    var skipped_seconds := float(result.summary.get("hours", hours)) * WorldClock.SECONDS_PER_HOUR
+    var skipped_seconds := float(result.summary.get("hours", 0.0)) * WorldClock.SECONDS_PER_HOUR
     var skipped_ticks := clock.skip_world_seconds(skipped_seconds)
     for state_variant in characters.values():
         var state := state_variant as CharacterState
@@ -1734,7 +2236,62 @@ func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> 
     return result
 
 
+func finish_interrupted_camp_night() -> Dictionary:
+    if is_in_combat:
+        return {"ok": false, "reason": "combat_active"}
+    var result := camp_simulation.finish_interrupted_night()
+    if not bool(result.get("ok", false)):
+        return result
+    var remaining_seconds := maxf(0.0, float(result.get("remaining_hours", 0.0))) * WorldClock.SECONDS_PER_HOUR
+    var skipped_ticks := 0
+    if remaining_seconds > 0.0:
+        skipped_ticks = clock.skip_world_seconds(remaining_seconds)
+    result["skipped_seconds"] = remaining_seconds
+    result["skipped_ticks"] = skipped_ticks
+    return result
+
+
+func resolve_lich_chapterhouse_destroyed() -> Dictionary:
+    var result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
+    if bool(result.get("ok", false)) and not bool(result.get("already_destroyed", false)):
+        action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_destroyed", "", player_character_id, result))
+    return result
+
+
+func check_lich_hunter_wilderness_encounter(player_hex: Vector2i, crossroads_hex: Vector2i, delta_world_seconds: float, random_seed: int = 0) -> Dictionary:
+    var result := LICH_HUNT_CONTENT.wilderness_encounter_check(self, player_hex, crossroads_hex, delta_world_seconds, random_seed)
+    if bool(result.get("triggered", false)):
+        action_committed.emit(SimulationEvent.new("lich_hunt_wilderness_encounter_requested", "", player_character_id, result))
+    return result
+
+
+func acknowledge_lich_hunt_wave_spawned(hunter_ids: Array[String]) -> Dictionary:
+    var result := LICH_HUNT_CONTENT.acknowledge_wave_spawned(self, hunter_ids)
+    if bool(result.get("ok", false)):
+        action_committed.emit(SimulationEvent.new("lich_hunt_wave_spawned", "", player_character_id, result))
+    return result
+
+
+## Called by the chapterhouse's world/presentation component after its defenders fall.
+## The campaign module owns the permanent consequence and one-time reward.
+func resolve_lich_hunt_chapterhouse_destroyed() -> Dictionary:
+    var result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
+    if bool(result.get("ok", false)) and not bool(result.get("already_destroyed", false)):
+        action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_destroyed", "", player_character_id, result))
+    return result
+
+
 func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
+    world_loot.advance_world_time(world_seconds)
+    var escalation: Dictionary = NECROMANCER_HUNT_CONTENT.process_delayed_escalation(self, world_seconds)
+    if bool(escalation.get("newly_ready", false)):
+        action_committed.emit(SimulationEvent.new("corvin_lichdom_news_arrived", "", player_character_id, {
+            "quest_id": "necromancer_lichdom",
+            "message": "Word reaches you from Reddale: something crawled out of that crypt after all. It has a name now — Corvin Ashgrave — and it isn't finished."
+        }))
+    for hunt_event in LICH_HUNT_CONTENT.tick(self, world_seconds):
+        var event_type := String(hunt_event.get("event_type", "lich_hunt_event"))
+        action_committed.emit(SimulationEvent.new(event_type, "", player_character_id, hunt_event))
     # Guard direct/test-driven clock advancement as well as the normal
     # _process freeze: no TP or world tick work occurs during an active turn.
     if is_in_combat and (turn_scheduler.has_active_turn() or not pending_reaction.is_empty()):
@@ -1742,6 +2299,8 @@ func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
     for value in characters.values():
         var state := value as CharacterState
         if state != null and state.alive:
+            if _suppress_time_point_regeneration:
+                continue
             var previous_tp := state.time_points
             state.regenerate_time_points(camp_simulation.time_point_regeneration_multiplier(state.id))
             var gained_tp := maxf(0.0, state.time_points - previous_tp)
@@ -1807,6 +2366,40 @@ func harvest_resource_at(character_id: String, hex: Vector2i) -> Dictionary:
     var character := get_character(character_id)
     return wilderness_resources.harvest(hex, map_data.terrain_id_at(hex), character, clock.world_seconds)
 
+
+## Camp gathering uses the persistent timber-tree node shared with wilderness harvesting.
+func harvest_camp_timber_tree(character_id: String, hex: Vector2i) -> Dictionary:
+    if camp_simulation.phase != "evening":
+        return {"ok": false, "reason": "camp_not_in_evening"}
+    if String(camp_simulation.assignments.get(character_id, {}).get("activity", "")) != "gather_wood":
+        return {"ok": false, "reason": "wood_gathering_not_assigned"}
+    if not bool(camp_simulation.environment.get("trees_nearby", false)):
+        return {"ok": false, "reason": "no_trees_nearby"}
+    var worker := get_character(character_id)
+    if worker == null:
+        return {"ok": false, "reason": "character_unavailable"}
+    if worker.axial != hex:
+        return {"ok": false, "reason": "not_at_timber_tree"}
+    var shared_axe := false
+    for party_member_id_value in camp_simulation.party_ids:
+        var party_member := get_character(String(party_member_id_value))
+        if WildernessResourceSystem.has_tool(party_member, "axe"):
+            shared_axe = true
+            break
+    var harvest := wilderness_resources.harvest_timber_tree_for_camp(
+        hex, map_data.terrain_id_at(hex), worker, clock.world_seconds, shared_axe
+    )
+    if not bool(harvest.get("ok", false)):
+        return harvest
+    var completion := camp_simulation.complete_wood_gathering(
+        character_id, int(harvest.get("wood_gathered", 0))
+    )
+    if not bool(completion.get("ok", false)):
+        return completion
+    completion["source_hex"] = hex
+    completion["resource_node"] = harvest.get("node", {}).duplicate(true)
+    return completion
+
 func find_path(character_id: String, destination: Vector2i) -> Array[Vector2i]:
     if not _is_virtual_building_floor_hex(destination):
         ensure_exploration_region(destination)
@@ -1814,7 +2407,7 @@ func find_path(character_id: String, destination: Vector2i) -> Array[Vector2i]:
     if state == null:
         return []
     var movement_state := _movement_state_for(state)
-    return HexPathfinder.find_path(map_data, occupied_hexes, movement_state.axial, destination, movement_state, characters, is_in_combat)
+    return HexPathfinder.find_path(map_data, occupied_hexes, movement_state.axial, destination, movement_state, characters, is_in_combat, building_registry.doors, campaign_journal.faction_standings)
 func _is_virtual_building_floor_hex(hex: Vector2i) -> bool:
     for definition_value in building_registry.definitions.values():
         if not definition_value is Dictionary:
@@ -1830,7 +2423,14 @@ func movement_cost(character_id: String, destination: Vector2i) -> float:
     if state == null:
         return INF
     var movement_state := _movement_state_for(state)
-    return MovementRules.step_cost(map_data, movement_state.axial, destination, movement_state)
+    var cost := MovementRules.step_cost(map_data, movement_state.axial, destination, movement_state)
+    var door := building_registry.get_door_at(destination)
+    if door != null and not door.is_passable():
+        var permission := _door_open_permission(door)
+        if not bool(permission.get("ok", false)) or not _door_cell_has_walkable_base(door):
+            return INF
+        cost += DOOR_OPEN_TIME_POINT_COST
+    return cost
 func try_move_character_step(character_id: String, destination: Vector2i) -> bool:
     var request := SimulationActionRequest.move(character_id, destination, 0.0)
     request.options["terrain_cost"] = true
@@ -1838,13 +2438,56 @@ func try_move_character_step(character_id: String, destination: Vector2i) -> boo
     var result := submit_action(request)
     return bool(result.get("ok", false))
 
+func _door_cell_has_walkable_base(door: BuildingDoorState) -> bool:
+    if door == null or not map_data.has_cell(door.hex):
+        return false
+    return bool(map_data.cells[door.hex].get("door_base_walkable", false))
+
+## Faction standing is campaign-wide, matching the shared faction ledger.
+## A threshold door remains locked in saved state; standing permits this opening.
+func _door_open_permission(door: BuildingDoorState) -> Dictionary:
+    if door == null:
+        return {"ok": false, "reason": "door_missing"}
+    if not door.access_faction.is_empty():
+        var standing := campaign_journal.faction_standing(door.access_faction)
+        if standing < door.access_threshold:
+            return {
+                "ok": false,
+                "reason": "door_reputation_too_low",
+                "standing": standing,
+                "required": door.access_threshold,
+                "faction": door.access_faction,
+                "message": door.access_denied_message
+            }
+        return {"ok": true, "bypass_lock": true, "standing": standing}
+    if door.locked:
+        return {"ok": false, "reason": "door_locked"}
+    return {"ok": true, "bypass_lock": false}
+
+## Called only when the movement action is actually committed, never while
+## planning a route. Door state remains authoritative in BuildingRegistry.
+func _open_door_for_movement(state: CharacterState, destination: Vector2i) -> bool:
+    var door := building_registry.get_door_at(destination)
+    if door == null or door.is_passable():
+        return true
+    if state == null or not _door_cell_has_walkable_base(door):
+        return false
+    var permission := _door_open_permission(door)
+    if not bool(permission.get("ok", false)):
+        return false
+    return building_registry.set_door_open(door.id, true, bool(permission.get("bypass_lock", false)))
+
 func _can_move_to(state: CharacterState, destination: Vector2i) -> bool:
     if state == null:
         return false
     if HexGrid.distance(state.axial, destination) != 1:
         return false
-    if not map_data.is_walkable(destination):
+    if map_data.is_edge_blocked(state.axial, destination):
         return false
+    if not map_data.is_walkable(destination):
+        var door := building_registry.get_door_at(destination)
+        if door == null or door.is_passable() or not bool(_door_open_permission(door).get("ok", false)) or not _door_cell_has_walkable_base(door):
+            return false
     if occupied_hexes.has(destination):
         var occupant := get_character(String(occupied_hexes[destination]))
         if not _can_pass_through_character(state, occupant):
@@ -1919,8 +2562,10 @@ func to_dict() -> Dictionary:
         "wilderness_resources": wilderness_resources.to_dict(),
         "buildings": building_registry.to_dict(),
         "camp_simulation": camp_simulation.to_dict(),
+        "world_loot": world_loot.to_dict(),
         "companion_bonds": companion_bonds.to_dict(),
         "campaign_dwellings": campaign_dwellings.to_dict(),
+        "camp_shared_axe_provisioned": camp_shared_axe_provisioned,
     }
 
 func load_dict(data: Dictionary) -> void:
@@ -1933,6 +2578,7 @@ func load_dict(data: Dictionary) -> void:
     occupied_hexes.clear()
     party_member_ids.clear()
     player_character_id = String(data.get("player_character_id", "player"))
+    camp_shared_axe_provisioned = bool(data.get("camp_shared_axe_provisioned", false))
     clock.load_dict(data.get("world_clock", {}))
     weather_state = WorldWeatherState.new()
     var saved_weather: Variant = data.get("world_weather", {})
@@ -1942,6 +2588,12 @@ func load_dict(data: Dictionary) -> void:
     weather_state.update_to(clock.world_seconds)
     wilderness_resources.load_dict(data.get("wilderness_resources", {}))
     building_registry.load_dict(data.get("buildings", {}))
+    world_loot = WorldLootSystem.new()
+    var saved_loot: Variant = data.get("world_loot", {})
+    if saved_loot is Dictionary and not saved_loot.is_empty():
+        if not world_loot.from_dict(saved_loot, clock.world_seconds):
+            push_warning("Save contains invalid ground-loot state; ground loot was reset.")
+            world_loot = WorldLootSystem.new()
     camp_simulation = CampSimulation.new()
     _connect_camp_simulation_signals()
     var saved_camp: Variant = data.get("camp_simulation", {})
@@ -2005,9 +2657,43 @@ func load_dict(data: Dictionary) -> void:
     if party_member_ids.is_empty() and characters.has(player_character_id):
         party_member_ids.append(player_character_id)
 
+    # Legacy saves may predate inventory-backed NPC garments. Backfill only
+    # NPCs; player loadouts remain exactly as saved.
+    for value in characters.values():
+        ensure_npc_garments(value as CharacterState)
+
     # Do not restore transient UI reaction waits or half-finished turns.
     pending_reaction.clear()
     next_reaction_request_id = 1
     for value in characters.values():
         _attach_character_lifecycle(value as CharacterState)
     turn_scheduler.clear()
+
+func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
+    var result := camp_simulation.skip_to_morning(hours)
+    if not bool(result.get("ok", false)):
+        return result
+    var skipped_seconds := float(result.summary.get("hours", hours)) * WorldClock.SECONDS_PER_HOUR
+    var encounter_interrupted_sleep := bool(result.summary.get("sleep_interrupted", false))
+    # The encounter signal is emitted before the clock fast-forwards. Freeze TP
+    # regeneration across those ticks even if combat starts synchronously.
+    _suppress_time_point_regeneration = encounter_interrupted_sleep
+    var skipped_ticks := clock.skip_world_seconds(skipped_seconds)
+    _suppress_time_point_regeneration = false
+    # The remaining night is resumed explicitly after combat; it must not be
+    # granted as free TP regeneration during the interrupted segment.
+    if encounter_interrupted_sleep:
+        return result
+    for state_variant in characters.values():
+        var state := state_variant as CharacterState
+        if state == null or not state.alive:
+            continue
+        var recovery_multiplier := camp_simulation.time_point_regeneration_multiplier(state.id)
+        var bulk_ticks := maxi(0, skipped_ticks - 1)
+        var previous_tp := state.time_points
+        state.time_points = minf(150.0, state.time_points + float(bulk_ticks) * state.time_points_per_tick * recovery_multiplier)
+        _advance_character_spell_effects(state, maxf(0.0, state.time_points - previous_tp))
+    return result
+
+
+## Backwards-compatible alias for older callers; new code should use skip_camp_rest.
