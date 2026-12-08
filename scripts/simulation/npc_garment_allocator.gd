@@ -181,7 +181,8 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 			"rise": _stable_slider(wearer_id, "rise"),
 			"front_coverage": _stable_slider(wearer_id, "front_coverage"),
 			"back_coverage": _stable_slider(wearer_id, "back_coverage"),
-			"leg_cut": _stable_slider(wearer_id, "leg_cut")
+			"leg_cut": _stable_slider(wearer_id, "leg_cut"),
+			"fabric_tension": _stable_slider(wearer_id, "fabric_tension")
 		}
 	return appearance
 
@@ -219,7 +220,7 @@ static func _apply_companion_overrides(state: CharacterState) -> bool:
 		appearance["opacity"] = float(override["opacity"])
 		if style_id == "bikini_bottom":
 			var slider := float(override["slider"])
-			appearance["fit_sliders"] = {"rise": slider, "front_coverage": slider, "back_coverage": slider, "leg_cut": slider}
+			appearance["fit_sliders"] = {"rise": slider, "front_coverage": slider, "back_coverage": slider, "leg_cut": slider, "fabric_tension": slider}
 		var regions: Dictionary = appearance.get("regions", {}).duplicate(true)
 		for region_id in regions:
 			var region: Dictionary = regions[region_id].duplicate(true)
