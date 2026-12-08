@@ -83,5 +83,7 @@ func _run_tests() -> void:
 
 	var invalid := CLOTHING.validate_appearance("skirt", {"material_id": "not_a_fabric", "colour": "#123456"})
 	assert(not bool(invalid.get("ok", false)), "Unknown fabrics must be rejected.")
+	var invalid_colour := CLOTHING.validate_appearance("skirt", {"material_id": "solid", "colour": "#ZZZZZZ"})
+	assert(not bool(invalid_colour.get("ok", false)), "Non-hexadecimal colours must be rejected.")
 	simulation.free()
 	quit()
