@@ -129,14 +129,6 @@ static func memory_for_companion(simulation: WorldSimulation, companion_id: Stri
 	return memory_by_companion.get(_canonical_id(companion_id), {}).duplicate(true)
 
 
-static func use_count_for_companion(simulation: WorldSimulation, companion_id: String, topic_id: String) -> int:
-	if simulation == null:
-		return 0
-	var companion_history: Dictionary = _state_for(simulation).get(_canonical_id(companion_id), {})
-	var topic_state: Dictionary = companion_history.get(topic_id, {})
-	return int(topic_state.get("uses", 0))
-
-
 static func _record_conversation_memory(simulation: WorldSimulation, companion_id: String, topic_id: String, topic: Dictionary, variant_index: int, use_count: int) -> void:
 	var state := _state_for(simulation)
 	var memory_by_companion: Dictionary = state.get("_memory", {})
