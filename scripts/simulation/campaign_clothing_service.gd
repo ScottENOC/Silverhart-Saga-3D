@@ -8,6 +8,7 @@ const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt"]
 const ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
 const SHOP_REFRESH_SECONDS := 3.0 * WorldClock.SECONDS_PER_DAY
 const TAILOR_BASE_HOURS := 8.0
+static var _sold_stock_ids: Dictionary = {}
 
 static func supported_garments() -> Array[Dictionary]:
  var result: Array[Dictionary] = []
@@ -26,16 +27,19 @@ static func stock_for(merchant_id: String, tier: String, world_seconds: float) -
  var seed_text := "%s:%d" % [merchant_id, refresh_index]
  var rng := RandomNumberGenerator.new()
  rng.seed = _stable_seed(seed_text)
- var count := 2 if tier == "village" else 7
+ var count := 2 if tier == "village" else 3
  var available := garments.duplicate(true)
- for index in range(mini(count, 1 + garments.size() * (2 if tier == "capital" else 1))):
+ for index in range(mini(count, garments.size())):
   if available.is_empty():
    available = garments.duplicate(true)
   var chosen_index := rng.randi_range(0, available.size() - 1)
   var garment: Dictionary = available.pop_at(chosen_index)
+  var stock_id := "%s:%d:%s:%d" % [merchant_id, refresh_index, String(garment.get("id", "")), index]
+  if _sold_stock_ids.has(stock_id):
+   continue
   var appearance := _shop_appearance(garment, rng, tier)
   result.append({
-   "stock_id": "%s:%d:%s:%d" % [merchant_id, refresh_index, String(garment.get("id", "")), index],
+   "stock_id": stock_id,
    "item_id": String(garment.get("item_id", "")),
    "garment_id": String(garment.get("id", "")),
    "name": String(garment.get("name", garment.get("id", "Clothing"))),
@@ -48,6 +52,9 @@ static func stock_for(merchant_id: String, tier: String, world_seconds: float) -
 static func purchase_stock(buyer: CharacterState, stock_entry: Dictionary) -> Dictionary:
  if buyer == null:
   return {"ok": false, "reason": "missing_buyer"}
+ var stock_id := String(stock_entry.get("stock_id", ""))
+ if not stock_id.is_empty() and _sold_stock_ids.has(stock_id):
+  return {"ok": false, "reason": "out_of_stock"}
  var item := _make_item(stock_entry)
  if item.is_empty():
   return {"ok": false, "reason": "unsupported_garment"}
@@ -57,6 +64,8 @@ static func purchase_stock(buyer: CharacterState, stock_entry: Dictionary) -> Di
  if not buyer.add_inventory_item(item):
   return {"ok": false, "reason": "inventory_rejected_item"}
  buyer.gold -= price
+ if not stock_id.is_empty():
+  _sold_stock_ids[stock_id] = true
  return {"ok": true, "item": item, "price": price, "remaining_gold": buyer.gold}
 
 static func commission(simulation: WorldSimulation, buyer: CharacterState, garment_id: String, appearance: Dictionary, dev_free: bool = false) -> Dictionary:
