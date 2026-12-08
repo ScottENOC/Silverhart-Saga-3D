@@ -23,6 +23,9 @@ func _run_tests() -> void:
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
 	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")
 	assert(capital_stock.size() >= village_stock.size(), "Capital stores should have broader stock.")
+	assert(capital_stock.size() == 3, "Capital stores should carry all three currently supported garment types.")
+	var refreshed_stock := CLOTHING.stock_for("wick_hallow", "village", 3.0 * WorldClock.SECONDS_PER_DAY)
+	assert(refreshed_stock.size() == 2 and int(refreshed_stock[0].get("refresh_index", -1)) == 1, "Village stock should refresh after three in-game days.")
 	for entry in village_stock + capital_stock:
 		assert(CLOTHING.SUPPORTED_VISUALS.has(String(entry.get("garment_id", ""))))
 		assert(entry.get("appearance", {}) is Dictionary and not entry.get("appearance", {}).is_empty())
