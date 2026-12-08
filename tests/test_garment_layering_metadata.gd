@@ -96,11 +96,13 @@ func _test_layer_mode_overrides() -> void:
 		"coverage_regions": ["torso", "arms"],
 		"layer_order": 50,
 		"layer_mode_orders": {"under_armour": 45, "over_armour": 60},
-		"layer_mode_requirements": {"under_armour": ["armour"], "over_armour": ["armour"]},
+		"layer_mode_requirements": {"under_armour": {"armour": ["reinforced_leather_armor", "light_armor"]}, "over_armour": {"armour": ["medium_armor", "heavy_armor"]}},
 		"garment_layer_mode": "over_armour"
 	}
 	assert(GarmentCatalog.get_layer_order_for_item(cloak_under) == 60, "Cloak should support an over-armour layer mode")
-	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {"armour": {}}).size() == 2, "Cloak layer modes should require compatible armour")
+	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {"armour": {"id": "light_armor"}}).has("under_armour"), "Light armour should support the cloak under-armour mode")
+	assert(not GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {"armour": {"id": "light_armor"}}).has("over_armour"), "Light armour should not support the cloak over-armour mode")
+	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {"armour": {"id": "heavy_armor"}}).has("over_armour"), "Heavy armour should support the cloak over-armour mode")
 	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {}).is_empty(), "Cloak layer modes should not be offered without armour")
 	assert(GarmentCatalog.get_render_priority_for_visual("skirt") == 30, "Skirt should use its catalogue visual layer order")
 
