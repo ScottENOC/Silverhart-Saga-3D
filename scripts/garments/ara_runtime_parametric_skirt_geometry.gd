@@ -165,8 +165,11 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	if not loft.get("ok", false):
 		return _failure(String(loft.get("error", "Parametric skirt loft failed.")))
 	var mesh: Dictionary = loft.mesh
+	var slit_faces_removed := 0
 	if not slit_plans.is_empty():
-		mesh = _remove_slit_faces(mesh, widened_rows[0].size(), slit_plans)
+		var slit_result: Dictionary = _remove_slit_faces(mesh, widened_rows[0].size(), slit_plans)
+		mesh = slit_result.mesh
+		slit_faces_removed = int(slit_result.removed_faces)
 	mesh = AraRuntimeRingGeometry.orient_outward(mesh, Vector3(0.0, (y_top + y_bottom) * 0.5, torso_z))
 
 	var band_bottom_index := clampi(ceili((0.22) / maxf(0.00001, ys[0] - ys[1])), 1, row_count)
@@ -185,7 +188,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 		skin_at[offset + 2] = mesh.positions[offset + 2]
 	return {
 		"ok": true, "mesh": mesh, "waistband": waistband.mesh, "skin_at": skin_at,
-		"diagnostics": {"length_cm": length_cm, "length_clamped": length_clamped, "rows": row_count + 1, "slits": slit_plans.size(), "ring_fallbacks": fallback_count, "hip_width_dm": hip_width}
+		"diagnostics": {"length_cm": length_cm, "length_clamped": length_clamped, "rows": row_count + 1, "slits": slit_plans.size(), "slit_faces_removed": slit_faces_removed, "ring_fallbacks": fallback_count, "hip_width_dm": hip_width}
 	}
 
 
@@ -320,6 +323,7 @@ static func _remove_slit_faces(mesh: Dictionary, column_count: int, plans: Array
 	var kept_sizes := PackedByteArray()
 	var kept_verts := PackedInt32Array()
 	var kept_uvs := PackedInt32Array()
+	var removed_faces := 0
 	for face_index in range(sizes.size()):
 		var row := floori(float(face_index) / float(column_count))
 		var col := face_index % column_count
@@ -329,6 +333,7 @@ static func _remove_slit_faces(mesh: Dictionary, column_count: int, plans: Array
 				remove = true
 				break
 		if remove:
+			removed_faces += 1
 			continue
 		kept_sizes.append(sizes[face_index])
 		var offset := face_index * 4
@@ -340,7 +345,7 @@ static func _remove_slit_faces(mesh: Dictionary, column_count: int, plans: Array
 	result["face_sizes"] = kept_sizes
 	result["face_verts"] = kept_verts
 	result["face_uvs"] = kept_uvs
-	return result
+	return {"mesh": result, "removed_faces": removed_faces}
 
 
 static func _build_waistband(top_row: Array[Vector3], bottom_row: Array[Vector3], centre: Vector2, torso_z: float) -> Dictionary:
