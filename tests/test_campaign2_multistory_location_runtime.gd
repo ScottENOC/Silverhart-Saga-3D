@@ -2,6 +2,8 @@ extends SceneTree
 
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+const MULTISTORY_RUNTIME_HOST = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
 
 var failures: int = 0
 
@@ -25,40 +27,92 @@ func _run() -> void:
 	if tree_runtime != null:
 		var tree_entry: Dictionary = tree_runtime.interact_with_stair("tree_test_player")
 		_check(bool(tree_entry.get("ok", false)) and tree_runtime.get_current_floor() == 1, "Pressing the interaction action at the great-tree stair must enter the Lower Canopy")
+		_check(tree_simulation.map_data.active_floor == 1, "Tree ascent must switch the shared map's active edge-blocker floor")
 		_check(tree_player.axial == Vector2i(-252, 932), "Entering the tree must place the player on the authored entrance stair")
 		_check(is_equal_approx(tree_actor.global_position.y, 3.3), "Tree interior must raise the shared player actor to the authored upper floor")
 		var tree_exit: Dictionary = tree_runtime.interact_with_stair("tree_test_player")
 		_check(bool(tree_exit.get("ok", false)) and tree_runtime.get_current_floor() == 0, "The same stair must return the player from the Lower Canopy to the regional surface")
+		_check(tree_simulation.map_data.active_floor == 0, "Tree descent must restore the regional surface's edge-blocker floor")
 		_check(is_equal_approx(tree_actor.global_position.y, 0.1), "Returning outside must restore the player actor to surface height")
+
+	# Exterior building doors are ordinary continuous-world movement; there is
+	# deliberately no entry/return teleport contract or round-trip helper.
 
 	var simulation = SIMULATION.new()
 	root.add_child(simulation)
-	var loaded: Dictionary = LOCATION_LOADER.load_multistory_location(root, "kragmoor", simulation)
-	_check(bool(loaded.get("ok", false)), "Shared location loader must instantiate Kragmoor from the registry")
-	var runtime = loaded.get("runtime")
+	var player_state := CharacterState.new("test_player", "Test Player", Vector2i(908, -609))
+	player_state.side = "player"
+	simulation.register_character(player_state)
+	var companion_one := CharacterState.new("test_companion_one", "Test Companion One", Vector2i(907, -609))
+	companion_one.side = "player"
+	simulation.register_character(companion_one)
+	var companion_two := CharacterState.new("test_companion_two", "Test Companion Two", Vector2i(909, -609))
+	companion_two.side = "player"
+	simulation.register_character(companion_two)
+	var player_actor := Node3D.new()
+	var companion_one_actor := Node3D.new()
+	var companion_two_actor := Node3D.new()
+	root.add_child(player_actor)
+	root.add_child(companion_one_actor)
+	root.add_child(companion_two_actor)
+	var actors_by_id := {
+		"test_player": player_actor,
+		"test_companion_one": companion_one_actor,
+		"test_companion_two": companion_two_actor
+	}
+	var runtime_host = MULTISTORY_RUNTIME_HOST.new()
+	root.add_child(runtime_host)
+	runtime_host.configure(simulation)
+	var activated: Dictionary = runtime_host.activate_location("kragmoor", actors_by_id, simulation.get_party_member_ids())
+	_check(bool(activated.get("ok", false)), "World-owned runtime host must load and activate Kragmoor")
+	var runtime = runtime_host.get_active_runtime()
+	_check(runtime != null and runtime.get_parent() == runtime_host, "World-owned host must own the multi-story runtime node")
+	_check(runtime != null and not runtime.has_method("enter_from_exterior") and not runtime.has_method("exit_to_exterior"), "Multi-story runtime must not expose exterior door teleport APIs")
 	_check(runtime.get_current_floor() == 0, "Kragmoor runtime must begin on the Gate Hall surface")
 	_check(runtime.get_floor_tile_count(0) > 0 and runtime.get_floor_tile_count(-5) > 0, "All six source floors must build presentation tiles")
 	_check(runtime.is_floor_visible(0) and not runtime.is_floor_visible(-1), "Only the active floor may be visible")
+	_check(runtime.character_actor_nodes.size() == 3, "Campaign host must register every active party actor, not only the selected character")
+	for dwarf_id in ["dwarf_king", "hall_guard_01", "hall_guard_02", "deepholds_trader", "deepholds_runesmith", "deepholds_foreman"]:
+		var dwarf_state := simulation.get_character(dwarf_id)
+		_check(dwarf_state != null, "Kragmoor floor actor %s must have an authoritative CharacterState" % dwarf_id)
+	_check(runtime.has_floor_actor(-1, "dwarf_king"), "King Balrik must be presented in the Gate Hall")
+	_check(runtime.has_floor_actor(-1, "hall_guard_01") and runtime.has_floor_actor(-1, "hall_guard_02"), "Both source-authored hall guards must be presented")
+	_check(runtime.has_floor_actor(-2, "deepholds_trader") and runtime.has_floor_actor(-2, "deepholds_runesmith"), "Ingra and Thrain must be presented in the Vault and Runeforge")
+	_check(runtime.has_floor_actor(-3, "deepholds_foreman"), "Foreman Dornik must be presented in the Deep Mine")
 
-	var player_state := CharacterState.new("test_player", "Test Player", Vector2i(908, -609))
-	simulation.register_character(player_state)
-	var player_actor := Node3D.new()
-	root.add_child(player_actor)
-	_check(runtime.register_character_actor("test_player", player_actor), "Runtime must accept the externally owned player actor")
+	# The live Hollowmere interaction controller delegates location entry to the
+	# WorldRoot-owned host and supplies the whole active party actor set.
+	var tavern_controller := TAVERN_SCRIPT.new() as HollowTankard
+	tavern_controller.simulation = simulation
+	tavern_controller.actor_by_id = actors_by_id
+	tavern_controller.configure_multistory_runtime_host(runtime_host)
+	var tavern_entry: Dictionary = tavern_controller.enter_multistory_location("kragmoor")
+	_check(bool(tavern_entry.get("ok", false)) and tavern_controller.active_multistory_runtime == runtime, "Main campaign location interaction must activate the host-owned runtime")
+	_check(runtime.character_actor_nodes.size() == 3, "Main campaign location entry must register player and every party companion actor")
+	tavern_controller.free()
+	var nearby_stair: Dictionary = runtime_host.find_nearby_transition(Vector2i(908, -609), 0, 1)
+	_check(String(nearby_stair.get("location_id", "")) == "kragmoor" and nearby_stair.get("position", Vector2i.ZERO) == Vector2i(908, -610), "Campaign host must resolve the nearest authored ground-floor stair by world hex")
 	var down: Dictionary = runtime.interact_with_stair("test_player")
 	_check(bool(down.get("ok", false)) and runtime.get_current_floor() == -1, "Interacting beside the Gate Hall stair must activate the Great Hall")
+	_check(simulation.map_data.active_floor == -1, "Underground descent must switch the shared map's active edge-blocker floor")
 	_check(player_state.axial == Vector2i(908, -610), "Stair interaction must move the character onto the authored stair hex")
 	_check(is_equal_approx(player_actor.global_position.y, -3.1), "Player presentation must move vertically to the destination floor")
+	_check(simulation.is_party_member("test_companion_one") and simulation.is_party_member("test_companion_two"), "Registered player-side companions must be members of the active party")
+	_check(simulation.map_data.is_walkable(companion_one.axial) and simulation.map_data.is_walkable(companion_two.axial), "Party companions must arrive on walkable cells of the destination floor")
+	_check(companion_one.axial != companion_two.axial and companion_one.axial != player_state.axial and companion_two.axial != player_state.axial, "Party members must be distributed onto distinct arrival cells")
+	_check(HexGrid.distance(companion_one.axial, player_state.axial) <= 2 and HexGrid.distance(companion_two.axial, player_state.axial) <= 2, "Companions must gather near the player at the destination stair")
+	_check(is_equal_approx(companion_one_actor.global_position.y, -3.1) and is_equal_approx(companion_two_actor.global_position.y, -3.1), "Registered companion actors must move vertically with the party")
 	_check(not runtime.is_floor_visible(0) and runtime.is_floor_visible(-1), "Floor presentation must switch with traversal")
 	_check(simulation.map_data.is_walkable(Vector2i(908, -627)), "Active floor geometry must be registered as logical walkable cells")
 	_check(not simulation.map_data.is_walkable(Vector2i(908, -608)), "Inactive floor-only cells must be removed from logical movement")
 
-	_check(bool(runtime.try_transition_at_stair(0, Vector2i(908, -610)).get("ok", false)), "Great Hall stair must return to the Gate Hall")
-	_check(bool(runtime.try_transition_at_stair(-1, Vector2i(908, -610)).get("ok", false)), "Gate Hall stair must permit descent again")
-	_check(bool(runtime.try_transition_at_stair(-2, Vector2i(908, -626)).get("ok", false)), "Great Hall must connect to the Vault and Runeforge")
-	_check(bool(runtime.try_transition_at_stair(-3, Vector2i(890, -627)).get("ok", false)), "Runeforge must connect to the Deep Mine")
-	_check(bool(runtime.try_transition_at_stair(-4, Vector2i(890, -617)).get("ok", false)), "Deep Mine must connect to the Lower Tunnels")
-	var sealed: Dictionary = runtime.try_transition_at_stair(-5, Vector2i(890, -605))
+	_check(bool(runtime.try_transition_at_stair(0, Vector2i(908, -610), "test_player").get("ok", false)), "Great Hall stair must return to the Gate Hall")
+	_check(simulation.map_data.active_floor == 0, "Returning to the surface floor must restore ground-floor edge blockers")
+	_check(bool(runtime.try_transition_at_stair(-1, Vector2i(908, -610), "test_player").get("ok", false)), "Gate Hall stair must permit descent again")
+	_check(bool(runtime.try_transition_at_stair(-2, Vector2i(908, -626), "test_player").get("ok", false)), "Great Hall must connect to the Vault and Runeforge")
+	_check(bool(runtime.try_transition_at_stair(-3, Vector2i(890, -627), "test_player").get("ok", false)), "Runeforge must connect to the Deep Mine")
+	_check(bool(runtime.try_transition_at_stair(-4, Vector2i(890, -617), "test_player").get("ok", false)), "Deep Mine must connect to the Lower Tunnels")
+	var sealed: Dictionary = runtime.try_transition_at_stair(-5, Vector2i(890, -605), "test_player")
 	_check(not bool(sealed.get("ok", false)) and String(sealed.get("reason", "")) == "transition_locked", "Sunken Deep must remain sealed until the quest is completed")
 	_check(not runtime.has_floor_object(-4, "transition_-4_-5"), "The sealed passage must not be presented before quest completion")
 
@@ -86,10 +140,18 @@ func _run() -> void:
 	_check(bool(restored_load.get("ok", false)), "Shared location loader must restore saved multi-story site state")
 	var restored_runtime = restored_load.get("runtime")
 	_check(restored_runtime.get_current_floor() == -5, "Save/load must restore the current underground floor")
+	_check(restored_simulation.map_data.active_floor == -5, "Save/load must restore the active underground edge-blocker floor")
 	_check(restored_runtime.is_floor_visible(-5), "Save/load must restore the visible floor presentation")
 
 	# Silverhart's source-authored Grand Hall has a gallery on the floor above.
-	# Keep its separate floor stack in the same generic runtime used by Kragmoor.
+	# Its shared door state must survive a runtime floor activation.
+	_check(restored_simulation.building_registry.register_building({
+		"id": "silverhart_grand_hall",
+		"entrance_hex": Vector2i(8, -491)
+	}), "Palace building definition must register before its multi-story runtime activates")
+	_check(restored_simulation.building_registry.register_door(
+		"grand_hall_front_door", "silverhart_grand_hall", Vector2i(8, -491), false, false
+	), "Palace closed front door must register with shared door authority")
 	var palace_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", restored_simulation)
 	_check(bool(palace_load.get("ok", false)), "Shared location loader must instantiate Silverhart Palace from the source floor registry")
 	var palace_runtime = palace_load.get("runtime")
@@ -102,8 +164,16 @@ func _run() -> void:
 		_check(palace_runtime.is_floor_visible(0) and not palace_runtime.is_floor_visible(1), "Only the Grand Hall may be visible on entry")
 		_check(palace_runtime.has_floor_object(0, "throne"), "The source throne must be presented in the Grand Hall")
 		_check(palace_runtime.has_floor_object(0, "grand_hall_front_door"), "The source Grand Hall entrance must be retained")
+		_check(not restored_simulation.map_data.is_walkable(Vector2i(8, -491)), "Activating a multi-story floor must reapply the authoritative closed Palace door state")
+		_check(restored_simulation.building_registry.set_door_open("grand_hall_front_door", true), "Palace door authority must still open the door while its site runtime is active")
+		_check(restored_simulation.map_data.is_walkable(Vector2i(8, -491)), "Opening the Palace door must restore movement on the active floor")
+		_check(restored_simulation.building_registry.set_door_open("grand_hall_front_door", false), "Palace door authority must close the door again")
+		_check(not restored_simulation.map_data.is_walkable(Vector2i(8, -491)), "Closing the Palace door must block movement after a floor activation")
 		_check(palace_runtime.has_floor_actor(0, "queen_seraphine_corrin"), "Queen Seraphine must be presented inside the Grand Hall")
 		_check(palace_runtime.has_floor_actor(0, "royal_guard_denna"), "Royal Guard Denna must be presented beside the throne")
+		var queen_state: CharacterState = restored_simulation.get_character("queen_seraphine_corrin")
+		_check(queen_state != null and not queen_state.equipped_item_data.is_empty(), "Queen Seraphine's streamed actor must be backed by an authoritative equipped CharacterState")
+		_check(queen_state != null and queen_state.equipped_item_data.has("weapon") and queen_state.equipped_item_data.has("armour"), "Queen Seraphine's authored weapon and armour must be represented in simulation equipment")
 		_check(bool(palace_runtime.try_transition_at_stair(1, Vector2i(8, -496)).get("ok", false)), "The Grand Hall stair must reach the gallery")
 		_check(palace_runtime.get_current_floor() == 1 and palace_runtime.is_floor_visible(1), "Gallery traversal must switch the active floor")
 		var palace_saved_locations: Dictionary = restored_simulation.multistory_location_states_to_dict()
@@ -126,6 +196,10 @@ func _run() -> void:
 		_check(council_runtime.has_floor_object(0, "council_table"), "Council chamber must present its source table")
 		_check(council_runtime.has_floor_actor(0, "chancellor_merric_vane"), "Chancellor Merric Vane must be presented inside the council chamber")
 
+	_check(restored_simulation.building_registry.register_building({
+		"id": "silverhart_thieves_guild_vault",
+		"entrance_hex": Vector2i(21, -426)
+	}), "Guild vault building definition must exist before its concealed door is discovered")
 	var guild_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", restored_simulation)
 	_check(bool(guild_load.get("ok", false)), "Shared location loader must instantiate the source-authored Thieves' Guild")
 	var guild_runtime = guild_load.get("runtime")
@@ -143,19 +217,38 @@ func _run() -> void:
 		_check(bool(reveal_result.get("ok", false)), "A character beside the concealed wall must be able to reveal the source secret door")
 		_check(guild_runtime.has_floor_object(0, "guild_hidden_vault_door"), "Discovered secret door must be presented")
 		_check(guild_runtime.has_floor_object(0, "guild_vault_chest"), "Vault treasure must appear after discovery")
-		_check(restored_simulation.map_data.is_walkable(Vector2i(19, -426)) and restored_simulation.map_data.is_walkable(Vector2i(20, -426)), "Discovery must open the passage and reveal the walkable vault interior")
+		var guild_secret_door: BuildingDoorState = restored_simulation.building_registry.get_door("guild_hidden_vault_door")
+		_check(guild_secret_door != null and not guild_secret_door.is_passable(), "Discovered Guild secret door must become a normal closed shared door")
+		_check(not restored_simulation.map_data.is_walkable(Vector2i(19, -426)), "Discovered but closed vault door must continue blocking movement")
+		_check(restored_simulation.map_data.is_walkable(Vector2i(20, -426)), "Discovery must reveal walkable vault interior cells")
+		_check(restored_simulation.building_registry.set_door_open("guild_hidden_vault_door", true), "Discovered Guild secret door must open through shared door state")
+		_check(restored_simulation.map_data.is_walkable(Vector2i(19, -426)), "Opening the secret door must connect the vault corridor")
+		_check(restored_simulation.building_registry.set_door_open("guild_hidden_vault_door", false), "Discovered Guild secret door must close through shared door state")
+		guild_runtime.set_location_active(false)
+		_check(restored_simulation.map_data.is_walkable(Vector2i(20, -426)), "Revealed vault floor cells must persist when the multi-story runtime deactivates")
+		_check(not restored_simulation.map_data.is_walkable(Vector2i(19, -426)), "Closed secret door state must persist when the runtime deactivates")
+		guild_runtime.set_location_active(true)
+		_check(not restored_simulation.map_data.is_walkable(Vector2i(19, -426)), "Reactivating the Guild floor must restore the secret door's authoritative closed state")
 		var guild_save_bundle: Dictionary = restored_simulation.multistory_location_states_to_dict()
+		var guild_door_save: Dictionary = restored_simulation.building_registry.to_dict()
 		var guild_saved_state: Dictionary = guild_save_bundle.get("silverhart_thieves_guild", {})
 		_check(guild_saved_state.get("discovered_secrets", []).has("guild_hidden_vault_door"), "Discovered vault door must be included in campaign location save data")
 		var guild_restored_simulation = SIMULATION.new()
+		guild_restored_simulation.building_registry.load_dict(guild_door_save)
 		_check(guild_restored_simulation.restore_multistory_location_states(guild_save_bundle), "Campaign save adapter must accept discovered Guild secrets")
+		_check(guild_restored_simulation.building_registry.register_building({
+			"id": "silverhart_thieves_guild_vault",
+			"entrance_hex": Vector2i(21, -426)
+		}), "Restored Guild vault building definition must register before restoring its secret door")
 		root.add_child(guild_restored_simulation)
 		var guild_restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", guild_restored_simulation, {"multistory_locations": guild_save_bundle})
 		_check(bool(guild_restored_load.get("ok", false)), "Shared location loader must restore the discovered Guild vault")
 		var guild_restored_runtime = guild_restored_load.get("runtime")
 		_check(guild_restored_runtime != null and guild_restored_runtime.has_floor_object(0, "guild_hidden_vault_door"), "Save/load must keep the secret door revealed")
 		_check(guild_restored_runtime != null and guild_restored_runtime.has_floor_object(0, "guild_vault_chest"), "Save/load must keep the vault treasure presented")
-		_check(guild_restored_simulation.map_data.is_walkable(Vector2i(20, -426)), "Save/load must restore access to the hidden vault interior")
+		_check(guild_restored_simulation.building_registry.get_door("guild_hidden_vault_door") != null, "Save/load must restore the discovered secret door as a shared door")
+		_check(not guild_restored_simulation.map_data.is_walkable(Vector2i(19, -426)), "Save/load must restore the secret door's closed state")
+		_check(guild_restored_simulation.map_data.is_walkable(Vector2i(20, -426)), "Save/load must restore access to the revealed vault interior")
 
 	var barracks_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_barracks", restored_simulation)
 	_check(bool(barracks_load.get("ok", false)), "Shared location loader must instantiate the palace barracks")

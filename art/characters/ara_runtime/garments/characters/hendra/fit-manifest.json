@@ -1,0 +1,30 @@
+{
+  "character": "hendra",
+  "garments": {
+    "bikini_bottom": {
+      "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
+      "cache_key": "0a265636e9daa83ec74c508bbfa3e27a4aa1f8f6b2509ce22ed1b56a8da35e48",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/hendra.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/hendra.json', '--character-key', 'hendra', '--display-name', 'Hendra Wells', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/hendra/bikini_bottom', '--bikini-bottom', '--rise', '0.6145517696694247', '--front-coverage', '0.5684945250714638', '--back-coverage', '0.6473417959396457', '--leg-cut', '0.5535946403413986']' returned non-zero exit status 1.",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "status": "failed"
+    },
+    "bikini_top": {
+      "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
+      "cache_key": "1a110c08c97152f059d431499a405c6b47ebf7ecafff54a45f29e8f1fe25fb9d",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "9df8eadb1a3b70b8a575d0b5bc25609237d47b5c07ad36e5d9640d7b6e43d046",
+      "review_dir": "build/all-npc-garments/hendra/bikini_top/review",
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
+      "cache_key": "93f3d2fb06cc921d3380470ef548a374c649332341befed06acd73cf40f1048c",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "0fc8ac0adb8f5f45ceb0d716cf50bcf4cd5ee7ad7a5b87e6b9dfc0a55f150325",
+      "review_dir": "build/all-npc-garments/hendra/skirt/review",
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}

@@ -219,6 +219,16 @@
       "source": "east road end; buildReddale"
     },
     {
+      "id": "reddale_watch_search_site",
+      "name": "Reddale East Road Search Site",
+      "kind": "quest_site",
+      "region": "human",
+      "q": 156,
+      "r": 24,
+      "visibility": "quest_site",
+      "source": "Hex-crpg/campaign2World.js: campaign2ReddaleSearchSiteHex = roadEnd + (18, 0)"
+    },
+    {
       "id": "old_mac_farmstead",
       "name": "Old Mac's Farmstead",
       "kind": "farmstead",
@@ -434,6 +444,11 @@
       "from": "hollowmere",
       "to": "reddale",
       "kind": "road"
+    },
+    {
+      "from": "reddale",
+      "to": "reddale_watch_search_site",
+      "kind": "trail"
     },
     {
       "from": "hollowmere",

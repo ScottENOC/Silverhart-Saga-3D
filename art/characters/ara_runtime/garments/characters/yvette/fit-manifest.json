@@ -1,0 +1,30 @@
+{
+  "character": "yvette",
+  "garments": {
+    "bikini_bottom": {
+      "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
+      "cache_key": "28eb4dee96fcba86a063413d6711d8d48c8e29370d007898152ba40d2c9d8bdb",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/yvette.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/yvette.json', '--character-key', 'yvette', '--display-name', 'Yvette Marlow', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/yvette/bikini_bottom', '--bikini-bottom', '--rise', '0.6204675127847434', '--front-coverage', '0.7749533977242902', '--back-coverage', '0.590224232426949', '--leg-cut', '0.6033411716126563']' returned non-zero exit status 1.",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "status": "failed"
+    },
+    "bikini_top": {
+      "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
+      "cache_key": "511ae833076bd86b4d6c3a85c04ad127011afa9d49877d82f225c8703f00023e",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "5af215d524d9cb91038b4530e5a7ecf4de9b46be1355bb05ad0cddd9591020f1",
+      "review_dir": "build/all-npc-garments/yvette/bikini_top/review",
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
+      "cache_key": "8d9e4951f934b1fa4ab046b9150f4a0161b1ef6985c02cf5708f8782f8a687d0",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "57f1d3e683995d993a23924008d43bd30cb6adbe8a967e007a55068107d99877",
+      "review_dir": "build/all-npc-garments/yvette/skirt/review",
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}

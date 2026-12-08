@@ -1,0 +1,30 @@
+{
+  "character": "elder-marta",
+  "garments": {
+    "bikini_bottom": {
+      "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
+      "cache_key": "5c3af64a5f017715bfb3186043ba5cd6088839e76740373ba1d96c4887004f52",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/elder_marta.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/elder-marta.json', '--character-key', 'elder-marta', '--display-name', 'Elder Marta Wynfield', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/elder-marta/bikini_bottom', '--bikini-bottom', '--rise', '0.6730384593238302', '--front-coverage', '0.6257973025673057', '--back-coverage', '0.735834742307586', '--leg-cut', '0.6064811577119311']' returned non-zero exit status 1.",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "status": "failed"
+    },
+    "bikini_top": {
+      "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
+      "cache_key": "02f47c7471ac03df1b3a4692265a6d0bcc92a1d08c9c114170f485f9ba40ed77",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "f4e669b2ed7caa70a0c1ea6c192414e95fa21bfbebf034f972943bae4697ccee",
+      "review_dir": "build/all-npc-garments/elder-marta/bikini_top/review",
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
+      "cache_key": "7fe978e68d2220276ee3bcfd1bc613632cb9a6b265091269005c36c4790a9170",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "8af7b71906e652cc85798b6b78c0a5b8edd7d6bd1e37cfdb9bbfafcaaba5d4af",
+      "review_dir": "build/all-npc-garments/elder-marta/skirt/review",
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}

@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "source": "Hex-crpg/campaign2Content.js",
+  "description": "Named Campaign 2 NPCs created from monster templates rather than the playable-race Ara character builder. These profiles preserve monster identity and combat configuration; they do not create actors or own world placement.",
+  "monsters": [
+    {
+      "id": "chief_skarnub",
+      "name": "Chief Skarnub",
+      "title": "Goblin Chief",
+      "monster_type": "elite_goblin",
+      "custom_skills": {
+        "health": 3,
+        "axe_hit": 2,
+        "axe_dmg": 2,
+        "stealth_rogue": 2
+      },
+      "custom_equipment": [
+        "axe",
+        "medium_armor",
+        "wooden_shield"
+      ],
+      "dialogue_id": "chief_skarnub",
+      "side": "neutral",
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinChief",
+      "faction_id": "goblin_tribe",
+      "base_hp": 20,
+      "exp_value": 300
+    },
+    {
+      "id": "gralk_bonecaster",
+      "name": "Gralk the Bonecaster",
+      "title": "Goblin Shaman",
+      "monster_type": "elite_goblin",
+      "custom_skills": {
+        "health": 2,
+        "learn_heal": 1,
+        "club_hit": 1
+      },
+      "custom_equipment": [
+        "club"
+      ],
+      "dialogue_id": "",
+      "side": "neutral",
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinShaman",
+      "faction_id": "goblin_tribe",
+      "base_hp": 20,
+      "exp_value": 300
+    },
+    {
+      "id": "nix_sharpear",
+      "name": "Nix Sharpear",
+      "title": "Goblin Lieutenant",
+      "monster_type": "elite_goblin",
+      "custom_skills": {
+        "health": 1,
+        "dagger_hit": 2,
+        "stealth_rogue": 2,
+        "stealth_agility": 1
+      },
+      "custom_equipment": [
+        "dagger",
+        "light_armor"
+      ],
+      "dialogue_id": "nix_sharpear",
+      "side": "neutral",
+      "faction_id": "goblin_tribe",
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinLieutenant",
+      "base_hp": 20,
+      "exp_value": 300
+    },
+    {
+      "id": "warlord_grukk_ironhide",
+      "name": "Warlord Grukk Ironhide",
+      "title": "Warlord of Skarnak's Hold",
+      "monster_type": "orc",
+      "custom_skills": {
+        "health": 4,
+        "meleeDamage": 3,
+        "axe_hit": 2,
+        "axe_dmg": 2,
+        "heavy_armor_training": 1
+      },
+      "custom_equipment": [
+        "axe",
+        "heavy_armor",
+        "wooden_shield"
+      ],
+      "dialogue_id": "orc_warlord",
+      "side": "neutral",
+      "faction_id": "orc_raiders",
+      "color": "#7a3a1f",
+      "source": "Hex-crpg/campaign2Content.js:campaign2OrcWarlord",
+      "base_hp": 10,
+      "exp_value": 200
+    },
+    {
+      "id": "grondle",
+      "name": "Grondle",
+      "title": "Camp Trader",
+      "monster_type": "goblin",
+      "custom_skills": {},
+      "custom_equipment": [],
+      "dialogue_id": "goblin_trader",
+      "side": "neutral",
+      "faction_id": "goblin_tribe",
+      "color": "#5a7a3a",
+      "source": "Hex-crpg/campaign2World.js:buildGoblinCamp",
+      "base_hp": 10,
+      "exp_value": 100,
+      "uses_template_skills": true,
+      "uses_template_equipment": true
+    },
+    {
+      "id": "kesh",
+      "name": "Kesh",
+      "title": "Stronghold Trader",
+      "monster_type": "orc",
+      "custom_skills": {},
+      "custom_equipment": [],
+      "dialogue_id": "orc_trader",
+      "side": "neutral",
+      "faction_id": "orc_raiders",
+      "color": "#6a4a2a",
+      "source": "Hex-crpg/campaign2World.js:buildOrcStronghold",
+      "base_hp": 10,
+      "exp_value": 200,
+      "uses_template_skills": true,
+      "uses_template_equipment": true
+    },
+    {
+      "id": "malachar_vessel_seeker",
+      "name": "Malachar, the Vessel-Seeker",
+      "title": "The Vessel-Seeker",
+      "monster_type": "revenant",
+      "base_hp": 10,
+      "health": 90,
+      "max_health": 90,
+      "exp_value": 550,
+      "custom_skills": {
+        "health": 8,
+        "meleeDamage": 6,
+        "sword_hit": 3,
+        "sword_dmg": 3,
+        "life_drain": 2,
+        "spectral_form": 1,
+        "heavy_armor_training": 1
+      },
+      "custom_equipment": [
+        "sword",
+        "heavy_armor"
+      ],
+      "side": "enemy",
+      "color": "#b0c4de",
+      "source_tags": [
+        "cryptMinion",
+        "isNecromancerBoss"
+      ],
+      "runtime_tags": [
+        "necromancer_boss"
+      ],
+      "source": "Hex-crpg/campaign2World.js:buildNecromancerCrypt"
+    },
+    {
+      "id": "corvin_ashgrave_lich",
+      "name": "Corvin Ashgrave, the Lich",
+      "title": "The Lich",
+      "monster_type": "revenant",
+      "base_hp": 10,
+      "health": 130,
+      "max_health": 130,
+      "exp_value": 550,
+      "custom_skills": {
+        "health": 12,
+        "meleeDamage": 8,
+        "sword_hit": 4,
+        "sword_dmg": 4,
+        "life_drain": 3,
+        "spectral_form": 2,
+        "heavy_armor_training": 2
+      },
+      "custom_equipment": [
+        "sword",
+        "heavy_armor"
+      ],
+      "side": "enemy",
+      "color": "#b0c4de",
+      "source_tags": [
+        "barrowMinion",
+        "isLichBoss"
+      ],
+      "runtime_tags": [
+        "corvin_ashgrave_lich"
+      ],
+      "dialogue_id": "corvin_ashgrave_lich",
+      "source": "Hex-crpg/campaign2World.js:buildLichBarrow"
+    }
+  ],
+  "templates": {
+    "goblin": {
+      "base_hp": 10,
+      "exp_value": 100,
+      "tags": [
+        "humanoid"
+      ],
+      "skills": {
+        "meleeDamage": 1,
+        "health": 1,
+        "stealth_rogue": 1
+      },
+      "default_equipment_policy": "random"
+    },
+    "elite_goblin": {
+      "base_hp": 20,
+      "exp_value": 300,
+      "tags": [
+        "humanoid"
+      ],
+      "skills": {
+        "meleeDamage": 2,
+        "health": 2,
+        "fastMovement": 1,
+        "sword_hit": 1,
+        "sword_dmg": 1,
+        "sword_parry": 1,
+        "stealth_rogue": 1
+      },
+      "default_equipment": [
+        "sword",
+        "light_armor",
+        "wooden_shield"
+      ]
+    },
+    "orc": {
+      "base_hp": 10,
+      "exp_value": 200,
+      "tags": [
+        "humanoid"
+      ],
+      "skills": {
+        "health": 3
+      },
+      "default_equipment_policy": "savage"
+    },
+    "revenant": {
+      "base_hp": 10,
+      "exp_value": 550,
+      "tags": [
+        "undead",
+        "humanoid"
+      ],
+      "skills": {
+        "health": 3,
+        "meleeDamage": 2,
+        "revenant_revive": 1,
+        "sword_hit": 1,
+        "sword_dmg": 1,
+        "heavy_armor_training": 1
+      },
+      "default_equipment": [
+        "sword",
+        "heavy_armor"
+      ]
+    },
+    "spider": {
+      "base_hp": 10,
+      "exp_value": 100,
+      "tags": [
+        "spider"
+      ],
+      "skills": {
+        "health": 1,
+        "meleeDamage": 1
+      },
+      "default_equipment": []
+    },
+    "dragon_young": {
+      "base_hp": 70,
+      "exp_value": 1500,
+      "tags": [
+        "dragon",
+        "flying"
+      ],
+      "skills": {
+        "health": 5,
+        "meleeDamage": 3,
+        "arcane_mana": 2,
+        "firebolt_hit": 1,
+        "firebolt_dmg": 1
+      },
+      "default_equipment": [],
+      "creature_size": 2
+    }
+  }
+}

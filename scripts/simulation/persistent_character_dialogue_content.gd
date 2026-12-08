@@ -166,6 +166,18 @@ func seraphine_greeting(context: Dictionary, relationships: PersistentCharacterR
 	return {"ok":true,"speaker":"Queen Seraphine Corrin","text":greeting,"choices":options,"relationship":relationships.snapshot("seraphine_corrin")}
 
 
+## Build the streamed Queen audience from authoritative simulation state. The
+## world adapter supplies the relationship state but does not assemble campaign
+## facts or know which flags the authored greeting requires.
+func seraphine_greeting_from_simulation(
+	simulation: WorldSimulation,
+	relationships: PersistentCharacterRelationshipState
+) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok":false,"reason":"missing_campaign"}
+	return seraphine_greeting(_seraphine_context_from_simulation(simulation), relationships)
+
+
 func seraphine_topic_response(topic: String, context: Dictionary, relationships: PersistentCharacterRelationshipState) -> Dictionary:
 	if relationships == null:
 		return {"ok":false,"reason":"missing_relationship_state"}
@@ -255,6 +267,135 @@ func seraphine_chancellor_tunnel_response() -> Dictionary:
 			{"type":"adjust_faction_standing","faction_id":"silverhart_kingdom","delta":15},
 			{"type":"adjust_faction_standing","faction_id":"thieves_guild","delta":-20}
 		]
+	}
+
+
+
+## Resolve a Queen's choice using authoritative campaign state. Inventory,
+## faction, quest and world-flag facts are gathered here rather than by the
+## location scene adapter.
+func resolve_seraphine_campaign_choice_from_state(
+	simulation: WorldSimulation,
+	choice_id: String,
+	relationships: PersistentCharacterRelationshipState,
+	active_character_id: String
+) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"handled":false,"ok":false,"reason":"missing_campaign"}
+	return resolve_seraphine_campaign_choice(
+		simulation,
+		choice_id,
+		_seraphine_context_from_simulation(simulation),
+		relationships,
+		active_character_id
+	)
+
+
+func _seraphine_context_from_simulation(simulation: WorldSimulation) -> Dictionary:
+	var journal := simulation.campaign_journal
+	var wizard_quest := journal.quest_state("wizard_vendetta")
+	var player := simulation.get_character(simulation.player_character_id)
+	return {
+		"silverhart_standing": journal.faction_standing("silverhart_kingdom"),
+		"goblin_standing": journal.faction_standing("goblin_tribe"),
+		"ironbond_influence": journal.merchant_influence_for("ironbond_company", "silverhart_kingdom"),
+		"necromancer_standing": journal.faction_standing("necromancer_cult"),
+		"phylactery_returned": bool(simulation.get_meta("phylactery_returned", false)),
+		"manor_granted": simulation.campaign_dwellings != null and bool(simulation.campaign_dwellings.owned.get("silverhart_manor", false)),
+		"has_phylactery_shard": _character_has_item(player, "phylactery_shard"),
+		"wizard_vendetta_active": String(wizard_quest.get("status", "")) == "active",
+		"has_wizard_corruption_evidence": _character_has_item(player, "wizard_corruption_evidence"),
+		"chancellor_tunnel_discovered": bool(simulation.get_meta("chancellor_tunnel_discovered", false)),
+		"chancellor_tunnel_reported": bool(simulation.get_meta("chancellor_tunnel_reported_to_queen", false))
+	}
+
+
+static func _character_has_item(character: CharacterState, item_id: String) -> bool:
+	if character == null:
+		return false
+	for item in character.inventory:
+		if String(item.get("id", "")) == item_id:
+			return true
+	return false
+
+
+## Resolve the Queen's campaign choices at the simulation boundary. The caller
+## supplies inventory facts that belong to the active world/character adapter;
+## all authored outcomes and persistent campaign consequences stay here.
+func resolve_seraphine_campaign_choice(
+	simulation: WorldSimulation,
+	choice_id: String,
+	context: Dictionary,
+	relationships: PersistentCharacterRelationshipState,
+	active_character_id: String
+) -> Dictionary:
+	if not choice_id.begins_with("seraphine_"):
+		return {"handled":false}
+	if choice_id == "seraphine_leave":
+		return {"handled":true,"close":true}
+
+	var response: Dictionary = {}
+	var refresh_dwelling_world := false
+	match choice_id:
+		"seraphine_topic_greenskins":
+			response = seraphine_topic_response("greenskins", context, relationships)
+		"seraphine_topic_ironbond":
+			response = seraphine_topic_response("ironbond", context, relationships)
+		"seraphine_topic_necromancy":
+			response = seraphine_topic_response("necromancy", context, relationships)
+		"seraphine_personal_burden":
+			response = seraphine_personal_response(relationships)
+		"seraphine_request_favour":
+			response = seraphine_manor_request_response()
+		"seraphine_manor_accept":
+			var grant := simulation.claim_dwelling("claim_silverhart_manor", "materials", "silverhart_palace", active_character_id)
+			if not bool(grant.get("ok", false)):
+				var reason := String(grant.get("reason", "requirements_not_met")).replace("_", " ")
+				return {
+					"handled":true,
+					"ok":false,
+					"dialogue":{
+						"speaker":"Queen Seraphine Corrin",
+						"text":"I cannot grant the townhouse just now: %s." % reason,
+						"choices":[{"id":"continue","label":"Understood","kind":"leave"}]
+					}
+				}
+			simulation.set_meta("silverhart_manor_granted", true)
+			refresh_dwelling_world = true
+			response = seraphine_manor_granted_response()
+		"seraphine_manor_followup":
+			response = {
+				"ok":true,
+				"speaker":"Queen Seraphine Corrin",
+				"text":"The grant remains yours. The townhouse is still in need of fortification; timber and stone will see it restored.",
+				"response_label":"I will see to it."
+			}
+		"seraphine_wizard_evidence":
+			response = seraphine_wizard_evidence_response()
+		"seraphine_report_chancellor_tunnel":
+			response = seraphine_chancellor_tunnel_response()
+			if bool(response.get("ok", false)):
+				simulation.set_meta("chancellor_tunnel_reported_to_queen", true)
+				simulation.campaign_journal.adjust_faction_standing("silverhart_kingdom", 15, "reported_chancellor_tunnel_to_queen")
+				simulation.campaign_journal.adjust_faction_standing("thieves_guild", -20, "reported_chancellor_tunnel_to_queen")
+		_:
+			return {"handled":false}
+
+	if not bool(response.get("ok", false)):
+		return {
+			"handled":true,
+			"ok":false,
+			"dialogue":{
+				"speaker":"Queen Seraphine Corrin",
+				"text":"That matter cannot be discussed just now.",
+				"choices":[{"id":"continue","label":"Understood","kind":"leave"}]
+			}
+		}
+	return {
+		"handled":true,
+		"ok":true,
+		"dialogue":response,
+		"refresh_dwelling_world":refresh_dwelling_world
 	}
 
 

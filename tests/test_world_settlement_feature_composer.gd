@@ -10,6 +10,10 @@ func _initialize() -> void:
 	_test_hollowmere_location_uses_shared_composer()
 	_test_silverhart_city_composes_all_source_props()
 	_test_goblin_scout_note_composes_as_streamed_prop()
+	_test_shared_explicit_footprint_boundary_is_presented_once()
+	_test_corstane_source_mask_reaches_building_factory()
+	_test_hallis_polygon_and_both_doors_reach_building_factory()
+	_test_integration_only_fort_buildings_do_not_duplicate_exterior_shells()
 	print("World settlement feature composer tests passed.")
 	quit(0)
 
@@ -73,8 +77,8 @@ func _test_silverhart_city_composes_all_source_props() -> void:
 					gate_arches += 1
 			parent.free()
 	assert(buildings == 40, "All 40 source Silverhart buildings must be presented once across streamed chunks")
-	assert(props == 513, "All 513 source Silverhart props must be presented once across streamed chunks")
-	assert(curtain_wall_segments == 138, "Palace curtain wall must present all 138 radius-23 palisade segments")
+	assert(props == 512, "All 512 static Silverhart props must be presented once across streamed chunks")
+	assert(curtain_wall_segments == 137, "Palace curtain wall must present 137 palisade segments plus the dynamic gate")
 	assert(city_wall_segments == 357, "Outer city wall must present all 357 segments around its three-cell gate")
 	assert(palace_towers == 7, "Palace curtain wall must present its seven source watchtowers")
 	assert(city_towers == 2, "Outer city wall must present both source gate watchtowers")
@@ -170,4 +174,132 @@ func _test_empty_chunk_is_valid() -> void:
 	var result := COMPOSER.compose_chunk(parent, entry, Vector2i(40, 40), 4)
 	assert(bool(result.get("ok", false)), "A chunk with no settlement features should be a valid empty composition")
 	assert(parent.get_child_count() == 0, "Empty chunks should not receive stray presentation nodes")
+	parent.free()
+
+func _test_shared_explicit_footprint_boundary_is_presented_once() -> void:
+	var entry := {
+		"id": "shared_wall_test",
+		"origin": Vector2i.ZERO,
+		"definition": {
+			"presentation": {"mode": "chunked"},
+			"layout": {
+				"buildings": [
+					{
+						"id": "BuildingA", "archetype": "manor", "center": {"q": 0, "r": 0},
+						"footprint_geometry": {
+							"mode": "explicit_axial_mask",
+							"floor_hexes": [{"q": 0, "r": 0}],
+							"wall_hexes": [{"q": 1, "r": 0}]
+						}
+					},
+					{
+						"id": "BuildingB", "archetype": "manor", "center": {"q": 1, "r": 0},
+						"footprint_geometry": {
+							"mode": "explicit_axial_mask",
+							"floor_hexes": [{"q": 1, "r": 0}],
+							"wall_hexes": [{"q": 0, "r": 0}]
+						}
+					}
+				],
+				"paths": [], "bridges": [], "fields": [], "props": []
+			}
+		}
+	}
+	var parent := Node3D.new()
+	var result: Dictionary = COMPOSER.compose_chunk(parent, entry, Vector2i.ZERO, 8)
+	assert(bool(result.get("ok", false)), "Adjacent explicit building masks should compose: %s" % result)
+	var shared_nodes := parent.find_children("FootprintSharedWall_*", "MeshInstance3D", true, false)
+	var shared_faces := shared_nodes.filter(func(node: Node): return not String(node.name).ends_with("_Top") and not String(node.name).ends_with("_Base"))
+	assert(shared_faces.size() == 1, "An adjoining floor/wall pair must produce exactly one shared wall face")
+	assert(parent.find_children("FootprintWall_*", "MeshInstance3D", true, false).is_empty(), "The occupied perimeter wall cells must not also render as separate walls")
+	parent.free()
+
+
+func _test_integration_only_fort_buildings_do_not_duplicate_exterior_shells() -> void:
+	var terrain = TERRAIN_DATA.new()
+	for site_id in ["northwatch_keep_site", "ridgehold_keep_site"]:
+		var site_entry: Dictionary = {}
+		for entry in terrain.settlement_layouts:
+			if String(entry.get("id", "")) == site_id:
+				site_entry = entry
+				break
+		assert(not site_entry.is_empty(), site_id + " must be available to the chunk composer")
+		var site_buildings: Array = site_entry.get("definition", {}).get("layout", {}).get("buildings", [])
+		assert(site_buildings.size() == 1, site_id + " should expose exactly one integration-only keep identity")
+		var centre_data: Dictionary = site_buildings[0].get("center", {})
+		var centre := Vector2i(int(centre_data.get("q", 0)), int(centre_data.get("r", 0)))
+		var parent := Node3D.new()
+		var result: Dictionary = COMPOSER.compose_chunk(
+			parent, site_entry, centre - Vector2i(12, 12), 24, HexGrid.DEFAULT_RADIUS_M
+		)
+		assert(bool(result.get("ok", false)), site_id + " should compose without a duplicate shell: %s" % result)
+		assert(int(result.get("buildings", 0)) == 0, site_id + " should not render a second building shell over the source-authored fort terrain geometry")
+		assert(parent.get_child_count() == 0, site_id + " should leave existing fort terrain presentation ownership unchanged")
+		parent.free()
+
+
+func _test_hallis_polygon_and_both_doors_reach_building_factory() -> void:
+	var terrain = TERRAIN_DATA.new()
+	var silverhart_entry: Dictionary = {}
+	for entry in terrain.settlement_layouts:
+		if String(entry.get("id", "")) == "silverhart":
+			silverhart_entry = entry
+			break
+	assert(not silverhart_entry.is_empty(), "Silverhart canonical layout must be available")
+	var hallis: Dictionary = {}
+	for building_variant in silverhart_entry.get("definition", {}).get("layout", {}).get("buildings", []):
+		if building_variant is Dictionary and String(building_variant.get("id", "")) == "silverhart_builder_house":
+			hallis = building_variant
+			break
+	assert(not hallis.is_empty(), "Hallis's house must be in the canonical Silverhart building layout")
+	var centre := Vector2i(int(hallis.get("center", {}).get("q", 0)), int(hallis.get("center", {}).get("r", 0)))
+	var parent := Node3D.new()
+	var result: Dictionary = COMPOSER.compose_chunk(
+		parent,
+		silverhart_entry,
+		centre - Vector2i(8, 8),
+		16,
+		HexGrid.DEFAULT_RADIUS_M
+	)
+	assert(bool(result.get("ok", false)), "Hallis's polygon should compose through the shared building pipeline: %s" % result)
+	var building := parent.get_node_or_null("silverhart_builder_house")
+	assert(building != null, "Hallis's house should be owned by its centre chunk")
+	assert(building.find_children("FootprintFloor_*", "MeshInstance3D", true, false).size() == 40, "All 40 source-authored Hallis floor cells must reach presentation")
+	assert(building.find_children("FootprintWall_*", "MeshInstance3D", true, false).size() > 0, "Hallis's perimeter must be generated from its explicit polygon wall mask")
+	assert(building.find_child("FootprintDoorFrame", true, false) != null, "Hallis's west entrance must be presented")
+	assert(building.find_child("FootprintDoor_1Frame", true, false) != null, "Hallis's south entrance must also be presented")
+	assert(building.find_child("NorthWall_Plaster", true, false) == null, "Hallis's house must not fall back to the rectangular manor shell")
+	parent.free()
+
+
+func _test_corstane_source_mask_reaches_building_factory() -> void:
+	var terrain = TERRAIN_DATA.new()
+	var silverhart_entry: Dictionary = {}
+	for entry in terrain.settlement_layouts:
+		if String(entry.get("id", "")) == "silverhart":
+			silverhart_entry = entry
+			break
+	assert(not silverhart_entry.is_empty(), "Silverhart canonical layout must be available")
+	var corstane: Dictionary = {}
+	for building_variant in silverhart_entry.get("definition", {}).get("layout", {}).get("buildings", []):
+		if building_variant is Dictionary and String(building_variant.get("id", "")) == "silverhart_corstane_manor":
+			corstane = building_variant
+			break
+	assert(not corstane.is_empty(), "Corstane Manor must be in the canonical Silverhart building layout")
+	var centre := Vector2i(int(corstane.get("center", {}).get("q", 0)), int(corstane.get("center", {}).get("r", 0)))
+	var parent := Node3D.new()
+	var result: Dictionary = COMPOSER.compose_chunk(
+		parent,
+		silverhart_entry,
+		centre - Vector2i(8, 8),
+		16,
+		HexGrid.DEFAULT_RADIUS_M
+	)
+	assert(bool(result.get("ok", false)), "Corstane's source footprint should compose through the shared building pipeline: %s" % result)
+	var manor := parent.get_node_or_null("silverhart_corstane_manor")
+	assert(manor != null, "Corstane Manor should be owned by its centre chunk")
+	assert(manor.find_children("FootprintFloor_*", "MeshInstance3D", true, false).size() == 31, "All 31 source-authored Corstane floor cells must reach presentation")
+	assert(manor.find_children("FootprintWall_*", "MeshInstance3D", true, false).size() > 0, "Corstane perimeter walls must be generated from its explicit wall mask")
+	assert(manor.find_child("FootprintDoorFrame", true, false) != null, "Corstane's source entrance must be presented")
+	assert(manor.find_child("NorthWall_Plaster", true, false) == null, "Corstane must not fall back to the rectangular manor shell")
 	parent.free()

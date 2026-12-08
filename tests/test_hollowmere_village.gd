@@ -5,6 +5,7 @@ const WORLD_SETTLEMENT_PRESENTER = preload("res://scripts/world/world_settlement
 const HOLLOWMERE_PRESENTATION = preload("res://data/settlements/hollowmere/presentation.gd")
 const WORLD_BUILDING_FACTORY = preload("res://scripts/world/world_building_factory.gd")
 const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
+const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const HOLLOWMERE_TERRAIN = preload("res://data/settlements/hollowmere/terrain.gd")
 const HOLLOWMERE_SETTLEMENT = preload("res://data/settlements/hollowmere/settlement_definition.gd")
 const HOLLOWMERE_BUILDINGS = preload("res://data/settlements/hollowmere/buildings.gd")
@@ -42,6 +43,8 @@ func _initialize() -> void:
 	_test_main_campaign_world_map()
 	_test_road_network_connectivity()
 	_test_building_thresholds()
+	_test_tavern_door_contract()
+	_test_tavern_stair_geometry()
 	_test_building_definitions_use_shared_factory()
 	_test_hollowmere_character_manifest()
 	_test_animal_actor_registration()
@@ -124,6 +127,28 @@ func _test_road_network_connectivity() -> void:
 	]:
 		assert(visited.has(destination), "Village road does not connect to %s" % destination)
 
+func _test_tavern_stair_geometry() -> void:
+	var stair_steps: Array[Dictionary] = []
+	for feature_variant in HOLLOW_TANKARD_LAYOUT.STRUCTURE.BUILDING_SHELL.get("features", []):
+		if not feature_variant is Dictionary:
+			continue
+		var feature: Dictionary = feature_variant
+		if String(feature.get("name", "")).begins_with("StairStep_"):
+			stair_steps.append(feature)
+	assert(stair_steps.size() == 10, "Hollow Tankard must retain its ten authored physical stair treads")
+	stair_steps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var position_a: Vector3 = a.get("position", Vector3.ZERO)
+		var position_b: Vector3 = b.get("position", Vector3.ZERO)
+		return position_a.y < position_b.y
+	)
+	for index in range(1, stair_steps.size()):
+		var previous: Vector3 = stair_steps[index - 1].get("position", Vector3.ZERO)
+		var current: Vector3 = stair_steps[index].get("position", Vector3.ZERO)
+		assert(current.y > previous.y, "Stair treads must rise monotonically")
+		assert(current.z < previous.z, "Stair treads must progress continuously toward the upper landing")
+	assert(HOLLOW_TANKARD_LAYOUT.STAIR_GROUND_HEX == Vector2i(3, 0), "Ground stair address must remain source-authored")
+	assert(HOLLOW_TANKARD_LAYOUT.STAIR_UPPER_HEX - HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_ORIGIN == Vector2i(3, -1), "Upper stair address must map to the physical top landing")
+
 func _test_building_definitions_use_shared_factory() -> void:
 	var ids: Dictionary = {}
 	var parent := Node3D.new()
@@ -139,9 +164,11 @@ func _test_building_definitions_use_shared_factory() -> void:
 		assert(node.name == String(definition.get("node_name", building_id)), "The authored scene name should be preserved")
 		assert(node.get_meta("source_door_hex") == definition.get("door"), "The logical entrance must match the shared building definition")
 		if building_id == "old_mac_barn":
-			assert(node.find_child("DoorLeaf_Left", true, false) != null and node.find_child("DoorLeaf_Right", true, false) != null, "The barn should use the shared double-door feature")
+			var barn_door := node.find_child("DoorLeaf", true, false)
+			assert(barn_door is Campaign2DoorLeaf, "The barn should use one shared clickable wooden door leaf")
+			assert(node.find_child("DoorLeaf_Left", true, false) == null and node.find_child("DoorLeaf_Right", true, false) == null, "The barn should not create competing door leaves")
 		constructed += 1
-	assert(constructed == 7, "All village and farm buildings should use the shared factory")
+	assert(constructed == 8, "All village and farm buildings should use the shared factory")
 	assert(parent.get_child_count() == constructed, "Each authored definition should create exactly one building root")
 	parent.free()
 
@@ -153,6 +180,65 @@ func _test_building_definitions_use_shared_factory() -> void:
 	assert(village.get_node_or_null("GeneralStore/StoreSignPresentation/StoreSign") != null, "The store sign should remain a separate add-on feature")
 	assert(village.get_node_or_null("Chapel/ChapelBellTowerPresentation/BellTower") != null, "The chapel bell tower should remain a separate add-on feature")
 	village.free()
+func _test_tavern_door_contract() -> void:
+	var door_definition: Dictionary = HOLLOW_TANKARD_LAYOUT.LOGICAL_DEFINITION.get("door", {})
+	assert(HOLLOW_TANKARD_LAYOUT.DOOR_HEX == Vector2i(0, 4), "The Tankard door must use the source-authored (0,4) hex")
+	assert(door_definition.get("hex", Vector2i.ZERO) == Vector2i(0, 4), "The registered door must use the same source-authored hex")
+	assert(String(door_definition.get("id", "")) == HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID, "The logical door ID must match the presentation layout")
+	assert(not bool(door_definition.get("starts_open", true)), "The Tankard door must start closed for the opening scene")
+	assert(bool(door_definition.get("starts_locked", false)), "The Tankard door must start locked until the soldiers enter")
+
+	# The shared interior presenter must create the Tankard door as the same
+	# clickable registry-backed wooden slab used by ordinary building doors.
+	var presenter_script := FileAccess.open("res://scripts/world/world_interior_layout_presenter.gd", FileAccess.READ)
+	assert(presenter_script != null, "The shared interior layout presenter must exist")
+	var presenter_source := presenter_script.get_as_text()
+	assert(presenter_source.contains("campaign2_door_leaf.gd"), "The shared presenter must use the shared door component")
+	assert(presenter_source.contains("door_leaf.configure("), "The shared presenter must bind the component to the authored door hex and side")
+	assert(not presenter_source.contains("var door_pivot := Node3D.new()"), "The shared presenter must not create the old competing static door pivot")
+
+	var door_state := BuildingDoorState.new()
+	door_state.configure(
+		String(door_definition.get("id", "")),
+		String(door_definition.get("building_id", "")),
+		Vector2i(door_definition.get("hex", Vector2i.ZERO)),
+		bool(door_definition.get("starts_open", true)),
+		bool(door_definition.get("starts_locked", false)),
+		int(door_definition.get("durability", 20))
+	)
+	assert(not door_state.is_passable() and door_state.locked, "The opening door must initially block movement")
+	assert(door_state.unlock() and door_state.open(), "The soldiers must be able to unlock and open the door")
+	assert(door_state.is_passable(), "The opening door must become traversable for the soldiers")
+	assert(door_state.close() and not door_state.is_passable(), "The soldiers should be able to close the door behind them")
+	assert(not door_state.locked and door_state.open(), "The closed door must remain unlocked so the player can leave")
+
+	var file := FileAccess.open("res://data/world/campaign2_multistory_locations.json", FileAccess.READ)
+	assert(file != null, "The shared location manifest must exist")
+	var manifest: Variant = JSON.parse_string(file.get_as_text())
+	assert(manifest is Dictionary, "The shared location manifest must be valid JSON")
+	var tavern: Dictionary = {}
+	for location in manifest.get("locations", []):
+		if location is Dictionary and String(location.get("id", "")) == "hollowmere_tavern":
+			tavern = location
+			break
+	assert(not tavern.is_empty(), "The Hollow Tankard must remain in the authored location catalogue")
+	assert(TERRAIN_PROVIDER.is_path(Vector2i(0, 5), HOLLOWMERE_TERRAIN.DEFINITION), "The Tankard door must connect directly to its source-authored outdoor path")
+	var floor_zero: Dictionary = {}
+	for floor_data in tavern.get("floors", []):
+		if floor_data is Dictionary and int(floor_data.get("floor", 999999)) == 0:
+			floor_zero = floor_data
+			break
+	var manifest_door: Dictionary = {}
+	for tile_object in floor_zero.get("tile_objects", []):
+		if tile_object is Dictionary and String(tile_object.get("id", "")) == HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID:
+			manifest_door = tile_object
+			break
+	assert(not manifest_door.is_empty(), "The shared manifest must use the same Tankard door ID as the live building")
+	var manifest_door_position: Dictionary = manifest_door.get("position", {})
+	assert(int(manifest_door_position.get("q", -999)) == 0 and int(manifest_door_position.get("r", -999)) == 4, "The manifest door coordinate must match the continuous-world layout")
+	assert(String(manifest_door.get("type", "")) == "door_closed" and bool(manifest_door.get("locked", false)), "The manifest must preserve the opening door's initial locked state")
+
+
 func _test_building_thresholds() -> void:
 	assert(_is_blocked(Vector2i(0, 18)), "General-store footprint should block movement")
 	assert(_is_blocked(Vector2i(-14, 0)), "Chapel footprint should block movement")
@@ -188,6 +274,9 @@ func _test_hollowmere_character_manifest() -> void:
 		else:
 			assert(HOLLOWMERE_PLACEMENTS.DEFERRED_COMPANIONS.has(character_id), "%s must have a local start or an explicit deferred recruitment-region marker" % character_id)
 	assert(HOLLOWMERE_PLACEMENTS.CHARACTER_STARTS.size() == 13, "Only characters actually present in the opening settlement should have local starts; Reyna is placed at Old Mac’s Farmstead")
+	assert(ids.has("elder_marta"), "Elder Marta must retain her authored Hollowmere character profile")
+	assert(HOLLOWMERE_PLACEMENTS.CHARACTER_STARTS.has("elder_marta"), "Elder Marta must be placed in the opening village")
+	assert(HOLLOWMERE_PLACEMENTS.CHARACTER_STARTS["elder_marta"] == Vector2i(0, -9), "Elder Marta must remain at the authored elder-house position")
 	assert(HOLLOWMERE_PLACEMENTS.DEFERRED_COMPANIONS.size() == 8, "Companions outside the opening settlement should remain explicitly deferred or retain their authored external placement")
 	assert(HOLLOWMERE_PLACEMENTS.FARM_ANIMALS.size() == 6, "All six farm animal placements must remain authored")
 	assert(HOLLOWMERE_PLACEMENTS.WILDERNESS_ANIMALS.size() == 4, "All four ambient wildlife placements must remain authored")

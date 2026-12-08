@@ -138,18 +138,23 @@ static func create_building(parent: Node3D, settlement: Dictionary, definition: 
 				config[key] = String(material_overrides[key])
 	if float(config.width) <= 2.0 or float(config.depth) <= 2.0 or float(config.wall_height) <= 1.5:
 		return null
+	if definition.has("footprint_geometry") and not _is_valid_explicit_footprint(definition.get("footprint_geometry", {})):
+		return null
 
 	var centre := _read_hex(definition.get("center", {}))
 	var root := Node3D.new()
 	root.name = String(definition.get("node_name", building_id))
 	root.position = HexGrid.axial_to_world(centre, HEX_RADIUS)
-	root.rotation.y = deg_to_rad(float(definition.get("rotation_degrees", -30.0)))
+	root.rotation.y = 0.0 if definition.has("footprint_geometry") else deg_to_rad(float(definition.get("rotation_degrees", -30.0)))
 	parent.add_child(root)
 
 	if archetype == "mine_entrance":
 		_build_mine_portal(root, config)
 	elif archetype == "campfire":
 		_build_campfire(root, config)
+	elif definition.has("footprint_geometry"):
+		_build_explicit_footprint(root, config, definition, definition.get("footprint_geometry", {}))
+		_build_roof(root, config)
 	else:
 		_build_shell(root, config, definition)
 		if bool(definition.get("door_enabled", true)):
@@ -184,6 +189,196 @@ static func _resolve_archetype(definition: Dictionary) -> String:
 		return explicit if ARCHETYPES.has(explicit) else ""
 	var kind := String(definition.get("kind", "house")).to_lower().strip_edges()
 	return String(KIND_TO_ARCHETYPE.get(kind, ""))
+
+static func _build_explicit_footprint(root: Node3D, config: Dictionary, definition: Dictionary, geometry: Dictionary) -> void:
+	# Source-authored axial masks take precedence over the rectangular archetype
+	# shell. Archetype dimensions still control wall height and roof scale.
+	var floor_hexes: Dictionary = {}
+	var wall_hexes: Dictionary = {}
+	for value in geometry.get("floor_hexes", []):
+		var hex := _footprint_hex(value)
+		floor_hexes[hex] = true
+	for value in geometry.get("wall_hexes", []):
+		var hex := _footprint_hex(value)
+		if not floor_hexes.has(hex):
+			wall_hexes[hex] = true
+	var origin := _read_hex(definition.get("center", {}))
+	var origin_world := HexGrid.axial_to_world(origin, HEX_RADIUS)
+	var foundation := _material(Color(config.foundation_colour))
+	var floor_material := _material(Color(config.floor_colour))
+	var plaster := _material(Color(config.wall_colour))
+	var timber := _material(Color(config.timber_colour))
+	var wall_height := float(config.wall_height)
+	var sorted_floor: Array = floor_hexes.keys()
+	sorted_floor.sort_custom(_footprint_hex_less)
+	for hex_variant in sorted_floor:
+		var hex: Vector2i = hex_variant
+		var local_position := HexGrid.axial_to_world(hex, HEX_RADIUS) - origin_world
+		var foundation_mesh := CylinderMesh.new()
+		foundation_mesh.top_radius = HEX_RADIUS * 0.99
+		foundation_mesh.bottom_radius = HEX_RADIUS * 0.99
+		foundation_mesh.height = 0.36
+		foundation_mesh.radial_segments = 6
+		var foundation_node := MeshInstance3D.new()
+		foundation_node.name = "FootprintFoundation_%d_%d" % [hex.x, hex.y]
+		foundation_node.mesh = foundation_mesh
+		foundation_node.position = local_position + Vector3.UP * 0.18
+		foundation_node.material_override = foundation
+		root.add_child(foundation_node)
+		var floor_mesh := CylinderMesh.new()
+		floor_mesh.top_radius = HEX_RADIUS * 0.94
+		floor_mesh.bottom_radius = HEX_RADIUS * 0.94
+		floor_mesh.height = 0.12
+		floor_mesh.radial_segments = 6
+		var floor_node := MeshInstance3D.new()
+		floor_node.name = "FootprintFloor_%d_%d" % [hex.x, hex.y]
+		floor_node.mesh = floor_mesh
+		floor_node.position = local_position + Vector3.UP * 0.40
+		floor_node.material_override = floor_material
+		root.add_child(floor_node)
+
+	var wall_edges: Dictionary = {}
+	for floor_variant in sorted_floor:
+		var floor_hex: Vector2i = floor_variant
+		for neighbour in HexGrid.neighbors(floor_hex):
+			if not wall_hexes.has(neighbour):
+				continue
+			var edge_key := "%d,%d|%d,%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y]
+			if wall_edges.has(edge_key):
+				continue
+			wall_edges[edge_key] = true
+			var inside_world := HexGrid.axial_to_world(floor_hex, HEX_RADIUS)
+			var outside_world := HexGrid.axial_to_world(neighbour, HEX_RADIUS)
+			var normal := (outside_world - inside_world).normalized()
+			var midpoint := (inside_world + outside_world) * 0.5 - origin_world
+			_add_footprint_wall_face(root, "FootprintWall_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], midpoint, normal, wall_height, plaster, timber)
+	for edge_variant in geometry.get("shared_wall_edges", []):
+		if not edge_variant is Dictionary:
+			continue
+		var edge: Dictionary = edge_variant
+		var inside_a := _footprint_hex(edge.get("inside_hex_a", {}))
+		var inside_b := _footprint_hex(edge.get("inside_hex_b", {}))
+		if inside_a.x == 2147483647 or inside_b.x == 2147483647:
+			continue
+		var edge_a_world := HexGrid.axial_to_world(inside_a, HEX_RADIUS)
+		var edge_b_world := HexGrid.axial_to_world(inside_b, HEX_RADIUS)
+		var edge_normal := (edge_b_world - edge_a_world).normalized()
+		var edge_midpoint := (edge_a_world + edge_b_world) * 0.5 - origin_world
+		_add_footprint_wall_face(root, "FootprintSharedWall_%d_%d_%d_%d" % [inside_a.x, inside_a.y, inside_b.x, inside_b.y], edge_midpoint, edge_normal, wall_height, plaster, timber)
+
+	var door_records: Variant = geometry.get("doors", [])
+	if door_records is Array and not door_records.is_empty():
+		for index in range(door_records.size()):
+			var door_record: Variant = door_records[index]
+			if not door_record is Dictionary:
+				continue
+			var door_data: Dictionary = door_record
+			var door_hex := _footprint_hex(door_data.get("position", {}))
+			var door_side := String(door_data.get("side", definition.get("door_side", "east"))).to_lower()
+			var node_prefix := "FootprintDoor" if index == 0 else "FootprintDoor_%d" % index
+			_add_explicit_footprint_door(root, node_prefix, door_hex, door_side, origin_world, config)
+	else:
+		var door_hex := _footprint_hex(geometry.get("door", definition.get("door", {})))
+		if floor_hexes.has(door_hex):
+			_add_explicit_footprint_door(
+				root,
+				"FootprintDoor",
+				door_hex,
+				String(definition.get("door_side", "east")).to_lower(),
+				origin_world,
+				config
+			)
+
+
+static func _add_explicit_footprint_door(
+	root: Node3D,
+	node_prefix: String,
+	door_hex: Vector2i,
+	door_side: String,
+	origin_world: Vector3,
+	config: Dictionary
+) -> void:
+	var outward := Vector3.RIGHT
+	var frame_size := Vector3(0.18, 2.75, 1.45)
+	match door_side:
+		"west":
+			outward = Vector3.LEFT
+		"north":
+			outward = Vector3.FORWARD
+			frame_size = Vector3(1.45, 2.75, 0.18)
+		"south":
+			outward = Vector3.BACK
+			frame_size = Vector3(1.45, 2.75, 0.18)
+	var door_local := HexGrid.axial_to_world(door_hex, HEX_RADIUS) - origin_world
+	var door_centre := door_local + outward * (HEX_RADIUS * 0.72) + Vector3.UP * 1.55
+	var door_timber := _material(Color(config.timber_colour))
+	var door_material := _material(Color(config.door_colour))
+	_add_box(root, node_prefix + "Frame", door_centre, frame_size, door_timber)
+	var leaf_width := 1.25
+	var leaf := preload("res://scripts/world/campaign2_door_leaf.gd").new() as Campaign2DoorLeaf
+	leaf.name = node_prefix + "Leaf"
+	leaf.configure(door_hex, door_side, leaf_width, Color(config.door_colour))
+	var tangent := Vector3.FORWARD if door_side in ["east", "west"] else Vector3.RIGHT
+	leaf.position = door_centre + outward * 0.12 - tangent * (leaf_width * 0.5)
+	root.add_child(leaf)
+
+static func _add_footprint_wall_face(root: Node3D, node_prefix: String, midpoint: Vector3, normal: Vector3, wall_height: float, plaster: Material, timber: Material) -> void:
+	var tangent := Vector3(-normal.z, 0.0, normal.x)
+	var wall_centre := midpoint + Vector3.UP * (wall_height * 0.5 + 0.4)
+	var wall := _add_box(root, node_prefix, wall_centre, Vector3(HEX_RADIUS * 1.015, wall_height, 0.18), plaster)
+	wall.rotation.y = atan2(-tangent.z, tangent.x)
+	var beam_height := 0.16
+	var top_beam := _add_box(root, node_prefix + "_Top", wall_centre + Vector3.UP * (wall_height * 0.5 - beam_height * 0.5), Vector3(HEX_RADIUS * 1.04, beam_height, 0.22), timber)
+	top_beam.rotation.y = wall.rotation.y
+	var bottom_beam := _add_box(root, node_prefix + "_Base", wall_centre - Vector3.UP * (wall_height * 0.5 - beam_height * 0.5), Vector3(HEX_RADIUS * 1.04, beam_height, 0.22), timber)
+	bottom_beam.rotation.y = wall.rotation.y
+
+static func _is_valid_explicit_footprint(value: Variant) -> bool:
+	if not value is Dictionary or String(value.get("mode", "")) != "explicit_axial_mask":
+		return false
+	var floor_values: Variant = value.get("floor_hexes", null)
+	var wall_values: Variant = value.get("wall_hexes", null)
+	if not floor_values is Array or not wall_values is Array or floor_values.is_empty():
+		return false
+	var floor_lookup: Dictionary = {}
+	for hex_value in floor_values:
+		var hex := _footprint_hex(hex_value)
+		if hex.x == 2147483647 or hex.y == 2147483647:
+			return false
+		floor_lookup[hex] = true
+	for hex_value in wall_values:
+		var hex := _footprint_hex(hex_value)
+		if hex.x == 2147483647 or hex.y == 2147483647:
+			return false
+	var doors: Variant = value.get("doors", [])
+	if not doors is Array:
+		return false
+	for door_variant in doors:
+		if not door_variant is Dictionary:
+			return false
+		var door_data: Dictionary = door_variant
+		var door_hex := _footprint_hex(door_data.get("position", {}))
+		var door_side := String(door_data.get("side", "")).to_lower()
+		if not floor_lookup.has(door_hex) or door_side not in ["north", "south", "east", "west"]:
+			return false
+	if value.has("door"):
+		var primary_door := _footprint_hex(value.get("door", {}))
+		if not floor_lookup.has(primary_door):
+			return false
+	return true
+
+static func _footprint_hex(value: Variant) -> Vector2i:
+	if value is Vector2i:
+		return value
+	if value is Dictionary and value.has("q") and value.has("r"):
+		var q_value: Variant = value.q
+		var r_value: Variant = value.r
+		if typeof(q_value) in [TYPE_INT, TYPE_FLOAT] and typeof(r_value) in [TYPE_INT, TYPE_FLOAT]:
+			return Vector2i(int(q_value), int(r_value))
+	return Vector2i(2147483647, 2147483647)
+
+static func _footprint_hex_less(a: Vector2i, b: Vector2i) -> bool:
+	return a.x < b.x if a.x != b.x else a.y < b.y
 
 static func _build_shell(root: Node3D, config: Dictionary, definition: Dictionary) -> void:
 	var width := float(config.width)
@@ -246,20 +441,13 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 	else:
 		_add_box(root, "DoorFrame", offset + Vector3.UP * 1.55, Vector3(frame_width, 2.75, 0.22), timber)
 	var leaf_offset := offset + outward * 0.13 + Vector3.UP * 1.48
-	if _has_feature(definition, "double_door"):
-		var tangent := Vector3.FORWARD if side in ["east", "west"] else Vector3.RIGHT
-		var leaf_width := frame_width * 0.48
-		for index in range(2):
-			var direction := -1.0 if index == 0 else 1.0
-			var leaf_centre := leaf_offset + tangent * direction * frame_width * 0.25
-			var leaf_size := Vector3(0.12, 2.75, leaf_width) if side in ["east", "west"] else Vector3(leaf_width, 2.75, 0.12)
-			leaf_centre.y = 1.775
-			_add_box(root, "DoorLeaf_%s" % ("Left" if index == 0 else "Right"), leaf_centre, leaf_size, door)
-	else:
-		if side in ["east", "west"]:
-			_add_box(root, "DoorLeaf", leaf_offset, Vector3(0.12, 2.42, frame_width * 0.82), door)
-		else:
-			_add_box(root, "DoorLeaf", leaf_offset, Vector3(frame_width * 0.82, 2.42, 0.12), door)
+	var leaf_width := frame_width * (0.96 if _has_feature(definition, "double_door") else 0.82)
+	var leaf := preload("res://scripts/world/campaign2_door_leaf.gd").new() as Campaign2DoorLeaf
+	leaf.name = "DoorLeaf"
+	leaf.configure(_read_hex(definition.get("door", {})), side, leaf_width, Color(config.door_colour))
+	var tangent := Vector3.FORWARD if side in ["east", "west"] else Vector3.RIGHT
+	leaf.position = leaf_offset - tangent * (leaf_width * 0.5)
+	root.add_child(leaf)
 	_add_box(root, "PorchStep", offset + outward * 0.75 + Vector3(0.0, 0.22, 0.0), Vector3(1.5, 0.3, 2.6), _material(Color(config.foundation_colour)))
 
 static func _build_windows(root: Node3D, config: Dictionary, definition: Dictionary) -> void:

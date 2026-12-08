@@ -28,15 +28,10 @@ const MALE_PREVIEW_ASSET := "res://art/characters/ara_runtime/ara_player_male_bo
 const ARA_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 
 var name_edit: LineEdit
-var game_mode_select: OptionButton
-var campaign_select: OptionButton
 var difficulty_select: OptionButton
-var ironman_check: CheckBox
-var arena_rewards_check: CheckBox
 var race_select: OptionButton
 var class_select: OptionButton
 var rules_preview: Label
-var mode_note: Label
 var start_button: Button
 var presentation_select: OptionButton
 var pronoun_select: OptionButton
@@ -101,13 +96,6 @@ func _build_screen() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	panel.add_child(title)
 
-	var intro := Label.new()
-	intro.text = "Choose who arrives in Hollowmere, the opening village of the Main Campaign. Identity, presentation and appearance are independent."
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	intro.add_theme_color_override("font_color", Color(0.78, 0.79, 0.78))
-	panel.add_child(intro)
-
 	_section(panel, "LIVE CHARACTER PREVIEW")
 	var preview_container := SubViewportContainer.new()
 	preview_container.custom_minimum_size = Vector2(0, 280)
@@ -154,6 +142,9 @@ func _build_screen() -> void:
 	preview_camera.current = true
 	preview_actor = ARA_ACTOR.new() as AraCharacterActor
 	preview_actor.name = "PreviewCharacter"
+	# Gameplay models need a 180-degree local yaw correction; the creator camera
+	# looks from +Z, so cancel that correction only for this preview instance.
+	preview_actor.rotation.y = PI
 	preview_world.add_child(preview_actor)
 	preview_status = Label.new()
 	preview_status.text = "Loading character preview…"
@@ -162,28 +153,13 @@ func _build_screen() -> void:
 	preview_status.add_theme_color_override("font_color", Color(0.9, 0.75, 0.48))
 	panel.add_child(preview_status)
 
-	_section(panel, "GAME MODE")
-	game_mode_select = _option_row(panel, "Mode", ["Campaign", "Arena"])
-	campaign_select = _option_row(panel, "Campaign", ["Main Campaign — Hollowmere"])
-	campaign_select.set_item_metadata(0, "2")
+	_section(panel, "CAMPAIGN SETTINGS")
 	difficulty_select = _option_row(panel, "Difficulty", ["Easy", "Normal", "Hard"])
 	for i in range(3):
 		difficulty_select.set_item_metadata(i, ["easy", "normal", "hard"][i])
-	ironman_check = CheckBox.new()
-	ironman_check.text = "Ironman run (save enforcement not yet ported)"
-	panel.add_child(ironman_check)
-	arena_rewards_check = CheckBox.new()
-	arena_rewards_check.text = "Arena roguelike rewards"
-	arena_rewards_check.button_pressed = true
-	panel.add_child(arena_rewards_check)
-	mode_note = Label.new()
-	mode_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mode_note.add_theme_color_override("font_color", Color(0.9, 0.75, 0.48))
-	panel.add_child(mode_note)
-	game_mode_select.item_selected.connect(_update_mode_controls)
-	_update_mode_controls(0)
+	_select_metadata(difficulty_select, "normal")
 
-	_section(panel, "IDENTITY & CHARACTER")
+	_section(panel, "IDENTITY")
 	name_edit = _line_edit(panel, "Character name", "Your name")
 	race_select = _option_row(panel, "Race", [])
 	for race_id in RULES.race_ids():
@@ -194,13 +170,7 @@ func _build_screen() -> void:
 		class_select.add_item(String(RULES.class_definition(class_id).get("label", class_id)))
 		class_select.set_item_metadata(class_select.item_count - 1, class_id)
 	_select_metadata(race_select, "human")
-	var race_note := Label.new()
-	race_note.text = "Race changes your starting attribute pools and available racial skill trees. All races currently share the existing character models; appearance is chosen separately."
-	race_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	race_note.add_theme_color_override("font_color", Color(0.78, 0.82, 0.76))
-	panel.add_child(race_note)
 	_select_metadata(class_select, "fighter")
-	_select_metadata(difficulty_select, "normal")
 	race_select.item_selected.connect(_refresh_character_preview)
 	class_select.item_selected.connect(_refresh_character_preview)
 	class_select.item_selected.connect(_refresh_appearance_preview)
@@ -239,12 +209,19 @@ func _build_screen() -> void:
 	male_anatomy_section = VBoxContainer.new()
 	male_anatomy_section.add_theme_constant_override("separation", 6)
 	panel.add_child(male_anatomy_section)
-	_section(male_anatomy_section, "MALE ANATOMY")
-	var male_anatomy_note := Label.new()
-	male_anatomy_note.text = "Optional adult anatomy customisation. Sliders cover the measured 5th–95th percentile range; the midpoint is the population average."
-	male_anatomy_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	male_anatomy_note.add_theme_color_override("font_color", Color(0.78, 0.82, 0.76))
-	male_anatomy_section.add_child(male_anatomy_note)
+	var male_anatomy_header := Button.new()
+	male_anatomy_header.text = "+ MALE ANATOMY"
+	male_anatomy_header.toggle_mode = true
+	male_anatomy_header.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	male_anatomy_section.add_child(male_anatomy_header)
+	var male_anatomy_content := VBoxContainer.new()
+	male_anatomy_content.visible = false
+	male_anatomy_content.add_theme_constant_override("separation", 6)
+	male_anatomy_section.add_child(male_anatomy_content)
+	male_anatomy_header.toggled.connect(func(expanded: bool):
+		male_anatomy_content.visible = expanded
+		male_anatomy_header.text = ("− " if expanded else "+ ") + "MALE ANATOMY"
+	)
 	male_anatomy_length_slider = HSlider.new()
 	male_anatomy_length_slider.min_value = 0.0
 	male_anatomy_length_slider.max_value = 1.0
@@ -257,7 +234,7 @@ func _build_screen() -> void:
 	male_length_label.custom_minimum_size.x = 135
 	male_length_row.add_child(male_length_label)
 	male_length_row.add_child(male_anatomy_length_slider)
-	male_anatomy_section.add_child(male_length_row)
+	male_anatomy_content.add_child(male_length_row)
 	male_anatomy_girth_slider = HSlider.new()
 	male_anatomy_girth_slider.min_value = 0.0
 	male_anatomy_girth_slider.max_value = 1.0
@@ -270,10 +247,10 @@ func _build_screen() -> void:
 	male_girth_label.custom_minimum_size.x = 135
 	male_girth_row.add_child(male_girth_label)
 	male_girth_row.add_child(male_anatomy_girth_slider)
-	male_anatomy_section.add_child(male_girth_row)
+	male_anatomy_content.add_child(male_girth_row)
 	male_anatomy_summary = Label.new()
 	male_anatomy_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	male_anatomy_section.add_child(male_anatomy_summary)
+	male_anatomy_content.add_child(male_anatomy_summary)
 	male_anatomy_length_slider.value_changed.connect(_refresh_appearance_preview_value)
 	male_anatomy_girth_slider.value_changed.connect(_refresh_appearance_preview_value)
 
@@ -282,15 +259,10 @@ func _build_screen() -> void:
 	height_slider.value_changed.connect(_refresh_appearance_preview_value)
 
 
-	_section(panel, "BODY HAIR")
-	var body_hair_note := Label.new()
-	body_hair_note.text = "Choose areas, density and pubic style. Settings are saved in your character profile; the current preview does not yet regenerate the skin texture live."
-	body_hair_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body_hair_note.add_theme_color_override("font_color", Color(0.78, 0.82, 0.76))
-	panel.add_child(body_hair_note)
+	var body_hair_content := _collapsible_section(panel, "BODY HAIR")
 	for area in ["armpits", "chest", "arms", "legs", "pubic"]:
 		var hair_row := HBoxContainer.new()
-		panel.add_child(hair_row)
+		body_hair_content.add_child(hair_row)
 		var hair_check := CheckBox.new()
 		hair_check.text = area.capitalize()
 		hair_check.custom_minimum_size.x = 135
@@ -308,43 +280,46 @@ func _build_screen() -> void:
 		hair_check.toggled.connect(func(enabled: bool): density_slider.editable = not enabled)
 		hair_check.toggled.connect(func(_enabled: bool): _refresh_appearance_preview(0))
 		density_slider.value_changed.connect(_refresh_appearance_preview_value)
-	body_hair_style_select = _option_row(panel, "Pubic style", ["Natural", "Trimmed", "Landing strip", "Triangle", "Full"])
+	body_hair_style_select = _option_row(body_hair_content, "Pubic style", ["Natural", "Trimmed", "Landing strip", "Triangle", "Full"])
 	body_hair_style_select.item_selected.connect(_refresh_appearance_preview)
 
-	_section(panel, "PIERCINGS & TATTOOS")
+	var details_content := _collapsible_section(panel, "PIERCINGS & TATTOOS")
 	ear_piercing_check = CheckBox.new()
 	ear_piercing_check.text = "Ear hoops / studs"
-	panel.add_child(ear_piercing_check)
+	details_content.add_child(ear_piercing_check)
 	nipple_piercing_check = CheckBox.new()
 	nipple_piercing_check.text = "Left nipple hoop"
-	panel.add_child(nipple_piercing_check)
+	details_content.add_child(nipple_piercing_check)
 	clit_piercing_check = CheckBox.new()
 	clit_piercing_check.text = "Clitoral hood barbell"
-	panel.add_child(clit_piercing_check)
-	tattoo_style_select = _option_row(panel, "Tattoo design", ["None", "Arcane constellation", "Shoulder-back motif"])
+	details_content.add_child(clit_piercing_check)
+	tattoo_style_select = _option_row(details_content, "Tattoo design", ["None", "Arcane constellation", "Shoulder-back motif"])
 	for control in [ear_piercing_check, nipple_piercing_check, clit_piercing_check]:
 		control.toggled.connect(func(_pressed: bool): _refresh_appearance_preview(0))
 	tattoo_style_select.item_selected.connect(_refresh_appearance_preview)
-
-	_section(panel, "STARTING EQUIPMENT")
-	var equipment_note := Label.new()
-	equipment_note.text = "Your selected class determines its starting inventory. Equipped armour, weapons and shields appear on the preview when their Workshop and prop assets are installed. You can change equipment later from the in-game Inventory screen."
-	equipment_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	equipment_note.add_theme_color_override("font_color", Color(0.78, 0.82, 0.76))
-	panel.add_child(equipment_note)
-
-	var note := Label.new()
-	note.text = "Appearance choices use the shared Ara character rig. Hairstyles are separate skinned exports; body proportions use only morph targets present in the exported model."
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_color_override("font_color", Color(0.9, 0.75, 0.48))
-	panel.add_child(note)
 
 	start_button = Button.new()
 	start_button.text = "BEGIN MAIN CAMPAIGN"
 	start_button.custom_minimum_size = Vector2(0, 52)
 	start_button.pressed.connect(_finish)
 	panel.add_child(start_button)
-	_update_mode_controls(game_mode_select.selected)
+
+func _collapsible_section(parent: VBoxContainer, title_text: String) -> VBoxContainer:
+	var header := Button.new()
+	header.text = "+ " + title_text
+	header.toggle_mode = true
+	header.button_pressed = false
+	header.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	parent.add_child(header)
+	var content := VBoxContainer.new()
+	content.visible = false
+	content.add_theme_constant_override("separation", 6)
+	parent.add_child(content)
+	header.toggled.connect(func(expanded: bool):
+		content.visible = expanded
+		header.text = ("− " if expanded else "+ ") + title_text
+	)
+	return content
 
 func _section(parent: VBoxContainer, text_value: String) -> void:
 	var label := Label.new()
@@ -393,11 +368,7 @@ func _load_saved_profile() -> void:
 	name_edit.text = str(data.get("name", ""))
 	_select_metadata(race_select, str(data.get("race", "human")))
 	_select_metadata(class_select, str(data.get("character_class", "fighter")))
-	_select_text(game_mode_select, "Campaign" if str(data.get("game_mode", "campaign")) == "campaign" else "Arena")
 	_select_metadata(difficulty_select, str(data.get("difficulty_mode", "normal")))
-	ironman_check.button_pressed = bool(data.get("ironman_mode", false))
-	_select_metadata(campaign_select, str(data.get("campaign_id", "2")))
-	arena_rewards_check.button_pressed = bool(data.get("arena_roguelike_rewards", true))
 	_select_text(body_variant_select, "Male" if str(data.get("body_variant", "female")) == "male" else "Female")
 	_select_text(presentation_select, str(data.get("gender_presentation", "Masculine")))
 	_select_text(pronoun_select, str(data.get("pronoun_preset", "They / them")))
@@ -429,7 +400,6 @@ func _load_saved_profile() -> void:
 		density_slider.value = clampf(float(area_settings.get("density", 0.5)), 0.0, 1.0)
 		density_slider.editable = not enabled
 	_select_text(body_hair_style_select, str(saved_body_hair.get("pubic_style", "Natural")))
-	_update_mode_controls(game_mode_select.selected)
 
 func _select_metadata(select: OptionButton, value: String) -> void:
 	for index in range(select.item_count):
@@ -453,12 +423,12 @@ func _refresh_character_preview(_index: int) -> void:
 		return
 	var asset_path := MALE_PREVIEW_ASSET if variant == "male" else FEMALE_PREVIEW_ASSET
 	if not ResourceLoader.exists(asset_path):
-		preview_status.text = "Preview asset not found: %s. Your appearance choices can still be saved." % asset_path
+		preview_status.text = "Character preview unavailable. Your appearance choices can still be saved."
 		return
 	if preview_variant_loaded != variant:
 		var body_resource := await _load_preview_asset(asset_path, "%s Ara body model" % variant.capitalize(), 0, 2)
 		if body_resource == null or not preview_actor.configure(asset_path):
-			preview_status.text = "Preview asset unavailable or failed to instantiate: %s. Your appearance choices can still be saved." % asset_path
+			preview_status.text = "Character preview couldn't be loaded. Your appearance choices can still be saved."
 			preview_variant_loaded = ""
 			return
 		preview_variant_loaded = variant
@@ -488,21 +458,20 @@ func _refresh_character_preview(_index: int) -> void:
 		if hair_id == "none":
 			preview_actor.clear_hairstyle()
 			hair_loaded = true
-			preview_status.text = "Loaded 2 of 2 assets · %s body ready · no separate hairstyle required." % variant.capitalize()
+			preview_status.text = "Character preview ready."
 		elif ResourceLoader.exists(hair_path):
 			var hair_resource := await _load_preview_asset(hair_path, "%s hairstyle (%s)" % [hair_style_select.get_item_text(hair_style_select.selected), hair_id], 1, 2)
 			hair_loaded = hair_resource != null and preview_actor.set_hairstyle(hair_path)
 	if using_ara_base and hair_loaded:
-		preview_status.text = "Loaded 2 of 2 assets · %s body and %s hairstyle ready. Hair colour is independently tintable." % [variant.capitalize(), hair_style_select.get_item_text(hair_style_select.selected)]
+		preview_status.text = "Character preview ready."
 	elif using_ara_base:
-		preview_status.text = "Loaded 1 of 2 assets · %s body ready. FAILED: hairstyle asset %s is missing or incompatible with the body skeleton." % [variant.capitalize(), hair_id]
+		preview_status.text = "The character preview is incomplete, but your choices can still be saved."
 	else:
-		preview_status.text = "Loaded 1 of 1 assets · Legacy preview model ready. Install the Ara hair bundle to enable separate hairstyles."
+		preview_status.text = "Character preview ready."
 
 
 func _male_anatomy_profile() -> Dictionary:
-	# Slider positions span the measured 5th–95th percentile interval.
-	# The published mean and SD are absolute centimetre measurements.
+	# The normalised values are mapped onto the character rig's supported morph ranges.
 	var z_length := lerpf(-1.644854, 1.644854, male_anatomy_length_slider.value)
 	var z_girth := lerpf(-1.644854, 1.644854, male_anatomy_girth_slider.value)
 	var length_cm := 13.12 + z_length * 1.66
@@ -558,28 +527,28 @@ func _preview_equipment_for_class() -> Dictionary:
 
 func _load_preview_asset(path: String, description: String, loaded_count: int, total_count: int) -> Resource:
 	if ResourceLoader.has_cached(path):
-		preview_status.text = "Loaded %d of %d assets · Currently loading: %s (cached)" % [loaded_count + 1, total_count, description]
+		preview_status.text = "Preparing character preview…" % [loaded_count + 1, total_count, description]
 		return load(path)
 	var request_error := ResourceLoader.load_threaded_request(path)
 	if request_error != OK and request_error != ERR_BUSY:
-		preview_status.text = "FAILED to start loading %s (error %d)." % [description, request_error]
+		preview_status.text = "Character preview couldn't be loaded. Your appearance choices can still be saved." % [description, request_error]
 		return null
 	var progress: Array = []
 	var status := ResourceLoader.load_threaded_get_status(path, progress)
 	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		var percent := int(round(float(progress[0]) * 100.0)) if not progress.is_empty() else 0
-		preview_status.text = "Loaded %d of %d assets\nCurrently loading: %s (%d%%)" % [loaded_count, total_count, description, percent]
+		preview_status.text = "Preparing character preview…" % [loaded_count, total_count, description, percent]
 		await get_tree().process_frame
 		progress.clear()
 		status = ResourceLoader.load_threaded_get_status(path, progress)
 	if status != ResourceLoader.THREAD_LOAD_LOADED:
-		preview_status.text = "FAILED loading %s (status %d). Check the Godot Output panel for the resource error." % [description, status]
+		preview_status.text = "Character preview couldn't be loaded. Your appearance choices can still be saved." % [description, status]
 		return null
 	var resource := ResourceLoader.load_threaded_get(path)
 	if resource == null:
-		preview_status.text = "FAILED loading %s: Godot returned an empty resource." % description
+		preview_status.text = "Character preview couldn't be loaded. Your appearance choices can still be saved." % description
 		return null
-	preview_status.text = "Loaded %d of %d assets · Finished: %s" % [loaded_count + 1, total_count, description]
+	preview_status.text = "Preparing character preview…" % [loaded_count + 1, total_count, description]
 	return resource
 
 func _rotate_preview(degrees: float) -> void:
@@ -593,17 +562,6 @@ func _refresh_appearance_preview(_index: int) -> void:
 func _refresh_appearance_preview_value(_value: float) -> void:
 	_refresh_appearance_preview(0)
 
-func _update_mode_controls(_index: int) -> void:
-	if game_mode_select == null:
-		return
-	var arena := game_mode_select.get_item_text(game_mode_select.selected) == "Arena"
-	campaign_select.visible = not arena
-	arena_rewards_check.visible = arena
-	mode_note.text = "Arena is selected, but its lobby and combat loop have not yet been ported. Select Campaign to begin the playable Hollowmere opening." if arena else "The Main Campaign opens in Hollowmere using the original Campaign 2 village and regional map. The wider campaign is being migrated in stages. Ironman save enforcement is still pending."
-	if start_button != null:
-		start_button.disabled = arena
-		start_button.text = "ARENA MODE NOT YET AVAILABLE" if arena else "BEGIN MAIN CAMPAIGN"
-
 func _select_text(select: OptionButton, value: String) -> void:
 	for index in range(select.item_count):
 		if select.get_item_text(index) == value:
@@ -611,9 +569,6 @@ func _select_text(select: OptionButton, value: String) -> void:
 			return
 
 func _finish() -> void:
-	if game_mode_select.get_item_text(game_mode_select.selected) == "Arena":
-		mode_note.text = "Arena is not yet playable. Choose Campaign to start."
-		return
 	var pronoun_value := pronoun_select.get_item_text(pronoun_select.selected)
 	var custom_value := custom_pronouns.text.strip_edges()
 	if pronoun_value == "Custom" and custom_value.is_empty():
@@ -627,10 +582,9 @@ func _finish() -> void:
 		"race": _selected_id(race_select, "human"),
 		"character_class": _selected_id(class_select, "fighter"),
 		"game_mode": "campaign",
-		"campaign_id": _selected_id(campaign_select, "2"),
-		"arena_roguelike_rewards": arena_rewards_check.button_pressed,
+		"campaign_id": "2",
 		"difficulty_mode": _selected_id(difficulty_select, "normal"),
-		"ironman_mode": ironman_check.button_pressed,
+		"ironman_mode": false,
 		"body_variant": "male" if body_variant_select.get_item_text(body_variant_select.selected) == "Male" else "female",
 		"height_scale": height_slider.value,
 		"height": inverse_lerp(0.90, 1.10, height_slider.value),

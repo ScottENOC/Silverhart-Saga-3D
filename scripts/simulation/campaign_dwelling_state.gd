@@ -53,6 +53,12 @@ var upgrades: Dictionary = {}
 var furniture_inventory: Dictionary = {}
 ## Each placed entry stores a stable instance ID, catalogue ID, local floor position and rotation.
 var placed_furniture: Dictionary = {}
+## Non-companion NPCs assigned to a permanent household. Companions remain part of the camp roster.
+## Keys are character IDs; values contain dwelling ID, household role and authored routine data.
+var residents: Dictionary = {}
+var steward_breakfast_day: int = -1
+var steward_supper_day: int = -1
+var steward_meals_ready: int = 0
 var next_furniture_instance_id: int = 1
 
 const FLOOR_SIZES := {
@@ -217,6 +223,203 @@ func camp_profile_for(dwelling_id: String) -> Dictionary:
 	profile["placed_furniture"] = (placed_furniture.get(dwelling_id, []) as Array).duplicate(true)
 	return profile
 
+
+
+
+
+const RESIDENT_DAY_ACTIVITIES: Array[String] = ["study_map", "repair_gear", "train", "watch", "socialise", "cook", "housekeeping", "manage_stores", "welcome_guests"]
+const RESIDENT_STATION_ROLES := {
+	"wake": "bedroom", "breakfast": "table", "study_map": "study",
+	"repair_gear": "workshop", "train": "yard", "watch": "threshold",
+	"socialise": "common", "sleep": "bedroom", "cook": "hearth",
+	"housekeeping": "common", "manage_stores": "common", "welcome_guests": "threshold"
+}
+const HALVARD_ID := "steward_halvard_greer"
+const HALVARD_DUTIES: Array[String] = ["cook", "housekeeping", "manage_stores", "welcome_guests"]
+
+
+## Capacity follows the same bed-plus-floor sleeping model used by camp lodging.
+## Residents are not party members and do not consume a party slot.
+func resident_capacity_for(dwelling_id: String) -> int:
+	var profile := camp_profile_for(dwelling_id)
+	if profile.is_empty() or not bool(profile.get("is_sheltered", false)):
+		return 0
+	return maxi(0, int(profile.get("sleeping_capacity", 0))) + maxi(0, int(profile.get("indoor_floor_capacity", 0)))
+
+
+func assign_resident(dwelling_id: String, character_id: String, character_profile: Dictionary = {}) -> Dictionary:
+	var clean_id := character_id.strip_edges()
+	if clean_id.is_empty():
+		return {"ok": false, "reason": "missing_character_id"}
+	if _is_companion_character_id(clean_id):
+		return {"ok": false, "reason": "companions_belong_to_camp_roster"}
+	var profile := camp_profile_for(dwelling_id)
+	if profile.is_empty():
+		return {"ok": false, "reason": "dwelling_not_owned"}
+	if not bool(profile.get("is_sheltered", false)):
+		return {"ok": false, "reason": "dwelling_not_livable"}
+	var existing: Dictionary = residents.get(clean_id, {})
+	if String(existing.get("dwelling_id", "")) == dwelling_id:
+		return {"ok": true, "already_assigned": true, "resident": existing.duplicate(true)}
+	var capacity := resident_capacity_for(dwelling_id)
+	var current_count := resident_ids_for_dwelling(dwelling_id).size()
+	if capacity <= current_count:
+		return {"ok": false, "reason": "residence_at_capacity", "capacity": capacity, "resident_count": current_count}
+	var preferred_activity := _preferred_resident_activity(character_profile)
+	var resident := {
+		"character_id": clean_id,
+		"dwelling_id": dwelling_id,
+		"preferred_activity": preferred_activity,
+		"household_role": String(character_profile.get("household_role", "resident")),
+		"duties": (character_profile.get("duties", []) as Array).duplicate(true)
+	}
+	residents[clean_id] = resident
+	return {"ok": true, "resident": resident.duplicate(true), "capacity": capacity, "resident_count": current_count + 1}
+
+
+## Halvard is a household steward, not a recruitable companion. His appointment
+## is tied to a livable Silverhart manor and persists independently of the party.
+func appoint_halvard_as_steward() -> Dictionary:
+	return assign_resident("silverhart_manor", HALVARD_ID, {
+		"household_role": "steward",
+		"preferred_activity": "cook",
+		"duties": HALVARD_DUTIES
+	})
+
+
+## Halvard cooks from the household food the player has brought home. One
+## breakfast and one supper can be prepared per world day, using existing food
+## items rather than creating ingredients or free meals.
+func prepare_steward_meal(world_seconds: float, player: CharacterState) -> Dictionary:
+	if not residents.has(HALVARD_ID) or String(residents[HALVARD_ID].get("dwelling_id", "")) != "silverhart_manor":
+		return {"ok": false, "reason": "steward_not_assigned"}
+	if player == null:
+		return {"ok": false, "reason": "missing_player"}
+	var day_index := int(floor(world_seconds / 86400.0))
+	var hour := fposmod(world_seconds, 86400.0) / 3600.0
+	var meal_slot := ""
+	if hour >= 7.0 and hour < 9.0 and steward_breakfast_day != day_index:
+		meal_slot = "breakfast"
+	elif hour >= 17.0 and hour < 19.0 and steward_supper_day != day_index:
+		meal_slot = "supper"
+	if meal_slot.is_empty():
+		return {"ok": false, "reason": "outside_cooking_window"}
+	var food_index := -1
+	var food_id := ""
+	for index in range(player.inventory.size()):
+		var item: Dictionary = player.inventory[index]
+		var candidate_id := String(item.get("id", ""))
+		if int(item.get("quantity", 1)) <= 0 or String(ItemCatalog.get_definition(candidate_id).get("type", "")) != "food":
+			continue
+		food_index = index
+		food_id = candidate_id
+		break
+	if food_index < 0:
+		return {"ok": false, "reason": "no_food_for_steward"}
+	# A missed cooking window should only be recorded after ingredients are
+	# actually consumed. This lets Halvard retry later in the same shift if the
+	# player returns with food before the window closes.
+	if meal_slot == "breakfast":
+		steward_breakfast_day = day_index
+	else:
+		steward_supper_day = day_index
+	var quantity := int(player.inventory[food_index].get("quantity", 1))
+	if quantity > 1:
+		player.inventory[food_index]["quantity"] = quantity - 1
+	else:
+		player.inventory.remove_at(food_index)
+	steward_meals_ready += 1
+	return {"ok": true, "meal_slot": meal_slot, "ingredient_id": food_id, "meals_ready": steward_meals_ready}
+
+
+func consume_steward_meal() -> bool:
+	if steward_meals_ready <= 0:
+		return false
+	steward_meals_ready -= 1
+	return true
+
+
+func remove_resident(character_id: String) -> Dictionary:
+	var clean_id := character_id.strip_edges()
+	if not residents.has(clean_id):
+		return {"ok": false, "reason": "resident_not_found"}
+	var previous: Dictionary = residents[clean_id].duplicate(true)
+	residents.erase(clean_id)
+	return {"ok": true, "resident": previous}
+
+
+func resident_ids_for_dwelling(dwelling_id: String) -> Array[String]:
+	var ids: Array[String] = []
+	for character_id_value in residents:
+		var record: Dictionary = residents[character_id_value]
+		if String(record.get("dwelling_id", "")) == dwelling_id:
+			ids.append(String(character_id_value))
+	ids.sort()
+	return ids
+
+
+## Return the current home routine for a resident. The caller supplies local
+## world-clock hour and current party IDs; joining the party temporarily
+## suspends the home schedule without deleting the permanent residence.
+func resident_schedule_for(character_id: String, local_hour: float, party_ids: Array = []) -> Dictionary:
+	if not residents.has(character_id):
+		return {}
+	var resident: Dictionary = residents[character_id]
+	if party_ids.has(character_id):
+		return {"activity": "travelling_with_party", "station_role": "none", "dwelling_id": String(resident.get("dwelling_id", ""))}
+	var hour := fposmod(local_hour, 24.0)
+	var activity := "socialise"
+	if String(resident.get("household_role", "")) == "steward":
+		if hour < 6.0 or hour >= 21.0:
+			activity = "sleep"
+		elif hour < 7.0:
+			activity = "wake"
+		elif hour < 9.0:
+			activity = "cook"
+		elif hour < 12.0:
+			activity = "housekeeping"
+		elif hour < 14.0:
+			activity = "manage_stores"
+		elif hour < 17.0:
+			activity = "welcome_guests"
+		elif hour < 19.0:
+			activity = "cook"
+	else:
+		if hour < 6.0 or hour >= 21.0:
+			activity = "sleep"
+		elif hour < 7.0:
+			activity = "wake"
+		elif hour < 9.0:
+			activity = "breakfast"
+		elif hour < 17.0:
+			activity = String(resident.get("preferred_activity", "socialise"))
+	var station_role := String(RESIDENT_STATION_ROLES.get(activity, "common"))
+	return {
+		"activity": activity,
+		"station_role": station_role,
+		"dwelling_id": String(resident.get("dwelling_id", "")),
+		"household_role": String(resident.get("household_role", "resident")),
+		"duties": (resident.get("duties", []) as Array).duplicate(true)
+	}
+
+
+func _is_companion_character_id(character_id: String) -> bool:
+	return CompanionCampaignContent.is_companion_id(character_id) or CompanionRelationshipState.PROFILES.has(character_id) or character_id == "companion_wren_talbot"
+
+
+func _preferred_resident_activity(character_profile: Dictionary) -> String:
+	var requested := String(character_profile.get("preferred_activity", ""))
+	if RESIDENT_DAY_ACTIVITIES.has(requested):
+		return requested
+	var tags: Variant = character_profile.get("personality_tags", character_profile.get("tags", []))
+	if tags is Array:
+		if tags.has("scholarly"):
+			return "study_map"
+		if tags.has("practical"):
+			return "repair_gear"
+		if tags.has("guardian"):
+			return "watch"
+	return "socialise"
 
 
 func _layout_key_for(dwelling_id: String) -> String:
@@ -425,6 +628,10 @@ func to_dict() -> Dictionary:
 		"upgrades": upgrades.duplicate(true),
 		"furniture_inventory": furniture_inventory.duplicate(true),
 		"placed_furniture": placed_furniture.duplicate(true),
+		"residents": residents.duplicate(true),
+		"steward_breakfast_day": steward_breakfast_day,
+		"steward_supper_day": steward_supper_day,
+		"steward_meals_ready": steward_meals_ready,
 		"next_furniture_instance_id": next_furniture_instance_id
 	}
 
@@ -434,7 +641,13 @@ func from_dict(data: Dictionary) -> bool:
 	var saved_upgrades: Variant = data.get("upgrades", {})
 	var saved_inventory: Variant = data.get("furniture_inventory", {})
 	var saved_placed: Variant = data.get("placed_furniture", {})
-	if not saved_owned is Dictionary or not saved_upgrades is Dictionary or not saved_inventory is Dictionary or not saved_placed is Dictionary:
+	var saved_residents: Variant = data.get("residents", {})
+	var saved_breakfast_day := int(data.get("steward_breakfast_day", -1))
+	var saved_supper_day := int(data.get("steward_supper_day", -1))
+	var saved_meals_ready := int(data.get("steward_meals_ready", 0))
+	if saved_breakfast_day < -1 or saved_supper_day < -1 or saved_meals_ready < 0:
+		return false
+	if not saved_owned is Dictionary or not saved_upgrades is Dictionary or not saved_inventory is Dictionary or not saved_placed is Dictionary or not saved_residents is Dictionary:
 		return false
 	for dwelling_id_value in saved_owned.keys():
 		var known_dwelling := false
@@ -477,9 +690,43 @@ func from_dict(data: Dictionary) -> bool:
 			seen_instances[instance_id] = true
 			entries.append(entry.duplicate(true))
 		validated_placed[dwelling_id] = entries
+	var candidate := CampaignDwellingState.new()
+	candidate.owned = saved_owned.duplicate(true)
+	candidate.upgrades = saved_upgrades.duplicate(true)
+	candidate.placed_furniture = validated_placed.duplicate(true)
+	var validated_residents: Dictionary = {}
+	var resident_counts: Dictionary = {}
+	for character_id_value in saved_residents:
+		var character_id := String(character_id_value)
+		var resident_value: Variant = saved_residents[character_id_value]
+		if character_id.is_empty() or _is_companion_character_id(character_id) or not resident_value is Dictionary:
+			return false
+		var resident: Dictionary = resident_value
+		var dwelling_id := String(resident.get("dwelling_id", ""))
+		var preferred_activity := String(resident.get("preferred_activity", "socialise"))
+		if String(resident.get("character_id", "")) != character_id or not bool(candidate.owned.get(dwelling_id, false)):
+			return false
+		if candidate.resident_capacity_for(dwelling_id) <= 0 or not RESIDENT_DAY_ACTIVITIES.has(preferred_activity):
+			return false
+		validated_residents[character_id] = {
+			"character_id": character_id,
+			"dwelling_id": dwelling_id,
+			"preferred_activity": preferred_activity,
+			"household_role": String(resident.get("household_role", "resident")),
+			"duties": (resident.get("duties", []) as Array).duplicate(true)
+		}
+		resident_counts[dwelling_id] = int(resident_counts.get(dwelling_id, 0)) + 1
+	for dwelling_id_value in resident_counts:
+		var dwelling_id := String(dwelling_id_value)
+		if int(resident_counts[dwelling_id]) > candidate.resident_capacity_for(dwelling_id):
+			return false
 	owned = saved_owned.duplicate(true)
 	upgrades = saved_upgrades.duplicate(true)
 	furniture_inventory = validated_inventory
 	placed_furniture = validated_placed
+	residents = validated_residents
+	steward_breakfast_day = saved_breakfast_day
+	steward_supper_day = saved_supper_day
+	steward_meals_ready = saved_meals_ready
 	next_furniture_instance_id = maxi(1, int(data.get("next_furniture_instance_id", 1)))
 	return true

@@ -1,0 +1,173 @@
+{
+  "character": "mira-ashbrook",
+  "garments": {
+    "bikini_bottom": {
+      "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
+      "cache_key": "a78700c050e1f1c17252c6df8da22f18b845048a1368fe9776bfd2e19e8d542d",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
+      "output_sha256": "2e3acf3b3b500417546a5a7b353951d01f4baf3ef55c4fdaa5c3aa06a8d36d5b",
+      "review_dir": "build/all-npc-garments/mira-ashbrook/bikini_bottom/review",
+      "settings": {
+        "fabric_tension": 0.6,
+        "fit_sliders": {
+          "back_coverage": 0.4478640973790847,
+          "front_coverage": 0.5179556422484832,
+          "leg_cut": 0.5862706112611437,
+          "rise": 0.6198871373291533
+        },
+        "params": {
+          "accessories": [],
+          "african": 0.12,
+          "age": 0.46,
+          "animations": true,
+          "asian": 0.48,
+          "bottom": "none",
+          "breasts": 0.43,
+          "carry": "none",
+          "caucasian": 0.4,
+          "detail": "medium",
+          "earrings": "none",
+          "expression": "neutral",
+          "eyes": "brown",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "tunic": {
+              "color": "#8b6843",
+              "color2": "#b18a59",
+              "pattern": "solid"
+            },
+            "wrapper_long": {
+              "color": "#4d5140",
+              "color2": "#4d5140",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "buzz",
+          "hairColor": "#38251D",
+          "hairTint": "#38251D",
+          "hat": "none",
+          "height": 0.44,
+          "jacket": "none",
+          "legs": 0.43,
+          "muscle": 0.38,
+          "name": "Mira Ashbrook",
+          "outfit": "none",
+          "piercings": [],
+          "proportions": 0.46,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 842,
+          "shoes": "none",
+          "skinTint": "#C99A75",
+          "speechShapes": false,
+          "tattoos": [],
+          "top": "none",
+          "underBottom": "none",
+          "underTop": "none",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.34
+        },
+        "skirt_length_cm": null,
+        "under_garment_sha256": null,
+        "wearer_id": "mira_ashbrook"
+      },
+      "status": "built"
+    },
+    "bikini_top": {
+      "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
+      "cache_key": "2b9bb35c04f872c4fce008a5e3fdb16699b7f16ac4c8be84d7f5fff56bff1f0d",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
+      "output_sha256": "90fdab5efa9cee4493b29f2421dc9eda43d0d1133d9db2f853dea0c4ac343775",
+      "review_dir": "build/all-npc-garments/mira-ashbrook/bikini_top/review",
+      "settings": {
+        "fabric_tension": null,
+        "fit_sliders": null,
+        "params": {
+          "accessories": [],
+          "african": 0.12,
+          "age": 0.46,
+          "animations": true,
+          "asian": 0.48,
+          "bottom": "none",
+          "breasts": 0.43,
+          "carry": "none",
+          "caucasian": 0.4,
+          "detail": "medium",
+          "earrings": "none",
+          "expression": "neutral",
+          "eyes": "brown",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "tunic": {
+              "color": "#8b6843",
+              "color2": "#b18a59",
+              "pattern": "solid"
+            },
+            "wrapper_long": {
+              "color": "#4d5140",
+              "color2": "#4d5140",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "buzz",
+          "hairColor": "#38251D",
+          "hairTint": "#38251D",
+          "hat": "none",
+          "height": 0.44,
+          "jacket": "none",
+          "legs": 0.43,
+          "muscle": 0.38,
+          "name": "Mira Ashbrook",
+          "outfit": "none",
+          "piercings": [],
+          "proportions": 0.46,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 842,
+          "shoes": "none",
+          "skinTint": "#C99A75",
+          "speechShapes": false,
+          "tattoos": [],
+          "top": "none",
+          "underBottom": "none",
+          "underTop": "none",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.34
+        },
+        "skirt_length_cm": null,
+        "under_garment_sha256": null,
+        "wearer_id": "mira_ashbrook"
+      },
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
+      "cache_key": "ea1b4ac90dafd5cd16a0d3fdada029fb02c74d854b7677e9891afd585bbf42f1",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_bottom/bikini_bottom/mira-ashbrook_Ara_Traditional_Briefs.obj', '--skirt-ease-cm', '2.0']' returned non-zero exit status 1.",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
+      "status": "failed"
+    }
+  },
+  "review_candidates": {
+    "skirt": {
+      "diagnostics_dir": "build/all-npc-garments/mira-ashbrook/skirt/diagnostics",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_bottom/bikini_bottom/mira-ashbrook_Ara_Traditional_Briefs.obj', '--skirt-ease-cm', '2.0']' returned non-zero exit status 1.",
+      "garment_only_glb": "build/all-npc-garments/mira-ashbrook/skirt/skirt/mira-ashbrook-skirt-runtime.glb",
+      "garment_only_sha256": "d4c6087ebf95761a34a73874bfca0a93b403446ed6df7bf616defcd8dcb3fa92",
+      "preview_glb": "build/all-npc-garments/mira-ashbrook/skirt/skirt/mira-ashbrook-skirt-preview.glb",
+      "preview_sha256": "35e75abbf17e64932d18c3e2ab06936ac8e9104fbbc038038c2d96818fe34c6c",
+      "review_dir": "build/all-npc-garments/mira-ashbrook/skirt/skirt/review",
+      "status": "failed_fit_review_only"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}

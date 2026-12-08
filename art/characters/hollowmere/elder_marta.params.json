@@ -15,19 +15,17 @@
   "facialHair": "none",
   "tattoos": [],
   "outfit": "none",
-  "top": "long_tunic",
-  "underTop": "bra",
+  "top": "none",
+  "underTop": "none",
   "underBottom": "none",
   "jacket": "none",
-  "bottom": "wrapper_long",
+  "bottom": "none",
   "underwear": false,
-  "shoes": "sandals",
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
-  "accessories": [
-    "bead_necklace"
-  ],
+  "accessories": [],
   "garmentStyles": {
     "long_tunic": {
       "pattern": "solid",
@@ -52,5 +50,7 @@
   "legs": 0.42,
   "breasts": 0.4,
   "skinTint": "#E0B99B",
-  "name": "Elder Marta Wynfield"
+  "name": "Elder Marta Wynfield",
+  "earrings": "none",
+  "piercings": []
 }

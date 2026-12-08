@@ -1,0 +1,2532 @@
+{
+  "schema_version": 1,
+  "coordinate_system": "campaign2_local_axial_qr",
+  "source_commit": "4de96f16889d43cae91e03832c8eb1c1b4b00e42",
+  "description": "Explicit source-to-target entry and return-point inventory. Coordinates are authored data; return policies distinguish continuous walking from streamed site and secret-network transitions. Identity link status is copied from the canonical interior/exterior registry; entry_status independently records physical entry/return readiness.",
+  "contracts": [
+    {
+      "location_id": "hollowmere_chapel",
+      "source_anchor": {
+        "q": -14,
+        "r": 0
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "hollowmere_chapel_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -11,
+          "r": 0
+        }
+      },
+      "exterior_building_id": "chapel",
+      "exterior_approach": {
+        "q": -10,
+        "r": 0
+      },
+      "return_anchor": {
+        "q": -10,
+        "r": 0
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "hollowmere_general_store",
+      "source_anchor": {
+        "q": 0,
+        "r": 18
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "hollowmere_general_store_north_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 0,
+          "r": 15
+        }
+      },
+      "exterior_building_id": "general_store",
+      "exterior_approach": {
+        "q": 0,
+        "r": 14
+      },
+      "return_anchor": {
+        "q": 0,
+        "r": 14
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "hollowmere_house",
+      "source_anchor": {
+        "q": 0,
+        "r": -12
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "hollowmere_house_south_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 0,
+          "r": -10
+        }
+      },
+      "exterior_building_id": "elder_house",
+      "exterior_approach": {
+        "q": 0,
+        "r": -9
+      },
+      "return_anchor": {
+        "q": 0,
+        "r": -9
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "hollowmere_store",
+      "source_anchor": {
+        "q": 14,
+        "r": 0
+      },
+      "entry_mode": "legacy_unreferenced",
+      "link_status": "legacy_unreferenced",
+      "primary_entry": null,
+      "exterior_building_id": "",
+      "exterior_approach": null,
+      "return_anchor": null,
+      "return_policy": "not_a_live_location",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "legacy_unreferenced"
+    },
+    {
+      "location_id": "hollowmere_tavern",
+      "source_anchor": {
+        "q": 0,
+        "r": 0
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "hollow_tankard_front_door",
+        "object_type": "door_closed",
+        "position": {
+          "q": 0,
+          "r": 4
+        }
+      },
+      "exterior_building_id": "hollow_tankard",
+      "exterior_approach": {
+        "q": 0,
+        "r": 5
+      },
+      "return_anchor": {
+        "q": 0,
+        "r": 5
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "mira_house",
+      "source_anchor": {
+        "q": 12,
+        "r": 9
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "mira_house_west_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 10,
+          "r": 9
+        }
+      },
+      "exterior_building_id": "mira_house",
+      "exterior_approach": {
+        "q": 9,
+        "r": 9
+      },
+      "return_anchor": {
+        "q": 9,
+        "r": 9
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "oskar_house",
+      "source_anchor": {
+        "q": -6,
+        "r": 9
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "oskar_house_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -4,
+          "r": 9
+        }
+      },
+      "exterior_building_id": "oskar_house",
+      "exterior_approach": {
+        "q": -3,
+        "r": 9
+      },
+      "return_anchor": {
+        "q": -3,
+        "r": 9
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "hollowmere_guild_den",
+      "source_anchor": {
+        "q": -12,
+        "r": -8
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "hollowmere_guild_den_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -12,
+          "r": -6
+        }
+      },
+      "exterior_building_id": "hollowmere_guild_den",
+      "exterior_approach": {
+        "q": -12,
+        "r": -5
+      },
+      "return_anchor": {
+        "q": -12,
+        "r": -5
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "kragmoor",
+      "source_anchor": {
+        "q": 908,
+        "r": -626
+      },
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "site_transition",
+      "primary_entry": {
+        "object_id": "gate_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 908,
+          "r": -605
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 908,
+        "r": -604
+      },
+      "return_anchor": {
+        "q": 908,
+        "r": -604
+      },
+      "return_policy": "deferred_beyond_world_map_1_0",
+      "secondary_door_objects": [],
+      "transition_count": 10,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "gate_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 908,
+            "r": -610
+          },
+          "to_floor": -1
+        },
+        {
+          "floor": -1,
+          "object_id": "gate_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 908,
+            "r": -610
+          },
+          "to_floor": 0
+        },
+        {
+          "floor": -1,
+          "object_id": "hall_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 908,
+            "r": -626
+          },
+          "to_floor": -2
+        },
+        {
+          "floor": -2,
+          "object_id": "hall_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 908,
+            "r": -626
+          },
+          "to_floor": -1
+        },
+        {
+          "floor": -2,
+          "object_id": "forge_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 890,
+            "r": -627
+          },
+          "to_floor": -3
+        },
+        {
+          "floor": -3,
+          "object_id": "forge_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 890,
+            "r": -627
+          },
+          "to_floor": -2
+        },
+        {
+          "floor": -3,
+          "object_id": "mine_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 890,
+            "r": -617
+          },
+          "to_floor": -4
+        },
+        {
+          "floor": -4,
+          "object_id": "mine_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 890,
+            "r": -617
+          },
+          "to_floor": -3
+        },
+        {
+          "floor": -5,
+          "object_id": "sunken_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 890,
+            "r": -605
+          },
+          "to_floor": -4
+        }
+      ],
+      "entry_status": "deferred_beyond_world_map_1_0"
+    },
+    {
+      "location_id": "emberlode_bunkhouse",
+      "source_anchor": {
+        "q": -252,
+        "r": 28
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "emberlode_bunkhouse_north_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -252,
+          "r": 26
+        }
+      },
+      "exterior_building_id": "emberlode_bunkhouse",
+      "exterior_approach": {
+        "q": -252,
+        "r": 25
+      },
+      "return_anchor": {
+        "q": -252,
+        "r": 25
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "emberlode_foremans_hall",
+      "source_anchor": {
+        "q": -256,
+        "r": 22
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "emberlode_foremans_hall_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -253,
+          "r": 22
+        }
+      },
+      "exterior_building_id": "emberlode_foremans_hall",
+      "exterior_approach": {
+        "q": -252,
+        "r": 22
+      },
+      "return_anchor": {
+        "q": -252,
+        "r": 22
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "emberlode_mine",
+      "source_anchor": {
+        "q": -252,
+        "r": 16
+      },
+      "entry_mode": "physical_site",
+      "link_status": "site_transition",
+      "primary_entry": {
+        "object_id": "mine_front_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -252,
+          "r": 18
+        }
+      },
+      "exterior_building_id": "emberlode_mine_entrance",
+      "exterior_approach": {
+        "q": -252,
+        "r": 19
+      },
+      "return_anchor": {
+        "q": -252,
+        "r": 19
+      },
+      "return_policy": "return_to_surface_entrance_and_reciprocal_stairs",
+      "secondary_door_objects": [],
+      "transition_count": 4,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "mine_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -252,
+            "r": 15
+          },
+          "to_floor": -1
+        },
+        {
+          "floor": -1,
+          "object_id": "working_vein_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -252,
+            "r": 15
+          },
+          "to_floor": 0
+        },
+        {
+          "floor": -1,
+          "object_id": "old_seam_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -252,
+            "r": 17
+          },
+          "to_floor": -2
+        },
+        {
+          "floor": -2,
+          "object_id": "old_seam_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -252,
+            "r": 17
+          },
+          "to_floor": -1
+        }
+      ],
+      "entry_status": "site_transition"
+    },
+    {
+      "location_id": "old_mac_farmhouse",
+      "source_anchor": {
+        "q": 0,
+        "r": 194
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "old_mac_farmhouse_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 3,
+          "r": 194
+        }
+      },
+      "exterior_building_id": "old_mac_farmhouse",
+      "exterior_approach": {
+        "q": 4,
+        "r": 194
+      },
+      "return_anchor": {
+        "q": 4,
+        "r": 194
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "reddale_guardhouse",
+      "source_anchor": {
+        "q": 134,
+        "r": 24
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "reddale_guardhouse_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 137,
+          "r": 24
+        }
+      },
+      "exterior_building_id": "reddale_guardhouse",
+      "exterior_approach": {
+        "q": 138,
+        "r": 24
+      },
+      "return_anchor": {
+        "q": 138,
+        "r": 24
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "reddale_guildhouse",
+      "source_anchor": {
+        "q": 146,
+        "r": 34
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "reddale_guildhouse_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 143,
+          "r": 34
+        }
+      },
+      "exterior_building_id": "reddale_ironbond_guildhouse",
+      "exterior_approach": {
+        "q": 142,
+        "r": 34
+      },
+      "return_anchor": {
+        "q": 142,
+        "r": 34
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "reddale_inn",
+      "source_anchor": {
+        "q": 138,
+        "r": 30
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "reddale_inn_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 138,
+          "r": 28
+        }
+      },
+      "exterior_building_id": "reddale_inn",
+      "exterior_approach": {
+        "q": 138,
+        "r": 27
+      },
+      "return_anchor": {
+        "q": 138,
+        "r": 27
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "reddale_manor",
+      "source_anchor": {
+        "q": 146,
+        "r": 14
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "reddale_manor_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 143,
+          "r": 14
+        }
+      },
+      "exterior_building_id": "reddale_baron_manor",
+      "exterior_approach": {
+        "q": 142,
+        "r": 14
+      },
+      "return_anchor": {
+        "q": 142,
+        "r": 14
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "reddale_reeve_house",
+      "source_anchor": {
+        "q": 138,
+        "r": 18
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "reddale_reeve_house_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 138,
+          "r": 20
+        }
+      },
+      "exterior_building_id": "reddale_reeve_house",
+      "exterior_approach": {
+        "q": 138,
+        "r": 21
+      },
+      "return_anchor": {
+        "q": 138,
+        "r": 21
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "reddale_smithy",
+      "source_anchor": {
+        "q": 134,
+        "r": 32
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "reddale_smithy_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 137,
+          "r": 32
+        }
+      },
+      "exterior_building_id": "reddale_smithy",
+      "exterior_approach": {
+        "q": 138,
+        "r": 32
+      },
+      "return_anchor": {
+        "q": 138,
+        "r": 32
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silthandriel",
+      "source_anchor": {
+        "q": -252,
+        "r": 934
+      },
+      "entry_mode": "physical_site",
+      "link_status": "site_transition",
+      "primary_entry": {
+        "object_id": "tree_stair_up",
+        "object_type": "stair_up",
+        "position": {
+          "q": -252,
+          "r": 932
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": -252,
+        "r": 931
+      },
+      "return_anchor": {
+        "q": -252,
+        "r": 931
+      },
+      "return_policy": "reciprocal_stairs_to_surface_clearing",
+      "secondary_door_objects": [],
+      "transition_count": 4,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "tree_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -252,
+            "r": 932
+          },
+          "to_floor": 1
+        },
+        {
+          "floor": 1,
+          "object_id": "tree_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -252,
+            "r": 932
+          },
+          "to_floor": 0
+        },
+        {
+          "floor": 1,
+          "object_id": "archive_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -264,
+            "r": 935
+          },
+          "to_floor": 2
+        },
+        {
+          "floor": 2,
+          "object_id": "archive_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -264,
+            "r": 935
+          },
+          "to_floor": 1
+        }
+      ],
+      "entry_status": "site_transition"
+    },
+    {
+      "location_id": "silverhart_palace",
+      "source_anchor": {
+        "q": 8,
+        "r": -496
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "grand_hall_front_door",
+        "object_type": "door_closed",
+        "position": {
+          "q": 8,
+          "r": -491
+        }
+      },
+      "exterior_building_id": "silverhart_grand_hall",
+      "exterior_approach": {
+        "q": 8,
+        "r": -490
+      },
+      "return_anchor": {
+        "q": 8,
+        "r": -490
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [
+        {
+          "id": "queen_chambers_rear_door",
+          "type": "door_open",
+          "position": {
+            "q": 8,
+            "r": -501
+          }
+        }
+      ],
+      "transition_count": 2,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "gallery_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 8,
+            "r": -496
+          },
+          "to_floor": 1
+        },
+        {
+          "floor": 1,
+          "object_id": "gallery_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 8,
+            "r": -496
+          },
+          "to_floor": 0
+        }
+      ],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_palace_barracks",
+      "source_anchor": {
+        "q": 22,
+        "r": -494
+      },
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "barracks_front_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 18,
+          "r": -494
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 17,
+        "r": -494
+      },
+      "return_anchor": {
+        "q": 17,
+        "r": -494
+      },
+      "return_policy": "deferred_beyond_world_map_1_0",
+      "secondary_door_objects": [],
+      "transition_count": 2,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "barracks_loft_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 23,
+            "r": -494
+          },
+          "to_floor": 1
+        },
+        {
+          "floor": 1,
+          "object_id": "barracks_loft_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 23,
+            "r": -494
+          },
+          "to_floor": 0
+        }
+      ],
+      "entry_status": "deferred_beyond_world_map_1_0"
+    },
+    {
+      "location_id": "silverhart_palace_wizard_tower",
+      "source_anchor": {
+        "q": -7,
+        "r": -482
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "wizard_tower_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -7,
+          "r": -484
+        }
+      },
+      "exterior_building_id": "silverhart_royal_wizard_tower",
+      "exterior_approach": {
+        "q": -7,
+        "r": -485
+      },
+      "return_anchor": {
+        "q": -7,
+        "r": -485
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 4,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "wizard_study_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -6,
+            "r": -481
+          },
+          "to_floor": 1
+        },
+        {
+          "floor": 1,
+          "object_id": "wizard_observatory_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -7,
+            "r": -482
+          },
+          "to_floor": 2
+        },
+        {
+          "floor": 1,
+          "object_id": "wizard_study_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -6,
+            "r": -481
+          },
+          "to_floor": 0
+        },
+        {
+          "floor": 2,
+          "object_id": "wizard_observatory_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -7,
+            "r": -482
+          },
+          "to_floor": 1
+        }
+      ],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_palace_council_chamber",
+      "source_anchor": {
+        "q": -6,
+        "r": -494
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "council_front_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -2,
+          "r": -494
+        }
+      },
+      "exterior_building_id": "silverhart_council_chamber",
+      "exterior_approach": {
+        "q": -1,
+        "r": -494
+      },
+      "return_anchor": {
+        "q": -1,
+        "r": -494
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [
+        {
+          "id": "palace_secret_passage",
+          "type": "secret_passage",
+          "position": {
+            "q": -9,
+            "r": -492
+          }
+        }
+      ],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_thieves_guild",
+      "source_anchor": {
+        "q": 14,
+        "r": -426
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "thieves_guild_front_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 14,
+          "r": -428
+        }
+      },
+      "exterior_building_id": "silverhart_thieves_guild",
+      "exterior_approach": {
+        "q": 14,
+        "r": -429
+      },
+      "return_anchor": {
+        "q": 14,
+        "r": -429
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [
+        {
+          "id": "guild_hidden_vault_door",
+          "type": "secret_door",
+          "position": {
+            "q": 19,
+            "r": -426
+          }
+        }
+      ],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_stables",
+      "source_anchor": {
+        "q": -23,
+        "r": -502
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "stables_front_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -19,
+          "r": -502
+        }
+      },
+      "exterior_building_id": "silverhart_stables",
+      "exterior_approach": {
+        "q": -18,
+        "r": -502
+      },
+      "return_anchor": {
+        "q": -18,
+        "r": -502
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_general_goods",
+      "source_anchor": {
+        "q": -22,
+        "r": -490
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "general_goods_front_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -19,
+          "r": -490
+        }
+      },
+      "exterior_building_id": "silverhart_general_goods",
+      "exterior_approach": {
+        "q": -18,
+        "r": -490
+      },
+      "return_anchor": {
+        "q": -18,
+        "r": -490
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [
+        {
+          "id": "city_secret_passage",
+          "type": "secret_passage",
+          "position": {
+            "q": -20,
+            "r": -489
+          }
+        }
+      ],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_clothier",
+      "source_anchor": {
+        "q": -29,
+        "r": -502
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "clothier_front_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -32,
+          "r": -502
+        }
+      },
+      "exterior_building_id": "silverhart_clothier",
+      "exterior_approach": {
+        "q": -33,
+        "r": -502
+      },
+      "return_anchor": {
+        "q": -33,
+        "r": -502
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_magic_shop",
+      "source_anchor": {
+        "q": -29,
+        "r": -490
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "magic_shop_front_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -32,
+          "r": -490
+        }
+      },
+      "exterior_building_id": "silverhart_magic_shop",
+      "exterior_approach": {
+        "q": -33,
+        "r": -490
+      },
+      "return_anchor": {
+        "q": -33,
+        "r": -490
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "thieves_cove",
+      "source_anchor": {
+        "q": -274,
+        "r": 40
+      },
+      "entry_mode": "physical_site",
+      "link_status": "site_transition",
+      "primary_entry": {
+        "object_id": "sunken_cave_front_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -277,
+          "r": 40
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": -278,
+        "r": 40
+      },
+      "return_anchor": {
+        "q": -278,
+        "r": 40
+      },
+      "return_policy": "return_to_surface_entrance_and_reciprocal_stairs",
+      "secondary_door_objects": [],
+      "transition_count": 6,
+      "stair_objects": [],
+      "entry_status": "site_transition"
+    },
+    {
+      "location_id": "corvin_ashgrave_barrow",
+      "source_anchor": {
+        "q": 63,
+        "r": -160
+      },
+      "entry_mode": "physical_site",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "barrow_entrance_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 60,
+          "r": -160
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 59,
+        "r": -160
+      },
+      "return_anchor": {
+        "q": 59,
+        "r": -160
+      },
+      "return_policy": "return_to_surface_entrance",
+      "secondary_door_objects": [
+        {
+          "id": "lich_sanctum_door",
+          "type": "door_open",
+          "position": {
+            "q": 69,
+            "r": -160
+          }
+        }
+      ],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "vessel_seekers_crypt",
+      "source_anchor": {
+        "q": 32,
+        "r": -154
+      },
+      "entry_mode": "physical_site",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "crypt_entrance_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 29,
+          "r": -154
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 28,
+        "r": -154
+      },
+      "return_anchor": {
+        "q": 28,
+        "r": -154
+      },
+      "return_policy": "return_to_surface_entrance",
+      "secondary_door_objects": [
+        {
+          "id": "crypt_entrance_east_opening",
+          "type": "door_open",
+          "position": {
+            "q": 35,
+            "r": -155
+          }
+        },
+        {
+          "id": "crypt_ossuary_door",
+          "type": "door_open",
+          "position": {
+            "q": 37,
+            "r": -154
+          }
+        },
+        {
+          "id": "crypt_ossuary_east_opening",
+          "type": "door_open",
+          "position": {
+            "q": 43,
+            "r": -154
+          }
+        },
+        {
+          "id": "crypt_ritual_door",
+          "type": "door_open",
+          "position": {
+            "q": 46,
+            "r": -154
+          }
+        }
+      ],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "millbrook_house",
+      "source_anchor": {
+        "q": 1,
+        "r": -366
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "millbrook_house_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 4,
+          "r": -366
+        }
+      },
+      "exterior_building_id": "millbrook_house",
+      "exterior_approach": {
+        "q": 5,
+        "r": -366
+      },
+      "return_anchor": {
+        "q": 5,
+        "r": -366
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "lich_chapterhouse",
+      "source_anchor": {
+        "q": -39,
+        "r": -346
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "chapterhouse_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -36,
+          "r": -346
+        }
+      },
+      "exterior_building_id": "silver_flame_chapterhouse",
+      "exterior_approach": {
+        "q": -35,
+        "r": -346
+      },
+      "return_anchor": {
+        "q": -35,
+        "r": -346
+      },
+      "return_policy": "return_to_surface_entrance",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "abandoned_house",
+      "source_anchor": {
+        "q": 14,
+        "r": -176
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "abandoned_house_west_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 11,
+          "r": -176
+        }
+      },
+      "exterior_building_id": "abandoned_house",
+      "exterior_approach": {
+        "q": 10,
+        "r": -176
+      },
+      "return_anchor": {
+        "q": 10,
+        "r": -176
+      },
+      "return_policy": "return_to_surface_entrance",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_palace_tunnel",
+      "source_anchor": {
+        "q": -9,
+        "r": -492
+      },
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "site_transition",
+      "primary_entry": {
+        "object_id": "palace_secret_passage",
+        "object_type": "secret_passage",
+        "position": {
+          "q": -9,
+          "r": -492
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": null,
+      "return_anchor": null,
+      "return_policy": "deferred_beyond_world_map_1_0",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "entry_source_location": "silverhart_palace_council_chamber",
+      "stair_objects": [],
+      "entry_status": "deferred_beyond_world_map_1_0"
+    },
+    {
+      "location_id": "silverhart_city_tunnel",
+      "source_anchor": {
+        "q": -20,
+        "r": -489
+      },
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "site_transition",
+      "primary_entry": {
+        "object_id": "city_secret_passage",
+        "object_type": "secret_passage",
+        "position": {
+          "q": -20,
+          "r": -489
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": null,
+      "return_anchor": null,
+      "return_policy": "deferred_beyond_world_map_1_0",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "entry_source_location": "silverhart_general_goods",
+      "stair_objects": [],
+      "entry_status": "deferred_beyond_world_map_1_0"
+    },
+    {
+      "location_id": "northwatch_keep",
+      "source_anchor": {
+        "q": 268,
+        "r": -21
+      },
+      "entry_mode": "physical_site",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "northwatch_keep_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 273,
+          "r": -21
+        }
+      },
+      "exterior_building_id": "northwatch_keep",
+      "exterior_approach": {
+        "q": 274,
+        "r": -21
+      },
+      "return_anchor": {
+        "q": 274,
+        "r": -21
+      },
+      "return_policy": "return_to_surface_entrance",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "ridgehold_keep",
+      "source_anchor": {
+        "q": 426,
+        "r": 43
+      },
+      "entry_mode": "physical_site",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "ridgehold_keep_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 426,
+          "r": 45
+        }
+      },
+      "exterior_building_id": "ridgehold_keep",
+      "exterior_approach": {
+        "q": 426,
+        "r": 46
+      },
+      "return_anchor": {
+        "q": 426,
+        "r": 46
+      },
+      "return_policy": "return_to_surface_entrance",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_elven_embassy",
+      "source_anchor": {
+        "q": 0,
+        "r": -466
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_elven_embassy_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 3,
+          "r": -466
+        }
+      },
+      "exterior_building_id": "silverhart_elven_embassy",
+      "exterior_approach": {
+        "q": 4,
+        "r": -466
+      },
+      "return_anchor": {
+        "q": 4,
+        "r": -466
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_dwarven_embassy",
+      "source_anchor": {
+        "q": 16,
+        "r": -470
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_dwarven_embassy_west_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 13,
+          "r": -470
+        }
+      },
+      "exterior_building_id": "silverhart_dwarven_embassy",
+      "exterior_approach": {
+        "q": 12,
+        "r": -470
+      },
+      "return_anchor": {
+        "q": 12,
+        "r": -470
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_aldenreach_embassy",
+      "source_anchor": {
+        "q": 0,
+        "r": -460
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_aldenreach_embassy_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 3,
+          "r": -460
+        }
+      },
+      "exterior_building_id": "silverhart_aldenreach_embassy",
+      "exterior_approach": {
+        "q": 4,
+        "r": -460
+      },
+      "return_anchor": {
+        "q": 4,
+        "r": -460
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_corvane_embassy",
+      "source_anchor": {
+        "q": 16,
+        "r": -463
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_corvane_embassy_west_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 13,
+          "r": -463
+        }
+      },
+      "exterior_building_id": "silverhart_corvane_embassy",
+      "exterior_approach": {
+        "q": 12,
+        "r": -463
+      },
+      "return_anchor": {
+        "q": 12,
+        "r": -463
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_ironbond_office",
+      "source_anchor": {
+        "q": 1,
+        "r": -454
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_ironbond_office_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 4,
+          "r": -454
+        }
+      },
+      "exterior_building_id": "silverhart_ironbond_office",
+      "exterior_approach": {
+        "q": 5,
+        "r": -454
+      },
+      "return_anchor": {
+        "q": 5,
+        "r": -454
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_grand_cathedral",
+      "source_anchor": {
+        "q": 14,
+        "r": -451
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_grand_cathedral_west_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 10,
+          "r": -451
+        }
+      },
+      "exterior_building_id": "silverhart_grand_cathedral",
+      "exterior_approach": {
+        "q": 9,
+        "r": -451
+      },
+      "return_anchor": {
+        "q": 9,
+        "r": -451
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_commons_inn",
+      "source_anchor": {
+        "q": 8,
+        "r": -529
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_commons_inn_south_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 8,
+          "r": -526
+        }
+      },
+      "exterior_building_id": "silverhart_commons_inn",
+      "exterior_approach": {
+        "q": 8,
+        "r": -525
+      },
+      "return_anchor": {
+        "q": 8,
+        "r": -525
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_warrens_shack_west",
+      "source_anchor": {
+        "q": 2,
+        "r": -433
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_warrens_shack_west_south_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 2,
+          "r": -431
+        }
+      },
+      "exterior_building_id": "silverhart_warrens_shack_1",
+      "exterior_approach": {
+        "q": 2,
+        "r": -430
+      },
+      "return_anchor": {
+        "q": 2,
+        "r": -430
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_warrens_shack_centre",
+      "source_anchor": {
+        "q": 5,
+        "r": -427
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_warrens_shack_centre_north_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 5,
+          "r": -429
+        }
+      },
+      "exterior_building_id": "silverhart_warrens_shack_2",
+      "exterior_approach": {
+        "q": 5,
+        "r": -430
+      },
+      "return_anchor": {
+        "q": 5,
+        "r": -430
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_warrens_shack_east",
+      "source_anchor": {
+        "q": 11,
+        "r": -433
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_warrens_shack_east_south_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 11,
+          "r": -431
+        }
+      },
+      "exterior_building_id": "silverhart_warrens_shack_3",
+      "exterior_approach": {
+        "q": 11,
+        "r": -430
+      },
+      "return_anchor": {
+        "q": 11,
+        "r": -430
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_north_cottage_one",
+      "source_anchor": {
+        "q": 35,
+        "r": -507
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_north_cottage_one_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 37,
+          "r": -507
+        }
+      },
+      "exterior_building_id": "silverhart_north_cottage_1",
+      "exterior_approach": {
+        "q": 38,
+        "r": -507
+      },
+      "return_anchor": {
+        "q": 38,
+        "r": -507
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_north_cottage_two",
+      "source_anchor": {
+        "q": 35,
+        "r": -513
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_north_cottage_two_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 37,
+          "r": -513
+        }
+      },
+      "exterior_building_id": "silverhart_north_cottage_2",
+      "exterior_approach": {
+        "q": 38,
+        "r": -513
+      },
+      "return_anchor": {
+        "q": 38,
+        "r": -513
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_north_cottage_three",
+      "source_anchor": {
+        "q": 35,
+        "r": -519
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_north_cottage_three_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 37,
+          "r": -519
+        }
+      },
+      "exterior_building_id": "silverhart_north_cottage_3",
+      "exterior_approach": {
+        "q": 38,
+        "r": -519
+      },
+      "return_anchor": {
+        "q": 38,
+        "r": -519
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_east_house_one",
+      "source_anchor": {
+        "q": 26,
+        "r": -479
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_east_house_one_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 28,
+          "r": -479
+        }
+      },
+      "exterior_building_id": "silverhart_east_house_1",
+      "exterior_approach": {
+        "q": 29,
+        "r": -479
+      },
+      "return_anchor": {
+        "q": 29,
+        "r": -479
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_east_house_two",
+      "source_anchor": {
+        "q": 32,
+        "r": -480
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_east_house_two_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 34,
+          "r": -480
+        }
+      },
+      "exterior_building_id": "silverhart_east_house_2",
+      "exterior_approach": {
+        "q": 35,
+        "r": -480
+      },
+      "return_anchor": {
+        "q": 35,
+        "r": -480
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_east_house_three",
+      "source_anchor": {
+        "q": 23,
+        "r": -470
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_east_house_three_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 24,
+          "r": -470
+        }
+      },
+      "exterior_building_id": "silverhart_east_house_3",
+      "exterior_approach": {
+        "q": 25,
+        "r": -470
+      },
+      "return_anchor": {
+        "q": 25,
+        "r": -470
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_east_house_four",
+      "source_anchor": {
+        "q": 26,
+        "r": -471
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_east_house_four_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 27,
+          "r": -471
+        }
+      },
+      "exterior_building_id": "silverhart_east_house_4",
+      "exterior_approach": {
+        "q": 28,
+        "r": -471
+      },
+      "return_anchor": {
+        "q": 28,
+        "r": -471
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_east",
+      "source_anchor": {
+        "q": 49,
+        "r": -496
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_middle_ring_house_east_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 51,
+          "r": -496
+        }
+      },
+      "exterior_building_id": "silverhart_middle_ring_house_1",
+      "exterior_approach": {
+        "q": 52,
+        "r": -496
+      },
+      "return_anchor": {
+        "q": 52,
+        "r": -496
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_northeast",
+      "source_anchor": {
+        "q": 49,
+        "r": -536
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_middle_ring_house_northeast_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 49,
+          "r": -538
+        }
+      },
+      "exterior_building_id": "silverhart_middle_ring_house_2",
+      "exterior_approach": {
+        "q": 49,
+        "r": -539
+      },
+      "return_anchor": {
+        "q": 49,
+        "r": -539
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_north",
+      "source_anchor": {
+        "q": 8,
+        "r": -536
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_middle_ring_house_north_north_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 8,
+          "r": -538
+        }
+      },
+      "exterior_building_id": "silverhart_middle_ring_house_3",
+      "exterior_approach": {
+        "q": 8,
+        "r": -539
+      },
+      "return_anchor": {
+        "q": 8,
+        "r": -539
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_west",
+      "source_anchor": {
+        "q": -32,
+        "r": -496
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_middle_ring_house_west_west_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -34,
+          "r": -496
+        }
+      },
+      "exterior_building_id": "silverhart_middle_ring_house_4",
+      "exterior_approach": {
+        "q": -35,
+        "r": -496
+      },
+      "return_anchor": {
+        "q": -35,
+        "r": -496
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_southwest",
+      "source_anchor": {
+        "q": -32,
+        "r": -455
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_middle_ring_house_southwest_west_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -34,
+          "r": -455
+        }
+      },
+      "exterior_building_id": "silverhart_middle_ring_house_5",
+      "exterior_approach": {
+        "q": -35,
+        "r": -455
+      },
+      "return_anchor": {
+        "q": -35,
+        "r": -455
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_middle_ring_house_southeast",
+      "source_anchor": {
+        "q": 22,
+        "r": -452
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_middle_ring_house_southeast_west_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 20,
+          "r": -452
+        }
+      },
+      "exterior_building_id": "silverhart_middle_ring_house_6",
+      "exterior_approach": {
+        "q": 19,
+        "r": -452
+      },
+      "return_anchor": {
+        "q": 19,
+        "r": -452
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_corstane_manor",
+      "source_anchor": {
+        "q": 39,
+        "r": -502
+      },
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_corstane_manor_west_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 36,
+          "r": -502
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 35,
+        "r": -502
+      },
+      "return_anchor": {
+        "q": 35,
+        "r": -502
+      },
+      "return_policy": "deferred_beyond_world_map_1_0",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "deferred_beyond_world_map_1_0"
+    },
+    {
+      "location_id": "silverhart_noble_neighbor_house",
+      "source_anchor": {
+        "q": 45,
+        "r": -502
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_noble_neighbor_house_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 48,
+          "r": -502
+        }
+      },
+      "exterior_building_id": "silverhart_neighbor_house",
+      "exterior_approach": {
+        "q": 49,
+        "r": -502
+      },
+      "return_anchor": {
+        "q": 49,
+        "r": -502
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_outlying_house_east",
+      "source_anchor": {
+        "q": 63,
+        "r": -546
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "exterior_missing",
+      "primary_entry": {
+        "object_id": "silverhart_outlying_house_east_south_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 63,
+          "r": -544
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 63,
+        "r": -543
+      },
+      "return_anchor": {
+        "q": 63,
+        "r": -543
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_outlying_house_far_east",
+      "source_anchor": {
+        "q": 88,
+        "r": -546
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "exterior_missing",
+      "primary_entry": {
+        "object_id": "silverhart_outlying_house_far_east_south_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 88,
+          "r": -544
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 88,
+        "r": -543
+      },
+      "return_anchor": {
+        "q": 88,
+        "r": -543
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_outlying_house_west",
+      "source_anchor": {
+        "q": 20,
+        "r": -476
+      },
+      "entry_mode": "continuous_building",
+      "link_status": "exterior_missing",
+      "primary_entry": {
+        "object_id": "silverhart_outlying_house_west_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 22,
+          "r": -476
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 23,
+        "r": -476
+      },
+      "return_anchor": {
+        "q": 23,
+        "r": -476
+      },
+      "return_policy": "walk_back_through_same_physical_threshold",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "entry_defined"
+    },
+    {
+      "location_id": "silverhart_builder_house",
+      "source_anchor": {
+        "q": 38,
+        "r": -492
+      },
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "linked",
+      "primary_entry": null,
+      "exterior_building_id": "",
+      "exterior_approach": null,
+      "return_anchor": null,
+      "return_policy": "deferred_beyond_world_map_1_0",
+      "secondary_door_objects": [
+        {
+          "id": "silverhart_builder_house_south_door",
+          "type": "door_open",
+          "position": {
+            "q": 38,
+            "r": -486
+          }
+        }
+      ],
+      "transition_count": 0,
+      "candidate_entry_objects": [
+        {
+          "object_id": "silverhart_builder_house_west_door",
+          "position": {
+            "q": 34,
+            "r": -493
+          }
+        },
+        {
+          "object_id": "silverhart_builder_house_south_door",
+          "position": {
+            "q": 38,
+            "r": -486
+          }
+        }
+      ],
+      "stair_objects": [],
+      "entry_status": "deferred_beyond_world_map_1_0"
+    },
+    {
+      "location_id": "silverhart_outlying_house_1",
+      "source_anchor": {
+        "q": 23,
+        "r": -546
+      },
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_outlying_house_1_south_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 23,
+          "r": -544
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 23,
+        "r": -543
+      },
+      "return_anchor": {
+        "q": 23,
+        "r": -543
+      },
+      "return_policy": "deferred_beyond_world_map_1_0",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "deferred_beyond_world_map_1_0"
+    },
+    {
+      "location_id": "silverhart_outlying_house_2",
+      "source_anchor": {
+        "q": 48,
+        "r": -546
+      },
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_outlying_house_2_south_door",
+        "object_type": "door_open",
+        "position": {
+          "q": 48,
+          "r": -544
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": 48,
+        "r": -543
+      },
+      "return_anchor": {
+        "q": 48,
+        "r": -543
+      },
+      "return_policy": "deferred_beyond_world_map_1_0",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "deferred_beyond_world_map_1_0"
+    },
+    {
+      "location_id": "silverhart_outlying_house_3",
+      "source_anchor": {
+        "q": -32,
+        "r": -476
+      },
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "linked",
+      "primary_entry": {
+        "object_id": "silverhart_outlying_house_3_east_door",
+        "object_type": "door_open",
+        "position": {
+          "q": -30,
+          "r": -476
+        }
+      },
+      "exterior_building_id": "",
+      "exterior_approach": {
+        "q": -29,
+        "r": -476
+      },
+      "return_anchor": {
+        "q": -29,
+        "r": -476
+      },
+      "return_policy": "deferred_beyond_world_map_1_0",
+      "secondary_door_objects": [],
+      "transition_count": 0,
+      "stair_objects": [],
+      "entry_status": "deferred_beyond_world_map_1_0"
+    }
+  ]
+}

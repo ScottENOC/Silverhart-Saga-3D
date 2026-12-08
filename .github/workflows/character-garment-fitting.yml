@@ -1,0 +1,211 @@
+# Preserve PR validation when a maintainer updates a branch after bot-generated asset commits.
+name: Female NPC skirt, bikini-top and brief fitting
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tools/ara_native/**"
+      - "tools/garment_poc/**"
+      - "tools/blender/export_ara_character_body_surface.py"
+      - "tools/blender/attach_ara_character_garment.py"
+      - "tools/blender/render_ara_character_garment_review.py"
+      - "scripts/characters/garment_catalog.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "scripts/simulation/campaign_character_factory.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/presentation/campaign_character_actor_factory.gd"
+      - "data/garments/garment_catalog.json"
+      - "tests/test_npc_garment_inventory.gd"
+      - "tests/test_female_garment_fits.gd"
+      - "tests/test_wren_bikini_runtime.gd"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/companions/dagna.glb"
+      - "art/characters/companions/aldric.glb"
+      - "art/characters/companions/reyna.glb"
+      - "art/characters/companions/mirabel.glb"
+      - "art/characters/hollowmere/*.glb"
+      - "art/characters/hollowmere/profiles.json"
+      - "art/characters/ara_runtime/ara_player_female_body.glb"
+      - "art/characters/ara_runtime/ara_player_male_body.glb"
+      - "character-preview/wren-ara.json"
+      - "character-preview/dagna-ara.json"
+      - "character-preview/aldric-ara.json"
+      - "character-preview/reyna-ara.json"
+      - "character-preview/mirabel-ara.json"
+  workflow_dispatch:
+    inputs:
+      max_builds:
+        description: "Maximum garment jobs (0 = all garments for selected wearers)"
+        required: false
+        default: "0"
+        type: string
+      characters:
+        description: "Comma-separated wearer keys; use player,companion_wren_talbot for this test"
+        required: false
+        default: "player,companion_wren_talbot"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  incremental-npc-fit-batch:
+    if: github.event_name == 'workflow_dispatch'
+    concurrency:
+      # Serialize only asset-producing jobs; a cancelled batch's always-run Godot
+      # regression job must not hold up the next fitting batch.
+      group: female-npc-garment-build-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Apply Claude bikini cup and brief panel source patch
+        if: ${{ hashFiles('tools/ara_native/swimwear-integration.patch.gz.b64') != '' }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, gzip
+          from pathlib import Path
+          payload = Path("tools/ara_native/swimwear-integration.patch.gz.b64").read_bytes()
+          Path("/tmp/swimwear.patch").write_bytes(gzip.decompress(base64.b64decode(payload)) + b"\n")
+          PY
+          git apply --check /tmp/swimwear.patch
+          git apply /tmp/swimwear.patch
+          rm tools/ara_native/swimwear-integration.patch.gz.b64
+
+      # Cache package archives in the runner workspace. Save immediately after
+      # installation (not at job teardown), so a later fitting failure cannot
+      # prevent the expensive Blender download from being cached.
+      - name: Restore Blender and native garment system packages
+        id: apt_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/apt-cache/archives
+          key: ubuntu-24.04-blender-native-garment-apt-v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Blender and native garment builder
+        id: install_blender
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/apt-cache/archives/partial"
+          sudo apt-get update
+          sudo apt-get -o Dir::Cache::archives="${RUNNER_TEMP}/apt-cache/archives" -o APT::Keep-Downloaded-Packages=true install -y blender python3-numpy python3-venv libegl1 libgl1-mesa-dri
+          PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-expr "import bpy, numpy; print('BLENDER_VERSION', bpy.app.version_string, 'NUMPY', numpy.__version__)"
+          python3 -m venv "${RUNNER_TEMP}/garment-venv"
+          "${RUNNER_TEMP}/garment-venv/bin/python" -m pip install --disable-pip-version-check numpy scipy trimesh rtree
+          echo "GARMENT_PYTHON=${RUNNER_TEMP}/garment-venv/bin/python" >> "$GITHUB_ENV"
+          npm install --prefix tools/ara_native --no-audit --no-fund
+
+      - name: Save Blender and native garment system packages
+        if: ${{ always() && steps.install_blender.outcome == 'success' && steps.apt_cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/apt-cache/archives
+          key: ubuntu-24.04-blender-native-garment-apt-v2
+
+      - name: Validate native and Blender garment tools
+        run: |
+          set -euo pipefail
+          bash -n tools/ara_native/build-character-garments.sh
+          python3 -m py_compile \
+            tools/ara_native/build_all_npc_garments.py \
+            tools/garment_poc/patch_surface_holes.py \
+            tools/garment_poc/clearance.py \
+            tools/garment_poc/check_obj.py \
+            tools/blender/render_garment_debug_views.py \
+            tools/blender/export_ara_character_body_surface.py \
+            tools/blender/attach_ara_character_garment.py \
+            tools/blender/render_ara_character_garment_review.py
+          cd tools/ara_native
+          npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --types node generate-ara-garment.ts vendor/src/core/garments/skirt.ts vendor/src/core/garments/swimwear.ts
+
+      - name: Force-regenerate selected wearer garments
+        id: build_batch
+        run: |
+          set -euo pipefail
+          python3 tools/ara_native/build_all_npc_garments.py \
+            --profiles art/characters/hollowmere/profiles.json \
+            --asset-root art/characters/ara_runtime/garments/characters \
+            --work-dir build/all-npc-garments \
+            --max-builds "${{ inputs.max_builds || '0' }}" \
+            --characters "${{ inputs.characters || 'player,companion_wren_talbot' }}"
+
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() && steps.install_blender.outcome == 'success' }}
+        with:
+          name: npc-garment-batch-${{ github.run_number }}
+          path: |
+            art/characters/ara_runtime/garments/characters/
+            build/all-npc-garments/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit successful fitted assets and manifests
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f art/characters/ara_runtime/garments/characters/
+          for asset in art/characters/ara_runtime/garments/female_bikini_top.glb art/characters/ara_runtime/garments/female_bikini_bottom.glb; do
+            if [[ -f "$asset" ]]; then git add -f "$asset"; fi
+          done
+          git add tools/ara_native/vendor/src/core/garments/swimwear.ts
+          if git ls-files --error-unmatch tools/ara_native/swimwear-integration.patch.gz.b64 >/dev/null 2>&1; then
+            git add -u -- tools/ara_native/swimwear-integration.patch.gz.b64
+          fi
+          if git diff --cached --quiet; then
+            echo "No new fitted assets or manifest changes in this batch."
+            exit 0
+          fi
+          git commit -m "Add incremental NPC garment fitting batch"
+          git fetch origin "${{ github.head_ref || github.ref_name }}"
+          git rebase "origin/${{ github.head_ref || github.ref_name }}"
+          git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
+      - name: Fail after saving successful fits if any garment failed
+        if: ${{ always() && steps.build_batch.outcome != 'skipped' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          summary_path = Path("build/all-npc-garments/batch-summary.json")
+          if not summary_path.is_file():
+              raise SystemExit("Garment batch did not produce a summary")
+          summary = json.loads(summary_path.read_text())
+          failed = summary.get("failed", [])
+          print(json.dumps(summary, indent=2))
+          if failed:
+              raise SystemExit(f"{len(failed)} fitted garment(s) failed; successful assets and manifests were committed for inspection")
+          PY
+
+  runtime-clothing-regression:
+    if: always() && github.event_name == 'pull_request'
+    needs: incremental-npc-fit-batch
+    name: Female clothing allocator and player-start tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+      - name: Test all female NPC and companion clothing allocation
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
+      - name: Test player starting clothing
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_starting_clothing.gd
+

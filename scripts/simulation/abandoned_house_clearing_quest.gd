@@ -23,7 +23,7 @@ const GUARDIAN_HEALTH := 40
 const REPUTATION_PENALTY := -5
 const REPUTATION_KNOWLEDGE_GAIN := 5
 const REPUTATION_APPLIED_TAG := "abandoned_house_reputation_applied"
-const PARTY_TURN_POINTS := 100.0
+const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 
 
 static func definition() -> Dictionary:
@@ -126,51 +126,28 @@ static func start_encounter(simulation: WorldSimulation, party_ids: Array[String
 			valid_party.append(character_id)
 	if valid_party.is_empty():
 		return {"ok": false, "reason": "no_able_party_members"}
-	var previous_states: Dictionary = {}
-	for value in simulation.character_states():
-		var state: CharacterState = value
-		previous_states[state.id] = {
-			"side": state.side,
-			"combat_dormant": state.combat_dormant
-		}
-		state.combat_dormant = true
-	for character_id in valid_party:
-		var member := simulation.get_character(character_id)
-		member.side = "player"
-		member.combat_dormant = false
-		member.time_points = PARTY_TURN_POINTS
 	var active_enemy_ids: Array[String] = []
 	for guardian_id in GUARDIAN_IDS:
 		var guardian := simulation.get_character(guardian_id)
-		if guardian == null or not guardian.alive:
+		if guardian == null or not guardian.can_act():
 			continue
-		guardian.side = "enemy"
-		guardian.combat_dormant = false
-		guardian.time_points = guardian.max_time_points
 		active_enemy_ids.append(guardian_id)
-	simulation.start_combat()
+	var encounter_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, valid_party, active_enemy_ids)
+	if not bool(encounter_result.get("ok", false)):
+		return encounter_result
+	var session: Dictionary = encounter_result.get("session", {})
 	return {
 		"ok": true,
 		"party_ids": valid_party,
 		"enemy_ids": active_enemy_ids,
-		"previous_states": previous_states
+		"previous_states": session.get("previous_states", {})
 	}
 
 
 static func party_defeated(simulation: WorldSimulation, party_ids: Array[String]) -> bool:
-	if simulation == null:
-		return true
-	for character_id in party_ids:
-		var member := simulation.get_character(character_id)
-		if member != null and member.can_act():
-			return false
-	return true
-
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, party_ids)
 static func enemies_defeated(simulation: WorldSimulation) -> bool:
-	return guardian_count_remaining(simulation) == 0
-
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, GUARDIAN_IDS)
 static func all_necromancer_minions_defeated(simulation: WorldSimulation) -> bool:
 	if simulation == null:
 		return false
@@ -203,14 +180,7 @@ static func apply_defeat_consequences(journal: CampaignJournal, simulation: Worl
 static func finish_encounter(simulation: WorldSimulation, previous_states: Dictionary) -> void:
 	if simulation == null:
 		return
-	for character_id_value in previous_states.keys():
-		var character_id := String(character_id_value)
-		var state := simulation.get_character(character_id)
-		if state == null:
-			continue
-		var previous: Dictionary = previous_states[character_id_value]
-		state.side = String(previous.get("side", state.side))
-		state.combat_dormant = bool(previous.get("combat_dormant", state.combat_dormant))
+	COMBAT_ENCOUNTER_SERVICE.finish(simulation, {"previous_states": previous_states})
 	for guardian_id in GUARDIAN_IDS:
 		var guardian := simulation.get_character(guardian_id)
 		if guardian != null:
@@ -236,3 +206,94 @@ static func resolve_clearing(journal: CampaignJournal, simulation: WorldSimulati
 			return completed
 		return {"ok": true, "completed": true, "defeated": defeated_count}
 	return {"ok": true, "completed": false, "defeated": defeated_count, "remaining": guardian_count_remaining(simulation)}
+
+static func resolve_combat(
+	simulation: WorldSimulation,
+	journal: CampaignJournal,
+	party_ids: Array[String],
+	session: Dictionary
+) -> Dictionary:
+	if simulation == null or journal == null:
+		return {"ok": false, "resolved": false, "reason": "missing_simulation_or_journal"}
+	apply_defeat_consequences(journal, simulation)
+	var lifecycle_session := session.duplicate(true)
+	lifecycle_session["party_ids"] = party_ids.duplicate()
+	lifecycle_session["enemy_ids"] = GUARDIAN_IDS.duplicate()
+	var combat_outcome: Dictionary = COMBAT_ENCOUNTER_SERVICE.evaluate_outcome(simulation, lifecycle_session)
+	if not bool(combat_outcome.get("ok", false)):
+		return combat_outcome
+	if not bool(combat_outcome.get("resolved", false)):
+		return {"ok": true, "resolved": false}
+	finish_encounter(simulation, lifecycle_session.get("previous_states", {}))
+	if String(combat_outcome.get("outcome", "")) == "defeat":
+		return {
+			"ok": true,
+			"resolved": true,
+			"outcome": "defeat",
+			"speaker": "Abandoned House",
+			"message": "The guardians drive you back. They remain in the house, but you can return when the party is ready.",
+			"choice_label": "Retreat."
+		}
+	var clearing := resolve_clearing(journal, simulation)
+	if bool(clearing.get("ok", false)) and bool(clearing.get("completed", false)):
+		return {
+			"ok": true,
+			"resolved": true,
+			"outcome": "victory",
+			"speaker": "Abandoned House",
+			"message": "The last guardian collapses. The house is quiet at last. Its rooms can now be restored, though the work will still require timber and stone.",
+			"choice_label": "The house is clear.",
+			"status_text": "Quest complete: The Abandoned House · all three guardians defeated."
+		}
+	return {
+		"ok": bool(clearing.get("ok", false)),
+		"resolved": true,
+		"outcome": "victory",
+		"speaker": "Abandoned House",
+		"message": "The guardians are defeated, but the clearing could not be recorded: %s." % String(clearing.get("reason", "unknown error")),
+		"choice_label": "Continue."
+	}
+
+
+
+## Decide whether the player has entered the abandoned-house approach radius.
+## Quest activation and guardian registration are quest lifecycle rules; the
+## caller only restores the visible actor presentation returned here.
+static func prepare_approach(simulation: WorldSimulation, character_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_simulation_or_journal"}
+	if not simulation.is_character_within_hex_range(character_id, HOUSE_CENTRE, 8):
+		return {"ok": true, "should_present": false, "reason": "outside_approach_radius"}
+	var started := ensure_started(simulation.campaign_journal)
+	if not bool(started.get("ok", false)):
+		return {"ok": false, "reason": String(started.get("reason", "quest_start_failed"))}
+	if bool(started.get("already_completed", false)):
+		return {"ok": true, "should_present": false, "reason": "quest_completed"}
+	var guardians := ensure_guardians(simulation)
+	if not bool(guardians.get("ok", false)):
+		return {"ok": false, "reason": String(guardians.get("reason", "guardian_registration_failed"))}
+	var visible_guardians: Array[String] = []
+	for guardian_id in GUARDIAN_IDS:
+		var guardian := simulation.get_character(guardian_id)
+		if guardian != null and guardian.alive:
+			visible_guardians.append(guardian_id)
+	return {"ok": true, "should_present": true, "guardian_ids": visible_guardians}
+
+
+## Entry point for a world interaction. It validates the authored house radius
+## and ensures the quest is active before the encounter service is invoked.
+static func start_encounter_from_character(
+	simulation: WorldSimulation,
+	character_id: String,
+	party_ids: Array[String]
+) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_simulation_or_journal"}
+	if not simulation.is_character_within_hex_range(character_id, HOUSE_CENTRE, 2):
+		return {"ok": false, "reason": "too_far_from_house"}
+	var started := ensure_started(simulation.campaign_journal)
+	if not bool(started.get("ok", false)):
+		return started
+	if bool(started.get("already_completed", false)):
+		return {"ok": false, "reason": "quest_already_completed"}
+	return start_encounter(simulation, party_ids)

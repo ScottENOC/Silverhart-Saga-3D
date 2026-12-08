@@ -15,13 +15,13 @@
   "facialHair": "none",
   "tattoos": [],
   "outfit": "none",
-  "top": "fatigue_shirt",
-  "underTop": "bra",
-  "underBottom": "briefs",
+  "top": "none",
+  "underTop": "none",
+  "underBottom": "none",
   "jacket": "none",
-  "bottom": "fatigue_pants",
-  "underwear": true,
-  "shoes": "combat_boots",
+  "bottom": "none",
+  "underwear": false,
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
@@ -60,5 +60,7 @@
   "legs": 0.62,
   "breasts": 0.76,
   "skinTint": "#A77A55",
-  "name": "Wren Talbot"
+  "piercings": [],
+  "name": "Wren Talbot",
+  "earrings": "none"
 }

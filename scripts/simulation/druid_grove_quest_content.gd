@@ -1,0 +1,186 @@
+class_name DruidGroveQuestContent
+extends RefCounted
+## Source-faithful port of The Old Faith / The Silver Trail.
+## Physical actor creation, patrol movement and track presentation are world-owned.
+
+const OLD_FAITH_ID := "druid_grove"
+const SILVER_TRAIL_ID := "unicorn_tracking"
+const NESSA_IDS := ["elder_nessa_wren_elf_female", "elder_nessa_wren"]
+const UNICORN_ID := "wild_unicorn"
+const WOLF_IDS: Array[String] = [
+	"druid_grove_feral_wolf_01",
+	"druid_grove_feral_wolf_02",
+	"druid_grove_feral_wolf_03"
+]
+const WOLF_SPAWNS: Array[Vector2i] = [
+	Vector2i(-269, 2),
+	Vector2i(-268, 3),
+	Vector2i(-270, 4)
+]
+const SUMMON_SKILL_ID := "learn_unicorn_summon"
+const GROVE_FLAG := "emberwood_grove_spring_cleansed"
+
+static func old_faith_definition() -> Dictionary:
+	return {
+		"id": OLD_FAITH_ID,
+		"title": "The Old Faith",
+		"giver": "Elder Nessa Wren",
+		"description": "Clear the feral den fouling the Emberwood Grove's spring.",
+		"objectives": [
+			{"id": "clear_feral_den", "description": "Clear the feral wolves from the den upstream of the spring.", "target": 3.0, "required": true}
+		]
+	}
+
+static func silver_trail_definition() -> Dictionary:
+	return {
+		"id": SILVER_TRAIL_ID,
+		"title": "The Silver Trail",
+		"giver": "Elder Nessa Wren",
+		"description": "Track the wild unicorn to wherever it currently roams and earn its trust directly.",
+		"objectives": [
+			{"id": "find_and_earn_unicorn_trust", "description": "Follow the unicorn's tracks and earn its trust.", "target": 1.0, "required": true}
+		]
+	}
+
+static func register_definitions(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
+		return {"ok": false, "reason": "missing_journal"}
+	var registered: Array[String] = []
+	for definition in [old_faith_definition(), silver_trail_definition()]:
+		var quest_id := String(definition["id"])
+		if journal.quest_definitions.has(quest_id):
+			continue
+		var result: Dictionary = journal.register_quest_definition(definition)
+		if not bool(result.get("ok", false)):
+			return result
+		registered.append(quest_id)
+	return {"ok": true, "registered_quest_ids": registered}
+
+static func dialogue_for_nessa(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {}
+	var journal := simulation.campaign_journal
+	var old_state := journal.quest_state(OLD_FAITH_ID)
+	var trail_state := journal.quest_state(SILVER_TRAIL_ID)
+	var old_status := String(old_state.get("status", ""))
+	var trail_status := String(trail_state.get("status", ""))
+	if trail_status == "active":
+		return _dialogue("Elder Nessa Wren", "She's out there, southwest of here, wherever her own path takes her. Read the ground and you'll find her — I can't walk it for you.", [
+			{"id": "druid_grove_acknowledge", "label": "I understand."}
+		])
+	if trail_status == "completed":
+		return _dialogue("Elder Nessa Wren", "You've earned her trust, not mine — that was never mine to give. Go well.", [
+			{"id": "druid_grove_acknowledge", "label": "I understand."}
+		])
+	if old_status == "completed":
+		return _dialogue("Elder Nessa Wren", "The grove remembers a friend. Go well — and listen for hoofbeats, when you need them most.", [
+			{"id": "druid_grove_acknowledge", "label": "Thank you, Elder."}
+		])
+	if old_status == "active":
+		if not _all_feral_wolves_defeated(simulation):
+			return _dialogue("Elder Nessa Wren", "The spring still runs foul. Something's denned upstream and won't be reasoned with — deal with it, and we'll talk.", [
+				{"id": "druid_grove_acknowledge", "label": "I'll see to it."}
+			])
+		return _dialogue("Elder Nessa Wren", "The water runs clear again — I felt it the moment the den broke. You've more respect for this place than most who wear a crown's colors.", [
+			{"id": "druid_grove_what_now", "label": "What now?"}
+		])
+	return _dialogue("Elder Nessa Wren", "Few find this place who aren't looking for it, and fewer still who should. What is it you want here?", [
+		{"id": "druid_grove_ask_unicorn", "label": "I'm looking for the unicorn the stories speak of."},
+		{"id": "conversation_end", "label": "Just passing through."}
+	])
+
+static func dialogue_for_unicorn(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {}
+	var trail_state := simulation.campaign_journal.quest_state(SILVER_TRAIL_ID)
+	if String(trail_state.get("status", "")) != "active":
+		return _dialogue("Wild Unicorn", "A creature of old legend watches you a long moment, utterly still — then turns and is gone before you can take a single step closer.", [
+			{"id": "druid_grove_acknowledge", "label": "..."}
+		])
+	return _dialogue("Wild Unicorn", "It doesn't flee. It watches you approach, head lowered, one measured step at a time — weighing you the way the grove itself seemed to.", [
+		{"id": "unicorn_tracking_approach_slowly", "label": "Approach slowly."},
+		{"id": "unicorn_tracking_not_yet", "label": "Not yet."}
+	])
+
+static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"handled": false, "ok": false, "reason": "missing_campaign"}
+	var journal := simulation.campaign_journal
+	var player := simulation.get_character(simulation.player_character_id)
+	if choice_id == "druid_grove_ask_unicorn":
+		var state := journal.quest_state(OLD_FAITH_ID)
+		if not state.is_empty():
+			return {"handled": true, "ok": false, "reason": "quest_already_started"}
+		var registered := register_definitions(journal)
+		if not bool(registered.get("ok", false)):
+			return registered
+		var started := journal.start_quest(OLD_FAITH_ID)
+		if not bool(started.get("ok", false)):
+			return started
+		return {
+			"handled": true, "ok": true, "quest_started": true, "quest_id": OLD_FAITH_ID,
+			"encounter": {"id": "emberwood_grove_feral_den", "actor_ids": WOLF_IDS.duplicate(), "spawn_hexes": WOLF_SPAWNS.duplicate()}
+		}
+	if choice_id == "druid_grove_what_now":
+		if player == null:
+			return {"handled": true, "ok": false, "reason": "missing_player"}
+		if String(journal.quest_state(OLD_FAITH_ID).get("status", "")) != "active" or not _all_feral_wolves_defeated(simulation):
+			return {"handled": true, "ok": false, "reason": "feral_den_not_cleared"}
+		var progress := journal.set_objective_progress(OLD_FAITH_ID, "clear_feral_den", 3.0)
+		if not bool(progress.get("ok", false)):
+			return progress
+		var completed := journal.complete_quest(OLD_FAITH_ID)
+		if not bool(completed.get("ok", false)):
+			return completed
+		var started := journal.start_quest(SILVER_TRAIL_ID)
+		if not bool(started.get("ok", false)):
+			return started
+		journal.set_world_flag(GROVE_FLAG, true)
+		return {
+			"handled": true, "ok": true, "quest_completed": OLD_FAITH_ID,
+			"quest_started": SILVER_TRAIL_ID,
+			"world_effects": {GROVE_FLAG: true},
+			"dialogue": _dialogue("Elder Nessa Wren", "There's one who still runs wild and free, southwest of this grove — I won't pretend to know exactly where; she keeps her own paths. A keen eye reads the ground well enough to follow. Find her yourself. Whatever happens after that is between the two of you, not me.", [
+				{"id": "druid_grove_acknowledge", "label": "I understand."}
+			])
+		}
+	if choice_id == "unicorn_tracking_not_yet":
+		return {"handled": true, "ok": true, "close": true}
+	if choice_id == "unicorn_tracking_approach_slowly":
+		if player == null:
+			return {"handled": true, "ok": false, "reason": "missing_player"}
+		if String(journal.quest_state(SILVER_TRAIL_ID).get("status", "")) != "active":
+			return {"handled": true, "ok": false, "reason": "tracking_quest_not_active"}
+		if not UnicornTrackingService.can_earn_trust(simulation):
+			return {
+				"handled": true, "ok": false, "reason": "unicorn_not_within_reach",
+				"status_message": "The unicorn is still too far away. Follow the hoofprints and approach it on foot."
+			}
+		var progress := journal.set_objective_progress(SILVER_TRAIL_ID, "find_and_earn_unicorn_trust", 1.0)
+		if not bool(progress.get("ok", false)):
+			return progress
+		var completed := journal.complete_quest(SILVER_TRAIL_ID)
+		if not bool(completed.get("ok", false)):
+			return completed
+		player.skills[SUMMON_SKILL_ID] = maxi(1, int(player.skills.get(SUMMON_SKILL_ID, 0)))
+		player.sync_skill_effects()
+		return {
+			"handled": true, "ok": true, "quest_completed": SILVER_TRAIL_ID,
+			"skill_granted": SUMMON_SKILL_ID,
+			"dialogue": _dialogue("Wild Unicorn", "It closes the last of the distance itself and presses its brow briefly to your hand — then withdraws, watching, waiting to be called.", [
+				{"id": "druid_grove_acknowledge", "label": "I understand."}
+			])
+		}
+	if choice_id in ["druid_grove_acknowledge"]:
+		return {"handled": true, "ok": true, "close": true}
+	return {"handled": false}
+
+static func _all_feral_wolves_defeated(simulation: WorldSimulation) -> bool:
+	for actor_id in WOLF_IDS:
+		var actor := simulation.get_character(actor_id)
+		if actor == null or actor.alive:
+			return false
+	return true
+
+static func _dialogue(speaker: String, body: String, choices: Array[Dictionary]) -> Dictionary:
+	return {"speaker": speaker, "text": body, "choices": choices}

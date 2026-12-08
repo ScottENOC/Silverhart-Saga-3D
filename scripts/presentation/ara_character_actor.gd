@@ -4,6 +4,10 @@ extends Node3D
 const ARA_CHARACTER_DETAILS = preload("res://scripts/presentation/ara_character_details.gd")
 const ARA_ANIMATION_CARRIER_PATH := "res://art/characters/ara_runtime/ara_person_benchmark.glb"
 const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton_retargeter.gd")
+const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
+const POSE_DIRECTOR_SCRIPT = preload("res://scripts/posing/pose_director.gd")
+const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
+const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
 ## Runtime wrapper for generated Ara GLBs. The selected body asset is supplied
@@ -17,15 +21,31 @@ var portrait_renderer: CharacterPortraitRenderer
 var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
+var garment_attachment_signatures: Dictionary = {}
+const RUNTIME_GENERATED_GARMENTS := ["bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
+var equipment_prop_ids: Dictionary = {}
+var equipment_socket_names: Dictionary = {}
+var equipment_stowed: Dictionary = {}
 var body_variant: String = "female"
+## Stable simulation identity for diagnostics and appearance allocation; native garments fit the live body GLB.
+var character_id: String = ""
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
-const GARMENT_VISUALS := ["bra", "briefs", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor"]
+const GARMENT_VISUALS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
+var _camp_sleep_transition_pending: bool = false
+var _camp_fire_prop_attachments: Array[BoneAttachment3D] = []
+var _camp_fire_strike_tween: Tween
+var _camp_fire_pose_director: Node
+var _camp_fire_left_target: Node3D
+var _camp_fire_right_target: Node3D
+var _camp_carry_attachments: Array[BoneAttachment3D] = []
 
 func configure(glb_path: String) -> bool:
+	_clear_camp_fire_props()
+	_clear_camp_carry_props()
 	if model_root != null and is_instance_valid(model_root):
 		remove_child(model_root)
 		model_root.queue_free()
@@ -108,6 +128,9 @@ func configure(glb_path: String) -> bool:
 	portrait_renderer.configure(model_root)
 	if animation_player == null:
 		animation_player = _find_animation_player(model_root)
+	if animation_player != null and not animation_player.animation_finished.is_connected(_on_camp_animation_finished):
+		animation_player.animation_finished.connect(_on_camp_animation_finished)
+	_camp_sleep_transition_pending = false
 	call_deferred("_play_idle_if_available")
 	call_deferred("_dump_garment_surface_report")
 	return true
@@ -137,10 +160,48 @@ func _dump_garment_surface_report() -> void:
 			print("[Ara garment report] SURFACE mesh=%s index=%d name=%s material=%s" % [
 				mesh_instance.name,
 				surface,
-				mesh_instance.mesh.surface_get_name(surface),
+				_mesh_surface_name(mesh_instance.mesh, surface),
 				material_name
 			])
 	print("[Ara garment report] END")
+
+func _character_garment_asset_path(garment_id: String) -> String:
+	if loaded_asset_path.is_empty() or character_id.is_empty():
+		return ""
+	# Legacy fitted assets for clothing categories not yet ported to native
+	# generation remain keyed by canonical wearer identity. Bikini top, briefs
+	# and skirt bypass this path and are generated from the live wearer GLB.
+	var character_key := character_id.to_lower().replace("-", "_")
+	var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
+	return candidate if ResourceLoader.exists(candidate) else ""
+
+
+## A fitted runtime mesh is deployable only when its colocated manifest records
+## a successful build and the installed GLB matches that exact output hash.
+func _is_verified_fitted_garment(path: String, garment_id: String) -> bool:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return false
+	var manifest_path := path.get_base_dir().path_join("fit-manifest.json")
+	if not FileAccess.file_exists(manifest_path):
+		return false
+	var manifest_file := FileAccess.open(manifest_path, FileAccess.READ)
+	if manifest_file == null:
+		return false
+	var manifest_value: Variant = JSON.parse_string(manifest_file.get_as_text())
+	manifest_file.close()
+	if not manifest_value is Dictionary:
+		return false
+	var garments: Variant = manifest_value.get("garments", {})
+	if not garments is Dictionary:
+		return false
+	var entry: Variant = garments.get(garment_id, {})
+	if not entry is Dictionary or String(entry.get("status", "")) != "built":
+		return false
+	var expected_hash := String(entry.get("output_sha256", ""))
+	if expected_hash.is_empty():
+		return false
+	return FileAccess.get_sha256(path).to_lower() == expected_hash.to_lower()
+
 
 func _clear_garment_attachments() -> void:
 	for garment_id in garment_attachments:
@@ -148,23 +209,66 @@ func _clear_garment_attachments() -> void:
 			if is_instance_valid(instance):
 				instance.queue_free()
 	garment_attachments.clear()
+	garment_attachment_signatures.clear()
 
 
-func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
-	if garment_id.is_empty() or body_variant != "female":
+func _set_garment_attachment_visible(garment_id: String, visible: bool, appearance: Dictionary = {}) -> void:
+	if garment_id.is_empty() or body_variant not in ["female", "male"]:
 		return
-	if not garment_attachments.has(garment_id):
-		if not visible or not _load_garment_attachment(garment_id):
+	if not visible:
+		for instance in garment_attachments.get(garment_id, []):
+			if is_instance_valid(instance):
+				instance.visible = false
+		return
+	if RUNTIME_GENERATED_GARMENTS.has(garment_id):
+		if not garment_attachments.has(garment_id):
 			return
+	elif not garment_attachments.has(garment_id) and not _load_garment_attachment(garment_id):
+		return
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
-			instance.visible = visible
+			instance.visible = true
+
+
+func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
+	var geometry := {"garment": garment_id}
+	match garment_id:
+		"bikini_bottom":
+			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
+			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
+			geometry["bottom_cut"] = appearance.get("bottom_cut", "string")
+		"skirt":
+			geometry["skirt_length_cm"] = appearance.get("skirt_length_cm", 45.0)
+	return JSON.stringify(geometry)
 
 
 func _load_garment_attachment(garment_id: String) -> bool:
 	if model_root == null:
 		return false
-	var path := GARMENT_ASSET_ROOT + "female_" + garment_id + ".glb"
+	var requires_fitted_asset := character_id in [
+		"player",
+		"companion_wren_talbot",
+		"companion_dagna",
+		"companion_reyna_fletcher",
+		"companion_mirabel_quill"
+	]
+	var path := _character_garment_asset_path(garment_id)
+	# Never silently substitute an old body-filename alias or generic Ara
+	# garment for the player/authored companions. A missing canonical output is
+	# a build/deployment error, not permission to show an abandoned prototype.
+	if path.is_empty() and not requires_fitted_asset:
+		path = GarmentCatalog.get_asset_path(garment_id, body_variant)
+	if path.is_empty() and not requires_fitted_asset:
+		path = GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
+	if path.is_empty():
+		push_error("Missing wearer-fitted Ara garment: character=%s garment=%s body=%s; generic fallback disabled" % [character_id, garment_id, loaded_asset_path])
+		return false
+	if requires_fitted_asset and not _is_verified_fitted_garment(path, garment_id):
+		push_error("Rejected unverified fitted Ara garment: character=%s garment=%s path=%s; fit manifest/status/output hash must match" % [character_id, garment_id, path])
+		return false
+	print("[Ara fitted garment] character=%s garment=%s path=%s" % [character_id, garment_id, path])
+	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":
+		path = GarmentCatalog.get_asset_path("tunic", "male")
 	if not ResourceLoader.exists(path):
 		push_warning("Ara garment '%s' is not installed at %s" % [garment_id, path])
 		return false
@@ -232,16 +336,24 @@ func _transform_from_scene_root(node: Node3D, scene_root: Node3D) -> Transform3D
 	return result
 
 
+func _mesh_surface_name(mesh: Mesh, surface: int) -> String:
+	# PrimitiveMesh resources (including SphereMesh used by piercing details)
+	# do not implement ArrayMesh's surface label accessor.
+	if mesh is ArrayMesh:
+		return String((mesh as ArrayMesh).surface_get_name(surface))
+	return ""
+
+
 func _surface_label(mesh_instance: MeshInstance3D, surface: int) -> String:
 	var material := mesh_instance.mesh.surface_get_material(surface)
 	var material_name := material.resource_name.to_lower() if material != null else ""
-	return material_name + " " + mesh_instance.mesh.surface_get_name(surface).to_lower()
+	return material_name + " " + _mesh_surface_name(mesh_instance.mesh, surface).to_lower()
 
 
 func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, visible: bool) -> void:
 	var key := "ara_modular_original_%d_%d" % [mesh_instance.get_instance_id(), surface]
 	if not mesh_instance.has_meta(key):
-		mesh_instance.set_meta(key, mesh_instance.mesh.surface_get_material(surface))
+		mesh_instance.set_meta(key, mesh_instance.get_active_material(surface))
 	var original := mesh_instance.get_meta(key) as Material
 	if visible:
 		mesh_instance.set_surface_override_material(surface, original)
@@ -256,22 +368,27 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 ## Render the actual equipped item instances from CharacterState.
 func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var visible_garments: Array[String] = []
+	var garment_appearances: Dictionary = {}
 	var weapon_id := ""
 	var offhand_id := ""
 	var helmet_id := ""
 	for slot_variant in equipped_item_data:
-		var slot := String(slot_variant)
+		var slot := _safe_text(slot_variant)
 		var item: Variant = equipped_item_data[slot_variant]
 		if not item is Dictionary:
 			continue
-		var item_id := String(item.get("id", ""))
-		var garment_visual := String(item.get("garment_visual", ""))
-		if not garment_visual.is_empty() and not visible_garments.has(garment_visual):
-			visible_garments.append(garment_visual)
+		var item_id := _safe_text(item.get("id", ""))
+		var garment_visual := _safe_text(item.get("garment_visual", ""))
+		if not garment_visual.is_empty():
+			var garment_id := _garment_asset_id(garment_visual)
+			if not visible_garments.has(garment_id):
+				visible_garments.append(garment_id)
+			garment_appearances[garment_id] = item.get("garment_appearance", {})
 		match slot:
 			"armour":
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
-					visible_garments.append("leather armor")
+					if not visible_garments.has("leather_armor"):
+						visible_garments.append("leather_armor")
 			"weapon":
 				weapon_id = item_id
 			"offhand":
@@ -279,10 +396,49 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			"helmet":
 				helmet_id = item_id
 
-	# Shared Ara runtime bases use modular equipment. Native companion and
-	# Hollowmere GLBs may contain authored outfits; keep those baked surfaces
-	# visible because no complete male/female garment pack is installed yet.
-	if model_root != null and not loaded_asset_path.contains("/hollowmere/") and not loaded_asset_path.contains("/companions/"):
+	# Reset previous attachments first. A failed/missing replacement must never
+	# hide the source garment and leave a character naked.
+	for garment_id in garment_attachments.keys():
+		_set_garment_attachment_visible(_safe_text(garment_id), false)
+	var runtime_requests: Dictionary = {}
+	for garment_id in visible_garments:
+		if not RUNTIME_GENERATED_GARMENTS.has(garment_id):
+			continue
+		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
+		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
+		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
+		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
+			runtime_requests[garment_id] = appearance_data
+	if not runtime_requests.is_empty():
+		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(model_root, body_variant, runtime_requests)
+		var new_attachments: Dictionary = generated_batch.get("attachments", {})
+		for garment_variant in runtime_requests.keys():
+			var garment_id := String(garment_variant)
+			if not new_attachments.has(garment_id):
+				push_warning("Could not regenerate equipped %s for %s: %s" % [garment_id, character_id, String(generated_batch.get("errors", {}).get(garment_id, generated_batch.get("error", "unknown runtime garment error")))])
+				continue
+			for old_instance in garment_attachments.get(garment_id, []):
+				if is_instance_valid(old_instance):
+					old_instance.queue_free()
+			garment_attachments[garment_id] = new_attachments[garment_id]
+			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+		if generated_batch.has("diagnostics"):
+			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
+
+	var active_replacements: Array[String] = []
+	for garment_id in visible_garments:
+		var appearance: Variant = garment_appearances.get(garment_id, {})
+		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {})
+		if garment_attachments.has(garment_id):
+			active_replacements.append(garment_id)
+			if appearance is Dictionary and not appearance.is_empty():
+				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
+				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+
+	# Render clothing only through fitted, skinned attachments created from the
+	# equipped item map. This applies equally to generic Ara bodies and authored
+	# companion/NPC GLBs; unequipped baked garment surfaces are hidden.
+	if model_root != null:
 		var character_meshes: Array[MeshInstance3D] = []
 		_collect_meshes(model_root, character_meshes)
 		for mesh_instance in character_meshes:
@@ -291,33 +447,67 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if hair_instances.has(mesh_instance) or bool(mesh_instance.get_meta("ara_external_garment", false)):
 				continue
 			for surface in range(mesh_instance.mesh.get_surface_count()):
+				var hidden_key := "ara_equipped_surface_hidden_%d_%d" % [mesh_instance.get_instance_id(), surface]
+				if mesh_instance.has_meta(hidden_key):
+					_set_modular_surface_visible(mesh_instance, surface, true)
+					mesh_instance.remove_meta(hidden_key)
 				var label := _surface_label(mesh_instance, surface) + " " + mesh_instance.name
-				if _is_known_garment_surface(label):
+				# All baked clothing surfaces are hidden by default. A visible
+				# garment must come from an equipped item and its separate fitted
+				# runtime mesh; unequipping therefore cannot leave baked clothing
+				# behind on companion or generated NPC GLBs.
+				var hide_source_garment := _is_known_garment_surface(label)
+				# A fitted attachment replaces its matching baked surface only after
+				# the attachment has loaded successfully. If one wearer's generated
+				# GLB is missing or invalid, keep that equipped source surface visible
+				# rather than leaving a hole in the outfit. Unequipped baked layers
+				# remain hidden.
+				for garment_id in visible_garments:
+					if _garment_label_matches(label, garment_id):
+						hide_source_garment = active_replacements.has(garment_id)
+						break
+				if hide_source_garment:
 					_set_modular_surface_visible(mesh_instance, surface, false)
+					mesh_instance.set_meta(hidden_key, true)
 
-	for garment_id in garment_attachments.keys():
-		_set_garment_attachment_visible(String(garment_id), false)
-	for garment_visual in visible_garments:
-		_set_garment_attachment_visible(_garment_asset_id(garment_visual), true)
-
-	_set_equipment_prop("weapon", _weapon_prop_id(weapon_id), "WeaponR")
-	var shield_prop := "round_shield" if offhand_id == "wooden_shield" else ( "kite_shield" if offhand_id == "bulwark_shield" else "")
-	_set_equipment_prop("offhand", shield_prop, "WeaponL")
-	_set_equipment_prop("helmet", _helmet_prop_id(helmet_id), "Head")
+	equipment_prop_ids = {
+		"weapon": _weapon_prop_id(weapon_id),
+		"offhand": "round_shield" if offhand_id == "wooden_shield" else ("kite_shield" if offhand_id == "bulwark_shield" else ""),
+		"helmet": _helmet_prop_id(helmet_id)
+	}
+	equipment_socket_names = {"weapon": "WeaponR", "offhand": "WeaponL", "helmet": "Head"}
+	equipment_stowed.clear()
+	for slot in equipment_prop_ids:
+		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
 	refresh_portrait()
 
 
+static func _safe_text(value: Variant, fallback: String = "") -> String:
+	if value == null:
+		return fallback
+	if value is String or value is StringName:
+		return String(value)
+	return str(value)
+
+
+## Move an already-equipped visual to its item's stow profile (or back to its
+## normal hand/head socket). This is a presentation-only attachment change:
+## inventory and equipped-item state are untouched.
+func set_equipment_stowed(slot: String, stowed: bool) -> bool:
+	if not equipment_prop_ids.has(slot) or not equipment_socket_names.has(slot):
+		return false
+	var prop_id := String(equipment_prop_ids[slot])
+	if prop_id.is_empty():
+		return false
+	if stowed and EQUIPMENT_STOW_PROFILES.get_profile(prop_id).is_empty():
+		return false
+	equipment_stowed[slot] = stowed
+	_set_equipment_prop(slot, prop_id, String(equipment_socket_names[slot]), stowed)
+	return true
+
+
 func _garment_asset_id(value: String) -> String:
-	var normalized := value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
-	# Legacy inventory visuals use generic names. Resolve them to the first
-	# approved standalone garment rather than looking for nonexistent files.
-	match normalized:
-		"bra":
-			return "halter_bra_lace"
-		"briefs":
-			return "lace_briefs"
-		_:
-			return normalized
+	return value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
 
 func _is_known_garment_surface(label: String) -> bool:
 	for garment_id in GARMENT_VISUALS:
@@ -377,7 +567,7 @@ func _helmet_prop_id(item_id: String) -> String:
 		_: return ""
 
 
-func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> void:
+func _set_equipment_prop(slot: String, prop_id: String, socket_name: String, stowed: bool = false) -> void:
 	if equipment_attachments.has(slot):
 		var previous: Node = equipment_attachments[slot]
 		if is_instance_valid(previous):
@@ -392,22 +582,21 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> 
 	var skeleton := _find_skeleton(model_root) if model_root != null else null
 	if skeleton == null:
 		return
-	var candidates: Array[String] = []
-	match socket_name:
-		"WeaponR":
-			candidates = ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
-		"WeaponL":
-			candidates = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
-		_:
-			candidates = ["Head", "head", "mixamorig:Head"]
-	var bone_name := ""
-	for candidate in candidates:
-		if skeleton.find_bone(candidate) >= 0:
-			bone_name = candidate
-			break
-	if bone_name.is_empty():
-		push_warning("Cannot attach equipped %s: no compatible %s bone in Ara skeleton" % [prop_id, socket_name])
+	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile(prop_id) if stowed else {}
+	var candidates: Array = stow_profile.get("bone_aliases", [])
+	if candidates.is_empty():
+		match socket_name:
+			"WeaponR":
+				candidates = ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
+			"WeaponL":
+				candidates = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
+			_:
+				candidates = ["Head", "head", "mixamorig:Head"]
+	var bone_index := ARM_RIG_BUILDER.find_bone(skeleton, candidates)
+	if bone_index < 0:
+		push_warning("Cannot attach equipped %s: no compatible bone for socket %s" % [prop_id, socket_name])
 		return
+	var bone_name := String(skeleton.get_bone_name(bone_index))
 	var packed := load(prop_path) as PackedScene
 	if packed == null:
 		return
@@ -415,6 +604,20 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> 
 	attachment.name = "Equipment_" + slot
 	attachment.bone_name = bone_name
 	skeleton.add_child(attachment)
+	# Stowed items use item-specific attachment transforms. Hand-held items
+	# retain their authored hand socket transform until the draw/stow animation
+	# system transfers them between sockets.
+	if not stow_profile.is_empty():
+		var local_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
+		var local_rotation_degrees: Vector3 = stow_profile.get("rotation_degrees", Vector3.ZERO)
+		attachment.transform = Transform3D(
+			Basis.from_euler(Vector3(
+				deg_to_rad(local_rotation_degrees.x),
+				deg_to_rad(local_rotation_degrees.y),
+				deg_to_rad(local_rotation_degrees.z)
+			)),
+			local_position
+		)
 	var prop := packed.instantiate()
 	prop.name = prop_id
 	attachment.add_child(prop)
@@ -659,7 +862,7 @@ func _set_embedded_hair_visible(visible: bool) -> void:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh_instance in meshes:
-		if hair_instances.has(mesh_instance) or mesh_instance.mesh == null:
+		if hair_instances.has(mesh_instance) or mesh_instance.mesh == null or not (mesh_instance.mesh is ArrayMesh):
 			continue
 		for surface in range(mesh_instance.mesh.get_surface_count()):
 			var source := mesh_instance.get_active_material(surface)
@@ -718,6 +921,162 @@ func refresh_portrait() -> void:
 		portrait_renderer.refresh_source(model_root)
 
 
+func _clear_camp_fire_props() -> void:
+	if _camp_fire_pose_director != null and is_instance_valid(_camp_fire_pose_director):
+		_camp_fire_pose_director.call("relax")
+		_camp_fire_pose_director.call("teardown")
+		_camp_fire_pose_director.queue_free()
+	_camp_fire_pose_director = null
+	for target in [_camp_fire_left_target, _camp_fire_right_target]:
+		if target != null and is_instance_valid(target):
+			target.queue_free()
+	_camp_fire_left_target = null
+	_camp_fire_right_target = null
+	if _camp_fire_strike_tween != null and _camp_fire_strike_tween.is_running():
+		_camp_fire_strike_tween.kill()
+	_camp_fire_strike_tween = null
+	for attachment in _camp_fire_prop_attachments:
+		if is_instance_valid(attachment):
+			attachment.queue_free()
+	_camp_fire_prop_attachments.clear()
+
+
+## Attach a visible camp prop to a real hand bone so it follows the
+## character through normal world locomotion rather than floating at the camp.
+func attach_camp_carry_prop(prop: Node3D, hand_side: String = "right") -> bool:
+	if prop == null or model_root == null or not is_instance_valid(model_root):
+		return false
+	var skeleton := _find_skeleton(model_root)
+	if skeleton == null:
+		return false
+	var aliases := ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
+	if hand_side.to_lower() == "left":
+		aliases = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
+	var bone_index := ARM_RIG_BUILDER.find_bone(skeleton, aliases)
+	if bone_index < 0:
+		push_warning("Ara actor has no compatible %s hand bone for camp props: %s" % [hand_side, loaded_asset_path])
+		return false
+	var attachment := BoneAttachment3D.new()
+	attachment.name = "CampCarry_%s_%d" % [hand_side.capitalize(), _camp_carry_attachments.size()]
+	attachment.bone_name = String(skeleton.get_bone_name(bone_index))
+	skeleton.add_child(attachment)
+	prop.reparent(attachment, true)
+	_camp_carry_attachments.append(attachment)
+	var target_position := Vector3(0.025, -0.015, 0.075)
+	if hand_side.to_lower() == "left":
+		target_position = Vector3(-0.025, -0.015, 0.075)
+	var tween := create_tween()
+	tween.tween_property(prop, "position", target_position, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	return true
+
+
+## Release carried props into a presentation-owned parent while preserving
+## their world transforms. The caller can then animate them onto the hearth.
+func release_camp_carry_props(target_parent: Node3D) -> Array[Node3D]:
+	var released: Array[Node3D] = []
+	if target_parent == null or not is_instance_valid(target_parent):
+		return released
+	for attachment in _camp_carry_attachments:
+		if not is_instance_valid(attachment):
+			continue
+		for child in attachment.get_children():
+			if child is Node3D:
+				var prop := child as Node3D
+				prop.reparent(target_parent, true)
+				released.append(prop)
+		attachment.queue_free()
+	_camp_carry_attachments.clear()
+	return released
+
+
+func _clear_camp_carry_props() -> void:
+	for attachment in _camp_carry_attachments:
+		if is_instance_valid(attachment):
+			attachment.queue_free()
+	_camp_carry_attachments.clear()
+
+
+func _set_camp_fire_props() -> void:
+	if not _camp_fire_prop_attachments.is_empty():
+		return
+	var skeleton := _find_skeleton(model_root) if model_root != null else null
+	if skeleton == null:
+		return
+	var left_bone := ARM_RIG_BUILDER.find_bone(skeleton, ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"])
+	var right_bone := ARM_RIG_BUILDER.find_bone(skeleton, ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"])
+	if left_bone < 0 or right_bone < 0:
+		push_warning("Ara actor has no compatible hand bones for fire-starting props: " + loaded_asset_path)
+		return
+	var striker_attachment := BoneAttachment3D.new()
+	striker_attachment.name = "CampFireSteelAttachment"
+	striker_attachment.bone_name = String(skeleton.get_bone_name(left_bone))
+	skeleton.add_child(striker_attachment)
+	striker_attachment.position = Vector3(0.015, 0.0, 0.055)
+	var steel := MeshInstance3D.new()
+	steel.name = "FireSteel"
+	var steel_mesh := BoxMesh.new()
+	steel_mesh.size = Vector3(0.12, 0.025, 0.07)
+	steel.mesh = steel_mesh
+	var steel_material := StandardMaterial3D.new()
+	steel_material.albedo_color = Color("#777d80")
+	steel_material.metallic = 0.8
+	steel_material.roughness = 0.32
+	steel.material_override = steel_material
+	striker_attachment.add_child(steel)
+	var dagger_attachment := BoneAttachment3D.new()
+	dagger_attachment.name = "CampFireDaggerAttachment"
+	dagger_attachment.bone_name = String(skeleton.get_bone_name(right_bone))
+	skeleton.add_child(dagger_attachment)
+	dagger_attachment.position = Vector3(0.0, 0.0, 0.065)
+	dagger_attachment.rotation.y = deg_to_rad(-90.0)
+	var handle := MeshInstance3D.new()
+	handle.name = "DaggerHandle"
+	var handle_mesh := BoxMesh.new()
+	handle_mesh.size = Vector3(0.035, 0.035, 0.12)
+	handle.mesh = handle_mesh
+	var leather := StandardMaterial3D.new()
+	leather.albedo_color = Color("#59402b")
+	handle.material_override = leather
+	handle.position = Vector3(0.0, 0.0, -0.055)
+	dagger_attachment.add_child(handle)
+	var blade := MeshInstance3D.new()
+	blade.name = "DaggerBlade"
+	var blade_mesh := BoxMesh.new()
+	blade_mesh.size = Vector3(0.035, 0.018, 0.20)
+	blade.mesh = blade_mesh
+	blade.position = Vector3(0.0, 0.0, 0.10)
+	blade.material_override = steel_material
+	dagger_attachment.add_child(blade)
+	_camp_fire_prop_attachments = [striker_attachment, dagger_attachment]
+	# Use the shared runtime pose system to bring both hands together in front
+	# of the crouched character, then close the fingers around the props.
+	_camp_fire_pose_director = POSE_DIRECTOR_SCRIPT.new() as Node
+	_camp_fire_pose_director.name = "CampFirePoseDirector"
+	add_child(_camp_fire_pose_director)
+	var pose_setup: Dictionary = _camp_fire_pose_director.call("setup", skeleton, {"id": "camp_fire_" + str(get_instance_id())})
+	if bool(pose_setup.get("ok", false)):
+		_camp_fire_left_target = Node3D.new()
+		_camp_fire_left_target.name = "CampFireLeftHandTarget"
+		_camp_fire_left_target.position = Vector3(-0.08, 0.72, -0.34)
+		add_child(_camp_fire_left_target)
+		_camp_fire_right_target = Node3D.new()
+		_camp_fire_right_target.name = "CampFireRightHandTarget"
+		_camp_fire_right_target.position = Vector3(0.08, 0.72, -0.34)
+		add_child(_camp_fire_right_target)
+		_camp_fire_pose_director.call("reach", &"left", _camp_fire_left_target)
+		_camp_fire_pose_director.call("reach", &"right", _camp_fire_right_target)
+		_camp_fire_pose_director.call("grip", &"left", 0.9)
+		_camp_fire_pose_director.call("grip", &"right", 1.0)
+	else:
+		push_warning("Camp fire pose setup failed; retaining authored arm pose: " + str(pose_setup.get("errors", [])))
+	# The crouch pose supplies body posture; this repeated tap animates the
+	# dagger relative to its hand bone for the visible striking motion.
+	var base_position := dagger_attachment.position
+	_camp_fire_strike_tween = create_tween().set_loops()
+	_camp_fire_strike_tween.tween_property(dagger_attachment, "position", base_position + Vector3(0.0, -0.025, -0.025), 0.16)
+	_camp_fire_strike_tween.tween_property(dagger_attachment, "position", base_position, 0.18)
+
+
 ## Play the closest shipped Ara clip for a camp job. Looping clips stay active;
 ## one-shot interactions are replayed after they finish by the camp director.
 static func camp_activity_animation_hints(activity: String) -> PackedStringArray:
@@ -730,8 +1089,14 @@ static func camp_activity_animation_hints(activity: String) -> PackedStringArray
 			return PackedStringArray(["pick_up", "carry_idle"])
 		"care_horse_feed", "care_horse_groom", "care_horse_tether":
 			return PackedStringArray(["use_press"])
+		"start_fire":
+			return PackedStringArray(["crouch_idle", "pick_up"])
 		"cook":
 			return PackedStringArray(["use_press"])
+		"serve_meal":
+			return PackedStringArray(["pick_up", "use_press"])
+		"eat_meal":
+			return PackedStringArray(["sit", "use_press", "idle"])
 		"repair_gear":
 			return PackedStringArray(["use_press"])
 		"study_map":
@@ -746,19 +1111,35 @@ static func camp_activity_animation_hints(activity: String) -> PackedStringArray
 			return PackedStringArray(["idle"])
 		"sleep":
 			return PackedStringArray(["sleep", "lie_down"])
+		"wake":
+			return PackedStringArray(["stretch", "idle"])
+		"dress":
+			return PackedStringArray(["use_press", "pick_up"])
+		"breakfast":
+			return PackedStringArray(["use_press", "sit", "idle"])
+		"extinguish_fire":
+			return PackedStringArray(["crouch_idle", "pick_up", "use_press"])
+		"pack_camp":
+			return PackedStringArray(["pick_up", "carry_idle"])
+		"depart":
+			return PackedStringArray(["idle"])
 		_:
 			return PackedStringArray(["idle"])
 
 func play_camp_activity(activity: String) -> bool:
 	if animation_player == null or not is_instance_valid(animation_player):
 		return false
+	if activity == "start_fire":
+		_set_camp_fire_props()
+	else:
+		_clear_camp_fire_props()
 	var current := String(animation_player.current_animation).to_lower()
 	var current_playing := animation_player.is_playing()
 	var preferred: Array[String] = []
 	for hint in camp_activity_animation_hints(activity):
 		preferred.append(String(hint))
 	var clip := ""
-	if activity == "gather_wood" or activity == "set_up_tents" or activity == "fetch_water":
+	if activity == "gather_wood" or activity == "set_up_tents" or activity == "fetch_water" or activity == "pack_camp":
 		var pickup := _find_animation_clip(["pick_up"])
 		var follow_up := _find_animation_clip(["carry_idle"] if activity != "set_up_tents" else ["use_press"])
 		if pickup.is_empty():
@@ -771,14 +1152,54 @@ func play_camp_activity(activity: String) -> bool:
 			clip = follow_up
 		else:
 			clip = pickup
-	elif activity == "sleep":
-		var lie_down := _find_animation_clip(["lie_down"])
-		var sleep := _find_animation_clip(["sleep"])
-		if current == lie_down.to_lower() and current_playing:
+	elif activity == "serve_meal":
+		var pickup := _find_animation_clip(["pick_up"])
+		var serving := _find_animation_clip(["use_press"])
+		if pickup.is_empty():
+			clip = serving
+		elif current == pickup.to_lower() and current_playing:
 			return true
+		elif current == serving.to_lower() and current_playing:
+			return true
+		else:
+			clip = serving if current == pickup.to_lower() else pickup
+	elif activity == "eat_meal":
+		var sit := _find_animation_clip(["sit"])
+		var eating := _find_animation_clip(["use_press"])
+		if sit.is_empty():
+			clip = eating
+		elif current == sit.to_lower() and current_playing:
+			return true
+		elif current == eating.to_lower() and current_playing:
+			return true
+		else:
+			clip = eating if current == sit.to_lower() else sit
+	elif activity == "start_fire" or activity == "extinguish_fire":
+		var crouch := _find_animation_clip(["crouch_idle"])
+		if not crouch.is_empty() and current == crouch.to_lower() and current_playing:
+			return true
+		clip = crouch if not crouch.is_empty() else _find_animation_clip(preferred)
+	elif activity == "sleep":
+		var lie_down := _find_animation_clip(["lie_down", "lying_down", "lay_down"])
+		var sleep := _find_animation_clip(["sleep"])
+		if lie_down.is_empty():
+			_camp_sleep_transition_pending = false
+			push_warning("Ara actor '%s' has no lie-down animation. Available clips: %s" % [loaded_asset_path, ", ".join(animation_player.get_animation_list())])
+			return false
+		if sleep.is_empty():
+			push_warning("Ara actor '%s' has no looping sleep animation. Available clips: %s" % [loaded_asset_path, ", ".join(animation_player.get_animation_list())])
+			return false
 		if current == sleep.to_lower() and current_playing:
 			return true
-		clip = sleep if lie_down.is_empty() or (current == lie_down.to_lower() and not current_playing) else lie_down
+		if current == lie_down.to_lower() and current_playing:
+			return true
+		# Lie-down must be a one-shot so animation_finished reliably advances
+		# the actor into the looping sleep pose.
+		var lie_down_animation := animation_player.get_animation(StringName(lie_down))
+		if lie_down_animation != null:
+			lie_down_animation.loop_mode = Animation.LOOP_NONE
+		_camp_sleep_transition_pending = true
+		clip = lie_down
 	else:
 		clip = _find_animation_clip(preferred)
 	if clip.is_empty():
@@ -787,6 +1208,17 @@ func play_camp_activity(activity: String) -> bool:
 		return true
 	animation_player.play(clip, 0.18)
 	return true
+
+
+## Align the actor's forward axis with the long axis of the assigned bedroll.
+## Ara's model-root forward correction is already applied in configure(), so this
+## rotates the world actor, not the imported mesh independently.
+func set_camp_sleep_orientation(bedroll_yaw: float) -> void:
+	global_rotation.y = bedroll_yaw
+
+
+func is_camp_sleep_transition_pending() -> bool:
+	return _camp_sleep_transition_pending
 
 
 func set_moving(is_moving: bool) -> bool:
@@ -806,6 +1238,40 @@ func play_walk() -> bool:
 func play_idle() -> bool:
 	return set_moving(false)
 
+
+## Start a named Ara interaction clip and return its duration for coordinated staging.
+## The caller may hold the final frame for a seated pose or wait before combat.
+func start_interaction_animation(preferred_tokens: Array[String], fade: float = 0.12) -> Dictionary:
+	if animation_player == null or not is_instance_valid(animation_player):
+		return {"ok": false, "reason": "missing_animation_player"}
+	var clip := _find_animation_clip(preferred_tokens)
+	if clip.is_empty():
+		return {"ok": false, "reason": "missing_animation_clip", "available": animation_player.get_animation_list()}
+	var animation := animation_player.get_animation(StringName(clip))
+	if animation == null:
+		return {"ok": false, "reason": "missing_animation_resource", "clip": clip}
+	animation_player.play(clip, fade)
+	return {"ok": true, "clip": clip, "duration": animation.length}
+
+
+## Preserve the last frame of the current interaction clip. Useful for Ara's
+## sit transition: it reaches the authored seated pose and stays there through dialogue.
+func hold_current_animation_at_end(clip_name: String = "") -> bool:
+	if animation_player == null or not is_instance_valid(animation_player):
+		return false
+	var clip := clip_name if not clip_name.is_empty() else String(animation_player.current_animation)
+	if clip.is_empty():
+		return false
+	var animation := animation_player.get_animation(StringName(clip))
+	if animation == null:
+		return false
+	# Re-select the named clip before seeking so this also works if
+	# AnimationPlayer has already cleared current_animation on completion.
+	animation_player.play(clip)
+	animation_player.seek(maxf(0.0, animation.length - 0.001), true)
+	animation_player.pause()
+	return true
+
 func _find_animation_clip(preferred_tokens: Array) -> String:
 	if animation_player == null:
 		return ""
@@ -817,6 +1283,10 @@ func _find_animation_clip(preferred_tokens: Array) -> String:
 		for animation_name in available:
 			if _normalise_animation_token(String(animation_name)) == token:
 				return String(animation_name)
+		# `stand` is a valid exact clip name, but must not fuzzy-match a
+		# `Standing Idle` loop when a stand-up transition is requested.
+		if token == "stand":
+			continue
 		for animation_name in available:
 			if _normalise_animation_token(String(animation_name)).contains(token):
 				return String(animation_name)
@@ -877,8 +1347,27 @@ func tint_materials(name_fragment: String, colour: Color) -> int:
 	return changed
 
 
+func _on_body_parameters_tree_entered() -> void:
+	call_deferred("_apply_pending_body_parameters")
+
+
+func _apply_pending_body_parameters() -> void:
+	if not has_meta("ara_pending_body_parameters"):
+		return
+	var pending: Dictionary = get_meta("ara_pending_body_parameters")
+	remove_meta("ara_pending_body_parameters")
+	apply_body_parameters(pending)
+
+
 func apply_body_parameters(profile: Dictionary) -> void:
 	if model_root == null:
+		return
+	if not is_inside_tree():
+		# The factory applies profiles before parenting the actor. Defer blend
+		# shape writes until the MeshInstance3D nodes have entered the scene tree.
+		set_meta("ara_pending_body_parameters", profile.duplicate(true))
+		if not tree_entered.is_connected(_on_body_parameters_tree_entered):
+			tree_entered.connect(_on_body_parameters_tree_entered, CONNECT_ONE_SHOT)
 		return
 	var aliases := {
 		"muscle": ["muscle", "muscularity", "musclemass", "bodymuscle"],
@@ -902,7 +1391,7 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh_instance in meshes:
-		if mesh_instance.mesh == null:
+		if mesh_instance.mesh == null or not (mesh_instance.mesh is ArrayMesh):
 			continue
 		for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
 			var shape_name: String = String(mesh_instance.mesh.get_blend_shape_name(shape_index)).to_lower().replace("_", "").replace("-", "").replace(" ", "")
@@ -935,6 +1424,10 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	set_meta("body_morph_parameters_applied", applied_parameters)
 
 
+func apply_character_details(details: Dictionary) -> void:
+	_apply_appearance_details(details)
+
+
 func _apply_appearance_details(profile: Dictionary) -> void:
 	if appearance_details != null and is_instance_valid(appearance_details):
 		appearance_details.free()
@@ -950,6 +1443,7 @@ func _apply_appearance_details(profile: Dictionary) -> void:
 	appearance_details.configure(model_root, {
 		"piercings": piercings,
 		"tattoos": tattoos,
+		"shaft_embed_percent": float(detail_profile.get("shaft_embed_percent", 80.0)),
 		"tattoo_ink": str(detail_profile.get("tattoo_ink", "#28252d"))
 	})
 
@@ -1002,3 +1496,20 @@ func apply_npc_parameters(params: Dictionary) -> void:
 	])
 	_apply_appearance_details(params)
 	refresh_portrait()
+
+
+
+func _on_camp_animation_finished(animation_name: StringName) -> void:
+	if not _camp_sleep_transition_pending or animation_player == null:
+		return
+	var lie_down := _find_animation_clip(["lie_down", "lying_down", "lay_down"])
+	if String(animation_name).to_lower() != lie_down.to_lower():
+		return
+	_camp_sleep_transition_pending = false
+	var sleep_clip := _find_animation_clip(["sleep"])
+	if sleep_clip.is_empty():
+		return
+	var sleep_animation := animation_player.get_animation(StringName(sleep_clip))
+	if sleep_animation != null:
+		sleep_animation.loop_mode = Animation.LOOP_LINEAR
+	animation_player.play(sleep_clip, 0.2)

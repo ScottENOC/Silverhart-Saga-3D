@@ -78,6 +78,9 @@ static func _ensure_northwatch_ladders(terrain_data: Campaign2WorldTerrainData) 
 
 static func _add_siege_engine(parent: Node3D, terrain_data: Campaign2WorldTerrainData, hex: Vector2i, radius: float) -> void:
 	var root := _prop_root(parent, terrain_data, "NorthwatchSiegeEngine", hex, radius)
+	root.add_to_group("campaign2_northwatch_siege_engine")
+	root.set_meta("campaign2_world_hex", hex)
+	root.set_meta("character_id", "northwatch_siege_engine")
 	var timber := _material(Color("#69482c"))
 	var dark_wood := _material(Color("#392b20"))
 	var iron := _material(Color("#4b5052"), 0.72, 0.55)

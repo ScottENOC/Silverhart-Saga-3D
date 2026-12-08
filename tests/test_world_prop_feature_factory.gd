@@ -6,6 +6,7 @@ const SETTLEMENT = preload("res://data/settlements/hollowmere/settlement_definit
 
 func _initialize() -> void:
 	_test_authored_prop_assemblies()
+	_test_interactable_quest_prop()
 	_test_invalid_prop_data_is_rejected_atomically()
 	print("World prop feature factory tests passed.")
 	quit(0)
@@ -69,4 +70,27 @@ func _test_invalid_prop_data_is_rejected_atomically() -> void:
 	invalid = [{"id": "MissingParent", "parent_node": "NoSuchBuilding", "parts": [{"name": "Part", "type": "box", "size": Vector3.ONE, "material": "timber"}]}]
 	assert(not FACTORY.render_features(parent, invalid, materials, HexGrid.DEFAULT_RADIUS_M), "Missing parent nodes should be rejected")
 	assert(parent.get_child_count() == 0, "Missing parents must not create partial nodes")
+	parent.free()
+
+
+func _test_interactable_quest_prop() -> void:
+	var parent := Node3D.new()
+	var definition := {
+		"id": "ScoutNoteInteractionTest",
+		"anchor": Vector2i(204, 21),
+		"interaction_id": "goblin_scout_note",
+		"parts": [{
+			"name": "Parchment",
+			"type": "box",
+			"position": Vector3.ZERO,
+			"size": Vector3(0.62, 0.035, 0.46),
+			"material": "stone"
+		}]
+	}
+	assert(FACTORY.render_features(parent, [definition], _materials(), HexGrid.DEFAULT_RADIUS_M))
+	var body := parent.get_node("ScoutNoteInteractionTest/QuestPropInteractionBody") as StaticBody3D
+	assert(body != null, "Interactable quest props must have a raycast collider.")
+	assert(body.is_in_group("campaign2_quest_prop"), "Quest prop collider must be discoverable by world interaction.")
+	assert(String(body.get_meta("campaign2_quest_prop_id", "")) == "goblin_scout_note")
+	assert(body.collision_layer == (1 << 19) and body.collision_mask == 0)
 	parent.free()

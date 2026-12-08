@@ -6,10 +6,21 @@ func _initialize() -> void:
 	var expected_companions := {
 		"companion_wren_talbot": "res://art/characters/companions/wren.glb",
 		"companion_ser_aldric_thorne": "res://art/characters/companions/aldric.glb",
-		"companion_dagna_stoneward": "res://art/characters/companions/dagna.glb"
+		"companion_dagna_stoneward": "res://art/characters/companions/dagna.glb",
+		"reyna_fletcher": "res://art/characters/companions/reyna.glb",
+		"companion_reyna_fletcher": "res://art/characters/companions/reyna.glb",
+		"mirabel_quill": "res://art/characters/companions/mirabel.glb",
+		"companion_mirabel_quill": "res://art/characters/companions/mirabel.glb"
 	}
 	for character_id in expected_companions:
 		var expected_path := String(expected_companions[character_id])
+		if character_id in ["reyna_fletcher", "companion_reyna_fletcher", "mirabel_quill", "companion_mirabel_quill"]:
+			var definition := FACTORY._companion_asset_definition(character_id)
+			if String(definition.get("path", "")) != expected_path:
+				_fail("Accepted companion mapping is wrong for %s" % character_id)
+				return
+			if not ResourceLoader.exists(expected_path):
+				continue # The install workflow adds these recovered artifacts to dev after this PR merges.
 		var resolved := FACTORY._resolve_character_model_path(
 			character_id,
 			{},
@@ -18,7 +29,6 @@ func _initialize() -> void:
 		if resolved != expected_path or not ResourceLoader.exists(resolved):
 			_fail("Approved companion asset was not selected for %s (got %s)" % [character_id, resolved])
 			return
-
 	var authored_npcs := {
 		"garrick_holt": "res://art/characters/hollowmere/garrick_holt.glb",
 		"mira_ashbrook": "res://art/characters/hollowmere/mira_ashbrook.glb"

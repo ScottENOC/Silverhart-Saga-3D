@@ -24,7 +24,8 @@ const DEFINITION := {
 			"role": "interior_controller",
 			"node_name": "HollowTankard",
 			"script": INTERIOR_CONTROLLER,
-			"configure_campaign": true
+			"configure_campaign": true,
+			"configure_campaign_ui": true
 		},
 		{
 			"role": "regional_terrain_stream",

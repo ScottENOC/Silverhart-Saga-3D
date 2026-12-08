@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "ScottENOC/Hex-crpg",
+    "commit": "4de96f16889d43cae91e03832c8eb1c1b4b00e42",
+    "file": "campaign2World.js"
+  },
+  "description": "Source-to-target inventory of Campaign 2 physical map-object families. Statuses distinguish dedicated presentation, simulation ownership, adaptations, spatial anchors and content not yet integrated. Door meshes/state are deliberately excluded from the generic floor-object presenter.",
+  "objects": [
+    {
+      "source_type": "door_open",
+      "category": "traversal",
+      "target_system": "BuildingRegistry door state + existing location-owned floor marker",
+      "status": "simulation_owned",
+      "notes": "Door state and interactions remain owned by the shared building/location systems; the new generic presenter leaves the existing door marker path unchanged."
+    },
+    {
+      "source_type": "door_closed",
+      "category": "traversal",
+      "target_system": "BuildingRegistry door state + existing location-owned floor marker",
+      "status": "simulation_owned",
+      "notes": "Door state and interactions remain owned by the shared building/location systems; the new generic presenter leaves the existing door marker path unchanged."
+    },
+    {
+      "source_type": "door_locked",
+      "category": "traversal",
+      "target_system": "BuildingRegistry door state + existing location-owned floor marker",
+      "status": "simulation_owned",
+      "notes": "Door state and interactions remain owned by the shared building/location systems; the new generic presenter leaves the existing door marker path unchanged."
+    },
+    {
+      "source_type": "secret_door",
+      "category": "secret_traversal",
+      "target_system": "BuildingRegistry door state + existing location-owned floor marker",
+      "status": "simulation_owned",
+      "notes": "Secret door discovery and traversal remain owned by the shared building/location systems; generic presentation deliberately excludes door geometry."
+    },
+    {
+      "source_type": "fence_h",
+      "category": "construction",
+      "target_system": "agricultural feature presenter + homestead fence segment data",
+      "status": "implemented",
+      "notes": "Static fences and the player's fenceable field perimeter use separate stable feature IDs."
+    },
+    {
+      "source_type": "fence_v",
+      "category": "construction",
+      "target_system": "agricultural feature presenter + homestead fence segment data",
+      "status": "implemented",
+      "notes": "Vertical fence orientation retained."
+    },
+    {
+      "source_type": "fence_broken",
+      "category": "quest_evidence",
+      "target_system": "Old Mac broken-pasture-fence quest prop",
+      "status": "implemented",
+      "notes": "Broken rail remains a specific clue, not an intact generic fence."
+    },
+    {
+      "source_type": "blood_spatter",
+      "category": "quest_evidence",
+      "target_system": "Old Mac blood-trail quest props",
+      "status": "implemented",
+      "notes": "Source trail anchors are represented by authored quest props."
+    },
+    {
+      "source_type": "blood_spatter_faint",
+      "category": "quest_evidence",
+      "target_system": "Old Mac fading blood-trail quest props",
+      "status": "implemented",
+      "notes": "Faint trail segments remain distinguishable in the authored prop set."
+    },
+    {
+      "source_type": "hut",
+      "category": "building",
+      "target_system": "WorldBuildingFactory settlement building archetype",
+      "status": "implemented",
+      "notes": "Source huts are authored building records."
+    },
+    {
+      "source_type": "hut_large",
+      "category": "building",
+      "target_system": "WorldBuildingFactory large-hut archetype",
+      "status": "implemented",
+      "notes": "Source stronghold/chief huts use the large-hut archetype."
+    },
+    {
+      "source_type": "fireplace",
+      "category": "facility",
+      "target_system": "physical object presenter / fort hearth presenter",
+      "status": "implemented",
+      "notes": "Visual only; heat output and fuel consumption remain future simulation behaviour."
+    },
+    {
+      "source_type": "journal",
+      "category": "investigation",
+      "target_system": "physical object presenter + stable floor-object ID",
+      "status": "implemented",
+      "notes": "Journal location is spatial data; reading and quest effects remain campaign content."
+    },
+    {
+      "source_type": "gold",
+      "category": "resource",
+      "target_system": "ore_node with ore_type=ore_gold",
+      "status": "adapted",
+      "notes": "Source gold pickup is represented as a harvestable gold ore node."
+    },
+    {
+      "source_type": "stair_down",
+      "category": "vertical_traversal",
+      "target_system": "multi-story floor map and reciprocal transition state",
+      "status": "implemented",
+      "notes": "Stair shaft coordinates and reciprocal floor links are validated."
+    },
+    {
+      "source_type": "stair_up",
+      "category": "vertical_traversal",
+      "target_system": "multi-story floor map and reciprocal transition state",
+      "status": "implemented",
+      "notes": "Stair shaft coordinates and reciprocal floor links are validated."
+    },
+    {
+      "source_type": "throne",
+      "category": "landmark_furniture",
+      "target_system": "physical object presenter",
+      "status": "implemented",
+      "notes": "Source throne/altar location is preserved as a distinct furniture landmark."
+    },
+    {
+      "source_type": "rune_forge",
+      "category": "facility",
+      "target_system": "physical object presenter",
+      "status": "implemented",
+      "notes": "Forge presentation is separate from future crafting interaction rules."
+    },
+    {
+      "source_type": "herb_patch",
+      "category": "resource",
+      "target_system": "physical object presenter + herb resource anchor",
+      "status": "implemented",
+      "notes": "Resource depletion and regrowth remain simulation state."
+    },
+    {
+      "source_type": "building_plot",
+      "category": "player_construction",
+      "target_system": "PlayerCottagePlotMarker + player_homestead definition",
+      "status": "spatial_definition_added",
+      "notes": "Plot anchor and approach are authored; build/upgrade interaction and persistence still need runtime wiring. Spatial anchors do not imply completed gameplay interaction or persistence."
+    },
+    {
+      "source_type": "player_bed",
+      "category": "player_housing",
+      "target_system": "player_homestead cottage bed facility",
+      "status": "spatial_definition_added",
+      "notes": "Stable rest facility ID and position; sleep/rest service integration remains separate. Spatial anchors do not imply completed gameplay interaction or persistence."
+    },
+    {
+      "source_type": "storage_chest",
+      "category": "storage",
+      "target_system": "physical object presenter + home-storage facility role",
+      "status": "presentation_implemented",
+      "notes": "Dedicated chest geometry is presented; contents and capacity remain simulation state and are not stored in the mesh."
+    },
+    {
+      "source_type": "table",
+      "category": "furniture",
+      "target_system": "physical object presenter",
+      "status": "implemented",
+      "notes": "Furniture presentation is distinct from combat state."
+    },
+    {
+      "source_type": "bench",
+      "category": "furniture",
+      "target_system": "physical object presenter",
+      "status": "implemented",
+      "notes": "Furniture presentation is distinct from seating interaction."
+    },
+    {
+      "source_type": "fruit_tree",
+      "category": "food_production",
+      "target_system": "player_homestead orchard/field planting slots",
+      "status": "spatial_definition_added",
+      "notes": "Field space is reserved; planting, harvest and regrowth state are future simulation work. Spatial anchors do not imply completed gameplay interaction or persistence."
+    },
+    {
+      "source_type": "overturned_table",
+      "category": "combat_cover_state",
+      "target_system": "physical object presenter",
+      "status": "mechanics_owned",
+      "notes": "A dynamic combat cover state, not a static world placement; combat interaction owns when it appears."
+    },
+    {
+      "source_type": "bed",
+      "category": "furniture",
+      "target_system": "physical object presenter",
+      "status": "implemented",
+      "notes": "Generic authored beds in interiors."
+    },
+    {
+      "source_type": "secret_passage",
+      "category": "secret_traversal",
+      "target_system": "multi-story runtime discovered surface passage",
+      "status": "implemented",
+      "notes": "Discovery state and return to the same surface passage are preserved."
+    },
+    {
+      "source_type": "tunnel_junction",
+      "category": "network_traversal",
+      "target_system": "Campaign2TunnelNetwork + physical object presenter",
+      "status": "implemented",
+      "notes": "Three authored fast-travel junctions are an intentional source-specific network exception."
+    },
+    {
+      "source_type": "evidence",
+      "category": "quest_evidence",
+      "target_system": "physical object presenter + stable floor-object ID",
+      "status": "implemented",
+      "notes": "Evidence anchor is map data; investigation state and consequences remain campaign-owned."
+    },
+    {
+      "source_type": "watchtower",
+      "category": "fortification",
+      "target_system": "Silverhart settlement landmark props",
+      "status": "implemented",
+      "notes": "Source watchtower positions are represented by authored fort props."
+    },
+    {
+      "source_type": "ladder",
+      "category": "vertical_access",
+      "target_system": "Silverhart wall ladder props + Northwatch ladder presentation",
+      "status": "implemented",
+      "notes": "Ladders remain physical map features, not generic stair links."
+    },
+    {
+      "source_type": "gate_arch",
+      "category": "fortification",
+      "target_system": "Silverhart city/diplomatic gate-arch props",
+      "status": "implemented",
+      "notes": "Gate architecture is spatial; access and faction state remain separate."
+    },
+    {
+      "source_type": "fountain",
+      "category": "landmark",
+      "target_system": "Silverhart diplomatic plaza fountain prop",
+      "status": "implemented",
+      "notes": "Source fountain landmark is represented in the city prop set."
+    },
+    {
+      "source_type": "unicorn_track",
+      "category": "wildlife_evidence",
+      "target_system": "WorldUnicornTrackPresentation hoofprint markers",
+      "status": "implemented",
+      "notes": "Patrol geography and track visibility remain distinct from creature AI."
+    },
+    {
+      "source_type": "ore_node",
+      "category": "resource",
+      "target_system": "physical object presenter",
+      "status": "implemented",
+      "notes": "Ore identity and depletion state remain simulation-owned."
+    },
+    {
+      "source_type": "nearHex",
+      "category": "ai_directive",
+      "target_system": "combat AI target/position directive",
+      "status": "not_a_map_object",
+      "notes": "This is an AI targeting rule, not a placed physical object."
+    },
+    {
+      "source_type": "insideRegion",
+      "category": "ai_directive",
+      "target_system": "combat AI region constraint",
+      "status": "not_a_map_object",
+      "notes": "This is an AI spatial constraint, not a placed physical object."
+    },
+    {
+      "source_type": "gate_lever",
+      "category": "fortification_interaction",
+      "target_system": "Shared fortification gate service + interactive lever/portcullis presentation for Northwatch, Ridgehold and Silverhart",
+      "status": "implemented",
+      "notes": "Northwatch, Ridgehold, Silverhart palace-compound and Silverhart outer-city gates share persistent BuildingRegistry state, player-operated levers, animated portcullis presentation and the same movement/pathfinding contract used by NPCs."
+    },
+    {
+      "source_type": "signpost",
+      "category": "wayfinding",
+      "target_system": "Hollowmere crossroads signpost prop assembly",
+      "status": "implemented",
+      "notes": "Source crossroads wayfinding is represented."
+    },
+    {
+      "source_type": "zombie",
+      "category": "creature_actor",
+      "target_system": "campaign creature/encounter actor factory",
+      "status": "not_a_map_object",
+      "notes": "Actor archetype, not a physical tile object."
+    },
+    {
+      "source_type": "wraith",
+      "category": "creature_actor",
+      "target_system": "campaign creature/encounter actor factory",
+      "status": "not_a_map_object",
+      "notes": "Actor archetype, not a physical tile object."
+    }
+  ]
+}

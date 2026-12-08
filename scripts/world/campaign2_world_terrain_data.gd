@@ -95,7 +95,7 @@ func _load_locations() -> void:
 		if not location is Dictionary:
 			continue
 		var kind := String(location.get("kind", ""))
-		if kind not in ["wolf_den", "quest_site", "dungeon", "dragon_lair", "haunted_house", "grave", "roaming_encounter_area"]:
+		if kind not in ["wolf_den", "quest_site", "dungeon", "dragon_lair", "haunted_house", "grave", "roaming_encounter_area", "cave_network"]:
 			continue
 		var site_id := String(location.get("id", "")).strip_edges()
 		if site_id.is_empty() or encounter_sites_by_id.has(site_id):
@@ -127,7 +127,7 @@ func _load_settlement_layouts() -> void:
 		var origin: Vector2i = entry.get("origin", Vector2i.ZERO)
 		var layout: Dictionary = definition.get("layout", {})
 		for building in layout.get("buildings", []):
-			if not building is Dictionary:
+			if not building is Dictionary or not bool(building.get("blocks_movement", true)):
 				continue
 			var centre := _read_axial(building.get("center", Vector2i.ZERO)) + origin
 			var half_q := int(building.get("half_q", 0))
@@ -216,8 +216,11 @@ func _terrain_for_hex_uncached(hex: Vector2i) -> String:
 	var regional_override := REGIONAL_FEATURES.terrain_override_at(hex)
 	if not regional_override.is_empty():
 		var feature_id := String(regional_override.get("feature_id", ""))
-		if feature_id.ends_with("_clearing") and settlement_building_cells.has(_hex_key(hex)):
-			return "authored"
+		if feature_id.ends_with("_clearing"):
+			if settlement_building_cells.has(_hex_key(hex)):
+				return "authored"
+			if road_cells.has(_hex_key(hex)):
+				return "path"
 		return String(regional_override.get("terrain", "grass"))
 	if settlement_wall_cells.has(_hex_key(hex)):
 		return "palisade_wall"
@@ -256,8 +259,11 @@ func gameplay_terrain_for_hex(hex: Vector2i) -> String:
 	var regional_override := REGIONAL_FEATURES.terrain_override_at(hex)
 	if not regional_override.is_empty():
 		var feature_id := String(regional_override.get("feature_id", ""))
-		if feature_id.ends_with("_clearing") and settlement_building_cells.has(_hex_key(hex)):
-			return "building"
+		if feature_id.ends_with("_clearing"):
+			if settlement_building_cells.has(_hex_key(hex)):
+				return "building"
+			if road_cells.has(_hex_key(hex)):
+				return "path"
 		return String(regional_override.get("terrain", "grass"))
 	if settlement_wall_cells.has(_hex_key(hex)):
 		return "palisade_wall"
@@ -283,8 +289,11 @@ func is_walkable_for_hex(hex: Vector2i) -> bool:
 	var regional_override := REGIONAL_FEATURES.terrain_override_at(hex)
 	if not regional_override.is_empty():
 		var feature_id := String(regional_override.get("feature_id", ""))
-		if feature_id.ends_with("_clearing") and settlement_building_cells.has(_hex_key(hex)):
-			return false
+		if feature_id.ends_with("_clearing"):
+			if settlement_building_cells.has(_hex_key(hex)):
+				return false
+			if road_cells.has(_hex_key(hex)):
+				return true
 		var override_terrain := String(regional_override.get("terrain", "grass"))
 		return override_terrain not in ["water", "building", "keep_wall", "climbable_wall"]
 	# Strategic roads are explicit source-painted crossings, including roads
@@ -327,6 +336,9 @@ func elevation_for_hex(hex: Vector2i) -> float:
 	return result
 
 func _elevation_for_hex_uncached(hex: Vector2i) -> float:
+	var regional_elevation: Variant = REGIONAL_FEATURES.elevation_override_at(hex)
+	if regional_elevation != null:
+		return float(regional_elevation)
 	var authored_settlement := settlement_definition_registry.resolve(hex)
 	var terrain_definition := _authored_terrain_definition(authored_settlement)
 	if not terrain_definition.is_empty():

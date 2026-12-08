@@ -375,12 +375,12 @@ def add_nipple_barbell(socket, material):
     matrix = socket.matrix_world.copy()
     anchor = matrix.translation.copy()
     normal = (matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-    centre = anchor + normal * 0.0012
+    centre = anchor - normal * 0.00144
 
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12,
                                          radius=0.0018, location=centre)
     bar = bpy.context.object
-    bar.name = "Piercing_SOCKET_Nipple_L_Bar"
+    bar.name = f"Piercing_{socket.name}_Bar"
     bar.scale = (6.0, 1.0, 1.0)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     bar.data.materials.append(material)
@@ -392,11 +392,11 @@ def add_nipple_barbell(socket, material):
                                              radius=0.0035,
                                              location=centre + Vector((side * 0.0105, 0.0, 0.0)))
         bead = bpy.context.object
-        bead.name = "Piercing_SOCKET_Nipple_L_Bead"
+        bead.name = f"Piercing_{socket.name}_Bead"
         bead.data.materials.append(material)
         parent_preserve(bead, socket, bead.matrix_world.copy())
         bead["character_detail_type"] = "piercing"
-    print(f"BAKED_PIERCING Piercing_SOCKET_Nipple_L horizontal barbell socket={socket.name}")
+    print(f"BAKED_PIERCING {socket.name} horizontal barbell embedded_80_percent")
 
 def add_piercings(entries):
     material = make_material("Ara_Piercing_Silver", "#C6CBD0", 0.82, 0.24)
@@ -434,13 +434,14 @@ def add_piercings(entries):
                     count += 1
                 else:
                     print(f"WARNING: Ara socket {name} not found; piercing omitted")
-        elif entry == "nipple_left":
-            socket = sockets.get("SOCKET_Nipple_L")
+        elif entry in ("nipple_left", "nipple_right"):
+            socket_name = "SOCKET_Nipple_L" if entry == "nipple_left" else "SOCKET_Nipple_R"
+            socket = sockets.get(socket_name)
             if socket:
                 add_nipple_barbell(socket, material)
                 count += 1
             else:
-                print("WARNING: Ara socket SOCKET_Nipple_L not found; piercing omitted")
+                print(f"WARNING: Ara socket {socket_name} not found; piercing omitted")
         elif entry == "clit":
             socket = sockets.get("SOCKET_ClitoralHood")
             if socket:

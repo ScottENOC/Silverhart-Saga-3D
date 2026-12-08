@@ -16,19 +16,17 @@
   "beardColor": "#49372a",
   "tattoos": [],
   "outfit": "none",
-  "top": "long_tunic",
+  "top": "none",
   "underTop": "none",
   "underBottom": "none",
   "jacket": "none",
-  "bottom": "trousers",
+  "bottom": "none",
   "underwear": false,
-  "shoes": "sandals",
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
-  "accessories": [
-    "belt"
-  ],
+  "accessories": [],
   "garmentStyles": {
     "long_tunic": {
       "pattern": "solid",
@@ -52,5 +50,7 @@
   "hairColor": "#4B2F24",
   "legs": 0.64,
   "skinTint": "#B98260",
-  "name": "Oskar Vinn"
+  "name": "Oskar Vinn",
+  "earrings": "none",
+  "piercings": []
 }
