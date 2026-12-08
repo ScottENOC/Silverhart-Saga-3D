@@ -64,3 +64,36 @@ The focused test uses a synthetic articulated body surface and checks the skirt,
 The separate `.github/workflows/native-ara-garment-preview.yml` workflow imports the accepted `ara_player_female_body.glb` into Godot 4.7.2, extracts its actual skinned anatomy surface and landmarks, runs the native GDScript top, bottom and skirt builders, and renders front/back/left/right views. It uploads a 30-day artifact containing full-outfit and per-garment PNGs plus a JSON diagnostic report, including generated mesh counts and projection diagnostics. The render harness intentionally uses the production wearer mesh rather than a synthetic fixture.
 
 This first visual gate renders the generated geometry in the wearer's anatomy-mesh bind frame. It does **not** claim that the garment meshes are already barycentrically skinned or deform with the live skeleton: that remains an explicit integration gate. The preview is expected to expose production-body geometry failures before we wire live equipment attachment.
+
+## Inventory-driven runtime contract (2026-12-08)
+
+The generator is a garment-item renderer, not a character-appearance preset system.
+
+- Accepted character body GLBs are already authored and are the source of truth. Do not regenerate them and do not feed the four body-creator sliders back into garment generation. Extract the wearer's actual current geometry, live blend-shape surface, skeleton and Skin binding.
+- Fitting is wearer-driven and topology-independent: use the extracted surface and triangle projection/barycentric skin transfer, not baked per-character garment GLBs, matching vertex indices, or a single reference body's topology. A supported wearer must provide the semantic Ara surface/landmarks and a compatible target Skin/bone binding; report unsupported rigs/surfaces explicitly.
+- The source of truth for what is worn is the character's inventory item instance and equipped slot. An equipped item carries its own appearance data (pattern/material, primary and secondary colours, opacity/alpha, optional region overrides, and garment-specific fit parameters). The same item renderer must work on any supported wearer. Do not create per-character garment configurations or per-character fitted garment asset folders.
+- The presentation flow is: CharacterState equipped item instance -> ItemCatalog/GarmentCatalog definition + item-instance appearance -> native garment builder against the current wearer surface -> native texture/material generation -> barycentric skin transfer to that wearer's Skin -> attach to that wearer's Skeleton3D. The inventory and equipment UI must show the same item instance and appearance data that the model renderer consumes.
+- Body-shape parameters (muscle, weight, height, proportions and other body creator morphs) belong to the already-authored body GLB. They are not garment controls. Garment pattern controls such as bikini rise, front/back coverage, leg cut and fabric tension are separate garment-item parameters and must be ported where the TypeScript source exposes them.
+
+### TypeScript behaviour still to port and verify
+
+The vendored TypeScript under `tools/ara_native/vendor/src/core/garments/` remains the behavioural reference. The native port must preserve, rather than approximate away:
+
+- Swimwear top and bottom construction, fitted shells/panels, cords, piping, straps, ties/bows, gusset and trims.
+- Open lace and fishnet geometry, including the sheer lace voile, embroidered lace threads and open fishnet strands; these are different constructions, not just a low-opacity solid fabric.
+- Bikini-bottom garment controls: rise, front coverage, back coverage, leg cut, fabric tension, bottom cut and gusset material/options.
+- Pattern texture generation (colour, secondary/accent colour, alpha and normal maps), material roughness/metalness, double-sided behaviour and explicit opacity/alpha modes.
+- Piercing/accessory clearance and cup-covered skin hiding/masks, including per-part source-body hide data.
+- Parametric skirt controls and opacity, where exposed by the TypeScript builder.
+- Deterministic reference fixtures comparing generated positions, indices/topology, UVs, normals, materials, textures, hide masks, skin-follow references and transferred weights.
+
+### Starting inventory/loadout reconciliation
+
+Starting gear is authored as item instances in inventory and equipped slots, not as appearance instructions attached to a character profile. Existing source evidence found so far:
+
+- Hex-crpg `companionProgression.js`: Reyna starts with a bow equipped and a sword as extra inventory; Mirabel starts with a dagger equipped.
+- Silverhart `data/characters/hollowmere_loadouts.json`: Wren starts with sword, reinforced leather armour and wooden shield; Reyna currently has only bow; Mirabel has dagger. The missing Reyna sword is a source-to-target loadout gap.
+- Wren's current Silverhart-specific visible outfit is applied separately by `CampaignCharacterFactory.ensure_wren_skirt_loadout`; the NPC garment allocator then creates the lower underwear item and applies a Wren-specific override. This must become ordinary starting clothing item instances.
+- Dagna has no matching authored starting combat loadout in the current Hex-crpg companion progression or Silverhart Hollowmere loadout file. Her current clothing appearance is generated by the NPC allocator and overridden there. Do not invent combat gear while porting the source; author it only from an agreed Dagna build.
+
+No accepted body GLB is to be replaced as part of this work.
