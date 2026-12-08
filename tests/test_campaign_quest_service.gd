@@ -38,6 +38,7 @@ const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_m
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const DRUID_GROVE_ENCOUNTER_SERVICE = preload("res://scripts/simulation/druid_grove_encounter_service.gd")
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
@@ -2050,9 +2051,9 @@ func _test_elf_archivist_source_dialogue() -> void:
 
 func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	var simulation := WorldSimulation.new()
-	var player := CharacterState.new("player", "Player")
-	simulation.register_character(player)
 	simulation.player_character_id = "player"
+	var player := CharacterState.new("player", "Player", DRUID_GROVE_CONTENT.WOLF_SPAWNS[0] + Vector2i(1, 0))
+	simulation.register_character(player)
 	var result := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(result.get("ok", false)))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
@@ -2074,22 +2075,20 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 		assert(wolf != null, "Accepting the Grove trial must register each feral wolf in the shared simulation.")
 		assert(wolf.race == "animal" and wolf.creature_kind == "wolf", "The feral den actors must use the real wolf animal profile.")
 		assert(wolf.side == "enemy" and not wolf.combat_dormant, "Feral wolves must be live hostile encounter actors.")
-		wolf.alive = false
-	var previous_states: Dictionary = {}
+	var encounter := DRUID_GROVE_ENCOUNTER_SERVICE.try_begin(simulation)
+	assert(bool(encounter.get("ok", false)) and bool(encounter.get("started", false)), "Approaching the den must start the shared party-versus-wolves encounter.")
+	assert(simulation.is_in_combat)
+	assert(encounter.get("enemy_ids", []).size() == 3)
 	for wolf_id in DRUID_GROVE_CONTENT.WOLF_IDS:
-		previous_states[wolf_id] = {"side": "enemy", "combat_dormant": false}
+		simulation.get_character(wolf_id).alive = false
 	var combat_resolution := DRUID_GROVE_CONTENT.resolve_combat(
 		simulation,
 		simulation.campaign_journal,
-		["player"],
-		{
-			"party_ids": ["player"],
-			"enemy_ids": DRUID_GROVE_CONTENT.WOLF_IDS.duplicate(),
-			"previous_states": previous_states,
-			"enemy_defeat_requires_death": true
-		}
+		encounter.get("party_ids", []),
+		encounter.get("session", {})
 	)
 	assert(bool(combat_resolution.get("resolved", false)) and String(combat_resolution.get("outcome", "")) == "victory")
+	assert(not simulation.is_in_combat, "The shared combat resolver must close the encounter.")
 	var resolved := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
 	assert(bool(resolved.get("ok", false)))
 	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.OLD_FAITH_ID).get("status", "") == "completed")
@@ -2101,7 +2100,7 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(String(remote_trust.get("reason", "")) == "unicorn_not_within_reach")
 	assert(String(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "")) == "active")
 	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 0)
-	var unicorn := CharacterState.new(DRUID_GROVE_CONTENT.UNICORN_ID, "Wild Unicorn", Vector2i(1, 0))
+	var unicorn := CharacterState.new(DRUID_GROVE_CONTENT.UNICORN_ID, "Wild Unicorn", player.axial + Vector2i(1, 0))
 	simulation.register_character(unicorn)
 	var trust := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"})
 	assert(bool(trust.get("ok", false)))
