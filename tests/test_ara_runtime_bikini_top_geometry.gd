@@ -50,6 +50,9 @@ func _run() -> void:
 	assert(female.ok, String(female.get("error", "female bikini top build failed")))
 	assert(female.cups.size() == 2)
 	assert(female.piping.size() == 2)
+	assert(female.strings.size() >= 6)
+	for string_mesh in female.strings:
+		assert(string_mesh.positions.size() > 0)
 	for cup_mesh in female.cups:
 		assert(cup_mesh.positions.size() >= 24 * 22 * 3)
 		assert(cup_mesh.face_sizes.size() >= 23 * 21)
@@ -58,6 +61,7 @@ func _run() -> void:
 	var male: Dictionary = TOP.build(body, "male")
 	assert(male.ok, String(male.get("error", "male bikini top build failed")))
 	assert(male.cups.size() == 2)
+	assert(male.strings.size() >= 6)
 	var invalid: Dictionary = TOP.build(null)
 	assert(not invalid.ok)
 	print("ARA_NATIVE_BIKINI_TOP_GEOMETRY_OK")
