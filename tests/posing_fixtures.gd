@@ -92,7 +92,8 @@ static func make_skeleton(p: Dictionary, omit: Array = [], parent: Node = null, 
 		for side in ["Left", "Right"]:
 			var x := 0.10 * s if side == "Right" else -0.10 * s
 			bones.append([side + "UpLeg", "Hips", Vector3(x, 0.88 * s, 0)])
-			bones.append([side + "Leg", side + "UpLeg", Vector3(x, 0.48 * s, 0)])
+			var knee_x := x + (0.035 * s if side == "Left" else -0.035 * s)
+			bones.append([side + "Leg", side + "UpLeg", Vector3(knee_x, 0.48 * s, 0.025 * s)])
 			bones.append([side + "Foot", side + "Leg", Vector3(x, 0.08 * s, 0)])
 			bones.append([side + "ToeBase", side + "Foot", Vector3(x, 0.08 * s, -0.18 * s)])
 			bones.append([side + "Toe_End", side + "ToeBase", Vector3(x, 0.08 * s, -0.30 * s)])
