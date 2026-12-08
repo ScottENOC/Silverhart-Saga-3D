@@ -57,3 +57,10 @@ The implementation deliberately does not substitute nearest body vertices or pro
 `AraRuntimeSkirtGeometry` ports the Silverhart skirt pattern and shared hull-loft skirt primitive. It builds wearer-specific horizontal hull rings from torso, hip and leg anatomy; retries sparse cross-sections at the same 2.5/5/7.5 cm slab thresholds; preserves non-decreasing radial flare down the hem; lofts the skirt surface; and builds the separate closed solid waistband. It also emits the same per-vertex skin-follow coordinates used by the source builder, progressively transitioning from pelvis-following upper cloth to the actual lower-skirt surface.
 
 The focused test uses a synthetic articulated body surface and checks the skirt, waistband, skin-follow array and invalid-length diagnostics. Production Ara-body parity and live equipment attachment remain separate integration gates.
+
+
+## Production-body visual preview
+
+The separate `.github/workflows/native-ara-garment-preview.yml` workflow imports the accepted `ara_player_female_body.glb` into Godot 4.7.2, extracts its actual skinned anatomy surface and landmarks, runs the native GDScript top, bottom and skirt builders, and renders front/back/left/right views. It uploads a 30-day artifact containing full-outfit and per-garment PNGs plus a JSON diagnostic report, including generated mesh counts and projection diagnostics. The render harness intentionally uses the production wearer mesh rather than a synthetic fixture.
+
+This first visual gate renders the generated geometry in the wearer's anatomy-mesh bind frame. It does **not** claim that the garment meshes are already barycentrically skinned or deform with the live skeleton: that remains an explicit integration gate. The preview is expected to expose production-body geometry failures before we wire live equipment attachment.
