@@ -22,5 +22,18 @@ func _initialize() -> void:
 		push_error("Non-tailor NPCs and ordinary dialogue choices must not open tailoring.")
 		quit(1)
 		return
+	var placement_data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/campaign2_settlement_layouts.json"))
+	var mirelle_placed := false
+	if placement_data is Dictionary:
+		for settlement_value in placement_data.get("settlements", []):
+			if String(settlement_value.get("id", "")) != "silverhart":
+				continue
+			for npc_value in settlement_value.get("npcs", []):
+				if String(npc_value.get("id", "")) == "mirelle_sondhe" and String(npc_value.get("dialogue_id", "")) == "silverhart_clothier":
+					mirelle_placed = true
+	if not mirelle_placed:
+		push_error("Mirelle Sondhe must remain an authored, interactable NPC in Silverhart.")
+		quit(1)
+		return
 	print("Campaign clothing interaction service tests passed.")
 	quit(0)
