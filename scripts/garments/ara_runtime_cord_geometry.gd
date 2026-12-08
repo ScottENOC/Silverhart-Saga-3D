@@ -13,7 +13,13 @@ static func build(polyline: Array[Vector3], radius: float, closed: bool, sides: 
 		var following: Vector3 = polyline[(i + 1) % polyline.size()] if closed else polyline[mini(polyline.size() - 1, i + 1)]
 		var tangent := _path_tangent(polyline, i, closed)
 		if tangent.length_squared() < 1.0e-18:
-			return _failure("Cord path contains a zero-length tangent at point %d." % i)
+			# A fitted panel boundary can contain an isolated collapsed sample (or a
+			# numerically invalid local neighbourhood). Keep the sweep stable by using
+			# the nearest usable segment elsewhere on this same path. A wholly
+			# degenerate path still fails rather than emitting arbitrary geometry.
+			tangent = _nearest_valid_segment(polyline, i)
+		if tangent.length_squared() < 1.0e-18:
+			return _failure("Cord path contains no usable tangent at point %d (%s)." % [i, str(polyline[i])])
 		tangent = tangent.normalized()
 		var reference := Vector3.UP if absf(tangent.y) < 0.9 else Vector3.RIGHT
 		var axis_a := tangent.cross(reference).normalized()
@@ -65,6 +71,22 @@ static func _path_tangent(polyline: Array[Vector3], index: int, closed: bool) ->
 	# At a cusp the centred difference can cancel. Prefer the outgoing segment;
 	# otherwise retain the incoming direction rather than failing the whole garment.
 	return forward if centred.length_squared() <= EPSILON_SQUARED else centred
+
+
+static func _nearest_valid_segment(polyline: Array[Vector3], index: int) -> Vector3:
+	var best := Vector3.ZERO
+	var best_distance := INF
+	for segment in range(polyline.size() - 1):
+		var direction := polyline[segment + 1] - polyline[segment]
+		if not is_finite(direction.x) or not is_finite(direction.y) or not is_finite(direction.z):
+			continue
+		if direction.length_squared() <= 1.0e-18:
+			continue
+		var distance := mini(absi(segment - index), absi(segment + 1 - index))
+		if float(distance) < best_distance:
+			best_distance = float(distance)
+			best = direction
+	return best
 
 
 static func _failure(message: String) -> Dictionary:
