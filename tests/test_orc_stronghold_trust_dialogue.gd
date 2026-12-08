@@ -2,6 +2,7 @@ extends SceneTree
 
 const COMPANION_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const LOCAL_DIALOGUE := preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const COMPANION_DIALOGUE := preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 
 
 func _initialize() -> void:
@@ -24,7 +25,7 @@ func _initialize() -> void:
 		"Killing the troll before meeting Grukk must not silently create or complete the quest."
 	)
 
-	var first_contact := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "warlord_grukk_ironhide")
+	var first_contact := COMPANION_DIALOGUE.conversation_for_companion(simulation, "warlord_grukk_ironhide")
 	_check(
 		String(first_contact.get("text", "")).contains("The denning troll stops taking our scouts"),
 		"Grukk must acknowledge the troll's death on first contact."
