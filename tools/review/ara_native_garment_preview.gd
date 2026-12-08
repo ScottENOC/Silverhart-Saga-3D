@@ -131,7 +131,7 @@ func _outfit_for(preset: String) -> Dictionary:
 			bottom = {"material_id": "lace", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.8, "fit_sliders": {"rise": 0.5, "front_coverage": 0.5, "back_coverage": 0.5, "leg_cut": 0.5}}
 		"mirabel":
 			top = {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0}
-			bottom = {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "fit_sliders": {"rise": 0.1, "front_coverage": 0.1, "back_coverage": 0.1, "leg_cut": 0.1}}
+			bottom = {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "fit_sliders": {"rise": 0.0, "front_coverage": 0.0, "back_coverage": 0.0, "leg_cut": 0.0}}
 	return {
 		"bikini_top": top,
 		"bikini_bottom": bottom,
