@@ -38,8 +38,6 @@ func configure(source_simulation: WorldSimulation, source_terrain: Campaign2Worl
 	terrain_data = source_terrain
 	world_stream = stream
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
-	if not simulation.character_moved.is_connected(_on_character_moved):
-		simulation.character_moved.connect(_on_character_moved)
 	if not simulation.clock.time_advanced.is_connected(_on_time_advanced):
 		simulation.clock.time_advanced.connect(_on_time_advanced)
 	return {"ok": true}
@@ -192,21 +190,6 @@ func _advance_unicorn_one_hex() -> void:
 	if HexGrid.distance(unicorn.axial, next_hex) != 1:
 		return
 	simulation.try_move_character(UNICORN_ID, next_hex)
-
-
-func _on_character_moved(character_id: String, _from_hex: Vector2i, to_hex: Vector2i) -> void:
-	var actor := actors_by_id.get(character_id) as Node3D
-	if actor == null or not is_instance_valid(actor):
-		return
-	var world_position := _world_position_for_hex(to_hex)
-	if actor is CreatureActor:
-		(actor as CreatureActor).axial_hex = to_hex
-		(actor as CreatureActor).play_move()
-	var tween := create_tween()
-	tween.tween_property(actor, "position", world_position, 0.32)
-	if actor is CreatureActor:
-		tween.finished.connect((actor as CreatureActor).play_idle)
-	_sync_presentations()
 
 
 func _sync_presentations() -> void:
