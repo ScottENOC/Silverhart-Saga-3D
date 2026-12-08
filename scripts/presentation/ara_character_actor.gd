@@ -260,6 +260,7 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 			return
 	elif not garment_attachments.has(garment_id) and not _load_garment_attachment(garment_id):
 		return
+	# Render priority orders transparent layers; mesh depth still determines opaque overlap.
 	var layer_priority := render_priority if render_priority >= 0 else GarmentCatalog.get_render_priority_for_visual(garment_id)
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
