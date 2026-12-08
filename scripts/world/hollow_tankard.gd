@@ -3177,18 +3177,30 @@ func _check_druid_grove_wolf_proximity() -> void:
 	)
 
 
-func _sync_druid_grove_combat_actor_registry() -> void:
+func _sync_druid_grove_actor_registry() -> void:
 	if get_tree() == null:
 		return
-	for wolf_id in DRUID_GROVE_QUEST_CONTENT.WOLF_IDS:
-		var existing := actor_by_id.get(wolf_id) as Node3D
+	var character_ids: Array[String] = [
+		"elder_nessa_wren",
+		"wild_unicorn"
+	]
+	character_ids.append_array(DRUID_GROVE_QUEST_CONTENT.WOLF_IDS)
+	for character_id in character_ids:
+		var existing := actor_by_id.get(character_id) as Node3D
 		if existing != null and is_instance_valid(existing):
 			continue
-		for candidate in get_tree().get_nodes_in_group("creature_actors"):
-			if String(candidate.get_meta("campaign2_actor_id", "")) != wolf_id:
-				continue
-			actor_by_id[wolf_id] = candidate as Node3D
-			break
+		for group_name in ["campaign2_npc", "creature_actors"]:
+			for candidate in get_tree().get_nodes_in_group(group_name):
+				var candidate_id := String(candidate.get_meta(
+					"campaign2_npc_id",
+					candidate.get_meta("campaign2_actor_id", "")
+				))
+				if candidate_id != character_id:
+					continue
+				actor_by_id[character_id] = candidate as Node3D
+				break
+			if actor_by_id.has(character_id):
+				break
 
 
 func _start_farm_wolf_encounter() -> void:
