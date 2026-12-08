@@ -24,13 +24,13 @@ func _run_tests() -> void:
 	assert(capital_stock.size() >= village_stock.size(), "Capital stores should have broader stock.")
 	for entry in village_stock + capital_stock:
 		assert(CLOTHING.SUPPORTED_VISUALS.has(String(entry.get("garment_id", ""))))
-		assert(not Dictionary(entry.get("appearance", {})).is_empty())
+		assert(entry.get("appearance", {}) is Dictionary and not entry.get("appearance", {}).is_empty())
 
 	var purchased := CLOTHING.purchase_stock(player, village_stock[0])
 	assert(bool(purchased.get("ok", false)), "A generated clothing stock item should be purchasable.")
 	assert(player.gold < 2000)
 	var purchased_item: Dictionary = purchased.get("item", {})
-	assert(not Dictionary(purchased_item.get("garment_appearance", {})).is_empty())
+	assert(purchased_item.get("garment_appearance", {}) is Dictionary and not purchased_item.get("garment_appearance", {}).is_empty())
 
 	var skirt_appearance := CLOTHING.default_tailor_appearance("skirt")
 	skirt_appearance["material_id"] = "satin"
