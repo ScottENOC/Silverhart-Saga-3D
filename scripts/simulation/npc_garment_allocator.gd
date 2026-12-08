@@ -32,8 +32,9 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
 	var changed := false
-	# Do not layer legacy Ara shirts or shoes over the generated female set.
-	# Actual armour, helmets and combat equipment remain untouched.
+	# Replace legacy outer shirts, trousers and shoes with the fitted female set.
+	# Future tights use their own slot and are not implicitly removed here.
+	# Armour, helmets and combat equipment remain untouched.
 	for slot in ["shirt", "pants", "shoes"]:
 		changed = state.unequip_equipment_slot(slot) or changed
 	for slot in ["underBottom", "underTop", "skirt"]:
