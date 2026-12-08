@@ -103,6 +103,18 @@ static func _sample(id: String, u: float, v: float) -> float:
 	return clampf(value, 0.18, 1.0)
 
 static func _alpha(id: String, u: float, v: float) -> float:
+	if id == "lace":
+		# Repeating floral eyelets connected by fine threads, distinct from
+		# the regular openwork and fishnet materials below.
+		var cell_x := fposmod(u * 4.0, 1.0) - 0.5
+		var cell_y := fposmod(v * 4.0, 1.0) - 0.5
+		var radius := Vector2(cell_x, cell_y).length()
+		var angle := atan2(cell_y, cell_x)
+		var petal_radius := 0.19 + 0.055 * cos(angle * 6.0)
+		var petal_edge := absf(radius - petal_radius)
+		var eyelet := radius < 0.075
+		var connecting_thread := absf(cell_x) < 0.018 or absf(cell_y) < 0.018
+		return 0.12 if eyelet or (petal_edge < 0.026 and not connecting_thread) else 1.0
 	if id == "open_lace":
 		var dx := _distance_to_grid(u, 12.0)
 		var dy := _distance_to_grid(v, 12.0)

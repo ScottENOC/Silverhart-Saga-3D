@@ -7,8 +7,17 @@ on:
       - "scripts/garments/ara_runtime_*.gd"
       - "tools/review/ara_native_garment_preview.gd"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
+      - "art/characters/hollowmere/*.glb"
+      - "art/characters/companions/*.glb"
       - ".github/workflows/native-ara-garment-preview.yml"
   workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - "art/characters/hollowmere/*.glb"
+      - "art/characters/companions/*.glb"
+      - "scripts/garments/ara_runtime_*.gd"
+      - "tools/review/ara_native_garment_preview.gd"
 
 permissions:
   contents: read

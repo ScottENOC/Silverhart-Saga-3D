@@ -111,7 +111,8 @@
       "npc_weight": 0.5,
       "roughness": 0.88,
       "metallic": 0,
-      "default_opacity": 1
+      "default_opacity": 1,
+      "uses_alpha_pattern": true
     },
     "damask": {
       "source": "ara",
@@ -340,25 +341,61 @@
         "id": "white",
         "label": "White / off-white",
         "hex": "#E9E5D9",
-        "npc_weight": 35
+        "npc_weight": 24
       },
       {
         "id": "black",
         "label": "Black",
         "hex": "#211F1C",
-        "npc_weight": 25
+        "npc_weight": 15
       },
       {
         "id": "grey",
         "label": "Grey",
         "hex": "#77736D",
-        "npc_weight": 22
+        "npc_weight": 12
       },
       {
         "id": "brown",
         "label": "Brown",
         "hex": "#62452F",
-        "npc_weight": 18
+        "npc_weight": 12
+      },
+      {
+        "id": "muted_blue",
+        "label": "Muted blue",
+        "hex": "#40566E",
+        "npc_weight": 9
+      },
+      {
+        "id": "forest_green",
+        "label": "Forest green",
+        "hex": "#435443",
+        "npc_weight": 9
+      },
+      {
+        "id": "burgundy",
+        "label": "Burgundy",
+        "hex": "#682D39",
+        "npc_weight": 6
+      },
+      {
+        "id": "ochre",
+        "label": "Ochre",
+        "hex": "#A47C3D",
+        "npc_weight": 5
+      },
+      {
+        "id": "rust",
+        "label": "Rust",
+        "hex": "#874A34",
+        "npc_weight": 4
+      },
+      {
+        "id": "muted_violet",
+        "label": "Muted violet",
+        "hex": "#62536C",
+        "npc_weight": 4
       }
     ],
     "npc_rare": [

@@ -181,7 +181,8 @@ static func _build_garment_parts(
 		"skirt":
 			var skirt_part_start := output.size()
 			var length_cm := float(appearance.get("skirt_length_cm", 45.0))
-			var skirt := AraRuntimeSkirtGeometry.build(body, length_cm)
+			var hem_flare_cm := float(appearance.get("skirt_hem_flare_cm", 0.0))
+			var skirt := AraRuntimeSkirtGeometry.build(body, length_cm, null, 64, hem_flare_cm)
 			if not skirt.get("ok", false):
 				return skirt
 			_append_mesh(output, skirt.get("mesh", {}), "body", garment_id, skirt.get("skin_at", PackedFloat32Array()), appearance)
@@ -235,8 +236,8 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 		roughness = 0.32
 	elif material_id == "fishnet":
 		roughness = 0.78
-	var pattern_id := "open_lace" if material_id == "lace" else material_id
-	var alpha_mode := "blend" if opacity < 0.999 or pattern_id in ["open_lace", "fishnet"] else "opaque"
+	var pattern_id := material_id
+	var alpha_mode := "blend" if opacity < 0.999 or pattern_id in ["lace", "open_lace", "fishnet"] else "opaque"
 	return {
 		"name": "Ara runtime garment %s %s" % [material_id, region],
 		# GarmentAppearance is the single authority for the equipped item's

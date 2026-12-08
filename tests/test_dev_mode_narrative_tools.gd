@@ -20,6 +20,7 @@ func _run() -> void:
 	DEV_MODE_ACCESS.set_enabled(true)
 	_test_relationship_overrides()
 	_test_real_class_level_grant()
+	_test_npc_garment_visibility_preferences()
 	DEV_MODE_ACCESS.set_enabled(false)
 	if _failures > 0:
 		push_error("%d developer narrative tool assertion(s) failed." % _failures)
@@ -55,6 +56,18 @@ func _test_relationship_overrides() -> void:
 	var rejected: Dictionary = relationships.set_developer_values("wren_talbot", {"trust": 1})
 	_check(not bool(rejected.get("ok", true)), "Developer overrides must reject edits while Dev Mode is disabled.")
 	DEV_MODE_ACCESS.set_enabled(true)
+
+
+func _test_npc_garment_visibility_preferences() -> void:
+	DEV_MODE_ACCESS.set_npc_garment_visibility(true, false)
+	var visibility := DEV_MODE_ACCESS.npc_garment_visibility()
+	_check(bool(visibility.get("outerwear_hidden", false)), "Dev Mode should persist the NPC outerwear visibility toggle.")
+	_check(not bool(visibility.get("underwear_hidden", true)), "NPC underwear visibility should remain independent of outerwear.")
+	DEV_MODE_ACCESS.set_npc_garment_visibility(false, true)
+	visibility = DEV_MODE_ACCESS.npc_garment_visibility()
+	_check(not bool(visibility.get("outerwear_hidden", true)), "Outerwear visibility toggle should be independently reversible.")
+	_check(bool(visibility.get("underwear_hidden", false)), "Dev Mode should persist the NPC underwear visibility toggle.")
+	DEV_MODE_ACCESS.set_npc_garment_visibility(false, false)
 
 
 func _test_real_class_level_grant() -> void:
