@@ -14,6 +14,7 @@ const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_camp
 const CAMPAIGN_QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_ambassador_dialogue_service.gd")
 const CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const DRUID_GROVE_QUEST_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const CAMPAIGN_MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
 const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
@@ -1926,6 +1927,24 @@ func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
 func _select_dialogue_choice(choice: Dictionary) -> void:
 	_refresh_party_reaction_perception()
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("druid_grove_") or choice_id.begins_with("unicorn_tracking_"):
+		var druid_result: Dictionary = DRUID_GROVE_QUEST_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(druid_result.get("handled", false)):
+			return
+		if not bool(druid_result.get("ok", false)):
+			var druid_status := String(druid_result.get("status_message", "That cannot be done just now."))
+			_show_dialogue("Elder Nessa Wren", druid_status, [{"id": "druid_grove_acknowledge", "label": "Understood."}])
+			return
+		var druid_dialogue: Variant = druid_result.get("dialogue", {})
+		if druid_dialogue is Dictionary and not druid_dialogue.is_empty():
+			_show_dialogue(
+				String(druid_dialogue.get("speaker", "Elder Nessa Wren")),
+				String(druid_dialogue.get("text", "")),
+				druid_dialogue.get("choices", [])
+			)
+		elif bool(druid_result.get("close", false)):
+			_close_dialogue()
+		return
 	if choice_id.begins_with("rowan_camp:"):
 		_resolve_rowan_camp_choice(choice)
 		return
