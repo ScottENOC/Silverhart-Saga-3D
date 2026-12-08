@@ -188,7 +188,7 @@ static func get_layer_role_for_item(item: Dictionary) -> String:
 	var fit_profile: Dictionary = garment.get("fit_profile", {})
 	if fit_profile.has("layer_role"):
 		return String(fit_profile.get("layer_role", ""))
-	return String(item.get("layer_role", ""))
+	return String(item.get("layer_role", "armour" if String(item.get("equipment_slot", "")) == "armour" else ""))
 
 static func get_available_layer_modes_for_item(item: Dictionary, equipped_item_data: Dictionary) -> Array[String]:
 	var garment := get_garment_for_equipped_item(item)
@@ -215,7 +215,8 @@ static func get_layer_order_for_item(item: Dictionary) -> int:
 	var mode_orders: Dictionary = garment.get("layer_mode_orders", item.get("layer_mode_orders", {}))
 	if not layer_mode.is_empty() and mode_orders.has(layer_mode):
 		return clampi(int(mode_orders[layer_mode]), 0, 127)
-	return clampi(int(garment.get("layer_order", item.get("layer_order", 30))), 0, 127)
+		var default_order := 50 if String(item.get("equipment_slot", "")) == "armour" else 30
+	return clampi(int(garment.get("layer_order", item.get("layer_order", default_order))), 0, 127)
 
 static func get_render_priority_for_visual(visual_id: String) -> int:
 	var garment := get_garment_for_visual(visual_id)
