@@ -28,7 +28,7 @@ func _test_player_starting_clothing() -> void:
 	assert(String(female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs")
 	assert(String(female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	assert(not female.equipped_item_data.has("shirt"), "Female player should start without an outer shirt over the bikini top")
-	assert(female.equipped_item_data.has("pants"), "Female player should start with the skirt equipped in the pants slot")
+	assert(female.equipped_item_data.has("skirt"), "Female player should start with the skirt in its independent slot")
 	assert(String(female.equipped_item_data["pants"].get("id", "")) == "skirt")
 
 	var male_profile := female_profile.duplicate(true)
@@ -54,7 +54,7 @@ func _test_player_starting_clothing() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.register_character(female_companion)
 	assert(String(female_companion.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female companion should receive the completed bikini top in the bra slot")
-	assert(String(female_companion.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female companion should receive the completed skirt in the pants slot")
+	assert(String(female_companion.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female companion should receive the completed skirt in its own slot")
 	assert(String(female_companion.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female companion should receive fitted briefs")
 	assert(not female_companion.equipped_item_data.has("shirt") and not female_companion.equipped_item_data.has("shoes"), "Female companion should not layer old Ara clothing over the fitted set")
 
