@@ -73,6 +73,16 @@ func _run_tests() -> void:
 		var wolf_actor := runtime.actors_by_id.get(wolf_id) as CreatureActor
 		assert(wolf_actor != null and wolf_actor.creature_kind == "wolf", "Every registered Grove wolf must receive a live creature presentation.")
 
+	var clickable_unicorn := CreatureActor.new()
+	clickable_unicorn.set_meta("campaign2_npc_id", "wild_unicorn")
+	root.add_child(clickable_unicorn)
+	await process_frame
+	var interaction_area := clickable_unicorn.get_node_or_null("CampaignCharacterInteractionArea") as Area3D
+	assert(interaction_area != null and interaction_area.input_ray_pickable, "The live unicorn presentation must expose a physical ray-pickable interaction target.")
+	assert(String(interaction_area.get_meta("campaign2_character_actor_id", "")) == "wild_unicorn")
+	clickable_unicorn.queue_free()
+	await process_frame
+
 	runtime.free()
 	for chunk_node in stream.chunk_nodes.values():
 		if chunk_node is Node:
