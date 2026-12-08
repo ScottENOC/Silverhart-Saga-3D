@@ -19,6 +19,7 @@ const WOLF_SPAWNS: Array[Vector2i] = [
 ]
 const SUMMON_SKILL_ID := "learn_unicorn_summon"
 const ANIMAL_CATALOG = preload("res://scripts/simulation/animal_catalog.gd")
+const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const GROVE_FLAG := "emberwood_grove_spring_cleansed"
 
 static func old_faith_definition() -> Dictionary:
@@ -201,6 +202,27 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 	if choice_id in ["druid_grove_acknowledge"]:
 		return {"handled": true, "ok": true, "close": true}
 	return {"handled": false}
+
+static func resolve_combat(
+	simulation: WorldSimulation,
+	journal: CampaignJournal,
+	_party_ids: Array,
+	session: Dictionary
+) -> Dictionary:
+	var outcome: Dictionary = COMBAT_ENCOUNTER_SERVICE.evaluate_outcome(simulation, session)
+	if not bool(outcome.get("ok", false)) or not bool(outcome.get("resolved", false)):
+		return outcome
+	var finished: Dictionary = COMBAT_ENCOUNTER_SERVICE.finish(simulation, session)
+	if not bool(finished.get("ok", false)):
+		return {"resolved": false, "reason": String(finished.get("reason", "combat_finish_failed"))}
+	if String(outcome.get("outcome", "")) == "defeat" and journal != null:
+		journal.world_flags["druid_grove_wolf_encounter_retry_blocked"] = true
+	return {
+		"resolved": true,
+		"outcome": String(outcome.get("outcome", "victory")),
+		"status_text": "The feral wolves have been driven from the spring." if String(outcome.get("outcome", "")) == "victory" else "The wolves hold the den for now. Regroup before trying again."
+	}
+
 
 static func _spawn_feral_wolves(simulation: WorldSimulation) -> Dictionary:
 	var resolved_spawns: Array[Vector2i] = []
