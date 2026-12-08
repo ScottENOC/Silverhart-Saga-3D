@@ -138,7 +138,7 @@ func _initialize() -> void:
 func _refresh_and_count(markers: Array[Area3D]) -> int:
 	var visible_count := 0
 	for marker in markers:
-		marker.call("sync_visibility")
+		marker.call("_process", 0.016)
 		var hit_shape := marker.get_node("CollisionShape3D") as CollisionShape3D
 		assert(hit_shape.disabled == not marker.visible, "Track collision must match its current visibility")
 		if marker.visible:
