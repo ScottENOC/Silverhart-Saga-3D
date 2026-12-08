@@ -32,6 +32,18 @@ static func track_detail(direction: Vector2i, segment_index: int, current_waypoi
 	return {"visible": true, "text": message, "direction": _direction_label(direction), "age": _age_label(segment_index, current_waypoint_index) if rank >= 3 else ""}
 
 
+static func nearest_waypoint_index(hex: Vector2i) -> int:
+	var nearest_index := 0
+	var nearest_distance := 2147483647
+	for index in range(PATROL_WAYPOINTS.size()):
+		var delta: Vector2i = hex - PATROL_WAYPOINTS[index]
+		var distance := (absi(delta.x) + absi(delta.y) + absi(delta.x + delta.y)) / 2
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_index = index
+	return nearest_index
+
+
 static func can_earn_trust(simulation: WorldSimulation, proximity: int = 1) -> bool:
 	if simulation == null:
 		return false
