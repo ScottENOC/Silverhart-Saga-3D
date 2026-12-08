@@ -63,6 +63,8 @@ func _run_tests() -> void:
 	var saved := SNAPSHOT_BUILDER.build(simulation, {}, {}, "player", 0, "", {})
 	assert(saved.get("clothing_orders", []).size() == 1, "Pending tailor orders must be included in campaign snapshots.")
 	assert(saved.get("clothing_sold_stock", {}) is Dictionary and not saved.get("clothing_sold_stock", {}).is_empty(), "Sold shop stock must be saved with the campaign.")
+	CLOTHING.restore_sold_stock(saved.get("clothing_sold_stock", {}))
+	assert(CLOTHING.stock_for("wick_hallow", "village", 0.0).is_empty(), "Restoring a campaign must preserve sold-out shop stock.")
 
 	simulation.clock.skip_world_seconds(9.0 * WorldClock.SECONDS_PER_HOUR)
 	var collected := CLOTHING.collect_ready(simulation, player)
