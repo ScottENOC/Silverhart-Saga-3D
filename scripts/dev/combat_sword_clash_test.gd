@@ -1529,7 +1529,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 				_play_clip(aldric, "Sword slash")
 			if approach_elapsed == defence_start_frame:
 				_play_clip(wren, "Sword block")
-				var foot_now := _foot_world_position(aldric_skeleton, side)
+			var foot_now := _foot_world_position(aldric_skeleton, side)
 			maximum_foot_lift = maxf(maximum_foot_lift, foot_now.y - foot_start.y)
 			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
 			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
