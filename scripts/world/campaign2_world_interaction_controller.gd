@@ -8,6 +8,7 @@ const LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_loca
 const MILLBROOK_DRAGON_CONTENT = preload("res://scripts/simulation/millbrook_dragon_content.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
+const UNICORN_TRACKING_SERVICE = preload("res://scripts/simulation/unicorn_tracking_service.gd")
 
 var simulation: WorldSimulation
 var runtime_host: Campaign2MultiStoryRuntimeHost
@@ -59,19 +60,38 @@ func handle_screen_click(screen_position: Vector2) -> bool:
 		return false
 	var site_node := collider.get_parent() as Node3D
 	var site_hex: Vector2i = collider.get_meta("campaign2_world_site_hex", Vector2i.ZERO)
-	last_interaction_result = interact_with_object(object_id, object_label, site_node, site_hex)
+	var interaction_metadata := {
+		"track_direction": collider.get_meta("campaign2_unicorn_track_direction", Vector2i.ZERO),
+		"track_segment_index": int(collider.get_meta("campaign2_unicorn_track_segment_index", -1))
+	}
+	last_interaction_result = interact_with_object(object_id, object_label, site_node, site_hex, interaction_metadata)
 	return true
 
 func interact_with_object(
 	object_id: String,
 	object_label: String = "Document",
 	site_node: Node3D = null,
-	site_hex: Vector2i = Vector2i.ZERO
+	site_hex: Vector2i = Vector2i.ZERO,
+	interaction_metadata: Dictionary = {}
 ) -> Dictionary:
 	if simulation == null or runtime_host == null or conversation_controller == null:
 		return {"ok": false, "reason": "controller_not_configured"}
 	var result: Dictionary = {}
-	if object_id == "vampire_grave":
+	if object_id == "unicorn_hoofprint":
+		var player := simulation.get_character(simulation.player_character_id)
+		var nature_rank := UNICORN_TRACKING_SERVICE.nature_rank_for_character(player)
+		if nature_rank <= 0:
+			return {"ok": false, "reason": "track_not_visible"}
+		var unicorn := simulation.get_character("wild_unicorn")
+		var waypoint_index := UNICORN_TRACKING_SERVICE.nearest_waypoint_index(unicorn.axial) if unicorn != null else -1
+		var detail := UNICORN_TRACKING_SERVICE.track_detail(
+			interaction_metadata.get("track_direction", Vector2i.ZERO),
+			int(interaction_metadata.get("track_segment_index", 0)),
+			waypoint_index,
+			nature_rank
+		)
+		result = {"ok": true, "speaker": "Hoofprints", "text": String(detail.get("text", ""))}
+	elif object_id == "vampire_grave":
 		result = LOCAL_QUEST_DIALOGUE_SERVICE.read_vampire_grave(simulation, site_hex)
 	elif object_id == "ashveil_lair":
 		if character_registry == null:
