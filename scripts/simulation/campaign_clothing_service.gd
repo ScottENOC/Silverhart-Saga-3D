@@ -10,6 +10,12 @@ const SHOP_REFRESH_SECONDS := 3.0 * WorldClock.SECONDS_PER_DAY
 const TAILOR_BASE_HOURS := 8.0
 static var _sold_stock_ids: Dictionary = {}
 
+static func sold_stock_to_dict() -> Dictionary:
+ return _sold_stock_ids.duplicate(true)
+
+static func restore_sold_stock(data: Dictionary) -> void:
+ _sold_stock_ids = data.duplicate(true)
+
 static func supported_garments() -> Array[Dictionary]:
  var result: Array[Dictionary] = []
  for visual in SUPPORTED_VISUALS:
