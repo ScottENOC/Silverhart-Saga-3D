@@ -300,6 +300,7 @@ func _test_garment_slot_coverage_and_layers() -> void:
 	_check(GarmentCatalog.get_available_layer_modes_for_item(cloak, {"armour": {}}).size() == 2, "Cloak modes should be available with compatible armour")
 	_check(GarmentCatalog.get_available_layer_modes_for_item(cloak, {}).is_empty(), "Cloak modes should be unavailable without compatible armour")
 	_check(GarmentCatalog.get_render_priority_for_visual("skirt") == 30, "Skirt render priority should come from the catalogue")
+	_check(GarmentCatalog.get_layer_order_for_item({"equipment_slot": "armour"}) == 50, "Armour should sit between outer clothing and cloaks")
 
 	var legacy_state := CharacterState.new("legacy_skirt_slot", "Legacy Skirt Slot", Vector2i.ZERO)
 	var legacy_skirt := ItemCatalog.create_instance("skirt", "legacy_saved_skirt")
