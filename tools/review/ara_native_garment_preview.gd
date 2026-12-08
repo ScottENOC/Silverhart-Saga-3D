@@ -58,6 +58,18 @@ func _run() -> void:
 		if not actor.configure(path):
 			_fail("Could not load existing body GLB for " + String(wearer_data.name))
 			return
+		if String(wearer_data.preset) == "player":
+			# Match the real factory order: apply player body morphs to the existing
+			# base GLB first, then fit the equipped inventory garments to that surface.
+			actor.apply_player_profile({
+				"name": String(wearer_data.name),
+				"body_variant": "female",
+				"gender_presentation": "Feminine",
+				"muscle": 0.5,
+				"weight": 0.5,
+				"height": 0.5,
+				"proportions": 0.5
+			})
 		actor.apply_equipment_visuals(state.equipped_item_data)
 
 		for slot_visual in [
