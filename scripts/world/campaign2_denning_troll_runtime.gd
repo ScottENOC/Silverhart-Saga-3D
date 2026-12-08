@@ -52,6 +52,7 @@ func _ensure_actor_for_state(character_id: String) -> void:
 	if not _is_hex_chunk_loaded(state.axial):
 		return
 	var profile := character_registry.get_monster_profile(TROLL_ID)
+	var monster_template := character_registry.get_monster_template(String(profile.get("monster_type", "troll")))
 	var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 	actor.name = state.id
 	actor.creature_kind = "troll"
@@ -65,6 +66,7 @@ func _ensure_actor_for_state(character_id: String) -> void:
 	actor.set_meta("campaign2_actor_id", TROLL_ID)
 	actor.set_meta("campaign2_combat_actor_id", TROLL_ID)
 	actor.set_meta("side", state.side)
+	actor.set_meta("experience_value", int(profile.get("exp_value", monster_template.get("exp_value", 0))))
 	actor.add_to_group("creature_actors")
 	add_child(actor)
 	actors_by_id[TROLL_ID] = actor
