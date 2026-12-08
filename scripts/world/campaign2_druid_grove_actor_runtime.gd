@@ -12,7 +12,8 @@ const TRACK_PRESENTATION = preload("res://scripts/world/world_unicorn_track_pres
 
 const CHUNK_SIZE := 24
 const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
-const UNICORN_PATROL_INTERVAL_SECONDS := 24.0
+const UNICORN_PATROL_STEP_INTERVAL := 1.0
+const UNICORN_MOVE_PRESENTATION_SECONDS := 0.8
 const UNICORN_ID := "wild_unicorn"
 const NESSA_ID := "elder_nessa_wren"
 const WOLF_IDS: Array[String] = [
@@ -28,7 +29,7 @@ var terrain_data: Campaign2WorldTerrainData
 var world_stream: Campaign2RegionalWorldStream
 var character_registry: Campaign2CharacterDefinitionRegistry
 var actors_by_id: Dictionary = {}
-var _next_patrol_time := -1.0
+var _patrol_step_accumulator := 0.0
 
 
 func configure(source_simulation: WorldSimulation, source_terrain: Campaign2WorldTerrainData, stream: Campaign2RegionalWorldStream) -> Dictionary:
@@ -38,8 +39,8 @@ func configure(source_simulation: WorldSimulation, source_terrain: Campaign2Worl
 	terrain_data = source_terrain
 	world_stream = stream
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
-	if not simulation.clock.time_advanced.is_connected(_on_time_advanced):
-		simulation.clock.time_advanced.connect(_on_time_advanced)
+	if not simulation.character_moved.is_connected(_on_character_moved):
+		simulation.character_moved.connect(_on_character_moved)
 	return {"ok": true}
 
 
@@ -60,7 +61,8 @@ func present_chunk(_chunk_root: Node3D, chunk_min: Vector2i, chunk_size: int) ->
 	return {"ok": true, "registered": actors_by_id.keys()}
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_process_unicorn_patrol(delta)
 	_sync_presentations()
 
 
@@ -144,7 +146,7 @@ func _ensure_unicorn_registered(grove_centre: Vector2i) -> void:
 		push_warning("Could not register the wild unicorn: %s" % registration)
 		return
 	simulation.campaign_journal.world_flags["wild_unicorn_patrol_target_index"] = 1
-	_next_patrol_time = simulation.clock.world_seconds + UNICORN_PATROL_INTERVAL_SECONDS
+	_patrol_step_accumulator = 0.0
 
 
 func _patrol_waypoints(grove_centre: Vector2i) -> Array[Vector2i]:
@@ -156,21 +158,22 @@ func _patrol_waypoints(grove_centre: Vector2i) -> Array[Vector2i]:
 	return result
 
 
-func _on_time_advanced(world_seconds: float) -> void:
-	if simulation == null or simulation.is_in_combat:
+func _process_unicorn_patrol(delta: float) -> void:
+	if simulation == null or simulation.clock.paused or simulation.is_in_combat:
 		return
 	var unicorn := simulation.get_character(UNICORN_ID)
 	if unicorn == null or not unicorn.alive:
 		return
-	if _next_patrol_time < 0.0:
-		_next_patrol_time = world_seconds + UNICORN_PATROL_INTERVAL_SECONDS
-	if world_seconds + 0.0001 < _next_patrol_time:
+	_patrol_step_accumulator += maxf(0.0, delta)
+	if _patrol_step_accumulator + 0.0001 < UNICORN_PATROL_STEP_INTERVAL:
 		return
-	_next_patrol_time = world_seconds + UNICORN_PATROL_INTERVAL_SECONDS
-	_advance_unicorn_one_hex()
+	_patrol_step_accumulator = 0.0
+	_advance_unicorn_patrol_step()
 
 
-func _advance_unicorn_one_hex() -> void:
+## The source patrol chooses a destination waypoint, then continues ordinary
+## adjacent-hex path steps until it arrives.
+func _advance_unicorn_patrol_step() -> void:
 	var unicorn := simulation.get_character(UNICORN_ID)
 	if unicorn == null or not unicorn.alive:
 		return
@@ -190,6 +193,16 @@ func _advance_unicorn_one_hex() -> void:
 	if HexGrid.distance(unicorn.axial, next_hex) != 1:
 		return
 	simulation.try_move_character(UNICORN_ID, next_hex)
+
+
+func _on_character_moved(character_id: String, _from_hex: Vector2i, to_hex: Vector2i) -> void:
+	if character_id != UNICORN_ID:
+		return
+	var actor := actors_by_id.get(UNICORN_ID) as CreatureActor
+	if actor == null or not is_instance_valid(actor):
+		return
+	actor.axial_hex = to_hex
+	actor.present_move_to(to_local(_world_position_for_hex(to_hex)), UNICORN_MOVE_PRESENTATION_SECONDS)
 
 
 func _sync_presentations() -> void:

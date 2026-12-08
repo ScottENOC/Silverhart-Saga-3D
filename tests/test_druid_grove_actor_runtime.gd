@@ -25,6 +25,8 @@ func _run_tests() -> void:
 	var runtime := ACTOR_RUNTIME.new() as Campaign2DruidGroveActorRuntime
 	var configured := runtime.configure(simulation, terrain, stream)
 	assert(bool(configured.get("ok", false)), "Druid Grove actor runtime must configure against the authoritative simulation.")
+	root.add_child(runtime)
+	runtime.set_process(false)
 
 	# The first chunk touching the Grove/Vale registers the stable campaign
 	# states even before the relevant visual chunk is made resident.
@@ -66,14 +68,6 @@ func _run_tests() -> void:
 		assert(wolf != null and wolf.race == "animal" and wolf.creature_kind == "wolf")
 		assert(wolf.side == "enemy" and not wolf.combat_dormant, "The Grove trial wolves must be active hostile encounter actors.")
 
-	# The patrol advances through the shared pathfinder and one-hex simulation
-	# movement, rather than jumping between distant authored waypoints.
-	var before_patrol := unicorn.axial
-	simulation.clock.advance_world_seconds(24.0)
-	var after_patrol := simulation.get_character("wild_unicorn").axial
-	assert(after_patrol != before_patrol, "A world-time patrol interval must move the live unicorn.")
-	assert(HexGrid.distance(before_patrol, after_patrol) == 1, "Each patrol update must use one adjacent shared-simulation movement step.")
-
 	# When their chunks become resident, actors are attached to the persistent
 	# runtime root and re-use the imported white horse plus rig-following horn.
 	stream.chunk_nodes["-12,0"] = Node3D.new()
@@ -86,6 +80,22 @@ func _run_tests() -> void:
 	assert(unicorn_actor.creature_kind == "unicorn")
 	assert(unicorn_actor.model_path == "res://art/creatures/quaternius/Horse_White.gltf")
 	assert(unicorn_actor.unicorn_horn_enabled, "The live unicorn must use the animated-head horn accessory.")
+
+	# A patrol step is committed through the shared pathfinder, then presented
+	# as a continuous actor move rather than leaving the rendered unicorn behind.
+	var before_patrol := unicorn.axial
+	var actor_start := unicorn_actor.position
+	runtime._process(1.0)
+	var after_patrol := simulation.get_character("wild_unicorn").axial
+	assert(after_patrol != before_patrol, "A patrol step must move the live unicorn on its route.")
+	assert(HexGrid.distance(before_patrol, after_patrol) == 1, "Each patrol step must use one adjacent shared-simulation movement.")
+	assert(unicorn_actor.axial_hex == after_patrol, "The creature presentation must track the authoritative axial position.")
+	var actor_target := runtime.to_local(runtime._world_position_for_hex(after_patrol))
+	await create_timer(0.40).timeout
+	assert(unicorn_actor.position.distance_to(actor_start) > 0.05, "The unicorn actor must visibly interpolate after a simulation move.")
+	assert(unicorn_actor.position.distance_to(actor_target) > 0.05, "The unicorn actor must not snap instantly to the destination hex.")
+	await create_timer(0.45).timeout
+	assert(unicorn_actor.position.distance_to(actor_target) < 0.02, "The unicorn actor must finish at the authoritative destination.")
 	for wolf_id in DRUID_GROVE_CONTENT.WOLF_IDS:
 		var wolf_actor := runtime.actors_by_id.get(wolf_id) as CreatureActor
 		assert(wolf_actor != null and wolf_actor.creature_kind == "wolf", "Every registered Grove wolf must receive a live creature presentation.")
