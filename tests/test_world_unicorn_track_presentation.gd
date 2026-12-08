@@ -48,6 +48,10 @@ func _initialize() -> void:
 			var result: Dictionary = PRESENTATION.present_chunk(parent, terrain, Vector2i(chunk_q, chunk_r) * 24, 24, HexGrid.DEFAULT_RADIUS_M, simulation)
 			assert(bool(result.get("ok", false)), "Unicorn track chunk should present successfully: %s" % result)
 			assert(int(result.get("features", -1)) == parent.get_child_count(), "Each source hoofprint must have exactly one chunk-owned presentation")
+			for track_node in parent.get_children():
+				assert(track_node is Area3D, "Visible hoofprints must be ray-pickable world interactions")
+				assert(String(track_node.get_meta("campaign2_tile_object_id", "")) == "unicorn_hoofprint", "Hoofprints must route through the shared world interaction controller")
+				assert(track_node.get_node_or_null("CollisionShape3D") != null, "Hoofprints must have a physical click target")
 			assert(result.get("vale_center") == Vector2i(-286, 24), "Streamed hoofprints must use the canonical vale anchor")
 			total += int(result.get("features", 0))
 			parent.free()
