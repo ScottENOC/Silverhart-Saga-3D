@@ -1912,6 +1912,8 @@ func _reach_weapon_grip(
 		var requested_wrist_world: Vector3 = skeleton.global_transform * requested_wrist_model
 		var shoulder_world: Vector3 = skeleton.global_transform * rig.shoulder
 		var requested_reach_m := shoulder_world.distance_to(requested_wrist_world)
+		var scale_basis := skeleton.global_transform.basis
+		var world_scale := (scale_basis.x.length() + scale_basis.y.length() + scale_basis.z.length()) / 3.0
 		var maximum_reach_m := (float(rig.upper_len) + float(rig.fore_len)) * world_scale
 		return {
 			"ok": false,
