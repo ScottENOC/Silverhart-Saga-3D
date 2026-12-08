@@ -189,6 +189,7 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_necromancer_boss_runtime.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_relationship_state.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_campaign_runtime_store.gd
+          timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_orc_stronghold_trust_dialogue.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_contextual_banter_service.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_personality_dialogue_service.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_triad_conversation_service.gd
