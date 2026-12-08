@@ -39,7 +39,7 @@ func _run() -> void:
 	# The rejected request must not become the release anchor.
 	var replant: Dictionary = layer.plant(&"left")
 	_check(bool(replant["ok"]), "foot can be replanted after an unreachable request")
-	var release_anchor: Vector3 = layer.result(&"left").get("target_world", skeleton.global_transform * skeleton.get_bone_global_pose(rig.foot_bone).origin)
+	var release_anchor: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(rig.foot_bone).origin
 	var released: Dictionary = layer.release(&"left")
 	_check(bool(released["ok"]), "foot can be released")
 	skeleton.reset_bone_poses() # simulate the animation pose being restored before this modifier pass
