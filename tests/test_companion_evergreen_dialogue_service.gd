@@ -5,6 +5,7 @@ const STORE = preload("res://scripts/simulation/companion_campaign_runtime_store
 const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const PERSONALITY_KNOWLEDGE = preload("res://scripts/simulation/companion_personality_knowledge_service.gd")
 const PERSONALITY_DIALOGUE = preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
+const CAMPAIGN_DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 
 var failures := 0
 
@@ -66,6 +67,15 @@ func _test_learned_personality_clues_and_notes() -> void:
 	_check(String(review_choice.get("label", "")).contains("Wren Talbot"), "learned notes appear as a review choice only after a clue is known")
 	var note := PERSONALITY_KNOWLEDGE.personality_note(simulation, "wren_talbot")
 	_check(note.contains("Wren is softer on frightened or trapped people"), "the review note uses the exact authored clue text")
+	var companion_conversation := CAMPAIGN_DIALOGUE.conversation_for_companion(simulation, "wren_talbot")
+	var exposed_review_choice: Dictionary = {}
+	for choice in companion_conversation.get("choices", []):
+		if String(choice.get("id", "")) == String(review_choice.get("id", "")):
+			exposed_review_choice = choice
+			break
+	_check(not exposed_review_choice.is_empty(), "the existing Wren talk hub exposes the learned-notes option")
+	var reviewed := CAMPAIGN_DIALOGUE.resolve_dialogue_choice(simulation, exposed_review_choice)
+	_check(bool(reviewed.get("handled", false)) and String(reviewed.get("dialogue", {}).get("text", "")).contains("Wren is softer on frightened or trapped people"), "the learned-notes option opens its note through the existing dialogue route")
 
 	var crown_quest := {"status":"completed", "resolution":"wren_chose", "decisions":{"resolution":"wren_chose"}}
 	simulation.campaign_journal.quests["wren_crown_quiet_hand"] = crown_quest
