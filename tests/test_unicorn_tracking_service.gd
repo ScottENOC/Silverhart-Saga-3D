@@ -23,5 +23,19 @@ func _initialize() -> void:
 	assert(String(middle.get("text", "")).begins_with("Hoofprints lead "), "Rank two should reveal direction")
 	var high := TRACKING.track_detail(Vector2i(-3, 8), 0, 4, 3)
 	assert(String(high.get("text", "")).contains("old, gone cold"), "Rank three should reveal track age")
+
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	simulation.player_character_id = player.id
+	simulation.register_character(player)
+	var unicorn := CharacterState.new("wild_unicorn", "Wild Unicorn", Vector2i(8, 0))
+	simulation.register_character(unicorn)
+	assert(not TRACKING.can_earn_trust(simulation), "Trust cannot be earned while the unicorn is remote.")
+	assert(not TRACKING.can_earn_trust(simulation, 0), "A separate occupied hex is not within zero range.")
+	assert(simulation.try_move_character(unicorn.id, Vector2i(1, 0)), "The test can move the unicorn adjacent through the simulation.")
+	assert(TRACKING.can_earn_trust(simulation), "A living unicorn within one hex can be approached.")
+	unicorn.alive = false
+	assert(not TRACKING.can_earn_trust(simulation), "A defeated unicorn cannot grant trust.")
+	simulation.free()
 	print("Unicorn tracking rules tests passed.")
 	quit(0)
