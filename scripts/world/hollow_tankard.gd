@@ -15,6 +15,7 @@ const CAMPAIGN_QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_que
 const CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_ambassador_dialogue_service.gd")
 const CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const CAMPAIGN_MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
+const CAMPAIGN_CLOTHING_INTERACTION_SERVICE = preload("res://scripts/simulation/campaign_clothing_interaction_service.gd")
 const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const TOLL_TAKER_CONTENT_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
@@ -1926,6 +1927,10 @@ func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
 func _select_dialogue_choice(choice: Dictionary) -> void:
 	_refresh_party_reaction_perception()
 	var choice_id := String(choice.get("id", ""))
+	if CAMPAIGN_CLOTHING_INTERACTION_SERVICE.handles_choice(choice_id):
+		if campaign_hud != null:
+			campaign_hud.tailor_open_requested.emit()
+		return
 	if choice_id.begins_with("rowan_camp:"):
 		_resolve_rowan_camp_choice(choice)
 		return
@@ -2238,6 +2243,14 @@ func _interact_with_character(character_id: String) -> void:
 	if player_state == null or target_state == null or not simulation.are_characters_within_hex_range(active_character_id, character_id, 2):
 		return
 	_refresh_party_reaction_perception()
+	var clothing_interaction := CAMPAIGN_CLOTHING_INTERACTION_SERVICE.greeting_for_character(character_id, target_state.display_name)
+	if not clothing_interaction.is_empty():
+		_show_dialogue(
+			String(clothing_interaction.get("speaker", target_state.display_name)),
+			String(clothing_interaction.get("text", "")),
+			clothing_interaction.get("choices", [])
+		)
+		return
 	if character_id == "steward_halvard_greer":
 		_show_halvard_household_dialogue()
 		return
