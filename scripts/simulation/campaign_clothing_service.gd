@@ -138,6 +138,9 @@ static func validate_appearance(garment_id: String, appearance: Dictionary) -> D
  var colour := String(canonical.get("colour", "#FFFFFF"))
  if not colour.begins_with("#") or not (colour.length() == 7 or colour.length() == 9):
   return {"ok": false, "reason": "invalid_colour"}
+ for index in range(1, colour.length()):
+  if not "0123456789abcdef".contains(colour.substr(index, 1).to_lower()):
+   return {"ok": false, "reason": "invalid_colour"}
  canonical["material_id"] = material_id
  canonical["colour"] = colour
  canonical["colour_id"] = String(canonical.get("colour_id", "custom"))
