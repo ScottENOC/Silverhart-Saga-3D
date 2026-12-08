@@ -596,24 +596,33 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	if stride_values.size() > APPROACH_MAX_STEP_COUNT:
 		_fail("Measured approach requires %d footfalls, exceeding the %d-step diagnostic cap" % [stride_values.size(), APPROACH_MAX_STEP_COUNT])
 		return
+	var completed_footfalls := 0
+	var footfall_diagnostics: Array[Dictionary] = []
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
-		var landing_target := _foot_world_position(aldric_skeleton, side) + approach_direction * stride
+		var foot_start := _foot_world_position(aldric_skeleton, side)
+		var landing_target := foot_start + approach_direction * stride
 		var step_result: Dictionary = aldric_director.step(side, landing_target, {"lift_m": 0.095, "duration_s": 0.46})
 		if not bool(step_result.get("ok", false)):
 			_fail("Aldric %s approach step %d was not accepted: %s" % [side, step_index + 1, str(step_result.get("reason", "unknown"))])
 			return
-		# First swing the stepping foot while the root stays put. Then advance
-		# the whole body while that newly planted foot remains pinned in world space.
+		# First swing the stepping foot while the root stays put. Measure the
+		# actual ankle arc; an accepted command is not counted as a footfall
+		# unless the foot visibly lifts and reaches its landing target.
+		var maximum_foot_lift := 0.0
 		for frame in range(stride_frames):
 			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
 			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
 			await get_tree().process_frame
+			var foot_now := _foot_world_position(aldric_skeleton, side)
+			maximum_foot_lift = maxf(maximum_foot_lift, foot_now.y - foot_start.y)
 			if capture:
 				await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
 		var root_origin := aldric.global_position
+		# Bring the complete actor over the newly planted foot. The support
+		# foot must remain at its world-space landing point through this transfer.
 		for frame in range(stride_frames):
 			var t := float(frame + 1) / float(stride_frames)
 			var eased := t * t * (3.0 - 2.0 * t)
@@ -628,13 +637,28 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		for settle in range(3):
 			await get_tree().process_frame
 		var planted_error := _foot_world_position(aldric_skeleton, side).distance_to(landing_target)
+		if maximum_foot_lift < 0.025:
+			_fail("Aldric %s approach step %d did not produce a measurable foot lift (%.3f m)" % [side, step_index + 1, maximum_foot_lift])
 		if planted_error > 0.025:
 			_fail("%s planted foot drifted %.3f m during approach stride %d" % [side, planted_error, step_index + 1])
+		if maximum_foot_lift >= 0.025 and planted_error <= 0.025:
+			completed_footfalls += 1
+		footfall_diagnostics.append({
+			"index": step_index + 1,
+			"side": String(side),
+			"planned_stride_m": stride,
+			"measured_peak_lift_m": maximum_foot_lift,
+			"landing_error_m": planted_error
+		})
 		for settle in range(3):
 			await get_tree().process_frame
 			if capture:
 				await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
+	approach_metrics["completed_footfall_count"] = completed_footfalls
+	approach_metrics["footfall_diagnostics"] = footfall_diagnostics
+	if completed_footfalls != stride_values.size():
+		_fail("Only %d of %d planned approach footfalls completed their lift-and-land checks" % [completed_footfalls, stride_values.size()])
 
 	var final_root_distance := (target - aldric.global_position).dot(approach_direction)
 	var root_delta := aldric.global_position - aldric_start
