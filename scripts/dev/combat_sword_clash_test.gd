@@ -602,12 +602,18 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	approach_metrics["detected_initial_rear_foot"] = String(first_rear_side)
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
+		# Keep the actor's centre-of-mass advance tied to the measured strike
+		# envelope, but make the foot placement visibly read as a real step.
+		# The planted foot may lead the root by a controlled amount; the maximum
+		# remains bounded by measured leg length and is checked after transfer.
+		var foot_placement_distance := maxf(stride, minf(stride_limit * 0.70, 0.32))
+		var foot_placement_excess := foot_placement_distance - stride
 		# Detect the actual rear foot from the two measured foot positions.
 		# After it lands ahead, alternate: the former lead foot is now rear.
 		var side: StringName = first_rear_side if step_index % 2 == 0 else _opposite_foot(first_rear_side)
 		var foot_start := _foot_world_position(aldric_skeleton, side)
-		var landing_target := foot_start + approach_direction * stride
-		var step_result: Dictionary = aldric_director.step(side, landing_target, {"lift_m": 0.095, "duration_s": 0.46})
+		var landing_target := foot_start + approach_direction * foot_placement_distance
+		var step_result: Dictionary = aldric_director.step(side, landing_target, {"lift_m": 0.105, "duration_s": 0.52})
 		if not bool(step_result.get("ok", false)):
 			_fail("Aldric %s approach step %d was not accepted: %s" % [side, step_index + 1, str(step_result.get("reason", "unknown"))])
 			return
@@ -640,6 +646,9 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		for settle in range(3):
 			await get_tree().process_frame
 		var planted_error := _foot_world_position(aldric_skeleton, side).distance_to(landing_target)
+		var approach_balance := _measure_upright_balance(aldric_skeleton)
+		if not bool(approach_balance.get("ok", false)):
+			_fail("Aldric lost balance after approach stride %d: %s" % [step_index + 1, str(approach_balance.get("reason", "unknown"))])
 		if maximum_foot_lift < 0.025:
 			_fail("Aldric %s approach step %d did not produce a measurable foot lift (%.3f m)" % [side, step_index + 1, maximum_foot_lift])
 		if planted_error > 0.025:
@@ -649,9 +658,12 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		footfall_diagnostics.append({
 			"index": step_index + 1,
 			"side": String(side),
-			"planned_stride_m": stride,
+			"planned_root_advance_m": stride,
+			"planned_foot_placement_m": foot_placement_distance,
+			"foot_placement_excess_over_root_m": foot_placement_excess,
 			"measured_peak_lift_m": maximum_foot_lift,
-			"landing_error_m": planted_error
+			"landing_error_m": planted_error,
+			"post_step_balance": approach_balance
 		})
 		for settle in range(3):
 			await get_tree().process_frame
