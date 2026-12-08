@@ -129,8 +129,13 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 				choices.append(_choice("continue","I'll leave you to it."))
 		"warlord_grukk_ironhide":
 			var reputation := journal.faction_standing("orc_raiders") if journal != null else 0.0
+			var troll_defeated := bool(journal.world_flag("orc_stronghold_denning_troll_defeated", false)) if journal != null else false
+			var reward_claimed := bool(journal.world_flag("orc_stronghold_trust_reward_claimed", false)) if journal != null else false
 			recruit_ready = _completed(journal, quest_id) and reputation >= 40.0
-			if recruit_ready:
+			if troll_defeated and not reward_claimed:
+				body = "The denning troll stops taking our scouts, and a stranger's the one who stopped it. Good work. You've earned a proper welcome here."
+				choices.append(_choice("orc_stronghold_troll_claim_reward", "Claim your reward."))
+			elif recruit_ready:
 				body = "Skarnak's Hold remembers who dealt with the troll, and Kesh trades with you properly now — but I've had my fill of sitting behind a stockade counting raids. There's more out there worth breaking than trolls. Room for a warlord at your back?"
 			elif _completed(journal, quest_id):
 				body = "The troll is dealt with. Skarnak's Hold remembers it, and Kesh trades with you properly now. Earn the hold's deeper trust before asking me to leave it."
