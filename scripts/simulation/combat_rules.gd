@@ -145,7 +145,7 @@ static func attack_range_for(attacker: CharacterState, map_data: HexMapData = nu
 	if weapon.is_empty() and not weapon_id.is_empty():
 		weapon = ItemCatalog.get_definition(weapon_id)
 	var result := maxi(1, 1 + int(weapon.get("range", 0)))
-	if weapon_id == "bow":
+	if weapon_skill_family(weapon_id, weapon) == "bow":
 		result += maxi(0, int(attacker.skills.get("elf_bow_range", 0))) * 4
 	if String(weapon.get("subType", "")) == "ranged" and map_data != null and target != null:
 		if map_data.has_cell(attacker.axial) and map_data.has_cell(target.axial):
