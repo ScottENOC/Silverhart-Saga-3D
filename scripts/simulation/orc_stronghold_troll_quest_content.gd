@@ -58,11 +58,6 @@ static func dialogue_for_grukk(simulation: WorldSimulation) -> Dictionary:
 	var defeated := troll_is_defeated(simulation)
 
 	if status == "completed":
-		var standing := float(journal.faction_standings.get("orc_raiders", 0.0))
-		if standing >= 40.0:
-			return _dialogue("Warlord Grukk Ironhide", "Skarnak's Hold remembers who dealt with the troll. Kesh trades with you properly now — and you've earned more than a place at the fire. There's room for a warlord at your back, if you want it.", [
-				{"id": "orc_stronghold_troll_acknowledge", "label": "Not yet."}
-			])
 		return _dialogue("Warlord Grukk Ironhide", "Skarnak's Hold remembers who dealt with the troll. Kesh trades with you properly now.", [
 			{"id": "orc_stronghold_troll_acknowledge", "label": "Good to know."}
 		])
