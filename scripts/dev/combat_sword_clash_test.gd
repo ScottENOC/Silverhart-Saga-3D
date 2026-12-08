@@ -600,7 +600,10 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var footfall_diagnostics: Array[Dictionary] = []
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
-		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
+		# The boundary stance is right-foot-forward, so Aldric's left foot is
+		# the rear/support foot and must move first. Alternate only after each
+		# completed landing and body-weight transfer.
+		var side: StringName = &"left" if step_index % 2 == 0 else &"right"
 		var foot_start := _foot_world_position(aldric_skeleton, side)
 		var landing_target := foot_start + approach_direction * stride
 		var step_result: Dictionary = aldric_director.step(side, landing_target, {"lift_m": 0.095, "duration_s": 0.46})
@@ -1506,18 +1509,28 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		var stride := minf(stride_limit_m, approach_remaining)
 		if stride <= 0.001:
 			continue
-		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
-		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
-		var stride_frames := stride_frame_count
+		# Right is the validated lead foot at the starting boundary; lift the
+		# left/rear foot first. Complete the foot swing with the pelvis stationary,
+		# then transfer the whole actor over the newly planted foot. Moving the
+		# root during the swing made the foot target lag behind the body and read
+		# visually as a backward step.
+		var side: StringName = &"left" if step_index % 2 == 0 else &"right"
+		var foot_start := _foot_world_position(aldric_skeleton, side)
+		var landing_target := foot_start + aldric_forward * stride
+		var step_result: Dictionary = aldric_director.step(side, landing_target, {"lift_m": 0.095, "duration_s": 0.46})
+		if not bool(step_result.get("ok", false)):
+			_fail("Aldric %s approach step %d was not accepted: %s" % [side, step_index + 1, str(step_result.get("reason", "unknown"))])
+			return
+		var maximum_foot_lift := 0.0
 		var stride_origin := aldric.global_position
+		# Phase 1: lift and place the rear foot ahead while the lead foot supports.
 		for local_frame in range(stride_frames):
 			if approach_elapsed == attack_start_frame:
 				_play_clip(aldric, "Sword slash")
 			if approach_elapsed == defence_start_frame:
 				_play_clip(wren, "Sword block")
-			var t := float(local_frame + 1) / float(stride_frames)
-			var eased := t * t * (3.0 - 2.0 * t)
-			aldric.global_position = stride_origin.lerp(stride_origin + aldric_forward * stride, eased)
+				var foot_now := _foot_world_position(aldric_skeleton, side)
+			maximum_foot_lift = maxf(maximum_foot_lift, foot_now.y - foot_start.y)
 			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
 			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
 			aldric_director.lean(7.0)
@@ -1527,6 +1540,24 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 				await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
 			approach_elapsed += 1
+		# Phase 2: bring the pelvis and torso forward over the planted foot.
+		for local_frame in range(stride_frames):
+			var t := float(local_frame + 1) / float(stride_frames)
+			var eased := t * t * (3.0 - 2.0 * t)
+			aldric.global_position = stride_origin.lerp(stride_origin + aldric_forward * stride, eased)
+			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
+			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
+			await get_tree().process_frame
+			if capture:
+				await _save_frame(output_absolute, frame_cursor)
+			frame_cursor += 1
+			approach_elapsed += 1
+		var planted_error := _foot_world_position(aldric_skeleton, side).distance_to(landing_target)
+		if maximum_foot_lift < 0.025:
+			_fail("Aldric %s rear-foot approach step %d did not lift visibly (%.3f m)" % [side, step_index + 1, maximum_foot_lift])
+		if planted_error > 0.025:
+			_fail("Aldric %s planted foot drifted %.3f m during approach step %d" % [side, planted_error, step_index + 1])
+		approach_metrics["combined_step_%d" % (step_index + 1)] = {"side": String(side), "lift_m": maximum_foot_lift, "landing_error_m": planted_error, "stride_m": stride}
 		approach_remaining -= stride
 		if approach_remaining <= 0.001:
 			break
