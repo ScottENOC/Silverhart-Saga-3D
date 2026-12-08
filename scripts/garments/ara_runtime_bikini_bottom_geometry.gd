@@ -179,8 +179,7 @@ static func _panel_grid(radial: AraRuntimeRadialCaster, phi: Array[float], direc
 			var hit: Dictionary = radial.hit(Vector3(0.0, y, origin_z), Vector3(sin(theta), 0.0, cos(theta)))
 			if not hit.is_empty():
 				grid[i][j] = hit.p
-	# The source builder performs twelve neighbour-fill passes. Use a snapshot per pass so
-	# propagation distance is deterministic and independent of iteration order.
+	# Match the source builder's twelve ordered in-place neighbour-fill passes.
 	for _pass in range(12):
 		var missing := 0
 		for i in range(ROWS):
