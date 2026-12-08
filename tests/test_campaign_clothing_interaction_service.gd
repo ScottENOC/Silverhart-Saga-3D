@@ -14,8 +14,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var choices: Array = greeting.get("choices", [])
-	if choices.size() != 2 or not CLOTHING_INTERACTION.handles_choice(String(choices[0].get("id", ""))):
-		push_error("The tailor conversation must expose a single explicit commission action and a leave option.")
+	if choices.size() != 2 or not CLOTHING_INTERACTION.handles_choice(String(choices[0].get("id", ""))) or not bool(choices[0].get("ends_conversation", false)) or not bool(choices[1].get("ends_conversation", false)):
+		push_error("The tailor conversation must expose a commission action and leave option that both close the dialogue.")
 		quit(1)
 		return
 	if CLOTHING_INTERACTION.handles_choice("continue") or not CLOTHING_INTERACTION.greeting_for_character("perrin_vance").is_empty():
