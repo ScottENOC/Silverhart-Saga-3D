@@ -174,6 +174,8 @@ func _run() -> void:
 		var queen_state: CharacterState = restored_simulation.get_character("queen_seraphine_corrin")
 		_check(queen_state != null and not queen_state.equipped_item_data.is_empty(), "Queen Seraphine's streamed actor must be backed by an authoritative equipped CharacterState")
 		_check(queen_state != null and queen_state.equipped_item_data.has("weapon") and queen_state.equipped_item_data.has("armour"), "Queen Seraphine's authored weapon and armour must be represented in simulation equipment")
+		var corwin_state: CharacterState = restored_simulation.get_character("royal_guard_corwin")
+		_check(corwin_state != null and corwin_state.equipment.get("weapon", "") == "spear" and corwin_state.equipment.get("offhand", "") == "wooden_shield", "Royal Guard Corwin must retain his authored one-handed spear and shield loadout")
 		_check(bool(palace_runtime.try_transition_at_stair(1, Vector2i(8, -496)).get("ok", false)), "The Grand Hall stair must reach the gallery")
 		_check(palace_runtime.get_current_floor() == 1 and palace_runtime.is_floor_visible(1), "Gallery traversal must switch the active floor")
 		var palace_saved_locations: Dictionary = restored_simulation.multistory_location_states_to_dict()
