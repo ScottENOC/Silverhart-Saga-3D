@@ -1366,6 +1366,7 @@ func _build_characters() -> bool:
 		wren_director.name = "PoseDirector"
 		wren.add_child(wren_director)
 		var wren_caps: Dictionary = wren_director.setup(wren_skeleton, {"id": "wren", "legs": {"blend_seconds": 0.08}})
+		_track_foot_anchors(wren_skeleton, wren_director)
 		if not bool(wren_caps.get("leg_left", false)):
 			return _fail("Wren's real rig did not expose a controllable left leg")
 		if not bool(wren_caps.get("lean", false)) or not bool(wren_caps.get("look", false)):
@@ -1375,6 +1376,9 @@ func _build_characters() -> bool:
 	aldric_director.name = "PoseDirector"
 	aldric.add_child(aldric_director)
 	var aldric_caps: Dictionary = aldric_director.setup(aldric_skeleton, {"id": "aldric", "legs": {"blend_seconds": 0.08}})
+	# The recorder runs after SkeletonModifier3D layers. Direct get_bone_global_pose()
+	# reads the pre-modifier animation pose and therefore misses procedural foot lift.
+	_track_foot_anchors(aldric_skeleton, aldric_director)
 	if not arm_only and not bool(aldric_caps.get("leg_right", false)):
 		return _fail("Aldric's real rig did not expose a controllable right leg")
 	if not arm_only and (not bool(aldric_caps.get("lean", false)) or not bool(aldric_caps.get("look", false))):
@@ -2107,9 +2111,23 @@ func _step_foot(actor: Node3D, skeleton: Skeleton3D, director: Variant, side: St
 		_fail("%s step failed: %s" % [actor.name, str(result.get("reason", "unknown"))])
 
 
+func _track_foot_anchors(skeleton: Skeleton3D, director: Variant) -> void:
+	if skeleton == null or director == null or director.anchor_recorder == null:
+		return
+	for side in [&"left", &"right"]:
+		var rig := LEG_RIG_BUILDER.from_skeleton(skeleton, side)
+		if not rig.is_empty():
+			director.anchor_recorder.track(int(rig["bones"]["foot"]))
+
+
 func _foot_world_position(skeleton: Skeleton3D, side: StringName) -> Vector3:
 	var rig := LEG_RIG_BUILDER.from_skeleton(skeleton, side)
-	return skeleton.global_transform * rig["ankle"] if not rig.is_empty() else skeleton.global_position
+	if rig.is_empty():
+		return skeleton.global_position
+	var recorder := skeleton.get_node_or_null("PoseAnchorRecorder")
+	if recorder != null and recorder.has_method("world_position"):
+		return recorder.world_position(int(rig["bones"]["foot"]))
+	return skeleton.global_transform * rig["ankle"]
 
 
 func _step_foot_to(actor: Node3D, director: Variant, side: StringName, target_world: Vector3) -> void:
