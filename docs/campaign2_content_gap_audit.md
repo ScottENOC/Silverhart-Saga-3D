@@ -304,6 +304,12 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] Added regression coverage for the two-stage delivery, rewards (+15 gold, +60 experience, +10 Cassia reputation / +15 knowledge) and duplicate-claim prevention.
 - [x] Applied source-authored Ara appearance profiles directly to the Silverhart diplomatic-quarter envoys: Cassia Wren, Elarion, Brokk Stonehammer and Toren Aldwyn. The existing settlement actor factory consumes their eye/hair colours, hairstyles, skin tones and body proportions when creating streamed Ara actors; regression coverage checks the four profiles and Cassia's dialogue identity. This uses the shared Ara base bodies, not bespoke generated GLBs.
 
+## Cross-cutting campaign systems — outside the NPC/dialogue/quest counts
+
+The content inventory above focuses on NPCs, dialogue and quests. Track source game systems that affect campaign rules separately rather than treating them as completed because a related UI option exists.
+
+- [ ] **Ironman mode:** inspect the Hex-crpg source implementation and port its complete Ironman rules to Silverhart. Establish the source behaviour first, then enforce it in the authoritative campaign/save-load flow (not only in character-creator UI). Cover save restrictions, loading/resuming, and any death/restart consequences that the source actually defines with regression tests. Until this is implemented and verified, do not present Ironman as a playable mode; keep the unfinished-feature note out of player-facing character-creator copy.
+
 ## 4. Work order — smallest verifiable steps first
 
 1. [ ] **NPC reconciliation:** resolve the 46 missing active profile/placement records, starting with named NPCs already referenced by implemented quests or dialogue. Do not generate a model before confirming the character is meant to be a persistent/spawned actor.

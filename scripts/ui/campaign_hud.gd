@@ -51,7 +51,8 @@ var camp_sleep_button: Button
 var camp_status_label: Label
 var game_menu: PopupMenu
 var controls_dialog: AcceptDialog
-var settings_dialog: Window
+var settings_dialog: PanelContainer
+var dev_menu_button: Button
 var dev_teleport_button: Button
 var dev_level_up_button: Button
 var dev_level_up_dialog: Window
@@ -130,7 +131,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	game_menu.name = "GameMenu"
 	game_menu.add_item("Controls", 0)
 	game_menu.add_separator()
-	game_menu.add_item("Settings…", 1)
+	game_menu.add_item("Developer options…", 1)
 	game_menu.add_item("Save game…", 2)
 	game_menu.add_item("Load game…", 3)
 	game_menu.add_separator()
@@ -256,26 +257,19 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	rotate_right_button.pressed.connect(func(): rotate_requested.emit(1))
 	facing_panel.add_child(rotate_right_button)
 
-	dev_teleport_button = Button.new()
-	dev_teleport_button.name = "DevTeleportToReynaButton"
-	dev_teleport_button.text = "DEV: Teleport to Reyna"
-	dev_teleport_button.tooltip_text = "Move the active party beside Reyna."
-	dev_teleport_button.position = Vector2(22.0, 244.0)
-	dev_teleport_button.custom_minimum_size = Vector2(210.0, 36.0)
-	dev_teleport_button.pressed.connect(func():
-		if DEV_MODE_ACCESS.is_enabled():
-			dev_teleport_reyna_requested.emit()
-	)
-	layer.add_child(dev_teleport_button)
-
-	dev_level_up_button = Button.new()
-	dev_level_up_button.name = "DevLevelUpButton"
-	dev_level_up_button.text = "DEV: Level Up"
-	dev_level_up_button.tooltip_text = "Grant the player one level in a selected class."
-	dev_level_up_button.position = Vector2(242.0, 244.0)
-	dev_level_up_button.custom_minimum_size = Vector2(170.0, 36.0)
-	dev_level_up_button.pressed.connect(_open_dev_level_up_dialog)
-	layer.add_child(dev_level_up_button)
+	dev_menu_button = Button.new()
+	dev_menu_button.name = "DevMenuButton"
+	dev_menu_button.text = "DEV"
+	dev_menu_button.tooltip_text = "Developer options"
+	dev_menu_button.anchor_top = 1.0
+	dev_menu_button.anchor_bottom = 1.0
+	dev_menu_button.offset_left = 22.0
+	dev_menu_button.offset_top = -58.0
+	dev_menu_button.offset_right = 82.0
+	dev_menu_button.offset_bottom = -18.0
+	dev_menu_button.visible = OS.is_debug_build()
+	dev_menu_button.pressed.connect(_toggle_dev_options)
+	layer.add_child(dev_menu_button)
 	_build_dev_level_up_dialog(layer)
 	var dev_settings := DEV_MODE_ACCESS.settings_node()
 	if dev_settings != null and not dev_settings.is_connected("enabled_changed", Callable(self, "_on_dev_mode_changed")):
@@ -365,49 +359,54 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	reaction_prompt.name = "ReactionPrompt"
 	reaction_prompt.choice_selected.connect(func(choice_id: String, request_id: int): reaction_choice_selected.emit(choice_id, request_id))
 	add_child(reaction_prompt)
+	_disable_button_focus_navigation(layer)
 
 
 func _build_settings_dialog(parent: Node) -> void:
-	settings_dialog = Window.new()
-	settings_dialog.name = "CampaignSettingsDialog"
-	settings_dialog.title = "Settings"
-	settings_dialog.min_size = Vector2i(440, 210)
-	settings_dialog.size = Vector2i(440, 210)
-	settings_dialog.transient = true
-	settings_dialog.exclusive = true
-	settings_dialog.close_requested.connect(settings_dialog.hide)
+	settings_dialog = PanelContainer.new()
+	settings_dialog.name = "DevOptionsPanel"
+	settings_dialog.custom_minimum_size = Vector2(260.0, 0.0)
+	settings_dialog.anchor_top = 1.0
+	settings_dialog.anchor_bottom = 1.0
+	settings_dialog.offset_left = 22.0
+	settings_dialog.offset_top = -270.0
+	settings_dialog.offset_right = 282.0
+	settings_dialog.offset_bottom = -66.0
+	settings_dialog.visible = false
+	parent.add_child(settings_dialog)
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 16)
+		margin.add_theme_constant_override(side, 10)
 	settings_dialog.add_child(margin)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 10)
+	content.add_theme_constant_override("separation", 7)
 	margin.add_child(content)
 	var heading := Label.new()
 	heading.text = "Developer options"
-	heading.add_theme_font_size_override("font_size", 18)
+	heading.add_theme_font_size_override("font_size", 16)
 	content.add_child(heading)
 	var dev_toggle := CheckButton.new()
 	dev_toggle.name = "DevModeToggle"
 	dev_toggle.text = "Enable Dev Mode"
-	dev_toggle.tooltip_text = "Show developer tools for testing. Available in debug builds only."
+	dev_toggle.tooltip_text = "Developer tools are available in debug builds only."
 	dev_toggle.button_pressed = DEV_MODE_ACCESS.is_enabled()
 	dev_toggle.disabled = not OS.is_debug_build()
 	dev_toggle.toggled.connect(func(enabled: bool): DEV_MODE_ACCESS.set_enabled(enabled))
 	content.add_child(dev_toggle)
-	var explanation := Label.new()
-	explanation.text = "Developer controls can change campaign state. Use a test save."
-	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	explanation.add_theme_color_override("font_color", Color(0.72, 0.76, 0.79))
-	content.add_child(explanation)
-	var close_button := Button.new()
-	close_button.text = "Close"
-	close_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	close_button.pressed.connect(settings_dialog.hide)
-	content.add_child(close_button)
-	parent.add_child(settings_dialog)
-
+	dev_teleport_button = Button.new()
+	dev_teleport_button.name = "DevTeleportToReynaButton"
+	dev_teleport_button.text = "Teleport to Reyna"
+	dev_teleport_button.pressed.connect(func():
+		if DEV_MODE_ACCESS.is_enabled():
+			dev_teleport_reyna_requested.emit()
+	)
+	content.add_child(dev_teleport_button)
+	dev_level_up_button = Button.new()
+	dev_level_up_button.name = "DevLevelUpButton"
+	dev_level_up_button.text = "Level up"
+	dev_level_up_button.pressed.connect(_open_dev_level_up_dialog)
+	content.add_child(dev_level_up_button)
+	_refresh_dev_controls()
 
 func _build_dev_level_up_dialog(parent: Node) -> void:
 	dev_level_up_dialog = Window.new()
@@ -448,6 +447,7 @@ func _build_dev_level_up_dialog(parent: Node) -> void:
 	grant_button.pressed.connect(_on_dev_level_up_confirmed)
 	actions.add_child(grant_button)
 	parent.add_child(dev_level_up_dialog)
+	dev_level_up_dialog.hide()
 
 
 func _open_settings_dialog() -> void:
@@ -455,7 +455,15 @@ func _open_settings_dialog() -> void:
 		var toggle := settings_dialog.find_child("DevModeToggle", true, false) as CheckButton
 		if toggle != null:
 			toggle.set_pressed_no_signal(DEV_MODE_ACCESS.is_enabled())
-		settings_dialog.popup_centered()
+		settings_dialog.visible = true
+
+func _toggle_dev_options() -> void:
+	if settings_dialog != null:
+		settings_dialog.visible = not settings_dialog.visible
+		if settings_dialog.visible:
+			var toggle := settings_dialog.find_child("DevModeToggle", true, false) as CheckButton
+			if toggle != null:
+				toggle.set_pressed_no_signal(DEV_MODE_ACCESS.is_enabled())
 
 
 func _open_dev_level_up_dialog() -> void:
@@ -554,3 +562,10 @@ func present_narrative_cutscene(cutscene: Dictionary) -> void:
 		null,
 		String(cutscene.get("expression", "neutral"))
 	)
+
+
+func _disable_button_focus_navigation(node: Node) -> void:
+	for child in node.get_children():
+		if child is Button:
+			(child as Button).focus_mode = Control.FOCUS_NONE
+		_disable_button_focus_navigation(child)
