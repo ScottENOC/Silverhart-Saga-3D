@@ -112,6 +112,17 @@ func _run() -> void:
 	assert(float(high_coverage.diagnostics.side_join_max_error) < 0.001, "high-coverage settings must preserve the joined side seams")
 	assert(high_coverage.front_grid[10][9].distance_to(result.front_grid[10][9]) > 0.001, "front coverage must alter the front panel pattern")
 	assert(high_coverage.back_grid[10][9].distance_to(result.back_grid[10][9]) > 0.001, "back coverage must alter the back panel pattern")
+	# Gusset width must respond continuously to both coverage sliders.
+	# Back coverage is deliberately the stronger influence, but front coverage
+	# must never become a no-op just because it is the lower of the two values.
+	var front_coverage_change := BOTTOM.build(body, {"rise": 0.6, "front_coverage": 0.0, "back_coverage": 0.5, "leg_cut": 0.2, "fabric_tension": 0.6})
+	var back_coverage_change := BOTTOM.build(body, {"rise": 0.6, "front_coverage": 0.8, "back_coverage": 0.0, "leg_cut": 0.2, "fabric_tension": 0.6})
+	assert(front_coverage_change.ok and back_coverage_change.ok, "coverage sensitivity builds must succeed")
+	var base_width := float(result.diagnostics.gusset_width_factor)
+	var front_width_delta := absf(float(front_coverage_change.diagnostics.gusset_width_factor) - base_width)
+	var back_width_delta := absf(float(back_coverage_change.diagnostics.gusset_width_factor) - base_width)
+	assert(front_width_delta > 0.0001, "front coverage must always influence gusset width")
+	assert(back_width_delta > front_width_delta, "back coverage should influence gusset width more strongly than front coverage")
 	var tight_same_fit := BOTTOM.build(body, {"rise": 0.9, "front_coverage": 1.0, "back_coverage": 1.0, "leg_cut": 0.9, "fabric_tension": 0.0})
 	assert(tight_same_fit.ok, String(tight_same_fit.get("error", "tight fabric fit failed")))
 	var tension_delta := 0.0
