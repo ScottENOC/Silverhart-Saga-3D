@@ -238,7 +238,8 @@ func _create_camera(stage: Node3D, wearer: Node3D) -> void:
     report["wearer_bounds"] = {"position": bounds.position, "size": bounds.size}
     var centre := bounds.get_center()
     camera.set_meta("centre", centre)
-    camera.set_meta("distance", maxf(bounds.size.y, bounds.size.x, bounds.size.z) * 2.4)
+    camera.size = maxf(bounds.size.y * 1.12, 1.5)
+    camera.set_meta("distance", maxf(maxf(bounds.size.y, bounds.size.x), bounds.size.z) * 2.4)
 
 func _position_camera(view: String) -> void:
     var centre: Vector3 = camera.get_meta("centre")
