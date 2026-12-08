@@ -319,3 +319,32 @@ For narrative scenes, a staged presentation may temporarily use a dedicated scen
 
 **Design consequence:** the first full-body motion PR needs to establish root-transform ownership and a composable local-root offset before implementing leg IK. The choreography runtime should call a motion facade; it should not directly tween `AraCharacterActor.global_position`, `HexActorPresentation` internals, or simulation state.
 
+
+
+### 13. Results from the real Ara carrier inventory
+
+The inventory artifact from the successful PR run was downloaded and inspected: [Character pipeline validation run](https://github.com/ScottENOC/Silverhart-Saga-3D/actions/runs/48017750937), artifact `ara-animation-inventory-520555d00b0e85247d09a825a425aa73eb18517c`. It contains the complete JSON report, not just the console summary.
+
+Measured facts from that report:
+
+- The shared carrier exposes **77 clips**, each with **90 tracks**.
+- The source skeleton and visible female target each have **69 bones**; all 69 map under the retargeter's current same-name-and-parent rule.
+- All 77 clips contain a `Hips` position track and a `Hips` rotation track. The other tracks are rotations on the remaining bones and blend-shape tracks; there are no separate animated carrier-node position/rotation/scale tracks.
+- The only top-level skeleton bone is `Hips`. There is no separate `Root` bone above it.
+- The animation player root is the carrier's parent (`..`). Sampling every clip at its first and last pose found **no carrier Node3D transform deltas**.
+- 75 clips have loop mode `none`; `Ride bicycle` and `Ride motorcycle` use `linear`. The imported loop flags are therefore not a sufficient gameplay looping policy; the actor/choreography layer must deliberately choose repeat, hold, transition or one-shot behaviour.
+
+The key distinction is that a `Hips` track is not automatically locomotion root motion. For example:
+- `Walk` has only about 55 mm of horizontal Hips-position range over the clip, consistent with an in-place gait cycle rather than a world-space path.
+- `Sword idle (guard)` has a static Hips position and rotation.
+- `Turn left 90°` and `Turn right 90°` each encode approximately 90° of Hips rotation, while the carrier node itself does not move.
+- `Lie down`, falls, get-up and chair transitions contain large Hips translation/rotation changes. Those are essential body-pose trajectories and must not be stripped as though they were ordinary locomotion root travel.
+
+**Architecture decision from this evidence:** the world actor transform remains owned by the motion/choreography facade, not by the imported carrier node. Ordinary walk/run clips are in-place body motion; the facade supplies the world/local trajectory and foot placement. However, the top-level `Hips` bone is also the only root bone and carries intentional turn/transition transforms. The animation adapter must therefore support an explicit per-clip root policy:
+- preserve Hips translation/rotation for actions where the whole-body pose trajectory is intentional (fall, lie down, get up, sit/stand, etc.);
+- for world-facing turns, coordinate the clip's Hips yaw with the actor's world yaw so it is applied exactly once (either extract/transfer the intended yaw to the actor and neutralise the corresponding skeletal component, or keep the actor fixed and let the skeleton turn within a bounded local pose);
+- for in-place locomotion, retain gait/weight-shift motion while keeping the Hips' small cyclic positional drift local; do not integrate that drift into world travel.
+
+This is a policy layer, not a blanket root-motion toggle. It must be represented in clip/action metadata and tested for double-rotation, foot sliding and root displacement before the full-body solver is considered ready.
+
+**Coverage limit:** the artifact compares the shared carrier to the female visible target. The male and individual companion rigs still need compatibility verification before claiming the same 69-bone map for every playable character.
