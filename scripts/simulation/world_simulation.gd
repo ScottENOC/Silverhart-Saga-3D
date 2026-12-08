@@ -1043,6 +1043,15 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
     var state := get_character(character_id)
     if state == null:
         return
+    if transition in ["died", "died_from_poison"] and (
+        state.id in ["orc_stronghold_denning_troll", "denning_troll"]
+        or state.tags.has("orc_stronghold_denning_troll")
+    ):
+        campaign_journal.set_world_flag("orc_stronghold_denning_troll_defeated", true)
+        action_committed.emit(SimulationEvent.new("orc_stronghold_denning_troll_defeated", character_id, player_character_id, {
+            "quest_id": "orc_stronghold_trust",
+            "world_flag": "orc_stronghold_denning_troll_defeated"
+        }))
     var necromancer_result: Dictionary = NECROMANCER_HUNT_CONTENT.handle_character_lifecycle(self, state, transition)
     if bool(necromancer_result.get("revived", false)):
         action_committed.emit(SimulationEvent.new("character_revived", character_id, "", {
