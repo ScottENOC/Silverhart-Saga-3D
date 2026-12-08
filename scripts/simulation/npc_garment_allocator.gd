@@ -174,8 +174,10 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 		}
 	var appearance := {"recipe_id": recipe_id, "material_id": material_id, "colour_id": colour_id, "colour": String(colour.get("hex", "#E9E5D9")), "opacity": opacity, "regions": regions}
 	if String(garment.get("id", "")) == "skirt":
-		var lengths := [35, 45, 55, 65]
+		var lengths := [32, 38, 45, 52, 60, 68]
+		var hem_flare_choices := [2.0, 4.0, 6.5, 9.5, 13.0]
 		appearance["skirt_length_cm"] = lengths[rng.randi_range(0, lengths.size() - 1)]
+		appearance["skirt_hem_flare_cm"] = hem_flare_choices[rng.randi_range(0, hem_flare_choices.size() - 1)]
 	elif String(garment.get("id", "")) == "bikini_bottom":
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
@@ -246,9 +248,9 @@ static func _pick_material(rng: RandomNumberGenerator) -> String:
 	var candidates: Array[Dictionary] = []
 	for material_id in GarmentCatalog.get_material_ids():
 		var material := GarmentCatalog.get_material(material_id)
-		# Use a deliberately small common-cloth pool for everyday medieval-town NPCs.
-		# The full 33-material catalogue remains available to authored equipment.
-		if String(material.get("kind", "")) != "fabric_pattern" or material_id not in ["solid", "khaki", "jersey", "linen", "workwear"]:
+		# Every catalogue material is eligible for an unspecified NPC garment.
+		# Catalogue weights keep unusual prints, lace and openwork exceptionally rare.
+		if String(material.get("kind", "")) not in ["fabric_pattern", "openwork"]:
 			continue
 		candidates.append({"id": material_id, "npc_weight": float(material.get("npc_weight", 0.0))})
 	var selected := _weighted_pick(candidates, rng, "npc_weight")
