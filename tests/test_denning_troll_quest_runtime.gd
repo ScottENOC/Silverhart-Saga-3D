@@ -60,6 +60,7 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	var actor := runtime.actors_by_id.get(TROLL_QUEST.TROLL_ID) as CreatureActor
 	assert(actor != null, "The troll must have a live creature actor in the streamed world.")
 	assert(actor.model_path == "res://art/characters/monsters/denning_troll_ara.glb", "The Ara troll GLB must be used for the live actor.")
+	assert(actor.creature_kind == "troll", "The troll must use troll-specific idle animation hints.")
 	stream.chunk_nodes.erase("18,0")
 	runtime._sync_presentations()
 	assert(not actor.visible, "Unloading the troll's terrain chunk must hide its visual without deleting its simulation state.")
