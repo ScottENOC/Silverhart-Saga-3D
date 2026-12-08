@@ -106,6 +106,8 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		"back_grid": back_lifted,
 		"gusset_grid": gusset_result.grid,
 		"diagnostics": {
+			"side_join_max_error": _side_join_error(front_lifted, back_lifted),
+			"fabric_tension": fabric_tension,
 			"front_ray_misses": int(front_result.misses),
 			"back_ray_misses": int(back_result.misses),
 			"gusset_ray_samples": int(gusset_result.samples),
@@ -115,6 +117,18 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		}
 	}
 
+
+
+static func _side_join_error(front: Array, back: Array) -> float:
+	if front.size() != back.size() or front.is_empty():
+		return INF
+	var maximum := 0.0
+	for row_index in range(front.size()):
+		if front[row_index].size() != back[row_index].size() or front[row_index].is_empty():
+			return INF
+		for column in [0, front[row_index].size() - 1]:
+			maximum = maxf(maximum, front[row_index][column].distance_to(back[row_index][column]))
+	return maximum
 
 
 static func _build_trims(front: Array, back: Array, gusset: Array, origin_z: float, columns: int) -> Dictionary:
