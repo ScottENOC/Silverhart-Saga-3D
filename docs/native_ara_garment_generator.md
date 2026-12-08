@@ -97,3 +97,32 @@ Starting gear is authored as item instances in inventory and equipped slots, not
 - Dagna has an accepted body GLB and a preview appearance profile, but no current Hollowmere NPC profile or authored starting combat loadout in the Hex-crpg companion progression / Silverhart loadout data. Her grey-green linen clothing appearance exists only as an NPC allocator override. Do not invent combat gear while porting the source; author it only from an agreed Dagna build.
 
 No accepted body GLB is to be replaced as part of this work.
+
+## Runtime equipped-item rendering progress
+
+The runtime path is now being wired in this PR:
+
+1. `NpcGarmentAllocator` creates deterministic inventory item instances and equips the female `bikini_top`, `bikini_bottom`, and `skirt` items at character registration. The player's starting-equipment path uses the same item appearance contract.
+2. The item instance's `garment_appearance` is the source of truth for material, colour, opacity, region appearance, skirt length and underwear fit sliders. It is the same data copied into the inventory and equipped slot.
+3. `AraCharacterActor.apply_equipment_visuals()` reads only the equipped item map. It batches all equipped native underwear/skirt visuals for that actor.
+4. `AraRuntimeGarmentGenerator` extracts the live wearer's existing GLB once, builds the Ara body-coordinate model, generates each requested garment, transfers weights from the nearest anatomical triangles by barycentric interpolation, and attaches the resulting meshes to that same GLB's Skin and Skeleton3D.
+5. `GarmentAppearance` applies the inventory item's colour, fabric texture, roughness, metallic response and opacity to the generated region meshes. Skirt length and underwear fit values are geometry inputs and are not applied a second time as a post-scale.
+
+The supported runtime-generated visual IDs at this stage are `bikini_top`, `bikini_bottom`, and `skirt`. Other clothing categories continue through their existing presentation path until their native builders are ported. The runtime-generated items do not look up or load `art/characters/ara_runtime/garments/characters/<character-id>/...`; the already accepted body GLB is the only wearer-specific model input.
+
+### Existing procedural allocation and companion overrides
+
+The allocator's existing rules are retained rather than replaced with new character profiles:
+
+- Female fitting-supported NPCs receive equipped bikini top, bikini bottom and skirt item instances. Their procedural appearance is deterministic from their stable character identity.
+- Generic underwear material selection uses the existing everyday-cloth pool (`solid`, `khaki`, `jersey`, `linen`, `workwear`); colours and opacity use the existing weighted catalogue pools.
+- Skirt length is selected from 35, 45, 55 or 65 cm.
+- Bikini-bottom garment controls are stable per character in the existing 0.4–0.7 range.
+- Wren retains her authored near-black solid outfit, 0.9 opacity and 0.4 garment controls.
+- Reyna retains white lace-coloured fabric (`#F2F0EA`) with 0.8 opacity and 0.5 garment controls.
+- Mirabel retains sapphire satin (`#1646A0`), full opacity and 0.1 garment controls (the existing authored minimum).
+- Dagna retains grey-green linen (`#737D6B`), full opacity and 0.7 garment controls.
+
+These are item appearance values, not body creator slider values or per-character garment mesh configurations. No accepted character body GLB is regenerated or modified by this runtime path.
+
+The integration preview now targets the stored player, companion and Hollowmere female body GLBs and checks that each generated attachment is skinned to that wearer's own Skeleton3D/Skin. This is the next validation gate before treating the path as ready for in-game review.
