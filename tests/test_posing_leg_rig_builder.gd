@@ -47,7 +47,7 @@ func _test_invalid_side() -> void:
 func _test_namespace_aliases() -> void:
 	var skeleton := Skeleton3D.new()
 	root.add_child(skeleton)
-	var names := ["mixamorig:Hips", "mixamorig:LeftUpLeg", "mixamorig:LeftLeg", "mixamorig:LeftFoot", "mixamorig:LeftToeBase", "mixamorig:LeftToe_End", "mixamorig:RightUpLeg", "mixamorig:RightLeg", "mixamorig:RightFoot", "mixamorig:RightToeBase", "mixamorig:RightToe_End", "mixamorig:Head"]
+	var names := ["mixamorig_Hips", "mixamorig_LeftUpLeg", "mixamorig_LeftLeg", "mixamorig_LeftFoot", "mixamorig_LeftToeBase", "mixamorig_LeftToe_End", "mixamorig_RightUpLeg", "mixamorig_RightLeg", "mixamorig_RightFoot", "mixamorig_RightToeBase", "mixamorig_RightToe_End", "mixamorig_Head"]
 	var parents := [-1, 0, 1, 2, 3, 4, 0, 6, 7, 8, 9, 0]
 	var positions := [Vector3(0, 0.95, 0), Vector3(-0.1, 0.88, 0), Vector3(-0.1, 0.48, 0), Vector3(-0.1, 0.08, 0), Vector3(-0.1, 0.08, -0.18), Vector3(-0.1, 0.08, -0.3), Vector3(0.1, 0.88, 0), Vector3(0.1, 0.48, 0), Vector3(0.1, 0.08, 0), Vector3(0.1, 0.08, -0.18), Vector3(0.1, 0.08, -0.3), Vector3(0, 1.58, 0)]
 	var indices: Array[int] = []
