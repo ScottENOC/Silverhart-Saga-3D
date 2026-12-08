@@ -2,6 +2,7 @@ extends SceneTree
 
 const CLOTHING = preload("res://scripts/simulation/campaign_clothing_service.gd")
 const SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
+const MERCHANTS = preload("res://scripts/simulation/campaign_merchant_service.gd")
 
 
 func _initialize() -> void:
@@ -25,6 +26,16 @@ func _run_tests() -> void:
 	for entry in village_stock + capital_stock:
 		assert(CLOTHING.SUPPORTED_VISUALS.has(String(entry.get("garment_id", ""))))
 		assert(entry.get("appearance", {}) is Dictionary and not entry.get("appearance", {}).is_empty())
+
+	var merchant_stock := MERCHANTS.stock_for("wick_hallow", 0.0)
+	var clothing_offer: Dictionary = {}
+	for offer in merchant_stock:
+		if bool(offer.get("garment_stock", false)):
+			clothing_offer = offer
+			break
+	assert(not clothing_offer.is_empty(), "Village general stores should expose generated garment stock.")
+	var merchant_purchase := MERCHANTS.purchase("wick_hallow", player, String(clothing_offer.get("item_id", "")), "", 0.0)
+	assert(bool(merchant_purchase.get("ok", false)), "Generated garments should use the ordinary merchant purchase route.")
 
 	var purchased := CLOTHING.purchase_stock(player, village_stock[0])
 	assert(bool(purchased.get("ok", false)), "A generated clothing stock item should be purchasable.")
