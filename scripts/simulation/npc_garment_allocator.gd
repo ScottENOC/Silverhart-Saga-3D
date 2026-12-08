@@ -10,16 +10,18 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		return false
 	if not _has_supported_fitting_body(state, npc_profile):
 		return false
-	# Authored clothing is authoritative, including explicitly empty slots. The
-	# procedural allocator must never fill gaps or replace a specified outfit.
-	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or _profile_declares_clothing(npc_profile):
-		return false
+	# Wren's explicitly requested canonical outfit is a deliberate migration/
+	# override path, not procedural clothing generation.
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		var wren_changed := CAMPAIGN_CHARACTER_FACTORY.ensure_wren_skirt_loadout(state)
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
 		return _apply_companion_overrides(state) or wren_changed
+	# Authored clothing is authoritative, including explicitly empty slots. The
+	# procedural allocator must never fill gaps or replace a specified outfit.
+	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or _profile_declares_clothing(npc_profile):
+		return false
 	var body_variant := _body_variant_for(state, npc_profile)
 	# This allocator currently owns only the three authored female garments:
 	# underwear top, underwear bottom and skirt. Do not invent a male clothing
