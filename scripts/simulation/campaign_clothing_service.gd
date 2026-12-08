@@ -83,7 +83,7 @@ static func commission(simulation: WorldSimulation, buyer: CharacterState, garme
  var validated := validate_appearance(garment_id, appearance)
  if not validated.get("ok", false):
   return validated
- var canonical := validated.get("appearance", {})
+ var canonical: Dictionary = validated.get("appearance", {})
  var price := 0 if dev_free else _price_for(garment, canonical, "tailor") * 2
  var duration := 0.0 if dev_free else TAILOR_BASE_HOURS * WorldClock.SECONDS_PER_HOUR * (1.0 + float(canonical.get("complexity", 0.0)))
  if buyer.gold < price:
