@@ -63,8 +63,19 @@ func _on_dev_garment_visibility_changed(_first: Variant = null, _second: Variant
 
 func _is_npc_for_dev_garment_controls() -> bool:
 	# Every non-player Ara actor is an NPC for these presentation-only tools,
-	# including named companions; the player character is the sole exception.
+	# including named companions; player aliases are normalised to "player".
 	return not character_id.is_empty() and character_id != "player"
+
+
+static func is_dev_hidden_npc_equipment_slot(
+	actor_id: String,
+	slot: String,
+	hide_outer_clothing: bool,
+	hide_underwear: bool
+) -> bool:
+	if actor_id.is_empty() or actor_id == "player":
+		return false
+	return (hide_outer_clothing and slot in ["shirt", "pants"]) or (hide_underwear and slot in ["underTop", "underBottom"])
 
 
 func configure(glb_path: String) -> bool:
@@ -407,9 +418,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var helmet_id := ""
 	for slot_variant in equipped_item_data:
 		var slot := _safe_text(slot_variant)
-		if hide_npc_outer and slot in ["shirt", "pants"]:
-			continue
-		if hide_npc_underwear and slot in ["underTop", "underBottom"]:
+		if is_dev_hidden_npc_equipment_slot(character_id, slot, hide_npc_outer, hide_npc_underwear):
 			continue
 		var item: Variant = equipped_item_data[slot_variant]
 		if not item is Dictionary:
