@@ -222,36 +222,13 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 				instance.visible = false
 		return
 	if RUNTIME_GENERATED_GARMENTS.has(garment_id):
-		if not _ensure_runtime_garment_attachment(garment_id, appearance):
+		if not garment_attachments.has(garment_id):
 			return
 	elif not garment_attachments.has(garment_id) and not _load_garment_attachment(garment_id):
 		return
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
 			instance.visible = true
-
-
-func _ensure_runtime_garment_attachment(garment_id: String, appearance: Dictionary) -> bool:
-	var signature := _runtime_garment_geometry_signature(garment_id, appearance)
-	if garment_attachments.has(garment_id) and String(garment_attachment_signatures.get(garment_id, "")) == signature:
-		return true
-	if garment_attachments.has(garment_id):
-		for old_instance in garment_attachments[garment_id]:
-			if is_instance_valid(old_instance):
-				old_instance.queue_free()
-		garment_attachments.erase(garment_id)
-		garment_attachment_signatures.erase(garment_id)
-	var generated: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garment(model_root, body_variant, garment_id, appearance)
-	if not generated.get("ok", false):
-		push_warning("Could not render equipped %s for %s: %s" % [garment_id, character_id, String(generated.get("error", "unknown runtime garment error"))])
-		return false
-	var meshes: Array = generated.get("meshes", [])
-	if meshes.is_empty():
-		push_warning("Runtime garment generator returned no meshes for %s on %s." % [garment_id, character_id])
-		return false
-	garment_attachments[garment_id] = meshes
-	garment_attachment_signatures[garment_id] = signature
-	return true
 
 
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
@@ -424,6 +401,31 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# hide the source garment and leave a character naked.
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(_safe_text(garment_id), false)
+	var runtime_requests: Dictionary = {}
+	for garment_id in visible_garments:
+		if not RUNTIME_GENERATED_GARMENTS.has(garment_id):
+			continue
+		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
+		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
+		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
+		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
+			runtime_requests[garment_id] = appearance_data
+	if not runtime_requests.is_empty():
+		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(model_root, body_variant, runtime_requests)
+		var new_attachments: Dictionary = generated_batch.get("attachments", {})
+		for garment_variant in runtime_requests.keys():
+			var garment_id := String(garment_variant)
+			if not new_attachments.has(garment_id):
+				push_warning("Could not regenerate equipped %s for %s: %s" % [garment_id, character_id, String(generated_batch.get("errors", {}).get(garment_id, generated_batch.get("error", "unknown runtime garment error")))])
+				continue
+			for old_instance in garment_attachments.get(garment_id, []):
+				if is_instance_valid(old_instance):
+					old_instance.queue_free()
+			garment_attachments[garment_id] = new_attachments[garment_id]
+			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+		if generated_batch.has("diagnostics"):
+			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
+
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		var appearance: Variant = garment_appearances.get(garment_id, {})
