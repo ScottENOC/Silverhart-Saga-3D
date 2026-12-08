@@ -3177,6 +3177,20 @@ func _check_druid_grove_wolf_proximity() -> void:
 	)
 
 
+func _sync_druid_grove_combat_actor_registry() -> void:
+	if get_tree() == null:
+		return
+	for wolf_id in DRUID_GROVE_QUEST_CONTENT.WOLF_IDS:
+		var existing := actor_by_id.get(wolf_id) as Node3D
+		if existing != null and is_instance_valid(existing):
+			continue
+		for candidate in get_tree().get_nodes_in_group("creature_actors"):
+			if String(candidate.get_meta("campaign2_actor_id", "")) != wolf_id:
+				continue
+			actor_by_id[wolf_id] = candidate as Node3D
+			break
+
+
 func _start_farm_wolf_encounter() -> void:
 	if simulation.is_in_combat or farm_wolves_spawned and _farm_wolves_remaining() == 0:
 		return
@@ -3468,6 +3482,7 @@ func _process(delta: float) -> void:
 	_check_reyna_story_proximity()
 	_check_farm_wolf_proximity()
 	_check_druid_grove_wolf_proximity()
+	_sync_druid_grove_combat_actor_registry()
 	_check_abandoned_house_proximity()
 	_update_combat(delta)
 	_refresh_combat_target_highlights()
