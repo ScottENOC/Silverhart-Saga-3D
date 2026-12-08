@@ -614,9 +614,8 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		# actual ankle arc; an accepted command is not counted as a footfall
 		# unless the foot visibly lifts and reaches its landing target.
 		var maximum_foot_lift := 0.0
-		for frame in range(stride_frames):
+		for frame in range(stride_frame_count):
 			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
-			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
 			await get_tree().process_frame
 			var foot_now := _foot_world_position(aldric_skeleton, side)
 			maximum_foot_lift = maxf(maximum_foot_lift, foot_now.y - foot_start.y)
@@ -626,7 +625,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		var root_origin := aldric.global_position
 		# Bring the complete actor over the newly planted foot. The support
 		# foot must remain at its world-space landing point through this transfer.
-		for frame in range(stride_frames):
+		for frame in range(stride_frame_count):
 			var t := float(frame + 1) / float(stride_frames)
 			var eased := t * t * (3.0 - 2.0 * t)
 			aldric.global_position = root_origin + approach_direction * stride * eased
@@ -1524,24 +1523,21 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		var maximum_foot_lift := 0.0
 		var stride_origin := aldric.global_position
 		# Phase 1: lift and place the rear foot ahead while the lead foot supports.
-		for local_frame in range(stride_frames):
+		for local_frame in range(stride_frame_count):
 			if approach_elapsed == attack_start_frame:
 				_play_clip(aldric, "Sword slash")
-			if approach_elapsed == defence_start_frame:
-				_play_clip(wren, "Sword block")
 			var foot_now := _foot_world_position(aldric_skeleton, side)
 			maximum_foot_lift = maxf(maximum_foot_lift, foot_now.y - foot_start.y)
 			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
 			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
 			aldric_director.lean(7.0)
-			wren_director.lean(5.0)
 			await get_tree().process_frame
 			if capture:
 				await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
 			approach_elapsed += 1
 		# Phase 2: bring the pelvis and torso forward over the planted foot.
-		for local_frame in range(stride_frames):
+		for local_frame in range(stride_frame_count):
 			var t := float(local_frame + 1) / float(stride_frames)
 			var eased := t * t * (3.0 - 2.0 * t)
 			aldric.global_position = stride_origin.lerp(stride_origin + aldric_forward * stride, eased)
