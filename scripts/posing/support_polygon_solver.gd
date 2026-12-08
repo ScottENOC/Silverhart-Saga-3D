@@ -13,11 +13,11 @@ static func evaluate(
 	minimum_margin: float = 0.0
 ) -> Dictionary:
 	if up_axis.length_squared() <= EPSILON:
-	return _fail("up_axis must be non-zero")
+		return _fail("up_axis must be non-zero")
 	if minimum_margin < 0.0:
-	return _fail("minimum_margin cannot be negative")
+		return _fail("minimum_margin cannot be negative")
 	if support_vertices_world.size() < 3:
-	return _insufficient("at least three support-patch vertices are required")
+		return _insufficient("at least three support-patch vertices are required")
 
 	var up := up_axis.normalized()
 	var reference := Vector3.FORWARD
