@@ -7,7 +7,7 @@ const UNICORN_HORN_ATTACHMENT = preload("res://scripts/presentation/unicorn_horn
 ## runtime because the packs do not share one naming convention.
 
 @export_file("*.tscn", "*.gltf", "*.glb") var model_path: String = ""
-@export_enum("cow", "sheep", "bull", "horse", "donkey", "alpaca", "wolf", "fox", "deer", "stag", "husky", "shiba_inu", "unicorn") var creature_kind: String = "cow"
+@export_enum("cow", "sheep", "bull", "horse", "donkey", "alpaca", "wolf", "fox", "deer", "stag", "husky", "shiba_inu", "unicorn", "troll") var creature_kind: String = "cow"
 @export_enum("farm", "passive_wildlife", "predator", "mount") var behaviour: String = "farm"
 @export var dialogue_id: String = ""
 @export var unicorn_horn_enabled: bool = false
@@ -66,6 +66,8 @@ func _load_model() -> void:
 			idle_animation_hints = PackedStringArray(["idle", "stand", "look", "alert"])
 		"horse", "donkey", "alpaca", "unicorn":
 			idle_animation_hints = PackedStringArray(["idle", "stand", "graze", "eat"])
+		"troll":
+			idle_animation_hints = PackedStringArray(["idle", "stand", "breath", "look"])
 	play_idle()
 
 func _ensure_interaction_area() -> void:
