@@ -381,7 +381,7 @@ static func _contextually_suitable(character: CharacterState, skill_id: String, 
 	if RACIAL_TREES.values().has(tree) and tree != _racial_tree(character.race):
 		return false
 	if skill_id in ["light_armor_training", "medium_armor_training", "heavy_armor_training"]:
-		return _armor_training_for_item(String(character.equipment.get("armor", ""))).has(skill_id)
+		return _armor_training_for_item(String(character.equipment.get("armour", character.equipment.get("armor", "")))).has(skill_id)
 	if skill_id in ["shield_proficiency", "shield_bash", "shield_other"]:
 		return _has_shield(character)
 	if skill_id in ["riding", "riding_druid", "riding_paladin"]:
@@ -508,7 +508,7 @@ static func _spend_all(character: CharacterState, preferred: Dictionary, archety
 	for value in character.skill_spent_by_pool.values():
 		spent_before += int(value)
 	var required: Array[String] = []
-	required.append_array(_armor_training_for_item(String(character.equipment.get("armor", ""))))
+	required.append_array(_armor_training_for_item(String(character.equipment.get("armour", character.equipment.get("armor", "")))))
 	if character.is_rider or character.tags.has("requires_riding_skill"):
 		required.append("riding")
 	for class_id in character.class_level_sequence:
@@ -585,7 +585,7 @@ static func _remaining_pools(character: CharacterState) -> Dictionary:
 
 static func _check_equipment_legality(character: CharacterState) -> void:
 	character.npc_equipment_legality_warnings.clear()
-	var armor_id := String(character.equipment.get("armor", ""))
+	var armor_id := String(character.equipment.get("armour", character.equipment.get("armor", "")))
 	var missing := []
 	for skill_id in _armor_training_for_item(armor_id):
 		if int(character.skills.get(skill_id, 0)) <= 0:
