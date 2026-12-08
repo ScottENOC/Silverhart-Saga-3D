@@ -91,15 +91,18 @@ func _run() -> void:
 				_fail("%s %s appearance was not applied to the generated mesh." % [String(wearer_data.name), visual])
 				return
 
+		var equipped_top: Dictionary = state.equipped_item_data.get("underTop", {})
+		var equipped_bottom: Dictionary = state.equipped_item_data.get("underBottom", {})
+		var equipped_skirt: Dictionary = state.equipped_item_data.get("pants", {})
 		report["wearers"].append({
 			"id": wearer_data.id,
 			"name": wearer_data.name,
 			"body_glb": path,
 			"inventory_items": state.inventory.size(),
 			"equipped": {
-				"underTop": state.equipped_item_data.underTop.id,
-				"underBottom": state.equipped_item_data.underBottom.id,
-				"pants": state.equipped_item_data.pants.id
+				"underTop": equipped_top.get("id", ""),
+				"underBottom": equipped_bottom.get("id", ""),
+				"pants": equipped_skirt.get("id", "")
 			},
 			"runtime_parts": {
 				"bikini_top": actor.garment_attachments.bikini_top.size(),
@@ -176,7 +179,8 @@ func _appearance_is_applied(mesh: MeshInstance3D, appearance_value: Variant) -> 
 		return false
 	var appearance: Dictionary = appearance_value
 	var region_id := String(mesh.get_meta("garment_region", "body"))
-	var region: Dictionary = appearance.get("regions", {}).get(region_id, appearance)
+	var regions: Dictionary = appearance.get("regions", {})
+	var region: Dictionary = regions.get(region_id, appearance)
 	var expected_colour := Color.from_string(String(region.get("colour", appearance.get("colour", "#E9E5D9"))), Color.WHITE)
 	var expected_opacity := float(region.get("opacity", appearance.get("opacity", 1.0)))
 	var material := mesh.get_active_material(0) as StandardMaterial3D
