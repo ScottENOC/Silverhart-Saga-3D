@@ -1,8 +1,9 @@
-class_name DevTailorPanel
+class_name CampaignTailorPanel
 extends Window
 ## Full-control, free and instant version of the campaign tailor.
 
 signal commission_requested(garment_id: String, appearance: Dictionary)
+signal collect_requested
 
 const SERVICE := preload("res://scripts/simulation/campaign_clothing_service.gd")
 var garment_picker: OptionButton
@@ -10,9 +11,11 @@ var material_picker: OptionButton
 var colour_edit: LineEdit
 var opacity_slider: HSlider
 var sliders: Dictionary = {}
+var dev_free: bool = false
+var order_status: Label
 
 func _ready() -> void:
- title = "Developer Tailor — Free / Instant"
+ title = "Developer Tailor — Free / Instant" if dev_free else "Silverhart Tailor"
  size = Vector2i(520, 650)
  min_size = Vector2i(460, 520)
  close_requested.connect(hide)
@@ -27,7 +30,7 @@ func _ready() -> void:
  layout.add_theme_constant_override("separation", 9)
  margin.add_child(layout)
  var intro := Label.new()
- intro.text = "Create a supported garment with exact appearance settings. No gold or in-game time is consumed."
+ intro.text = "Create a supported garment with exact appearance settings. No gold or in-game time is consumed." if dev_free else "Commission a garment made to your measurements and chosen materials. The tailor needs time to complete the work."
  intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  layout.add_child(intro)
  garment_picker = OptionButton.new()
@@ -64,6 +67,10 @@ func _ready() -> void:
    maximum = 0.04
    initial = 0.015
   sliders[key] = _add_slider(layout, key.replace("_", " ").capitalize(), key, minimum, maximum, initial)
+ order_status = Label.new()
+ order_status.name = "TailorOrderStatus"
+ order_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ layout.add_child(order_status)
  var actions := HBoxContainer.new()
  actions.alignment = BoxContainer.ALIGNMENT_END
  layout.add_child(actions)
@@ -72,7 +79,7 @@ func _ready() -> void:
  cancel.pressed.connect(hide)
  actions.add_child(cancel)
  var create := Button.new()
- create.text = "Create garment (free / instant)"
+ create.text = "Create garment (free / instant)" if dev_free else "Commission garment"
  create.pressed.connect(_commission)
  actions.add_child(create)
  garment_picker.item_selected.connect(_refresh_control_visibility)
@@ -138,3 +145,17 @@ func _commission() -> void:
   return
  commission_requested.emit(id, validated.appearance)
  hide()
+
+
+func set_orders(orders: Array[Dictionary], world_seconds: float) -> void:
+	if order_status == null:
+		return
+	var lines := PackedStringArray()
+	for order in orders:
+		if bool(order.get("collected", false)):
+			continue
+		var garment := GarmentCatalog.get_garment(String(order.get("garment_id", "")))
+		var remaining := maxf(0.0, float(order.get("completed_at", world_seconds)) - world_seconds)
+		var state := "Ready to collect" if remaining <= 0.0 else "In progress — %.1f game hours remaining" % (remaining / WorldClock.SECONDS_PER_HOUR)
+		lines.append("%s: %s" % [String(garment.get("name", order.get("garment_id", "Garment"))), state])
+	order_status.text = "Your orders:\n" + "\n".join(lines) if not lines.is_empty() else "You have no outstanding tailor orders."
