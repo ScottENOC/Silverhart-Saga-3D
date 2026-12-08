@@ -441,6 +441,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
 					if not visible_garments.has("leather_armor"):
 						visible_garments.append("leather_armor")
+					garment_render_priorities["leather_armor"] = GarmentCatalog.get_layer_order_for_item(item)
 			"weapon":
 				weapon_id = item_id
 			"offhand":
