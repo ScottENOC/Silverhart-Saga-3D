@@ -270,3 +270,23 @@ The prop workflows are currently manual or push-to-`dev` workflows scoped to the
 2. ensure the runtime install uses the same asset version as the actor code and item definitions;
 3. add validation for each prop's primary and secondary grip frames, object pivot and contact geometry; and
 4. add a visual fit/interaction preview on the real character skeletons.
+
+
+### 10. Direct inspection of the generated prop artifacts
+
+The historical artifact outputs were retrieved and inspected, rather than relying only on workflow source. Both build runs completed successfully on 8 November 2026:
+- [Weapon prop build and Godot validation run](https://github.com/ScottENOC/Silverhart-Saga-3D/actions/runs/42535268397): both `build-props` and `validate-in-godot` succeeded; the latter ran `tests/test_ara_equipment_assets.gd`.
+- [Shield/helmet blockout build run](https://github.com/ScottENOC/Silverhart-Saga-3D/actions/runs/42535268464): Blender generation, Godot import and `tests/test_ara_armour_assets.gd` succeeded.
+
+The downloaded weapon bundle contains seven static GLBs and a manifest. The manifest says the common origin is the grip centre and the intended attachment is zero-offset on `WeaponR`. Direct GLB inspection confirms:
+- `sword.glb` has one identity root and static mesh geometry, with the blade running along local +Y. Its leather grip spans approximately -65 mm to +70 mm on Y (about 135 mm of usable handle); the blade begins around +85 mm and extends to +860 mm. This provides geometry from which a primary and secondary grip frame can be authored, but the GLB contains no named grip anchors or second-hand profile.
+- `bow.glb` has a 150 mm central grip region in the generator definition, with the stave running along local Y. It has no arrow/nocking interaction anchor or draw-hand profile.
+- The other generated weapons are likewise static meshes with a common grip-centre origin; the workflow manifest does not define per-item hand orientation, secondary grips or contact surfaces.
+
+The downloaded shield/helmet bundle contains three shields and four helmets. It confirms a significant discrepancy that must be resolved before shield animation:
+- `build_medieval_armor_props.py` says shield origins are at the left-hand grip, but `build_shield()` constructs only the shield face, front boss and boss ring. It creates no rear handle, arm strap or grip geometry.
+- The exported shield mesh is centred around its local origin (the round shield spans about 320 mm across, with only about 35 mm thickness). The root is therefore at the face centre in the generated GLB, not demonstrably at a physical hand-grip point.
+- The armour asset test explicitly checks only that the seven blockout GLBs import and contain meshes. It does not validate the claimed pivot, rear grip, forearm fit or character attachment.
+
+This means the sword is a useful first prop candidate for grip-frame authoring; the current shields are visual blockouts and should not yet be treated as correctly rigged hand/forearm props. The generator comment is not sufficient evidence of a grip pivot when the geometry does not contain a grip.
+
