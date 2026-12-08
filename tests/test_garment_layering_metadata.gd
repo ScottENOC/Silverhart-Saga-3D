@@ -13,6 +13,7 @@ func _run() -> void:
 	assert(catalogue_errors.is_empty(), "Garment catalogue metadata should validate: %s" % [catalogue_errors])
 
 	_test_independent_slots()
+	_test_legacy_skirt_save_migration()
 	_test_coverage_is_not_slot_occupancy()
 	_test_layer_mode_overrides()
 	_test_gender_neutral_equipping_with_npc_eligibility()
@@ -44,6 +45,18 @@ func _test_independent_slots() -> void:
 	assert(state.equip_inventory_item("layer_test_tights"), "A data-defined tights slot should be equipable")
 	assert(state.equipped_item_data.has("tights"), "Tights should coexist with briefs and a skirt")
 
+
+func _test_legacy_skirt_save_migration() -> void:
+	var legacy_state := CHARACTER_STATE.new("legacy_skirt_save", "Legacy Skirt Save", Vector2i.ZERO)
+	var legacy_skirt := ITEM_CATALOG.create_instance("skirt", "legacy_saved_skirt")
+	legacy_skirt["equipment_slot"] = "pants"
+	legacy_state.equipment["pants"] = "skirt"
+	legacy_state.equipped_item_data["pants"] = legacy_skirt
+	var restored := CHARACTER_STATE.from_dict(legacy_state.to_dict())
+	assert(not restored.equipped_item_data.has("pants"), "Legacy skirt must no longer occupy pants after loading")
+	assert(restored.equipped_item_data.has("skirt"), "Legacy skirt should migrate to the independent skirt slot")
+	assert(String(restored.equipped_item_data["skirt"].get("equipment_slot", "")) == "skirt", "Migrated skirt item should carry its new slot")
+	assert(String(restored.equipment.get("skirt", "")) == "skirt", "Legacy equipment index should migrate with the skirt")
 
 func _test_coverage_is_not_slot_occupancy() -> void:
 	var dress := {
