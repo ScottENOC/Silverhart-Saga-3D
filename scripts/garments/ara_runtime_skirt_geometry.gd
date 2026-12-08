@@ -3,11 +3,13 @@ extends RefCounted
 ## Native port of the Silverhart skirt builder in vendor/src/core/garments/skirt.ts
 ## and the hull-loft skirt primitive in garments/kit.ts.
 
-static func build(body: AraRuntimeBody, length_cm: float = 45.0, arc: Variant = null, samples: int = 64) -> Dictionary:
+static func build(body: AraRuntimeBody, length_cm: float = 45.0, arc: Variant = null, samples: int = 64, hem_flare_cm: float = 0.0) -> Dictionary:
 	if body == null or body.info.size() != body.regions.size():
 		return _failure("Skirt builder requires a complete Ara body coordinate model.")
 	if not is_finite(length_cm) or length_cm < 15.0 or length_cm > 120.0:
 		return _failure("Skirt length must be between 15 and 120 cm.")
+	if not is_finite(hem_flare_cm) or hem_flare_cm < 0.0 or hem_flare_cm > 20.0:
+		return _failure("Skirt hem flare must be between 0 and 20 cm.")
 	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
 	var hip_y := float(body.landmarks.get("hip_y", 0.0))
 	var neck_y := float(body.landmarks.get("neck_y", 0.0))
@@ -31,7 +33,9 @@ static func build(body: AraRuntimeBody, length_cm: float = 45.0, arc: Variant = 
 	var centre := Vector3.ZERO
 	for row in range(ring_count + 1):
 		var y := y_top + ((y_bottom - y_top) * float(row)) / float(ring_count)
-		var ring_options := {"samples": samples, "offset": 0.12 + 0.075 * (y_top - y)}
+		var down_skirt := clampf((y_top - y) / (y_top - y_bottom), 0.0, 1.0)
+		var flare_offset := hem_flare_cm * 0.1 * pow(down_skirt, 1.6)
+		var ring_options := {"samples": samples, "offset": 0.12 + 0.075 * (y_top - y) + flare_offset}
 		if arc != null:
 			ring_options["arc"] = arc
 		var ring := _adaptive_ring(source_points, Vector3(0.0, y, torso_z), ring_options)
@@ -77,7 +81,7 @@ static func build(body: AraRuntimeBody, length_cm: float = 45.0, arc: Variant = 
 		skin_at[offset] = mesh.positions[offset]
 		skin_at[offset + 1] = pelvis_follow_y * (1.0 - leg_influence) + y * leg_influence
 		skin_at[offset + 2] = mesh.positions[offset + 2]
-	return {"ok": true, "mesh": mesh, "waistband": waistband.mesh, "skin_at": skin_at, "y_top": y_top, "y_bottom": y_bottom}
+	return {"ok": true, "mesh": mesh, "waistband": waistband.mesh, "skin_at": skin_at, "y_top": y_top, "y_bottom": y_bottom, "hem_flare_cm": hem_flare_cm}
 
 
 static func _adaptive_ring(points: Array[Vector3], origin: Vector3, options: Dictionary) -> Array[Vector3]:
