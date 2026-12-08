@@ -2,6 +2,7 @@ class_name AraRuntimeSkirtGeometry
 extends RefCounted
 ## Native port of the Silverhart skirt builder in vendor/src/core/garments/skirt.ts
 ## and the hull-loft skirt primitive in garments/kit.ts.
+## Hem flare is applied before inter-ring monotonicity checks to avoid cumulative expansion.
 
 static func build(body: AraRuntimeBody, length_cm: float = 45.0, arc: Variant = null, samples: int = 64, hem_width_multiplier: float = 1.0) -> Dictionary:
 	if body == null or body.info.size() != body.regions.size():
