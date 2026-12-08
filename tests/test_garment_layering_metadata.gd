@@ -81,21 +81,27 @@ func _test_layer_mode_overrides() -> void:
 		"coverage_regions": ["torso"],
 		"layer_order": 30,
 		"layer_mode_orders": {"under_shirt": 25, "over_shirt": 35},
+		"layer_mode_requirements": {"under_shirt": ["shirt"], "over_shirt": ["shirt"]},
 		"garment_layer_mode": "under_shirt"
 	}
 	var corset_over := corset_under.duplicate(true)
 	corset_over["garment_layer_mode"] = "over_shirt"
 	assert(GarmentCatalog.get_layer_order_for_item(corset_under) == 25, "Corset should support an under-shirt layer mode")
 	assert(GarmentCatalog.get_layer_order_for_item(corset_over) == 35, "Corset should support an over-shirt layer mode")
+	assert(GarmentCatalog.get_available_layer_modes_for_item(corset_under, {"shirt": {}}).size() == 2, "Corset layer modes should require a compatible shirt")
+	assert(GarmentCatalog.get_available_layer_modes_for_item(corset_under, {}).is_empty(), "Corset layer modes should not be offered without a shirt")
 
 	var cloak_under := {
 		"id": "future_cloak",
 		"coverage_regions": ["torso", "arms"],
 		"layer_order": 50,
 		"layer_mode_orders": {"under_armour": 45, "over_armour": 60},
+		"layer_mode_requirements": {"under_armour": ["armour"], "over_armour": ["armour"]},
 		"garment_layer_mode": "over_armour"
 	}
 	assert(GarmentCatalog.get_layer_order_for_item(cloak_under) == 60, "Cloak should support an over-armour layer mode")
+	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {"armour": {}}).size() == 2, "Cloak layer modes should require compatible armour")
+	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {}).is_empty(), "Cloak layer modes should not be offered without armour")
 	assert(GarmentCatalog.get_render_priority_for_visual("skirt") == 30, "Skirt should use its catalogue visual layer order")
 
 
