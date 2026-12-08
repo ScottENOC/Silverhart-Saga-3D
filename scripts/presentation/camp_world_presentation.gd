@@ -541,9 +541,9 @@ func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array =
 				tent_offset = authored_position
 			tent_rotation_y = float(authored.get("rotation_y", 0.0))
 			authored_sleep_positions = authored.get("sleep_positions", [])
-		# Every tent occupant gets a visible sleeping mat; open-air sleepers only
-		# receive a bedroll prop when they actually own a sleeping bag.
-		var sleeping_ids: Array = arrangement.get("character_ids", []) if tent_index >= 0 else arrangement.get("sleeping_bag_character_ids", [])
+		# Every assigned sleeping place gets a visible mat. Overflow sleepers
+		# are not required to own a sleeping bag to lie down outside the tent.
+		var sleeping_ids: Array = arrangement.get("character_ids", []) if tent_index >= -1 else arrangement.get("sleeping_bag_character_ids", [])
 		var tent_bedroll_index := 0
 		for _character_id in sleeping_ids:
 			var offset: Vector3
