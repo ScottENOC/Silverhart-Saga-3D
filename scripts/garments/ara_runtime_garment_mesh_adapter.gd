@@ -45,7 +45,7 @@ func attach_result(
 		instance.transform = target_transform
 		target_parent.add_child(instance)
 		instance.skeleton = instance.get_path_to(target_skeleton)
-		instance.material_override = _build_material(part, result.get("textures", {}))
+		instance.set_surface_override_material(0, _build_material(part, result.get("textures", {})))
 		attached.append(instance)
 	if attached.is_empty():
 		push_error("Ara TypeScript generator returned no attachable mesh parts.")
