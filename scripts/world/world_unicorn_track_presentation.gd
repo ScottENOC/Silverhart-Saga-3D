@@ -65,7 +65,7 @@ static func present_chunk(parent: Node3D, terrain_data: Campaign2WorldTerrainDat
 		var hex: Vector2i = track["hex"] + anchor_offset
 		if not _contains(hex, chunk_min, chunk_size) or not TRACKING_SERVICE.track_is_visible(hex, nature_rank):
 			continue
-		_add_track(parent, terrain_data, hex, track["direction"], track_index, hex_radius)
+		_add_track(parent, terrain_data, hex, track["direction"], floori(float(track_index) / 3.0), hex_radius)
 		count += 1
 	return {"ok": true, "features": count, "vale_center": vale_center, "nature_rank": nature_rank}
 
