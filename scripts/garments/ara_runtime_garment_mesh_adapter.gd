@@ -94,12 +94,23 @@ func _build_array_mesh(part: Dictionary) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = vertex_normals
 	arrays[Mesh.ARRAY_TEX_UV] = texcoords
 	arrays[Mesh.ARRAY_TANGENT] = _build_tangents(vertices, vertex_normals, texcoords, indices)
-	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_INDEX] = _godot_winding(indices)
 	arrays[Mesh.ARRAY_BONES] = joints
 	arrays[Mesh.ARRAY_WEIGHTS] = weights
 	var output := ArrayMesh.new()
 	output.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return output if output.get_surface_count() == 1 else null
+
+
+## The native generator preserves the TypeScript/glTF counter-clockwise winding.
+## Godot treats clockwise triangles as front faces, so reverse each triangle at
+## the engine boundary while retaining the generator's outward vertex normals.
+static func _godot_winding(indices: PackedInt32Array) -> PackedInt32Array:
+	var converted := indices.duplicate()
+	for triangle in range(0, converted.size() - 2, 3):
+		converted[triangle + 1] = indices[triangle + 2]
+		converted[triangle + 2] = indices[triangle + 1]
+	return converted
 
 
 func _build_tangents(
