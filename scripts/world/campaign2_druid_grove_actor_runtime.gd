@@ -114,6 +114,9 @@ func _ensure_nessa_registered(authored_hex: Vector2i) -> void:
 	state.gender_presentation = String(appearance.get("gender_presentation", "Feminine"))
 	state.pronouns = String(appearance.get("pronouns", "she/her"))
 	state.tags.append("campaign2_streamed_npc")
+	var faction_id := String(npc.get("faction_id", "")).strip_edges()
+	if not faction_id.is_empty():
+		state.tags.append("faction:" + faction_id)
 	simulation.register_character(state)
 
 
@@ -251,8 +254,14 @@ func _create_nessa_actor(state: CharacterState) -> void:
 		return
 	actor.name = "NPC_" + NESSA_ID
 	actor.set_meta("campaign2_npc_id", NESSA_ID)
+	actor.set_meta("campaign2_streamed_npc", true)
 	actor.set_meta("dialogue_id", "elder_nessa_wren")
 	actor.set_meta("side", "neutral")
+	actor.set_meta("faction_id", String(npc.get("faction_id", "")))
+	actor.set_meta("title", String(npc.get("title", "Warden of the Emberwood Grove")))
+	actor.set_meta("class_levels", npc.get("class_levels", []))
+	actor.set_meta("skill_picks", npc.get("skill_picks", []))
+	actor.set_meta("quest_hooks", npc.get("quest_hooks", []))
 	actor.add_to_group("campaign2_npc")
 	_add_character_interaction_area(actor, NESSA_ID, 1.8)
 	add_child(actor)
