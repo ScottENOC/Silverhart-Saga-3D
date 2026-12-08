@@ -21,6 +21,7 @@ var model_root: Node3D
 var animation_player: AnimationPlayer
 var animation_names: PackedStringArray = PackedStringArray()
 var active_animation: StringName = &""
+var movement_tween: Tween
 ## Hex-grid position and simulation state are assigned by the world owner.
 var axial_hex: Vector2i = Vector2i.ZERO
 var simulation_state: CharacterState
@@ -139,6 +140,16 @@ func create_simulation_state(
 	simulation_state = AnimalCatalog.create_state(creature_kind, creature_id, display_name, start_hex, individual_seed)
 	axial_hex = start_hex
 	return simulation_state
+
+func present_move_to(target_position: Vector3, duration: float = 0.4) -> void:
+	if movement_tween != null and movement_tween.is_running():
+		movement_tween.kill()
+	play_move()
+	movement_tween = create_tween()
+	movement_tween.set_trans(Tween.TRANS_LINEAR)
+	movement_tween.tween_property(self, "position", target_position, maxf(0.01, duration))
+	movement_tween.tween_callback(play_idle)
+
 
 func available_animations() -> PackedStringArray:
 	return animation_names.duplicate()
