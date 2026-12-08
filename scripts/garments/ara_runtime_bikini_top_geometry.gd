@@ -139,6 +139,15 @@ static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> void:
 		if best_distance == INF:
 			return
 		cup.anchor = best
+	# Measure the lateral front-facing chest boundary in 0.4 cm steps. The cup's
+	# radial projection can continue around the flank beyond this front silhouette.
+	var silhouette := nx
+	for step in range(1, 64):
+		var candidate_x := nx + float(step) * 0.004
+		var candidate := AraRuntimeProjection.hit(front_caster, float(side) * candidate_x, ny)
+		if candidate.is_empty():
+			break
+		silhouette = candidate_x
 	# The chest joint is Ara's best available nipple-centre proxy. Measure the lateral
 	# front-surface reach, then use one shared half-width on both sides of that anchor.
 	# The cup still projects radially onto the flank, but its front-view triangle is no
