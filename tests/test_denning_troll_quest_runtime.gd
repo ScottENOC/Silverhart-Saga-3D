@@ -54,6 +54,7 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	assert(int(troll.skills.get("meleeDamage", 0)) == 3 and int(troll.skills.get("club_hit", 0)) == 1)
 	assert(troll.axial == Vector2i(441, 21), "The troll must use the source-derived hex east of Skarnak's Hold.")
 	assert(troll.side == "neutral" and not troll.combat_dormant, "The troll must retain its source neutral allegiance while remaining targetable.")
+	assert(troll.impassable_to_player, "The troll must physically block passage rather than behave like ambient scenery.")
 	var runtime := setup["runtime"] as Campaign2DenningTrollRuntime
 	var stream := setup["stream"] as Campaign2RegionalWorldStream
 	var actor := runtime.actors_by_id.get(TROLL_QUEST.TROLL_ID) as CreatureActor
