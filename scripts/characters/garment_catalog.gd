@@ -147,7 +147,7 @@ static func get_garment_for_equipped_item(item: Dictionary) -> Dictionary:
 		var by_item := get_garment_for_item(item_id)
 		if not by_item.is_empty():
 			return by_item
-	return item.duplicate(true) if item.has("coverage_regions") or item.has("layer_order") or item.has("layer_mode_orders") else {}
+	return item.duplicate(true) if item.has("coverage_regions") or item.has("layer_order") or item.has("layer_mode_orders") or item.has("layer_mode_requirements") else {}
 
 static func get_coverage_regions_for_item(item: Dictionary) -> Array[String]:
 	var garment := get_garment_for_equipped_item(item)
@@ -189,6 +189,25 @@ static func get_layer_role_for_item(item: Dictionary) -> String:
 	if fit_profile.has("layer_role"):
 		return String(fit_profile.get("layer_role", ""))
 	return String(item.get("layer_role", ""))
+
+static func get_available_layer_modes_for_item(item: Dictionary, equipped_item_data: Dictionary) -> Array[String]:
+	var garment := get_garment_for_equipped_item(item)
+	var mode_orders: Dictionary = garment.get("layer_mode_orders", item.get("layer_mode_orders", {}))
+	var requirements: Dictionary = garment.get("layer_mode_requirements", item.get("layer_mode_requirements", {}))
+	var result: Array[String] = []
+	for mode_variant in mode_orders.keys():
+		var mode := String(mode_variant)
+		var required_slots: Variant = requirements.get(mode, [])
+		var compatible := required_slots is Array
+		if compatible:
+			for slot_variant in required_slots:
+				if not equipped_item_data.has(String(slot_variant)):
+					compatible = false
+					break
+		if compatible:
+			result.append(mode)
+	result.sort()
+	return result
 
 static func get_layer_order_for_item(item: Dictionary) -> int:
 	var garment := get_garment_for_equipped_item(item)
