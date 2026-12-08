@@ -346,6 +346,21 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 				{"id": "conversation_end", "label": "Not right now.", "text": ""}
 			]
 		}
+	if npc_id in ["kesh", "orc_trader"]:
+		if simulation.campaign_journal.faction_standing("orc_raiders") < 20.0:
+			return {
+				"speaker": "Kesh",
+				"text": "Nothing for you here, human.",
+				"choices": [{"id": "conversation_end", "label": "...", "text": ""}]
+			}
+		return {
+			"speaker": "Kesh",
+			"text": "Coin's coin. What do you need?",
+			"choices": [
+				{"id": "kesh_open_shop", "label": "Let me see your wares.", "text": ""},
+				{"id": "conversation_end", "label": "Just looking.", "text": ""}
+			]
+		}
 	if npc_id in ["bone_trader", "the_bone_trader_human_male"]:
 		return {
 			"speaker": "The Bone Trader",
@@ -601,6 +616,10 @@ static func resolve_choice(
 		}
 	if choice_id == "bone_trader_open_shop":
 		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "bone_trader"}
+	if choice_id == "kesh_open_shop":
+		if simulation.campaign_journal.faction_standing("orc_raiders") < 20.0:
+			return {"handled": true, "ok": false, "reason": "orc_trust_required"}
+		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "kesh"}
 	if choice_id.begins_with("elf_archivist_"):
 		result = ELF_ARCHIVIST_CONTENT.resolve_choice(choice_id)
 		if not bool(result.get("handled", false)):
