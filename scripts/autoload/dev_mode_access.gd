@@ -34,7 +34,10 @@ static func npc_garment_visibility() -> Dictionary:
 	var settings := settings_node()
 	if settings == null or not settings.has_method("get_npc_garment_visibility"):
 		return {"outerwear_hidden": false, "underwear_hidden": false}
-	return settings.call("get_npc_garment_visibility") if is_enabled() else {"outerwear_hidden": false, "underwear_hidden": false}
+	if not is_enabled():
+		return {"outerwear_hidden": false, "underwear_hidden": false}
+	var result: Variant = settings.call("get_npc_garment_visibility")
+	return result if result is Dictionary else {"outerwear_hidden": false, "underwear_hidden": false}
 
 
 static func set_npc_garment_visibility(outerwear_hidden: bool, underwear_hidden: bool) -> void:
