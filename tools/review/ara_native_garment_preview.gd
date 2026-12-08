@@ -1,22 +1,23 @@
 extends SceneTree
-## End-to-end visual test: equipped underwear and skirts are generated on each
-## existing female body GLB, transferred to that wearer's own Skin, and rendered.
+## End-to-end inventory -> equipped slot -> live Ara actor -> skinned garment preview.
+## Uses the existing accepted body GLBs; no character-specific garment GLBs are loaded.
 
 const OUTPUT_DIR := "res://build/ara-native-garment-preview"
 const VIEW_SIZE := Vector2i(900, 1100)
-const GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
-const APPEARANCE = preload("res://scripts/characters/garment_appearance.gd")
+const ARA_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+const PLAYER_CREATION = preload("res://scripts/simulation/character_creation_rules.gd")
 
 const WEARERS := [
-	{"id": "player", "name": "Player body", "path": "res://art/characters/ara_runtime/ara_player_female_body.glb", "body": "female", "preset": "procedural"},
-	{"id": "companion_wren_talbot", "name": "Wren", "path": "res://art/characters/companions/wren.glb", "body": "female", "preset": "wren"},
-	{"id": "companion_dagna", "name": "Dagna", "path": "res://art/characters/companions/dagna.glb", "body": "female", "preset": "dagna"},
-	{"id": "companion_reyna_fletcher", "name": "Reyna", "path": "res://art/characters/companions/reyna.glb", "body": "female", "preset": "reyna"},
-	{"id": "companion_mirabel_quill", "name": "Mirabel", "path": "res://art/characters/companions/mirabel.glb", "body": "female", "preset": "mirabel"},
-	{"id": "mira_ashbrook", "name": "Mira Ashbrook", "path": "res://art/characters/hollowmere/mira_ashbrook.glb", "body": "female", "preset": "procedural"},
-	{"id": "yvette_marlow", "name": "Yvette Marlow", "path": "res://art/characters/hollowmere/yvette.glb", "body": "female", "preset": "procedural"},
-	{"id": "hendra_wells", "name": "Hendra Wells", "path": "res://art/characters/hollowmere/hendra.glb", "body": "female", "preset": "procedural"},
-	{"id": "marta_wynfield", "name": "Elder Marta", "path": "res://art/characters/hollowmere/elder_marta.glb", "body": "female", "preset": "procedural"}
+	{"id": "player", "name": "Player body", "path": "res://art/characters/ara_runtime/ara_player_female_body.glb", "preset": "player"},
+	{"id": "companion_wren_talbot", "name": "Wren", "path": "res://art/characters/companions/wren.glb", "preset": "npc"},
+	{"id": "companion_dagna", "name": "Dagna", "path": "res://art/characters/companions/dagna.glb", "preset": "npc"},
+	{"id": "companion_reyna_fletcher", "name": "Reyna", "path": "res://art/characters/companions/reyna.glb", "preset": "npc"},
+	{"id": "companion_mirabel_quill", "name": "Mirabel", "path": "res://art/characters/companions/mirabel.glb", "preset": "npc"},
+	{"id": "mira_ashbrook", "name": "Mira Ashbrook", "path": "res://art/characters/hollowmere/mira_ashbrook.glb", "preset": "npc"},
+	{"id": "yvette_marlow", "name": "Yvette Marlow", "path": "res://art/characters/hollowmere/yvette.glb", "preset": "npc"},
+	{"id": "hendra_wells", "name": "Hendra Wells", "path": "res://art/characters/hollowmere/hendra.glb", "preset": "npc"},
+	{"id": "marta_wynfield", "name": "Elder Marta", "path": "res://art/characters/hollowmere/elder_marta.glb", "preset": "npc"}
 ]
 
 var camera: Camera3D
@@ -41,47 +42,72 @@ func _run() -> void:
 		if not ResourceLoader.exists(path):
 			_fail("Missing existing character body GLB: " + path)
 			return
-		var packed := load(path) as PackedScene
-		if packed == null:
-			_fail("Could not load existing character body GLB: " + path)
+		var state: CharacterState = _create_starting_state(wearer_data)
+		if state == null:
+			_fail("Could not create starting CharacterState for " + String(wearer_data.name))
 			return
-		var wearer := packed.instantiate() as Node3D
-		if wearer == null:
-			_fail("Character body GLB did not instantiate as Node3D: " + path)
+		if not _has_starting_garment_items(state):
+			_fail("%s did not receive equipped underwear and skirt inventory items." % String(wearer_data.name))
 			return
-		stage.add_child(wearer)
-		var outfits := _outfit_for(String(wearer_data.preset))
-		var generated: Dictionary = GENERATOR.attach_equipped_garments(wearer, String(wearer_data.body), outfits)
-		if not generated.get("ok", false):
-			_fail("%s runtime garment generation failed: %s" % [String(wearer_data.name), String(generated.get("error", "unknown error"))])
+
+		var actor := ARA_ACTOR.new() as AraCharacterActor
+		actor.name = String(wearer_data.id)
+		actor.character_id = String(wearer_data.id)
+		actor.body_variant = "female"
+		stage.add_child(actor)
+		if not actor.configure(path):
+			_fail("Could not load existing body GLB for " + String(wearer_data.name))
 			return
-		var attachments: Dictionary = generated.get("attachments", {})
-		for garment_id in ["bikini_top", "bikini_bottom", "skirt"]:
-			if not attachments.has(garment_id) or attachments[garment_id].is_empty():
-				_fail("%s did not receive generated %s attachment." % [String(wearer_data.name), garment_id])
+		actor.apply_equipment_visuals(state.equipped_item_data)
+
+		for slot_visual in [
+			{"slot": "underTop", "visual": "bikini_top"},
+			{"slot": "underBottom", "visual": "bikini_bottom"},
+			{"slot": "pants", "visual": "skirt"}
+		]:
+			var slot := String(slot_visual.slot)
+			var visual := String(slot_visual.visual)
+			var item: Dictionary = state.equipped_item_data.get(slot, {})
+			if String(item.get("garment_visual", "")) != visual:
+				_fail("%s equipped %s in the wrong visual slot." % [String(wearer_data.name), slot])
 				return
-			var meshes: Array = attachments[garment_id]
-			APPEARANCE.apply_to(meshes, outfits[garment_id], false)
+			var instance_id := String(item.get("instance_id", ""))
+			if not _inventory_has_matching_instance(state, instance_id, item.get("garment_appearance", {})):
+				_fail("%s equipped %s without the same appearance stored in inventory." % [String(wearer_data.name), visual])
+				return
+			var meshes: Array = actor.garment_attachments.get(visual, [])
+			if meshes.is_empty():
+				_fail("%s has no runtime-generated %s attachment." % [String(wearer_data.name), visual])
+				return
 			for mesh_value in meshes:
 				var mesh := mesh_value as MeshInstance3D
 				if mesh == null or mesh.mesh == null or mesh.skin == null or mesh.skeleton.is_empty():
-					_fail("%s %s attachment is not bound to the wearer's live Skeleton3D/Skin." % [String(wearer_data.name), garment_id])
+					_fail("%s %s attachment is not bound to the wearer's live Skeleton3D/Skin." % [String(wearer_data.name), visual])
 					return
-				mesh.visible = true
+				if not mesh.visible:
+					_fail("%s %s attachment was not made visible from equipped state." % [String(wearer_data.name), visual])
+					return
+			if not _appearance_is_applied(meshes[0], item.get("garment_appearance", {})):
+				_fail("%s %s appearance was not applied to the generated mesh." % [String(wearer_data.name), visual])
+				return
 
-		var diagnostics := generated.get("diagnostics", {})
 		report["wearers"].append({
 			"id": wearer_data.id,
 			"name": wearer_data.name,
 			"body_glb": path,
-			"garments": {
-				"bikini_top": attachments.bikini_top.size(),
-				"bikini_bottom": attachments.bikini_bottom.size(),
-				"skirt": attachments.skirt.size()
+			"inventory_items": state.inventory.size(),
+			"equipped": {
+				"underTop": state.equipped_item_data.underTop.id,
+				"underBottom": state.equipped_item_data.underBottom.id,
+				"pants": state.equipped_item_data.pants.id
 			},
-			"diagnostics": diagnostics
+			"runtime_parts": {
+				"bikini_top": actor.garment_attachments.bikini_top.size(),
+				"bikini_bottom": actor.garment_attachments.bikini_bottom.size(),
+				"skirt": actor.garment_attachments.skirt.size()
+			}
 		})
-		_create_camera(wearer)
+		_create_camera(actor.model_root)
 		for view in ["front", "right"]:
 			_position_camera(view)
 			await process_frame
@@ -100,11 +126,11 @@ func _run() -> void:
 			print("ARA_EQUIPPED_GARMENT_RENDER_OK wearer=%s view=%s path=%s" % [String(wearer_data.id), view, filename])
 		camera.queue_free()
 		camera = null
-		wearer.queue_free()
+		actor.queue_free()
 		await process_frame
 
-	report["status"] = "all_existing_female_body_glbs_rendered_with_runtime_equipment"
-	report["note"] = "Underwear and skirts were generated from equipped item appearances against each existing body GLB. No per-character garment GLBs were loaded."
+	report["status"] = "inventory_to_runtime_equipment_rendered_on_all_female_body_glbs"
+	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear/skirt to each existing body GLB; no per-character garment GLBs were loaded."
 	var report_file := FileAccess.open(output_absolute.path_join("preview-report.json"), FileAccess.WRITE)
 	if report_file == null:
 		_fail("Could not write the equipped garment preview report.")
@@ -114,29 +140,54 @@ func _run() -> void:
 	print("ARA_EQUIPPED_GARMENT_PREVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
 
-func _outfit_for(preset: String) -> Dictionary:
-	var top := {"material_id": "solid", "colour_id": "white", "colour": "#E9E5D9", "opacity": 1.0}
-	var bottom := {"material_id": "solid", "colour_id": "white", "colour": "#E9E5D9", "opacity": 1.0, "fit_sliders": {"rise": 0.55, "front_coverage": 0.55, "back_coverage": 0.55, "leg_cut": 0.55}}
-	var skirt := {"material_id": "linen", "colour_id": "brown", "colour": "#766D59", "opacity": 1.0, "skirt_length_cm": 45.0}
-	match preset:
-		"wren":
-			top = {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9}
-			bottom = {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9, "fit_sliders": {"rise": 0.4, "front_coverage": 0.4, "back_coverage": 0.4, "leg_cut": 0.4}}
-			skirt = {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9, "skirt_length_cm": 45.0}
-		"dagna":
-			top = {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0}
-			bottom = {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0, "fit_sliders": {"rise": 0.7, "front_coverage": 0.7, "back_coverage": 0.7, "leg_cut": 0.7}}
-		"reyna":
-			top = {"material_id": "lace", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.8}
-			bottom = {"material_id": "lace", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.8, "fit_sliders": {"rise": 0.5, "front_coverage": 0.5, "back_coverage": 0.5, "leg_cut": 0.5}}
-		"mirabel":
-			top = {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0}
-			bottom = {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "fit_sliders": {"rise": 0.0, "front_coverage": 0.0, "back_coverage": 0.0, "leg_cut": 0.0}}
-	return {
-		"bikini_top": top,
-		"bikini_bottom": bottom,
-		"skirt": skirt
-	}
+func _create_starting_state(wearer: Dictionary) -> CharacterState:
+	var character_id := String(wearer.id)
+	var display_name := String(wearer.name)
+	if String(wearer.preset) == "player":
+		return PLAYER_CREATION.create_player_state({
+			"name": display_name,
+			"body_variant": "female",
+			"gender_presentation": "Feminine"
+		}, character_id, Vector2i.ZERO)
+	var state := CharacterState.new(character_id, display_name, Vector2i.ZERO)
+	state.gender_presentation = "Feminine"
+	state.race = "human"
+	var profile := {"race": "human", "params": {"gender": 0}}
+	if not NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile):
+		_fail("NPC starting garment allocator did not change inventory for " + character_id)
+		return null
+	return state
+
+func _has_starting_garment_items(state: CharacterState) -> bool:
+	for slot in ["underTop", "underBottom", "pants"]:
+		var item: Dictionary = state.equipped_item_data.get(slot, {})
+		if item.is_empty() or String(item.get("instance_id", "")).is_empty():
+			return false
+	return true
+
+func _inventory_has_matching_instance(state: CharacterState, instance_id: String, appearance: Variant) -> bool:
+	for item in state.inventory:
+		if String(item.get("instance_id", "")) == instance_id:
+			return item.get("garment_appearance", {}) == appearance
+	return false
+
+func _appearance_is_applied(mesh: MeshInstance3D, appearance_value: Variant) -> bool:
+	if not appearance_value is Dictionary:
+		return false
+	var appearance: Dictionary = appearance_value
+	var region_id := String(mesh.get_meta("garment_region", "body"))
+	var region: Dictionary = appearance.get("regions", {}).get(region_id, appearance)
+	var expected_colour := Color.from_string(String(region.get("colour", appearance.get("colour", "#E9E5D9"))), Color.WHITE)
+	var expected_opacity := float(region.get("opacity", appearance.get("opacity", 1.0)))
+	var material := mesh.get_active_material(0) as StandardMaterial3D
+	if material == null:
+		return false
+	return (
+		is_equal_approx(material.albedo_color.r, expected_colour.r)
+		and is_equal_approx(material.albedo_color.g, expected_colour.g)
+		and is_equal_approx(material.albedo_color.b, expected_colour.b)
+		and is_equal_approx(material.albedo_color.a, expected_opacity)
+	)
 
 func _create_lighting() -> void:
 	var environment := Environment.new()
@@ -155,12 +206,12 @@ func _create_lighting() -> void:
 	light.shadow_enabled = false
 	stage.add_child(light)
 
-func _create_camera(wearer: Node3D) -> void:
+func _create_camera(model_root: Node3D) -> void:
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.current = true
 	stage.add_child(camera)
-	var bounds := _world_bounds(wearer)
+	var bounds := _world_bounds(model_root)
 	var centre := bounds.get_center()
 	camera.set_meta("centre", centre)
 	camera.size = maxf(bounds.size.y * 1.12, 1.5)
@@ -170,7 +221,7 @@ func _position_camera(view: String) -> void:
 	var centre: Vector3 = camera.get_meta("centre")
 	var distance: float = camera.get_meta("distance")
 	match view:
-		"front": camera.position = centre + Vector3(0.0, 0.0, distance)
+		"front": camera.position = centre + Vector3(0.0, 0.0, -distance)
 		"right": camera.position = centre + Vector3(distance, 0.0, 0.0)
 	camera.look_at(centre, Vector3.UP)
 
