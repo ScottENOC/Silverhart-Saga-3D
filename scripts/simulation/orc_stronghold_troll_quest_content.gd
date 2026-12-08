@@ -87,6 +87,11 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": true, "ok": false, "reason": "missing_campaign"}
 	var journal := simulation.campaign_journal
+	if (
+		choice_id in ["orc_stronghold_troll_claim_already_dead", "orc_stronghold_troll_turn_in"]
+		and bool(journal.world_flags.get(REWARD_CLAIMED_FLAG, false))
+	):
+		return {"handled": true, "ok": true, "close": true, "quest_already_rewarded": true}
 	if choice_id == "orc_stronghold_troll_acknowledge" or choice_id == "orc_stronghold_troll_decline":
 		return {"handled": true, "ok": true, "close": true}
 	if choice_id == "orc_stronghold_troll_accept":
