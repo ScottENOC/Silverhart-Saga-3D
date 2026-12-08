@@ -90,5 +90,20 @@ func _run() -> void:
 		assert(point is Vector3, "gusset front join must reuse the front panel's centre edge")
 	for point in result.gusset_grid[result.gusset_grid.size() - 1]:
 		assert(point is Vector3, "gusset back join must reuse the back panel's centre edge")
+	# Mirabel's authored minimum settings must remain valid at the true TypeScript
+	# slider lower bound, not a guessed 0.1 substitute.
+	var minimum_result: Dictionary = BOTTOM.build(body, {
+		"rise": 0.0,
+		"front_coverage": 0.0,
+		"back_coverage": 0.0,
+		"leg_cut": 0.0,
+		"fabric_tension": 0.6,
+		"bottom_cut": "string"
+	})
+	assert(minimum_result.get("ok", false), String(minimum_result.get("error", "minimum bikini-bottom fit settings failed")))
+	for mesh in [minimum_result.front, minimum_result.back, minimum_result.gusset]:
+		for coordinate in mesh.positions:
+			assert(is_finite(coordinate), "minimum garment settings must not create NaN or infinite coordinates")
+	assert(minimum_result.front.positions.size() > 0 and minimum_result.back.positions.size() > 0, "minimum coverage still creates both brief panels")
 	print("ARA_NATIVE_BIKINI_BOTTOM_GEOMETRY_OK")
 	quit(0)
