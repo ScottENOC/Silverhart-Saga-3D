@@ -148,14 +148,14 @@ func _commission() -> void:
 
 
 func set_orders(orders: Array[Dictionary], world_seconds: float) -> void:
-	if order_status == null:
-		return
-	var lines := PackedStringArray()
-	for order in orders:
-		if bool(order.get("collected", false)):
-			continue
-		var garment := GarmentCatalog.get_garment(String(order.get("garment_id", "")))
-		var remaining := maxf(0.0, float(order.get("completed_at", world_seconds)) - world_seconds)
-		var state := "Ready to collect" if remaining <= 0.0 else "In progress — %.1f game hours remaining" % (remaining / WorldClock.SECONDS_PER_HOUR)
-		lines.append("%s: %s" % [String(garment.get("name", order.get("garment_id", "Garment"))), state])
-	order_status.text = "Your orders:\n" + "\n".join(lines) if not lines.is_empty() else "You have no outstanding tailor orders."
+ if order_status == null:
+  return
+ var lines := PackedStringArray()
+ for order in orders:
+  if bool(order.get("collected", false)):
+   continue
+  var garment := GarmentCatalog.get_garment(String(order.get("garment_id", "")))
+  var remaining := maxf(0.0, float(order.get("completed_at", world_seconds)) - world_seconds)
+  var state := "Ready to collect" if remaining <= 0.0 else "In progress — %.1f game hours remaining" % (remaining / WorldClock.SECONDS_PER_HOUR)
+  lines.append("%s: %s" % [String(garment.get("name", order.get("garment_id", "Garment"))), state])
+ order_status.text = "Your orders:\n" + "\n".join(lines) if not lines.is_empty() else "You have no outstanding tailor orders."
