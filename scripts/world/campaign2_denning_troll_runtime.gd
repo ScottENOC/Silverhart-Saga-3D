@@ -52,7 +52,6 @@ func _ensure_actor_for_state(character_id: String) -> void:
 	actor.position = _world_position_for_hex(state.axial)
 	actor.set_meta("character_id", TROLL_ID)
 	actor.set_meta("campaign2_actor_id", TROLL_ID)
-	actor.set_meta("campaign2_npc_id", TROLL_ID)
 	actor.set_meta("campaign2_combat_actor_id", TROLL_ID)
 	actor.set_meta("side", state.side)
 	actor.add_to_group("creature_actors")
