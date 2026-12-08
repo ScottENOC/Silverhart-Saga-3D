@@ -415,3 +415,10 @@ The next integration proof should use the same director timeline for an explicit
 - Only the current owner may write or release the lease. Ordinary `present_move_to()` requests are ignored while the lease is held, so path-following tweens cannot fight a choreography trajectory.
 
 This is a presentation-only handoff. It does not update `CharacterState`, `WorldSimulation`, hex occupancy or logical movement; choreography must not silently move the simulated character. The caller must release its lease on completion, cancellation and actor teardown. This slice does **not** yet provide pelvis adjustment, support-polygon/centre-of-mass balance, foot/root coordination, or an Aldric combat proof. The lease only establishes unambiguous ownership of the actor transform so those systems can be built without competing with the existing path tween.
+
+
+## Next implementation slice: geometric support balance
+
+The next motion-foundation increment introduces a pure support-polygon evaluator before any pelvis or root correction is applied. It accepts explicit world-space support-patch vertices and an explicit projected centre-of-mass point, builds a convex support hull, measures edge clearance, and returns the smallest horizontal correction needed to satisfy a requested margin. Degenerate/collinear support is reported as insufficient rather than treated as balanced.
+
+This is deliberately not a physics simulation and does not infer body mass distribution. The caller must provide the COM estimate and support-patch geometry. The current PR does not apply the correction to the skeleton, pelvis, actor root or logical simulation. A later integration slice must derive a defensible COM estimate from rig/body data, generate support patches from planted-foot state, and coordinate pelvis/root adjustment with both leg reach constraints.
