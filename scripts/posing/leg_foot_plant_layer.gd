@@ -158,10 +158,8 @@ func _solve_and_apply(delta: float) -> void:
 			_feet[side] = {"active": false, "blend": 0.0}
 			_results.erase(side)
 			continue
-		if not bool(entry["active"]):
-			continue
 		var getter: Callable = entry.get("getter", Callable())
-		if getter.is_valid():
+		if bool(entry["active"]) and getter.is_valid():
 			var dynamic_target: Variant = getter.call()
 			if dynamic_target is Vector3:
 				entry["target_world"] = dynamic_target
