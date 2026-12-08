@@ -86,11 +86,16 @@ func _run() -> void:
 	locked_female.gender_presentation = "Feminine"
 	locked_female.tags.append("clothing_loadout_locked")
 	NpcGarmentAllocator.apply_to_state(locked_female)
-	_check(String(locked_female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(locked_female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom" and String(locked_female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Locked female NPCs should receive the complete fitted set")
-	_check(not locked_female.equipped_item_data.has("shirt") and not locked_female.equipped_item_data.has("shoes"), "Locked female NPCs should not retain generic Ara outer clothing")
+	_check(locked_female.equipped_item_data.is_empty() and locked_female.inventory.is_empty(), "A locked authored outfit must remain exactly as specified, including an intentionally empty outfit")
 	_check(not String(female_skirt.get("garment_appearance", {}).get("material_id", "")).is_empty(), "NPC skirt should persist its material selection")
 	_check([35, 45, 55, 65].has(int(female_skirt.get("garment_appearance", {}).get("skirt_length_cm", 0))), "NPC skirt should receive a supported length")
 	_check(not female_skirt.get("garment_appearance", {}).get("regions", {}).is_empty(), "NPC skirt should persist per-region appearance")
+
+	var authored_none := CharacterState.new("authored_none_test", "Authored Unclothed NPC", Vector2i.ZERO)
+	authored_none.gender_presentation = "Feminine"
+	var authored_none_profile := {"params": {"top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none"}}
+	_check(not NpcGarmentAllocator.apply_to_state(authored_none, authored_none_profile), "Procedural allocation must skip a profile with explicit clothing omissions")
+	_check(authored_none.equipped_item_data.is_empty() and authored_none.inventory.is_empty(), "Explicitly empty authored clothing slots must remain empty")
 
 	var equipped_count := female.equipped_item_data.size()
 	NpcGarmentAllocator.apply_to_state(female)
