@@ -70,6 +70,7 @@ static func from_skeleton(skeleton: Skeleton3D, side: StringName) -> RefCounted:
 	rig.upper_len = rig.hip.distance_to(knee)
 	rig.lower_len = knee.distance_to(ankle)
 	rig.foot_len = ankle.distance_to(toe)
+	rig.rest_foot_forward = (toe - ankle).normalized()
 	if rig.upper_len <= 1e-5 or rig.lower_len <= 1e-5 or rig.foot_len <= 1e-5:
 		push_warning("LegRigBuilder: %s leg has a zero-length segment." % side)
 		return null
