@@ -83,6 +83,7 @@ func _test_layer_mode_overrides() -> void:
 		"garment_layer_mode": "over_armour"
 	}
 	assert(GarmentCatalog.get_layer_order_for_item(cloak_under) == 60, "Cloak should support an over-armour layer mode")
+	assert(GarmentCatalog.get_render_priority_for_visual("skirt") == 30, "Skirt should use its catalogue visual layer order")
 
 
 func _test_gender_neutral_equipping_with_npc_eligibility() -> void:
