@@ -57,7 +57,7 @@ func _run() -> void:
 		_check(legacy_clothed.equip_inventory_item("legacy_random_pants"), "Legacy pants should equip before migration")
 		simulation.register_character(legacy_clothed)
 		_check(String(legacy_clothed.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "tunic", "Legacy unfitted shirt should be replaced by a fitted tunic")
-		_check(String(legacy_clothed.equipped_item_data.get("pants", {}).get("garment_visual", "")) == "trousers", "Legacy unfitted pants should be replaced by fitted trousers")
+		_check(String(legacy_clothed.equipped_item_data.get("skirt", {}).get("garment_visual", "")) == "trousers", "Legacy unfitted pants should be replaced by fitted trousers")
 		_check(_has_inventory_instance(legacy_clothed, "legacy_random_shirt") and _has_inventory_instance(legacy_clothed, "legacy_random_pants"), "Replaced legacy clothing should remain in inventory")
 
 	var female := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
@@ -68,10 +68,10 @@ func _run() -> void:
 	_check(String(female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female NPC should receive the bikini top in the bra slot")
 	_check(not female.equipped_item_data.has("shirt") and not female.equipped_item_data.has("shoes"), "Female NPC should not layer generic outer Ara clothing over the fitted set")
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("skirt", "female")):
-		_check(String(female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female NPC should receive a fitted skirt in the pants slot")
+		_check(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female NPC should receive a fitted skirt in the pants slot")
 	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
-	var female_skirt: Dictionary = female.equipped_item_data.get("pants", {})
+	var female_skirt: Dictionary = female.equipped_item_data.get("skirt", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
 	_check(String(female_top.get("id", "")) == "bikini_top", "Female NPC top garment should be the completed bikini top")
 	_check(String(female_bottom.get("id", "")) == "bikini_bottom", "Female NPC bottom garment should be fitted bikini briefs")
@@ -136,10 +136,10 @@ func _run() -> void:
 	}, "player_start_test", Vector2i(6, 1))
 	_check(String(player_start.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female player should start with the bikini top equipped")
 	_check(String(player_start.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs equipped")
-	_check(String(player_start.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
+	_check(String(player_start.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	var player_top_appearance: Dictionary = player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
 	var player_bottom_appearance: Dictionary = player_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {})
-	var player_skirt_appearance: Dictionary = player_start.equipped_item_data.get("pants", {}).get("garment_appearance", {})
+	var player_skirt_appearance: Dictionary = player_start.equipped_item_data.get("skirt", {}).get("garment_appearance", {})
 	_check(material_ids.has(String(player_top_appearance.get("material_id", ""))), "Unspecified player starting top should use one of the 33 weighted catalogue materials")
 	_check(["white", "black", "grey", "brown"].has(String(player_top_appearance.get("colour_id", ""))), "Unspecified player starting top should use a natural plain colour")
 	_check(float(player_top_appearance.get("opacity", 0.0)) >= 0.9, "Unspecified player starting top should have no more than ten percent transparency")
@@ -161,7 +161,7 @@ func _run() -> void:
 	# Companion overrides are applied by the ordinary NPC registration path.
 	simulation.register_character(wren)
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Wren should have her black bikini top equipped")
-	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Wren should have her black skirt equipped")
+	_check(String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Wren should have her black skirt equipped")
 	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#080808", "Wren bikini should use authored near-black")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren bikini should use a plain, standard fabric")
 	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 0.9), "Wren's black bikini should have ten percent transparency")
@@ -169,10 +169,10 @@ func _run() -> void:
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 		_check(is_equal_approx(float(wren_fit.get(slider_name, -1.0)), 0.4), "Wren's %s brief slider should be authored to 0.4" % slider_name)
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
-	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
+	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored swimwear outfit should be protected from bulk NPC allocation")
 	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive fitted bikini briefs during registration")
-	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Registering Wren must not refill her unequipped outer clothing slots")
+	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Registering Wren must not refill her unequipped outer clothing slots")
 
 	var companion_overrides := [
 		{"id": "companion_mirabel_quill", "name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1},
@@ -206,7 +206,7 @@ func _run() -> void:
 		legacy_wren.equip_inventory_item(String(old_item.instance_id))
 	legacy_wren_simulation.register_character(legacy_wren)
 	_check(String(legacy_wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Restored Wren should be migrated to her black bikini top")
-	_check(String(legacy_wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Restored Wren should be migrated to her black skirt")
+	_check(String(legacy_wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Restored Wren should be migrated to her black skirt")
 	_check(legacy_wren.tags.has("clothing_loadout_locked"), "Restored Wren outfit should be protected from NPC bulk allocation")
 
 	var authored_npc := CampaignCharacterFactory.create_npc_state(
@@ -230,7 +230,7 @@ func _run() -> void:
 	var bra_regions: Dictionary = authored_npc.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("regions", {})
 	_check(String(bra_regions.get("cups", {}).get("colour", "")) == "#345678", "Authored bra cup colour must be preserved")
 	_check(String(bra_regions.get("band", {}).get("colour", "")) == "#ABCDEF", "Authored bra trim colour must be preserved")
-	_check(not authored_npc.equipped_item_data.has("pants"), "Procedural skirt selection must not overwrite an authored omission of bottoms")
+	_check(not authored_npc.equipped_item_data.has("skirt"), "Procedural skirt selection must not fill an authored omission of a skirt")
 
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
@@ -295,7 +295,7 @@ func _test_all_female_profiles() -> void:
 			_check(state.tags.has("clothing_loadout_authored"), "%s should record its authored clothing specification" % character_id)
 			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) != "bikini_top", "%s must not receive an unrequested procedural bra" % character_id)
 			_check(String(state.equipped_item_data.get("underBottom", {}).get("id", "")) != "bikini_bottom", "%s must not receive unrequested procedural briefs" % character_id)
-			_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) != "skirt", "%s must not receive an unrequested procedural skirt" % character_id)
+			_check(String(state.equipped_item_data.get("skirt", {}).get("id", "")) != "skirt", "%s must not receive an unrequested procedural skirt" % character_id)
 		checked += 1
 	_check(checked >= 7, "All seven female Hollowmere/companion profiles should be covered by the allocator test")
 
@@ -309,7 +309,7 @@ func _test_all_female_profiles() -> void:
 		_check(dagna.gender_presentation == "Feminine", "Dagna should be identified as a female companion")
 		_check(dagna.tags.has("clothing_loadout_authored"), "Dagna's supplied Ara clothing parameters should be treated as authored")
 		_check(String(dagna.equipped_item_data.get("underTop", {}).get("id", "")) != "bikini_top", "Dagna must not receive an unrequested procedural bra")
-		_check(String(dagna.equipped_item_data.get("pants", {}).get("id", "")) != "skirt", "Dagna must not receive an unrequested procedural skirt")
+		_check(String(dagna.equipped_item_data.get("skirt", {}).get("id", "")) != "skirt", "Dagna must not receive an unrequested procedural skirt")
 
 	var named_file := FileAccess.open("res://data/characters/campaign2_named_npc_profiles.json", FileAccess.READ)
 	_check(named_file != null, "Supplemental named NPC profiles should be readable")
@@ -330,7 +330,7 @@ func _test_all_female_profiles() -> void:
 			named_simulation.register_character(state)
 			_check(state.gender_presentation == "Feminine", "%s should be recognised as female from its named NPC profile (got %s)" % [character_id, state.gender_presentation])
 			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "%s should receive the bikini top" % character_id)
-			_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
+			_check(String(state.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
 			named_checked += 1
 		_check(named_checked >= 5, "All five supplemental female named NPCs should be covered by the allocator test")
 
