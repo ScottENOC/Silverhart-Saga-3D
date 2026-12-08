@@ -192,7 +192,7 @@ func _advance_unicorn_patrol_step() -> void:
 	var next_hex: Vector2i = path[1] if path[0] == unicorn.axial else path[0]
 	if HexGrid.distance(unicorn.axial, next_hex) != 1:
 		return
-	simulation.try_move_character_step(UNICORN_ID, next_hex)
+	simulation.try_move_character(UNICORN_ID, next_hex)
 
 
 func _on_character_moved(character_id: String, _from_hex: Vector2i, to_hex: Vector2i) -> void:
