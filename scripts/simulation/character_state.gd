@@ -183,10 +183,11 @@ func _equipment_item_is_valid(item: Dictionary, slot: String) -> bool:
 			return item_type == "helmet"
 		"accessory":
 			return item_type == "accessory"
-		"underTop", "underBottom", "shirt", "pants", "shoes":
-			return item_type == "clothing"
 		_:
-			return false
+			# Clothing slots are defined by item data, not a fixed code enum.
+			# This supports independent skirt, tights, dress, corset and cloak slots
+			# without adding a new CharacterState branch for every garment type.
+			return item_type == "clothing"
 
 
 func _weapon_requires_both_hands(item: Dictionary) -> bool:
