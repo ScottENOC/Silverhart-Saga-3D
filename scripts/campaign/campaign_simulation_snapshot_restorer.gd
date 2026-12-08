@@ -98,6 +98,10 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 			push_warning("Saved companion-to-companion relationships were invalid and have been reset.")
 			simulation.companion_bonds = CompanionBondState.new()
 
+	var sold_clothing_stock: Variant = data.get("clothing_sold_stock", {})
+	if sold_clothing_stock is Dictionary:
+		CampaignClothingService.restore_sold_stock(sold_clothing_stock)
+
 	var saved_clothing_orders: Variant = data.get("clothing_orders", [])
 	simulation.clothing_orders.clear()
 	if saved_clothing_orders is Array:
