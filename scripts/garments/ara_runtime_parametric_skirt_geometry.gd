@@ -21,8 +21,23 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	if body == null or body.info.size() != body.regions.size():
 		return _failure("Parametric skirt requires a complete Ara body coordinate model.")
 	var p := DEFAULTS.duplicate(true)
-	for key in appearance:
-		p[key] = appearance[key]
+	p["top"] = appearance.get("skirt_top", appearance.get("top", p.top))
+	p["length_ratio"] = appearance.get("skirt_length_ratio", appearance.get("length_ratio", p.length_ratio))
+	p["hem_width_ratio"] = appearance.get("skirt_hem_width_ratio", appearance.get("hem_width_ratio", p.hem_width_ratio))
+	p["hem_depth_ratio"] = appearance.get("skirt_hem_depth_ratio", appearance.get("hem_depth_ratio", p.hem_depth_ratio))
+	p["flare_start"] = appearance.get("skirt_flare_start", appearance.get("flare_start", p.flare_start))
+	p["flare_curve"] = appearance.get("skirt_flare_curve", appearance.get("flare_curve", p.flare_curve))
+	p["looseness"] = appearance.get("skirt_looseness", appearance.get("looseness", p.looseness))
+	p["ease_ratio"] = appearance.get("skirt_ease_ratio", appearance.get("ease_ratio", p.ease_ratio))
+	p["top_ease_ratio"] = appearance.get("skirt_top_ease_ratio", appearance.get("top_ease_ratio", p.top_ease_ratio))
+	p["slits"] = appearance.get("skirt_slits", appearance.get("slits", []))
+	if appearance.has("skirt_length_cm"):
+		p["length_cm"] = appearance.skirt_length_cm
+	elif appearance.has("length_cm"):
+		p["length_cm"] = appearance.length_cm
+	for key in ["profile", "length_cm"]:
+		if appearance.has(key):
+			p[key] = appearance[key]
 	var hip_y := float(body.landmarks.get("hip_y", 0.0))
 	var neck_y := float(body.landmarks.get("neck_y", 0.0))
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
@@ -108,9 +123,21 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			for j in range(96):
 				taut[i][j] = maxf(float(radii[i][j]), 0.25 * float(snapshot[(j + 95) % 96]) + 0.5 * float(snapshot[j]) + 0.25 * float(snapshot[(j + 1) % 96]))
 
+	var hip_centre_x := 0.0
+	var hip_samples := 0
+	for point in source:
+		if absf(point.y - hip_y) <= 0.12:
+			hip_centre_x += point.x
+			hip_samples += 1
+	if hip_samples > 0:
+		hip_centre_x /= float(hip_samples)
 	var hip_width := 0.0
-	for point in base_rings[0]:
-		hip_width = maxf(hip_width, absf(point.x - centres[0].x) * 2.0)
+	for point in source:
+		if absf(point.y - hip_y) <= 0.12:
+			hip_width = maxf(hip_width, absf(point.x - hip_centre_x) * 2.0)
+	if hip_width <= 0.001:
+		for point in base_rings[0]:
+			hip_width = maxf(hip_width, absf(point.x - centres[0].x) * 2.0)
 	var hem_width := maxf(hip_width * 0.8, hip_width * clampf(float(p.hem_width_ratio), 0.8, 4.0))
 	var rx := hem_width * 0.5
 	var rz := rx * clampf(float(p.hem_depth_ratio), 0.3, 1.5)
@@ -126,7 +153,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			var body_radius := float(radii[i][j])
 			var hanging_radius := lerpf(body_radius, float(taut[i][j]), looseness)
 			var ellipse_radius := 1.0 / sqrt(pow(direction.x / rx, 2.0) + pow(direction.y / rz, 2.0))
-			var radius := maxf(body_radius, hanging_radius, hanging_radius + (ellipse_radius - hanging_radius) * flare)
+			var radius := maxf(maxf(body_radius, hanging_radius), hanging_radius + (ellipse_radius - hanging_radius) * flare)
 			row.append(Vector3(centre.x + direction.x * radius, ys[i], centre.y + direction.y * radius))
 		rows.append(row)
 
