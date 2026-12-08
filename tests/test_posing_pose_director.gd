@@ -194,7 +194,7 @@ func _test_script_validation() -> void:
 	]}
 	_check(bool(PoseScript.validate(foot_script, known)["ok"]), "data-driven foot plant, step and release verbs validate")
 	var bad_foot_duration := PoseScript.validate({"steps": [{"at": 0.0, "do": "step_foot", "side": "left", "target": [0, 0, 0], "duration": -0.1}]}, known)
-	_check("duration cannot be negative" in " | ".join(bad_foot_duration["errors"]), "negative foot-step duration is rejected")
+	_check(" | ".join(bad_foot_duration["errors"]).contains("'duration' cannot be negative"), "negative foot-step duration is rejected")
 	var bad_foot_forward := PoseScript.validate({"steps": [{"at": 0.0, "do": "step_foot", "side": "left", "target": [0, 0, 0], "foot_forward": [1, 2]}]}, known)
 	_check("foot_forward" in " | ".join(bad_foot_forward["errors"]), "malformed foot direction is rejected")
 	var unregistered := PoseScript.validate({"steps": [{"at": 0.0, "do": "look_at", "target": "later.head"}]}, known)
