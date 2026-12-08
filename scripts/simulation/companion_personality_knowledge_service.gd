@@ -196,6 +196,7 @@ static func known_traits(simulation: WorldSimulation, companion_id: String) -> A
 
 static func personality_note(simulation: WorldSimulation, companion_id: String) -> String:
 	var id := _canonical_id(companion_id)
+	sync_from_evergreen_history(simulation, id)
 	var learned := known_traits(simulation, id)
 	if learned.is_empty():
 		return ""
