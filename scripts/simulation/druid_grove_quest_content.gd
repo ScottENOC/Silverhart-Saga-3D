@@ -124,6 +124,8 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 				]
 			)
 		}
+	if choice_id == "druid_grove_acknowledge":
+		return {"handled": true, "ok": true, "close": true}
 	if choice_id == "druid_grove_decline_trial":
 		return {"handled": true, "ok": true, "close": true}
 	if choice_id == "druid_grove_accept_trial":
