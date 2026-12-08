@@ -1,0 +1,69 @@
+extends SceneTree
+
+const CLOTHING = preload("res://scripts/simulation/campaign_clothing_service.gd")
+const SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	var simulation := WorldSimulation.new()
+	root.add_child(simulation)
+	var player := CharacterState.new("clothing_test_player", "Clothing Test Player", Vector2i.ZERO)
+	player.side = "player"
+	player.gold = 2000
+	simulation.player_character_id = player.id
+	simulation.register_character(player)
+
+	assert(CLOTHING.supported_garments().size() == 3, "Only the three fitted runtime garments are currently exposed.")
+	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
+	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
+	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")
+	assert(capital_stock.size() >= village_stock.size(), "Capital stores should have broader stock.")
+	for entry in village_stock + capital_stock:
+		assert(CLOTHING.SUPPORTED_VISUALS.has(String(entry.get("garment_id", ""))))
+		assert(not Dictionary(entry.get("appearance", {})).is_empty())
+
+	var purchased := CLOTHING.purchase_stock(player, village_stock[0])
+	assert(bool(purchased.get("ok", false)), "A generated clothing stock item should be purchasable.")
+	assert(player.gold < 2000)
+	var purchased_item: Dictionary = purchased.get("item", {})
+	assert(not Dictionary(purchased_item.get("garment_appearance", {})).is_empty())
+
+	var skirt_appearance := CLOTHING.default_tailor_appearance("skirt")
+	skirt_appearance["material_id"] = "satin"
+	skirt_appearance["colour"] = "#224466"
+	skirt_appearance["opacity"] = 0.63
+	skirt_appearance["skirt_length_ratio"] = 0.21
+	var before_gold := player.gold
+	var order := CLOTHING.commission(simulation, player, "skirt", skirt_appearance)
+	assert(bool(order.get("ok", false)), "A valid tailor order should be accepted.")
+	assert(player.gold < before_gold, "Tailor orders should charge gold up front.")
+	assert(CLOTHING.collect_ready(simulation, player).is_empty(), "A normal order must not be ready immediately.")
+	assert(simulation.clothing_orders.size() == 1)
+	var saved := SNAPSHOT_BUILDER.build(simulation, {}, {}, "player", 0, "", {})
+	assert(saved.get("clothing_orders", []).size() == 1, "Pending tailor orders must be included in campaign snapshots.")
+
+	simulation.clock.skip_world_seconds(9.0 * WorldClock.SECONDS_PER_HOUR)
+	var collected := CLOTHING.collect_ready(simulation, player)
+	assert(collected.size() == 1, "The order should become collectable after its in-game completion time.")
+	var garment_item: Dictionary = collected[0].get("item", {})
+	var exact_appearance: Dictionary = garment_item.get("garment_appearance", {})
+	assert(String(exact_appearance.get("material_id", "")) == "satin")
+	assert(String(exact_appearance.get("colour", "")) == "#224466")
+	assert(is_equal_approx(float(exact_appearance.get("opacity", 0.0)), 0.63))
+	assert(is_equal_approx(float(exact_appearance.get("skirt_length_ratio", 0.0)), 0.21))
+	assert(CLOTHING.collect_ready(simulation, player).is_empty(), "Collected orders must not duplicate garments.")
+
+	var free_order := CLOTHING.commission(simulation, player, "bikini_bottom", CLOTHING.default_tailor_appearance("bikini_bottom"), true)
+	assert(bool(free_order.get("ok", false)))
+	assert(int(free_order.get("price", -1)) == 0)
+	assert(float(free_order.get("completed_at", -1.0)) == simulation.clock.world_seconds)
+	assert(CLOTHING.collect_ready(simulation, player).size() == 1, "Dev commissions should be instant.")
+
+	var invalid := CLOTHING.validate_appearance("skirt", {"material_id": "not_a_fabric", "colour": "#123456"})
+	assert(not bool(invalid.get("ok", false)), "Unknown fabrics must be rejected.")
+	simulation.free()
+	quit()
