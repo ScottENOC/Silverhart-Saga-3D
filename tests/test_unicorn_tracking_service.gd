@@ -33,6 +33,12 @@ func _initialize() -> void:
 	simulation.register_character(player)
 	var unicorn := CharacterState.new("wild_unicorn", "Wild Unicorn", Vector2i(8, 0))
 	simulation.register_character(unicorn)
+	assert(TRACKING.current_waypoint_index(simulation) == -1, "Track age must remain unknown until the patrol runtime sets its current waypoint.")
+	simulation.campaign_journal.world_flags["wild_unicorn_patrol_target_index"] = 5
+	assert(TRACKING.current_waypoint_index(simulation) == 5, "Track age must use the patrol's authoritative waypoint index, not the nearest point to its current hex.")
+	unicorn.alive = false
+	assert(TRACKING.current_waypoint_index(simulation) == -1, "A defeated unicorn must not provide a live patrol age.")
+	unicorn.alive = true
 	assert(not TRACKING.can_earn_trust(simulation), "Trust cannot be earned while the unicorn is remote.")
 	assert(not TRACKING.can_earn_trust(simulation, 0), "A separate occupied hex is not within zero range.")
 	assert(simulation.try_move_character(unicorn.id, Vector2i(1, 0)), "The test can move the unicorn adjacent through the simulation.")

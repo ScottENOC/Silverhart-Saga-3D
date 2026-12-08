@@ -39,6 +39,7 @@ const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_c
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const DRUID_GROVE_ENCOUNTER_SERVICE = preload("res://scripts/simulation/druid_grove_encounter_service.gd")
+const UNICORN_TRACKING_SERVICE = preload("res://scripts/simulation/unicorn_tracking_service.gd")
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
@@ -2102,6 +2103,8 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 0)
 	var unicorn := CharacterState.new(DRUID_GROVE_CONTENT.UNICORN_ID, "Wild Unicorn", player.axial + Vector2i(1, 0))
 	simulation.register_character(unicorn)
+	simulation.campaign_journal.world_flags["wild_unicorn_patrol_target_index"] = 5
+	assert(UNICORN_TRACKING_SERVICE.current_waypoint_index(simulation) == 5, "The tracking interaction must read the saved patrol target index.")
 	var trust := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"})
 	assert(bool(trust.get("ok", false)))
 	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 1)
