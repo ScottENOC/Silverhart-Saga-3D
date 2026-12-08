@@ -369,7 +369,7 @@ static func _lay_on(points: Array[Vector3], normals: Array[Vector3], line: Array
 	for iteration in range(passes):
 		var previous := result.duplicate()
 		for i in range(1, result.size() - 1):
-			var smoothed := (previous[i - 1] + previous[i] * 2.0 + previous[i + 1]) * 0.25
+			var smoothed: Vector3 = (previous[i - 1] + previous[i] * 2.0 + previous[i + 1]) * 0.25
 			var index := _nearest_skin(points, normals, smoothed, sides[i])
 			if index >= 0:
 				var normal: Vector3 = normals[index].normalized()
