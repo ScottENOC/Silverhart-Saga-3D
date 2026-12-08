@@ -5,6 +5,10 @@ const WORLD_STREAM = preload("res://scripts/world/campaign2_regional_world_strea
 const ACTOR_RUNTIME = preload("res://scripts/world/campaign2_druid_grove_actor_runtime.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const ANIMAL_CATALOG = preload("res://scripts/simulation/animal_catalog.gd")
+const DIALOGUE_PANEL_SCRIPT = preload("res://scripts/ui/campaign_dialogue_panel.gd")
+const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campaign_conversation_controller.gd")
+const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
+const RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_tests")
@@ -15,8 +19,6 @@ func _run_tests() -> void:
 	var terrain := TERRAIN_DATA.new() as Campaign2WorldTerrainData
 	var simulation := WorldSimulation.new()
 	simulation.player_character_id = "player"
-	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
-	simulation.register_character(player)
 	simulation.world_cell_loader.terrain_data = terrain
 	var stream := WORLD_STREAM.new() as Campaign2RegionalWorldStream
 	stream.terrain_data = terrain
@@ -37,6 +39,21 @@ func _run_tests() -> void:
 	assert(unicorn.creature_kind == "unicorn", "The wild unicorn must use its own animal profile, not a horse or deer profile.")
 	assert(not unicorn.mountable and unicorn.mount_size == 0, "The source unicorn is never a rideable mount.")
 	assert(ANIMAL_CATALOG.has_profile("unicorn"), "The dedicated unicorn profile must be part of the shared animal catalogue.")
+
+	# Put the player on a free adjacent hex and exercise the actual world
+	# interaction -> conversation controller -> dialogue panel route.
+	var player_hex := Vector2i.ZERO
+	for neighbour in HexGrid.neighbors(nessa.axial):
+		if (
+			simulation.map_data.has_cell(neighbour)
+			and simulation.map_data.is_walkable(neighbour)
+			and not simulation.occupied_hexes.has(neighbour)
+		):
+			player_hex = neighbour
+			break
+	assert(player_hex != Vector2i.ZERO, "A walkable adjacent player hex must exist beside Elder Nessa.")
+	var player := CharacterState.new("player", "Player", player_hex)
+	simulation.register_character(player)
 
 	# Asking about the unicorn is a conversation step; accepting the task
 	# registers the three actual hostile wolf CharacterStates.
@@ -72,6 +89,27 @@ func _run_tests() -> void:
 	for wolf_id in DRUID_GROVE_CONTENT.WOLF_IDS:
 		var wolf_actor := runtime.actors_by_id.get(wolf_id) as CreatureActor
 		assert(wolf_actor != null and wolf_actor.creature_kind == "wolf", "Every registered Grove wolf must receive a live creature presentation.")
+
+	var dialogue_panel := DIALOGUE_PANEL_SCRIPT.new() as CampaignDialoguePanel
+	root.add_child(dialogue_panel)
+	var conversation := CONVERSATION_CONTROLLER_SCRIPT.new() as CampaignConversationController
+	root.add_child(conversation)
+	var runtime_host := RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	var world_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
+	root.add_child(world_interaction)
+	await process_frame
+	assert(bool(conversation.configure(dialogue_panel).get("ok", false)))
+	assert(bool(world_interaction.configure(simulation, runtime_host, conversation).get("ok", false)))
+	var interaction_result := world_interaction.interact_with_character("elder_nessa_wren")
+	assert(bool(interaction_result.get("ok", false)), "Click interaction must open Nessa's source dialogue through the shared conversation controller.")
+	assert(conversation.session.active)
+	assert(dialogue_panel.visible and dialogue_panel.speaker_text == "Elder Nessa Wren")
+	conversation.finish_conversation("test_complete")
+	world_interaction.queue_free()
+	conversation.queue_free()
+	dialogue_panel.queue_free()
+	runtime_host.free()
+	await process_frame
 
 	var clickable_unicorn := CreatureActor.new()
 	clickable_unicorn.set_meta("campaign2_npc_id", "wild_unicorn")
