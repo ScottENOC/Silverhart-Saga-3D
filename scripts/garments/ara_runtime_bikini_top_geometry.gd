@@ -72,6 +72,7 @@ static func build(body: AraRuntimeBody, body_variant: String = "female") -> Dict
 		"strings": strings_result.meshes,
 		"grids": grids,
 		"lifted_grids": lifted,
+		"cup_fits": cups,
 		"diagnostics": diagnostics
 	}
 
@@ -138,11 +139,19 @@ static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> void:
 		if best_distance == INF:
 			return
 		cup.anchor = best
-	var half := clampf(nx - 1.2 * CM, 6.0 * CM, 9.0 * CM)
+	# The chest joint is Ara's best available nipple-centre proxy. Measure the lateral
+	# front-surface reach, then use one shared half-width on both sides of that anchor.
+	# The cup still projects radially onto the flank, but its front-view triangle is no
+	# longer biased several centimetres outward as it was with the old 0.5/1.5 offsets.
+	var lateral_reach := maxf(0.0, silhouette - nx)
+	var medial_reach := maxf(0.0, nx - 1.2 * CM)
+	var half := clampf(maxf(lateral_reach, medial_reach), 6.0 * CM, 9.0 * CM)
 	var base_y := ny - half * 0.7
-	cup.inner = Vector2(nx - half * 0.5, base_y)
-	cup.outer = Vector2(nx + half * 1.5, base_y)
+	cup.inner = Vector2(nx - half, base_y)
+	cup.outer = Vector2(nx + half, base_y)
 	cup.apex = Vector2(nx, ny + half * 1.25)
+	cup["half_width"] = half
+	cup["measured_silhouette_x"] = silhouette
 
 
 static func _fit_male(cup: Dictionary) -> void:
