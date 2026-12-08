@@ -123,6 +123,24 @@ func _set_loading_stage(message: String, detail: String, progress: float) -> voi
 	loading_detail.text = detail
 	loading_bar.value = progress
 
+
+func _on_dev_tailor_requested(garment_id: String, appearance: Dictionary) -> void:
+	if not DEV_MODE_ACCESS.is_enabled() or simulation == null:
+		return
+	var player := simulation.get_character("player")
+	if player == null:
+		return
+	var result := CampaignClothingService.commission(simulation, player, garment_id, appearance, true)
+	if not bool(result.get("ok", false)):
+		push_warning("Developer tailor could not create garment: %s" % String(result.get("reason", "unknown")))
+		return
+	var collected := CampaignClothingService.collect_ready(simulation, player)
+	if collected.is_empty():
+		push_warning("Developer tailor order was accepted but its garment could not be added to inventory.")
+		return
+	if campaign_hud != null:
+		campaign_hud.show_social_notification("Developer tailor created %s." % String(collected[0].get("item", {}).get("name", garment_id)))
+
 func _on_character_created(profile: Dictionary) -> void:
 	loading_layer.visible = true
 	# Resolve constants dynamically from the preloaded location Script. This
@@ -164,6 +182,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_hud.narrative_cutscene_choice_selected.connect(_on_narrative_cutscene_choice_selected)
 	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
 	campaign_hud.dev_level_up_requested.connect(_on_dev_level_up_requested)
+	campaign_hud.dev_tailor_requested.connect(_on_dev_tailor_requested)
 
 	# The campaign root owns multi-story site runtimes. Individual settlement
 	# components receive this host as a service; they do not own its lifecycle.
