@@ -31,7 +31,8 @@ static func build(body: AraRuntimeBody, body_variant: String = "female") -> Dict
 		if body_variant == "male":
 			_fit_male(cup)
 		else:
-			_fit_female(cup, front_caster)
+			if not _fit_female(cup, front_caster):
+				return _failure("Bikini cup anchor is too close to the chest midline to fit without crossing it (side %d)." % int(cup.side))
 	var centre_z := float(body.landmarks.get("torso_z", 0.0)) - 2.0 * CM
 	var grids: Array = []
 	var diagnostics := {"radial_misses": 0, "front_fallbacks": 0, "nearest_fallbacks": 0, "trimmed_rows": 0, "built_cups": 0}
@@ -112,7 +113,7 @@ static func _chest_faces(body: AraRuntimeBody) -> PackedInt32Array:
 	return selected
 
 
-static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> void:
+static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> bool:
 	var side := int(cup.side)
 	var anchor: Vector2 = cup.anchor
 	var nx := anchor.x
@@ -162,13 +163,14 @@ static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> void:
 	var maximum_half_width := maxf(0.0, nx - midline_clearance - 0.01 * CM)
 	var half := minf(target_half, maximum_half_width)
 	if half <= 0.0:
-		return
+		return false
 	var base_y := ny - half * 0.7
 	cup.inner = Vector2(nx - half, base_y)
 	cup.outer = Vector2(nx + half, base_y)
 	cup.apex = Vector2(nx, ny + half * 1.25)
 	cup["half_width"] = half
 	cup["measured_silhouette_x"] = silhouette
+	return true
 
 
 static func _fit_male(cup: Dictionary) -> void:
