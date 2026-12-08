@@ -41,6 +41,7 @@ func attach_result(
 		instance.set_meta("ara_external_garment", true)
 		instance.set_meta("ara_runtime_garment", garment_id)
 		instance.set_meta("ara_source_garment", String(part.get("sourceGarment", garment_id)))
+		instance.set_meta("garment_region", String(part.get("region", "body")))
 		instance.transform = target_transform
 		target_parent.add_child(instance)
 		instance.skeleton = instance.get_path_to(target_skeleton)
