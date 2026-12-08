@@ -80,13 +80,13 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
 		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
 			return false
-		# Old Ara random outfits may occupy a slot without a matching fitted GLB.
-		# Keep that item in inventory, but replace the equipped visual with a
-		# catalogue garment that has a real runtime attachment.
+		# Old Ara random outfits may occupy a slot without a supported catalogue visual.
+		# Keep that item in inventory, but equip a catalogue item handled by the
+		# shared live-body runtime garment generator.
 		if not state.unequip_equipment_slot(slot):
 			return false
 		changed = true
-	# Reuse an existing unequipped item only if its fitted asset is installed.
+	# Reuse an existing unequipped item only if its catalogue visual is supported.
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
 			continue
