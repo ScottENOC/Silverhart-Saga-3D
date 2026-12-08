@@ -133,6 +133,10 @@ static func resolve_tavern_brawl(simulation: WorldSimulation, session: Dictionar
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
+		return DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
+	if npc_id == DRUID_GROVE_CONTENT.UNICORN_ID:
+		return DRUID_GROVE_CONTENT.dialogue_for_unicorn(simulation)
 	var crimson_dialogue := CRIMSON_COURT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if not crimson_dialogue.is_empty():
 		# High Cleric Adelram also serves as counsel in Seraphine's final
