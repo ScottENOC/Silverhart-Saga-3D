@@ -41,7 +41,7 @@ func _run_tests() -> void:
 	# Asking about the unicorn is a conversation step; accepting the task
 	# registers the three actual hostile wolf CharacterStates.
 	var offer := DRUID_GROVE_CONTENT.resolve_choice(simulation, "druid_grove_ask_unicorn")
-	assert(bool(offer.get("ok", false)) and simulation.campaign_journal.quest_state("druid_grove").is_empty())
+	assert(bool(offer.get("ok", false)) and simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.OLD_FAITH_ID).is_empty())
 	var accepted := DRUID_GROVE_CONTENT.resolve_choice(simulation, "druid_grove_accept_trial")
 	assert(bool(accepted.get("quest_started", false)))
 	for wolf_id in DRUID_GROVE_CONTENT.WOLF_IDS:
@@ -74,6 +74,9 @@ func _run_tests() -> void:
 		assert(wolf_actor != null and wolf_actor.creature_kind == "wolf", "Every registered Grove wolf must receive a live creature presentation.")
 
 	runtime.free()
+	for chunk_node in stream.chunk_nodes.values():
+		if chunk_node is Node:
+			chunk_node.free()
 	stream.free()
 	simulation.free()
 	print("Druid Grove live actor and unicorn patrol runtime tests passed.")
