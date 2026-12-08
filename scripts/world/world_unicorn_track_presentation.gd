@@ -92,7 +92,7 @@ static func _add_track(parent: Node3D, terrain_data: Campaign2WorldTerrainData, 
 	hit_shape.shape = hit_sphere
 	hit_shape.position.y = 0.08
 	root.add_child(hit_shape)
-	root.configure(simulation, hex)
+	root.call("configure", simulation, hex)
 	parent.add_child(root)
 	var next_hex := hex + direction
 	var origin := HexGrid.axial_to_world(hex, radius, terrain_data.elevation_for_hex(hex))
