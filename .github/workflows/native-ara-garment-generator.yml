@@ -2,7 +2,7 @@ name: Native Ara garment generator
 
 on:
   pull_request:
-    branches: [dev]
+    branches: [dev, feature/native-godot-garment-generator]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
       - "tests/test_ara_runtime_skinning.gd"
