@@ -73,7 +73,7 @@
       "subType": "melee",
       "damage": 1,
       "range": 1,
-      "hands": 2,
+      "hands": 1,
       "buyPrice": 20,
       "equipment_slot": "weapon",
       "weight": 3,
