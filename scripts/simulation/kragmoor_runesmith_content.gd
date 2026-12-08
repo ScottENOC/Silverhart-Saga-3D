@@ -6,6 +6,7 @@ extends RefCounted
 const TRUST_QUEST_ID := "kragmoor_runesmith_trust"
 const TEACH_QUEST_ID := "kragmoor_runesmith_teach"
 const NPC_ID := "deepholds_runesmith"
+const CRAFTING_SERVICE = preload("res://scripts/simulation/campaign_crafting_service.gd")
 const DWARVEN_FACTION_ID := "dwarven_kingdom"
 const ORE_ITEM_ID := "starmetal_ore"
 const TRUST_REWARD_STANDING := 15.0
@@ -133,11 +134,13 @@ static func _runesmith_dialogue(simulation: WorldSimulation) -> Dictionary:
 				{"id": "conversation_end", "label": "Not right now."}])
 		return _dialogue("Thrain Emberhand",
 			"You have earned my trust. To teach the craft to someone born beyond the mountain, I need to see the Deepholds trust you as well.",
-			[{"id": "conversation_end", "label": "I'll earn that standing."}])
+			[{"id": "kragmoor_runesmith_craft_for_hire", "label": "Craft me something."},
+			{"id": "conversation_end", "label": "I'll earn that standing."}])
 
 	return _dialogue("Thrain Emberhand",
 		"Now the forge answers your own hand. Use it well. Bring me the makings and enough coin for my time, and I'll turn them into something worth carrying.",
-		[{"id": "conversation_end", "label": "Good to know."}])
+		[{"id": "kragmoor_runesmith_craft_for_hire", "label": "Craft me something."},
+		{"id": "conversation_end", "label": "Good to know."}])
 
 
 static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
@@ -152,6 +155,8 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return _accept_teaching(simulation)
 		"kragmoor_runesmith_teach_turn_in":
 			return _turn_in_teaching(simulation)
+		"kragmoor_runesmith_craft_for_hire":
+			return {"handled": true, "ok": true, "dialogue": CRAFTING_SERVICE.dialogue_for_thrain(simulation)}
 		_:
 			return {"handled": false}
 

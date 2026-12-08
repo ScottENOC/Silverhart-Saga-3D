@@ -13,7 +13,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 |---|---:|---:|---|
 | Named NPC roster | 120 named NPCs across three explicit rosters | All 120 stable tracker identities match current target profile or placement data | **No static identity-record gap; runtime integration remains unverified** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
-| Quests | 72 explicit source quest IDs | 37 explicit target quest IDs; 28 exact ID matches | **44 enumerated source IDs have no exact target ID** |
+| Quests | 72 explicit source quest IDs | 71 source IDs have target-side content or an adapted module; 8 separate target-only IDs | **1 source quest has no target implementation: `orc_stronghold_trust`** |
 
 These are inventory counts, not a completion percentage. A profile, placement, dialogue string or quest ID is not proof that the associated actor can spawn, the full dialogue tree is reachable, or the quest's consequences work in a playable campaign.
 
@@ -120,10 +120,11 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **59 unique quest IDs** registered on `dev` across the central quest registry, companion first-contact content, companion chapter chains and prerequisite quests.
-- Exact ID overlap: **51**.
-- Source IDs without an exact target ID: **21**.
-- Target-only IDs: **8**.
+- Historical target inventory at the 2026-11-26 snapshot: **59 unique registered quest IDs**. This count is superseded by the current reconciliation below; aggregate modules and adapted quest content mean the current source coverage cannot be inferred from the old registry total.
+- Historical exact-ID overlap at the 2026-11-26 snapshot: **51** (superseded).
+- Historical unmatched source IDs at that snapshot: **21** (superseded).
+- Current reconciliation: **71 of 72** source IDs have target-side content or an adapted module; **`orc_stronghold_trust`** has no target implementation found.
+- Target-only IDs: **8**. See [the 2026-12-08 quest mechanics reconciliation](campaign2_quest_mechanics_reconciliation_2026-12-08.md).
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
 
@@ -144,7 +145,7 @@ I compared each target definition and its stated objective against the source qu
 
 **Net result:** the current target registry contains 59 unique quest definitions. **51 match source IDs exactly**, **21 source IDs remain unmatched**, and **8 target IDs are additions/adaptations**. `northwatch_siege` remains a partial-mapping candidate for `border_war`, not an accepted equivalence. Three target-only quests formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The source census reconciles: 50 exact matches plus 22 unmatched IDs.
 
-### Source IDs without an exact target ID — 21
+### Historical source IDs without an exact target ID (2026-11-26 snapshot) — 21; superseded by the 2026-12-08 reconciliation
 
 **Campaign 2 dialogue/index IDs — 11**
 

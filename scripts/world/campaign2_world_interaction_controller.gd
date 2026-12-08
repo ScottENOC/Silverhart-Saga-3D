@@ -99,7 +99,11 @@ func interact_with_object(
 		if runtime == null:
 			return {"ok": false, "reason": "no_active_multistory_location"}
 		result = runtime.interact_with_tile_object(simulation.player_character_id, object_id)
-	var body := String(result.get("status_message", ""))
+	var body := String(result.get("text", result.get("status_message", "")))
+	var prompt_speaker := String(result.get("speaker", object_label))
+	var prompt_choices: Array = result.get("choices", [
+		{"id": "conversation_end", "label": "Close", "text": "", "ends_conversation": true}
+	])
 	if not bool(result.get("ok", false)):
 		match String(result.get("reason", "")):
 			"object_not_nearby":
@@ -121,10 +125,10 @@ func interact_with_object(
 	if body.is_empty():
 		return result
 	var prompt := conversation_controller.present_prompt(
-		object_label,
+		prompt_speaker,
 		"",
 		body,
-		[{"id": "conversation_end", "label": "Close", "text": "", "ends_conversation": true}],
+		prompt_choices,
 		"neutral",
 		"player",
 		object_id

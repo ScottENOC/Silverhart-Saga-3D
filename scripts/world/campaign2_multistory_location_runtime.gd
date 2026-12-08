@@ -1,5 +1,7 @@
 class_name Campaign2MultiStoryLocationRuntime
 extends Node3D
+
+const LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 ## Renders and controls one source-authored multi-story Campaign 2 location.
 ## The host places this node at the location's world anchor; floor geometry is
 ## built relative to that anchor while simulation cells retain global axial IDs.
@@ -14,7 +16,6 @@ const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster
 const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const CAMPAIGN_NPC_PLACEMENT_REGISTRY = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
-const LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
 const FLOOR_HEIGHT: float = 3.2
 
@@ -187,6 +188,8 @@ func interact_with_tile_object(character_id: String, object_id: String) -> Dicti
 	var object_hex := Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
 	if HexGrid.distance(character.axial, object_hex) > 1:
 		return {"ok": false, "reason": "object_not_nearby"}
+	if String(target.get("type", "")) == "rune_forge":
+		return LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_world_object(simulation, object_id)
 	var read_id := String(target.get("read_id", "")).strip_edges()
 	match read_id:
 		"wizard_corruption_ledger":
