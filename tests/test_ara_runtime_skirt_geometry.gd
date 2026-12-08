@@ -90,10 +90,11 @@ func _test_parametric_skirt(body: AraRuntimeBody) -> void:
 		"skirt_looseness": 0.9
 	})
 	assert(fitted.ok, String(fitted.get("error", "custom flare skirt build failed")))
+	var unslit_mid: Dictionary = PARAMETRIC_SKIRT.build(body, {"skirt_length_cm": 45.0})
 	var slit: Dictionary = PARAMETRIC_SKIRT.build(body, {
 		"skirt_length_cm": 45.0,
 		"skirt_slits": [{"angle_deg": 90.0, "height_ratio": 0.4, "width_ratio": 0.14}]
 	})
 	assert(slit.ok, String(slit.get("error", "slit skirt build failed")))
 	assert(int(slit.diagnostics.slits) == 1, "Skirt geometry should retain a requested side slit")
-	assert(slit.mesh.face_sizes.size() < default_result.mesh.face_sizes.size(), "A slit should remove the corresponding skirt faces to create an opening")
+	assert(slit.mesh.face_sizes.size() < unslit_mid.mesh.face_sizes.size(), "A slit should remove the corresponding skirt faces to create an opening")
