@@ -72,6 +72,20 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			source.append(body.p(vertex))
 	if source.size() < 3:
 		return _failure("Skirt builder could not find trunk and leg surface points.")
+	var hip_centre_x := 0.0
+	var hip_samples := 0
+	for point in source:
+		if absf(point.y - hip_y) <= 0.12:
+			hip_centre_x += point.x
+			hip_samples += 1
+	if hip_samples > 0:
+		hip_centre_x /= float(hip_samples)
+	var hip_width := 0.0
+	for point in source:
+		if absf(point.y - hip_y) <= 0.12:
+			hip_width = maxf(hip_width, absf(point.x - hip_centre_x) * 2.0)
+	if hip_width <= 0.001:
+		hip_width = 0.3
 
 	var row_count := maxi(8, ceili((y_top - y_bottom) / 0.22))
 	var ys: Array[float] = []
@@ -82,7 +96,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var previous: Array[Vector3] = []
 	var fallback_count := 0
 	for y in ys:
-		var ring := _body_ring(source, y, torso_z, hip_y, previous, float(p.top_ease_ratio), float(p.ease_ratio))
+		var ring := _body_ring(source, y, torso_z, hip_y, previous, float(p.top_ease_ratio) * hip_width, float(p.ease_ratio) * hip_width)
 		if ring.is_empty():
 			return _failure("Could not construct a safe body-hugging skirt ring.")
 		if ring.size() != 96:
@@ -123,21 +137,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			for j in range(96):
 				taut[i][j] = maxf(float(radii[i][j]), 0.25 * float(snapshot[(j + 95) % 96]) + 0.5 * float(snapshot[j]) + 0.25 * float(snapshot[(j + 1) % 96]))
 
-	var hip_centre_x := 0.0
-	var hip_samples := 0
-	for point in source:
-		if absf(point.y - hip_y) <= 0.12:
-			hip_centre_x += point.x
-			hip_samples += 1
-	if hip_samples > 0:
-		hip_centre_x /= float(hip_samples)
-	var hip_width := 0.0
-	for point in source:
-		if absf(point.y - hip_y) <= 0.12:
-			hip_width = maxf(hip_width, absf(point.x - hip_centre_x) * 2.0)
-	if hip_width <= 0.001:
-		for point in base_rings[0]:
-			hip_width = maxf(hip_width, absf(point.x - centres[0].x) * 2.0)
+
 	var hem_width := maxf(hip_width * 0.8, hip_width * clampf(float(p.hem_width_ratio), 0.8, 4.0))
 	var rx := hem_width * 0.5
 	var rz := rx * clampf(float(p.hem_depth_ratio), 0.3, 1.5)
