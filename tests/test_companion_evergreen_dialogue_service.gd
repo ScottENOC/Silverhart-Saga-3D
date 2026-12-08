@@ -57,7 +57,7 @@ func _test_learned_personality_clues_and_notes() -> void:
 			personality_choice = choice
 			break
 	_check(not personality_choice.is_empty(), "Wren's authored mercy conversation is available")
-		var personality_result := PERSONALITY_DIALOGUE.resolve_choice(simulation, personality_choice)
+	var personality_result := PERSONALITY_DIALOGUE.resolve_choice(simulation, personality_choice)
 	_check(bool(personality_result.get("ok", false)), "Wren's authored personality conversation resolves")
 	_check(int(PERSONALITY_KNOWLEDGE.known_trait(simulation, "wren_talbot", "mercy").get("level", 0)) == 1, "hearing Wren's mercy topic teaches the first source-authored clue")
 	var relationship_after := STORE.relationship_state_for(simulation).snapshot("wren_talbot")
