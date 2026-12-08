@@ -38,7 +38,7 @@ concurrency:
 
 jobs:
   generate:
-    name: Generate the Hollowmere cast with Ara
+    name: Regenerate Mira's clean Ara base body
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -63,25 +63,25 @@ jobs:
           cd /tmp/ara-3d-gen
           python "$GITHUB_WORKSPACE/tools/ara/patch_layering.py"
 
-      - name: Validate and generate all village characters
+      - name: Generate Mira's clean base body only
         shell: bash
         run: |
           set -euo pipefail
           cd /tmp/ara-3d-gen
           python -m py_compile "$GITHUB_WORKSPACE/tools/ara/build_hollowmere_npcs.py"
-          python "$GITHUB_WORKSPACE/tools/ara/build_hollowmere_npcs.py" --out "$GITHUB_WORKSPACE/art/characters/hollowmere"
+          python "$GITHUB_WORKSPACE/tools/ara/build_hollowmere_npcs.py" --out "$GITHUB_WORKSPACE/art/characters/hollowmere" --only mira_ashbrook
 
       - name: Install Blender for gendered adult anatomy integration
         run: |
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
 
-      - name: Integrate Workshop anatomy into every adult NPC model
+      - name: Integrate Workshop anatomy into Mira only
         shell: bash
         run: |
           set -euo pipefail
           python -m py_compile tools/ara/integrate_hollowmere_anatomy.py
-          python tools/ara/integrate_hollowmere_anatomy.py --directory art/characters/hollowmere
+          python tools/ara/integrate_hollowmere_anatomy.py --directory art/characters/hollowmere --only mira_ashbrook
 
       - name: Verify Mira's clean base-body export
         run: |
@@ -110,7 +110,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/hollowmere-body-review
-          for character in elder_marta mira_ashbrook dray; do
+          for character in mira_ashbrook; do
             blender --background --python-exit-code 1 \
               --python tools/blender/inspect_character.py -- \
               --input "art/characters/hollowmere/$character.glb" \
@@ -126,8 +126,8 @@ jobs:
         with:
           name: hollowmere-npc-models
           path: |
-            art/characters/hollowmere/*.glb
-            art/characters/hollowmere/*.params.json
+            art/characters/hollowmere/mira_ashbrook.glb
+            art/characters/hollowmere/mira_ashbrook.params.json
             art/characters/hollowmere/profiles.json
             build/hollowmere-body-review/
           if-no-files-found: error
@@ -140,12 +140,12 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add art/characters/hollowmere/
+          git add art/characters/hollowmere/mira_ashbrook.glb art/characters/hollowmere/mira_ashbrook.params.json art/characters/hollowmere/profiles.json
           if git diff --cached --quiet; then
-            echo "Hollowmere models already match the generated anatomy pipeline."
+            echo "Mira's clean body already matches the generated anatomy pipeline."
             exit 0
           fi
-          git commit -m "Regenerate Hollowmere NPC models with current gendered anatomy"
+          git commit -m "Regenerate Mira Ashbrook clean base body"
           git fetch origin
           # Reapply the generated-model commit on top of the latest branch tip.
           # A plain rebase can silently leave HEAD behind when the trigger SHA

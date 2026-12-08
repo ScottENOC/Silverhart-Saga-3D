@@ -73,6 +73,7 @@ def apply_female_anatomy(source: Path, output: Path, shared_plan: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--directory", type=Path, required=True)
+    parser.add_argument("--only", action="append", default=[], help="Only integrate anatomy for these character IDs.")
     args = parser.parse_args()
     directory = args.directory.resolve()
     manifest_path = directory / "profiles.json"
@@ -84,9 +85,16 @@ def main() -> None:
     female_plan = Path("/tmp/hollowmere-female-anatomy-subdivision-plan.json")
     female_plan.unlink(missing_ok=True)
     female_plan_ready = False
+    selected_ids = set(args.only)
+    available_ids = {str(character.get("id", "")) for character in manifest.get("characters", [])}
+    unknown_ids = selected_ids - available_ids
+    if unknown_ids:
+        raise SystemExit(f"Unknown --only character IDs: {', '.join(sorted(unknown_ids))}")
     try:
         for character in manifest.get("characters", []):
             character_id = str(character["id"])
+            if selected_ids and character_id not in selected_ids:
+                continue
             params = character.get("params", {})
             age = float(params.get("age", 0.0))
             if age < ADULT_AGE_THRESHOLD:
@@ -141,7 +149,8 @@ def main() -> None:
             print(f"Integrated anatomy: {character_id} ({'male' if int(params.get('gender', 0)) == 1 else 'female'})", flush=True)
     finally:
         female_plan.unlink(missing_ok=True)
-    print(f"Integrated current gender-specific anatomy into {processed} adult Hollowmere models; skipped {skipped} non-adult models.", flush=True)
+    scope = ", ".join(sorted(selected_ids)) if selected_ids else "all profiles"
+    print(f"Integrated current gender-specific anatomy into {processed} adult Hollowmere models ({scope}); skipped {skipped} non-adult models.", flush=True)
 
 
 if __name__ == "__main__":
