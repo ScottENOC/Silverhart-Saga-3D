@@ -87,6 +87,7 @@ static func _add_track(parent: Node3D, terrain_data: Campaign2WorldTerrainData, 
 	root.set_meta("campaign2_unicorn_track_direction", direction)
 	root.set_meta("campaign2_unicorn_track_segment_index", segment_index)
 	var hit_shape := CollisionShape3D.new()
+	hit_shape.name = "CollisionShape3D"
 	var hit_sphere := SphereShape3D.new()
 	hit_sphere.radius = 0.48
 	hit_shape.shape = hit_sphere
