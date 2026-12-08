@@ -176,10 +176,26 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 		}
 	var appearance := {"recipe_id": recipe_id, "material_id": material_id, "colour_id": colour_id, "colour": String(colour.get("hex", "#E9E5D9")), "opacity": opacity, "regions": regions}
 	if String(garment.get("id", "")) == "skirt":
-		var lengths := [32, 40, 48, 56, 64]
-		var hem_widths := [1.0, 1.12, 1.28, 1.45, 1.6]
-		appearance["skirt_length_cm"] = lengths[rng.randi_range(0, lengths.size() - 1)]
-		appearance["skirt_hem_width"] = hem_widths[rng.randi_range(0, hem_widths.size() - 1)]
+		# Ratios are relative to the wearer's hip-to-ankle span and hip width.
+		# The runtime clamps random skirts to >=32 cm; tailor orders may explicitly use 18 cm.
+		var length_ratios := [0.38, 0.5, 0.62, 0.78, 0.98, 1.12]
+		var hem_width_ratios := [1.25, 1.45, 1.7, 1.95, 2.25]
+		appearance["skirt_length_ratio"] = length_ratios[rng.randi_range(0, length_ratios.size() - 1)]
+		appearance["skirt_hem_width_ratio"] = hem_width_ratios[rng.randi_range(0, hem_width_ratios.size() - 1)]
+		appearance["skirt_top"] = snappedf(rng.randf_range(0.08, 0.92), 0.01)
+		appearance["skirt_hem_depth_ratio"] = snappedf(rng.randf_range(0.72, 1.12), 0.01)
+		appearance["skirt_flare_start"] = snappedf(rng.randf_range(0.08, 0.58), 0.01)
+		appearance["skirt_flare_curve"] = snappedf(rng.randf_range(0.65, 2.1), 0.01)
+		appearance["skirt_looseness"] = snappedf(rng.randf_range(0.35, 0.95), 0.01)
+		appearance["skirt_ease_ratio"] = snappedf(rng.randf_range(0.008, 0.02), 0.001)
+		# Slits are a deliberate minority style, not the default silhouette.
+		if rng.randf() < 0.1:
+			var slit_angles := [0.0, 90.0, 180.0, -90.0]
+			appearance["skirt_slits"] = [{
+				"angle_deg": slit_angles[rng.randi_range(0, slit_angles.size() - 1)],
+				"height_ratio": snappedf(rng.randf_range(0.2, 0.55), 0.01),
+				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
+			}]
 	elif String(garment.get("id", "")) == "bikini_bottom":
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
