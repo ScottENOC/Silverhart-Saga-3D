@@ -339,6 +339,7 @@ func _test_necromancer_hunt_source_flow() -> void:
 
 	var boss := CharacterState.new("malachar_vessel_seeker", "Malachar, the Vessel-Seeker", Vector2i(2, 0))
 	boss.side = "enemy"
+	boss.base_health = 90
 	boss.max_health = 90
 	boss.health = 90
 	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
@@ -417,6 +418,7 @@ func _test_malachar_revenant_before_quest_acceptance() -> void:
 	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
 	var boss := CharacterState.new("malachar_unaccepted_test", "Malachar, the Vessel-Seeker", Vector2i(3, 0))
 	boss.side = "enemy"
+	boss.base_health = 90
 	boss.max_health = 90
 	boss.health = 90
 	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
@@ -578,6 +580,8 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	assert(not bool(SkillCatalog.get_skill("lich_deathless_flesh").get("requires_runtime_port", true)))
 	assert(not bool(SkillCatalog.get_skill("lich_grave_chill").get("requires_runtime_port", true)))
 	assert(not bool(SkillCatalog.get_skill("lich_withering_touch").get("requires_runtime_port", true)))
+	player.base_health = 100
+	player.max_health = 100
 	player.health = 80
 	var target := CharacterState.new("lich_skill_target", "Target", Vector2i(3, 0))
 	target.max_health = 100
@@ -746,6 +750,8 @@ func _test_lich_companion_fallout() -> void:
 	assert(departure_events == 2 and wren_vampire_event_found,
 		"The source departure lines and Wren's vampire transformation are emitted as campaign events.")
 
+	wren.base_health = 100
+	wren.max_health = 100
 	wren.health = 50
 	var target := CharacterState.new("vampire_drain_target", "Target", Vector2i(4, 0))
 	var events := StatusEffectRules.apply_on_hit(
@@ -1006,10 +1012,10 @@ func _test_oskar_wager_and_tavern_brawl_source_flow() -> void:
 	simulation.is_in_combat = true
 	assert(String(simulation.campaign_journal.quest_state("oskars_wager").get("status", "")) == "active")
 
-	oskar.health = 71
+	oskar.health = ceili(float(oskar.max_health) * 0.71)
 	var early_check := LOCAL_QUEST_DIALOGUE.resolve_oskar_duel(simulation)
 	assert(bool(early_check.get("ok", false)) and not bool(early_check.get("resolved", true)))
-	oskar.health = 70
+	oskar.health = floori(float(oskar.max_health) * 0.70)
 	var duel_complete := LOCAL_QUEST_DIALOGUE.resolve_oskar_duel(simulation)
 	assert(bool(duel_complete.get("ok", false)) and bool(duel_complete.get("quest_completed", false)))
 	assert(oskar.side == "neutral" and oskar.health == oskar.max_health and oskar.alive)
@@ -1375,6 +1381,7 @@ func _test_vessel_seeker_companion_completion_reactivity() -> void:
 
 	var boss := CharacterState.new("malachar_completion_reactivity_test", "Malachar, the Vessel-Seeker", Vector2i(20, 0))
 	boss.side = "enemy"
+	boss.base_health = 90
 	boss.max_health = 90
 	boss.health = 90
 	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
