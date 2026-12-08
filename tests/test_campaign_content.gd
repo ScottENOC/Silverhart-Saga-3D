@@ -508,10 +508,17 @@ func _test_hollowmere_encounter() -> void:
 	_check(simulation.get_current_turn_character() == player, "The player should be selected for the attack-resolver test turn")
 	var attack := simulation.try_attack_character("player", "hask_greel", {"time_point_cost": 10.0, "weapon_id": "sword"}, 9127)
 	_check(bool(attack.get("ok", false)), "The encounter should use the real WorldSimulation attack resolver")
+	# Hask is adjacent to an allied shield-bearer, so the shared resolver may
+	# pause for Shield Other before spending the attack cost. Decline the prompt
+	# to validate the underlying attack action and its TP payment.
+	if not simulation.pending_reaction.is_empty():
+		simulation.resolve_reaction("")
 	_check(is_equal_approx(player.time_points, 90.0), "The main attack should consume the source 10 TP cost from the 100 TP baseline")
 	simulation.turn_scheduler.current_character_id = "garrick_holt"
 	var ally_attack := simulation.try_attack_character("garrick_holt", "hask_greel", {"time_point_cost": 10.0, "weapon_id": "club"}, 9128)
 	_check(bool(ally_attack.get("ok", false)), "Garrick should use the same simulation attack resolver as the player")
+	if not simulation.pending_reaction.is_empty():
+		simulation.resolve_reaction("")
 	_check(garrick.time_points == 90.0, "Garrick starts at 100 TP and spends 10 TP on his attack")
 	_check(simulation.try_end_current_turn(true))
 	_check(garrick.time_points == 80.0, "AI allies should forfeit unused TP after their single action")
