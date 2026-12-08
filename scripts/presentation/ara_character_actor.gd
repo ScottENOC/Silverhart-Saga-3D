@@ -62,9 +62,9 @@ func _on_dev_garment_visibility_changed(_first: Variant = null, _second: Variant
 
 
 func _is_npc_for_dev_garment_controls() -> bool:
-	if character_id.is_empty() or character_id == "player":
-		return false
-	return character_id not in ["companion_wren_talbot", "companion_dagna", "companion_reyna_fletcher", "companion_mirabel_quill", "companion_aldric"]
+	# Every non-player Ara actor is an NPC for these presentation-only tools,
+	# including named companions; the player character is the sole exception.
+	return not character_id.is_empty() and character_id != "player"
 
 
 func configure(glb_path: String) -> bool:
