@@ -178,8 +178,6 @@ func _transform_deltas(start: Dictionary, finish: Dictionary) -> Dictionary:
 			if distance > 0.0001 or angle > 0.01:
 				result[key] = {"translation_delta_m": distance, "rotation_delta_degrees": angle,
 					"start_origin": _serialise_value(a.origin), "end_origin": _serialise_value(b.origin)}
-		elif first is Transform3D and last is Transform3D:
-			result[key] = {}
 	return result
 
 
