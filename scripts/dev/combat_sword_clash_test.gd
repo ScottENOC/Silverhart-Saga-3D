@@ -27,6 +27,7 @@ const RETREAT_FRAMES := 18
 const RECOVER_FRAMES := 10
 const APPROACH_SPEED_LEG_RATIO := 1.45
 const APPROACH_STRIDE_LEG_RATIO := 0.48
+const APPROACH_STEP_COUNT := 7 # Temporary fixed count for the Aldric-to-Wren diagnostic.
 const ARM_REACH_SAFETY_RATIO := 0.94
 const HEAD_TARGET_FRACTION := 0.82
 const SWORD_TRAVEL_TIME_S := 0.30
@@ -559,7 +560,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		"blade_length_m": blade_length,
 		"leg_length_m": leg_length,
 		"planned_approach_distance_m": plan.get("approach_distance_m", -1.0),
-		"planned_step_count": plan.get("step_count", -1)
+		"planned_step_count": APPROACH_STEP_COUNT
 	}
 	print("COMBAT_APPROACH_GEOMETRY root=%s target=%s initial_root_target=%.3f measured_attack_reach=%.3f strike_time=%.3f elbow_flexion=%.1f shoulder_grip=%.3f arm_extension=%.3f blade_contact_fraction=%.3f contact_clearance=%.3f retreat_1cm_clearance=%.3f arm_segment_sum=%.3f blade=%.3f leg=%.3f closure=%.3f steps=%d" % [
 		aldric.global_position, target, initial_root_distance,
@@ -573,7 +574,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		float(strike_envelope.get("retreated_clearance_m", 999.0)),
 		arm_reach, blade_length, leg_length,
 		float(plan.get("approach_distance_m", -1.0)),
-		int(plan.get("step_count", -1))
+		APPROACH_STEP_COUNT
 	])
 	if stride_limit <= 0.1 or not bool(plan.get("ok", false)):
 		_fail("Approach-only planner rejected the sampled strike envelope or measured leg geometry")
@@ -586,10 +587,17 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var stride_frames := maxi(12, ceili(stride_duration * CAPTURE_FPS))
 	var frame_cursor := frame_offset
 	var travelled := 0.0
-	var stride_values: Array = plan.get("strides_m", [])
-	if stride_values.is_empty() and float(plan.get("approach_distance_m", 0.0)) > 0.02:
-		_fail("Approach-only planner returned no footfalls for a required %.3f m closure" % float(plan.get("approach_distance_m", 0.0)))
+	# For this diagnostic, deliberately execute seven foot placements rather
+	# than accepting the planner's rounded-up count. Divide the measured closure
+	# evenly so the total root travel still ends at the sampled strike envelope.
+	var approach_distance := float(plan.get("approach_distance_m", 0.0))
+	var fixed_stride := approach_distance / float(APPROACH_STEP_COUNT)
+	if approach_distance > 0.02 and fixed_stride > stride_limit + 0.001:
+		_fail("Seven-step approach would exceed the measured stride limit (%.3f m > %.3f m)" % [fixed_stride, stride_limit])
 		return
+	var stride_values: Array = []
+	for _step in range(APPROACH_STEP_COUNT):
+		stride_values.append(fixed_stride)
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
