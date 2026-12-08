@@ -4,7 +4,6 @@ extends "res://scripts/world/campaign2_druid_grove_actor_runtime.gd"
 ## CharacterState is simulation-owned; this runtime only manages its Ara visual.
 
 const MONSTER_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
-const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const ORC_TROLL_CONTENT = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 const TROLL_ID := ORC_TROLL_CONTENT.TROLL_ID
 const TROLL_MODEL := "res://art/characters/monsters/denning_troll_ara.glb"
