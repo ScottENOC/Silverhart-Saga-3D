@@ -99,7 +99,14 @@ func _test_parametric_skirt(body: AraRuntimeBody) -> void:
 	})
 	assert(slit.ok, String(slit.get("error", "slit skirt build failed")))
 	assert(int(slit.diagnostics.slits) == 1, "Skirt geometry should retain a requested side slit")
-	assert(slit.mesh.face_sizes.size() < unslit_mid.mesh.face_sizes.size(), "A slit should remove the corresponding skirt faces to create an opening")
+	var slit_faces_removed := int(slit.diagnostics.slit_faces_removed)
+	assert(slit_faces_removed > 0, "A slit should remove the connecting skirt faces to create an opening")
+	# Splitting the slit boundary adds one column of faces per loft row; the
+	# removed-face count must be accounted for separately from that topology.
+	assert(
+		slit.mesh.face_sizes.size() == unslit_mid.mesh.face_sizes.size() + int(slit.diagnostics.rows) - 1 - slit_faces_removed,
+		"Slit topology should contain the widened boundary minus its opened faces"
+	)
 	var double_slit: Dictionary = PARAMETRIC_SKIRT.build(body, {
 		"skirt_length_cm": 45.0,
 		"skirt_slits": [
