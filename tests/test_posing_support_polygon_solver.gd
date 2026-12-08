@@ -23,7 +23,7 @@ func _run() -> void:
 
 	var margin := SupportPolygonSolver.evaluate(Vector3(0.0, 1.0, 0.0), square, Vector3.UP, 0.2)
 	_check(margin["status"] == "balanced", "centre satisfies a positive stability margin")
-	_near(float(margin["corrected_minimum_clearance_m"]), 0.2, 1e-4, "margin is retained after correction")
+	_near(float(margin["corrected_minimum_clearance_m"]), 1.0, 1e-4, "margin is retained after correction")
 	var near_edge := SupportPolygonSolver.evaluate(Vector3(0.95, 1.0, 0.0), square, Vector3.UP, 0.2)
 	_check(near_edge["status"] == "correction_required", "near-edge centre is moved inside requested margin")
 	_near_v(near_edge["correction_world"], Vector3(-0.15, 0.0, 0.0), 1e-4, "margin correction is the minimum inward shift")

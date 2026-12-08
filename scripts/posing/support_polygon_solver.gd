@@ -66,7 +66,7 @@ static func evaluate(
 		minimum_clearance = minf(minimum_clearance, edge.cross(-a) / maxf(edge.length(), EPSILON))
 	var corrected_world := plane_origin + right * corrected.x + forward * corrected.y
 	var correction_world := corrected_world - (centre_of_mass_world - up * centre_of_mass_world.dot(up))
-	var remaining := minimum_margin
+	var remaining := INF
 	for index in range(hull.size()):
 		var a: Vector2 = hull[index]
 		var b: Vector2 = hull[(index + 1) % hull.size()]
