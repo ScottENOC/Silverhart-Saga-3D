@@ -195,6 +195,22 @@ static func _material_kind(surface: Dictionary) -> String:
 
 static func _region_for_bone(name: String) -> int:
 	var normalized := name.to_lower().get_slice(":", name.to_lower().get_slice_count(":") - 1).replace("_", "")
+	# Ara production GLBs use a Mixamo-style skeleton. Keep these semantic aliases
+	# explicit rather than classifying every weighted vertex as unknown.
+	if normalized in ["leftupleg", "rightupleg", "upleg", "thigh"]:
+		return REGION_UPPERLEG
+	if normalized in ["leftleg", "rightleg", "calf"]:
+		return REGION_LOWERLEG
+	if normalized in ["leftarm", "rightarm"]:
+		return REGION_UPPERARM
+	if normalized in ["leftforearm", "rightforearm", "forearm"]:
+		return REGION_LOWERARM
+	if normalized in ["lefthand", "righthand"]:
+		return REGION_HAND
+	if normalized in ["leftfoot", "rightfoot"]:
+		return REGION_FOOT
+	if normalized in ["lefttoebase", "righttoebase"]:
+		return REGION_FOOT
 	if normalized.begins_with("anatomy") or normalized in ["hips", "pelvis", "root"]:
 		return REGION_HIPS
 	if normalized.begins_with("spine") or normalized.begins_with("chest") or normalized.begins_with("breast") or normalized.begins_with("clavicle"):
