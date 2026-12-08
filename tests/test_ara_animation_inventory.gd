@@ -67,6 +67,7 @@ func _run() -> void:
 			var first_value: Variant = animation.track_get_key_value(track_index, 0) if key_count > 0 else null
 			var last_value: Variant = animation.track_get_key_value(track_index, key_count - 1) if key_count > 0 else null
 			var is_root_candidate := _is_motion_track(track_path, motion_bones)
+			var is_node_transform_track := _is_node_transform_track(track_path, track_type)
 			var track_data := {
 				"index": track_index,
 				"path": track_path,
@@ -76,11 +77,19 @@ func _run() -> void:
 				"last_key_time": animation.track_get_key_time(track_index, key_count - 1) if key_count > 0 else null,
 				"first_value": _serialise_value(first_value),
 				"last_value": _serialise_value(last_value),
-				"root_motion_candidate": is_root_candidate
+				"root_motion_candidate": is_root_candidate,
+				"node_transform_track": is_node_transform_track
 			}
-			tracks.append(track_data)
-			if is_root_candidate:
+			if is_root_candidate or is_node_transform_track:
+				var key_samples: Array[Dictionary] = []
+				for key_index in range(key_count):
+					key_samples.append({
+						"time": animation.track_get_key_time(track_index, key_index),
+						"value": _serialise_value(animation.track_get_key_value(track_index, key_index))
+					})
+				track_data["all_key_samples"] = key_samples
 				root_track_candidates.append(track_data.duplicate(true))
+			tracks.append(track_data)
 
 		player.play(clip_name, 0.0)
 		player.pause()
@@ -189,6 +198,13 @@ func _is_motion_track(path: String, motion_bones: Array[Dictionary]) -> bool:
 		if lower.ends_with(":" + String(bone["name"]).to_lower()):
 			return true
 	return false
+
+
+func _is_node_transform_track(path: String, track_type: int) -> bool:
+	if track_type not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+		return false
+	var lower := path.to_lower()
+	return lower.ends_with(":position") or lower.ends_with(":rotation") or lower.ends_with(":scale")
 
 
 func _track_type_name(track_type: int) -> String:
