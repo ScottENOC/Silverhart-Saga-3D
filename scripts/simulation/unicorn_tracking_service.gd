@@ -37,7 +37,7 @@ static func nearest_waypoint_index(hex: Vector2i) -> int:
 	var nearest_distance := 2147483647
 	for index in range(PATROL_WAYPOINTS.size()):
 		var delta: Vector2i = hex - PATROL_WAYPOINTS[index]
-		var distance := (absi(delta.x) + absi(delta.y) + absi(delta.x + delta.y)) / 2
+		var distance: int = floori(float(absi(delta.x) + absi(delta.y) + absi(delta.x + delta.y)) / 2.0)
 		if distance < nearest_distance:
 			nearest_distance = distance
 			nearest_index = index
