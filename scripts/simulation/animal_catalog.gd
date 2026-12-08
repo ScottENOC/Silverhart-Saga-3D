@@ -89,6 +89,13 @@ const PROFILES: Dictionary = {
         "vision": 0, "scent": 2, "size": 1, "mount_size": 0, "mountable": false,
         "carry_capacity": 0, "movement_mode": "ground", "temperament": "domestic",
         "skills": {"fastMovement": 1, "keen_scent": 1}
+    },
+    "unicorn": {
+        "display_name": "Unicorn", "health": 50, "strength": 7, "endurance": 8, "agility": 8,
+        "damage": 5, "to_hit": 5.0, "dodge": 5.0, "tp_rate": 1.2, "fast_movement": 2,
+        "vision": 15, "scent": 2, "size": 3, "mount_size": 0, "mountable": false,
+        "carry_capacity": 0, "movement_mode": "ground", "temperament": "wild",
+        "skills": {"health": 6, "meleeDamage": 5, "furious_charge": 1, "fastMovement": 2, "quickRecovery": 5, "initiativeBonus": 5}
     }
 }
 
