@@ -80,6 +80,7 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		return back_result
 	var front: Array = _drape(front_result.grid, origin_z, fabric_tension)
 	var back: Array = _drape(back_result.grid, origin_z, fabric_tension)
+	_stitch_side_edges(front, back)
 	var front_lifted := AraRuntimeProjection.lift_grid(front, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(front[r][c], origin_z), 0)
 	var back_lifted := AraRuntimeProjection.lift_grid(back, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(back[r][c], origin_z), 0)
 	var gusset_result := _build_gusset(body, keep_faces, front_lifted, back_lifted, centre_columns, coverage_front, coverage_back, origin_z)
@@ -117,6 +118,18 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		}
 	}
 
+
+
+static func _stitch_side_edges(front: Array, back: Array) -> void:
+	if front.size() != back.size() or front.is_empty():
+		return
+	for row_index in range(front.size()):
+		if front[row_index].size() != back[row_index].size() or front[row_index].is_empty():
+			continue
+		for column in [0, front[row_index].size() - 1]:
+			var shared: Vector3 = (front[row_index][column] + back[row_index][column]) * 0.5
+			front[row_index][column] = shared
+			back[row_index][column] = shared
 
 
 static func _side_join_error(front: Array, back: Array) -> float:
