@@ -29,7 +29,6 @@ var terrain_data: Campaign2WorldTerrainData
 var world_stream: Campaign2RegionalWorldStream
 var character_registry: Campaign2CharacterDefinitionRegistry
 var actors_by_id: Dictionary = {}
-var _grove_offset := Vector2i.ZERO
 var _next_patrol_time := -1.0
 
 
@@ -40,7 +39,6 @@ func configure(source_simulation: WorldSimulation, source_terrain: Campaign2Worl
 	terrain_data = source_terrain
 	world_stream = stream
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
-	_grove_offset = _grove_centre() - TRACK_PRESENTATION.VALE_CENTER + Vector2i(-20, 14)
 	if not simulation.character_moved.is_connected(_on_character_moved):
 		simulation.character_moved.connect(_on_character_moved)
 	if not simulation.clock.time_advanced.is_connected(_on_time_advanced):
