@@ -15,7 +15,7 @@ func _run() -> void:
 		assert(String(state.equipped_item_data.get("underBottom", {}).get("garment_visual", "")) != "bikini_bottom", "NPC allocator must not auto-equip the zero-weight bikini bottom")
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("bikini_top", "female")):
 		assert(String(state.equipped_item_data.get("underTop", {}).get("garment_visual", "")) != "bikini_top", "NPC allocator must not auto-equip the zero-weight bikini top")
-	for slot in ["underBottom", "underTop", "shirt", "pants"]:
+	for slot in ["underBottom", "underTop", "shirt", "pants", "skirt"]:
 		var available := GarmentCatalog.get_garments_for_slot(slot, "female", "female")
 		if not available.is_empty():
 			assert(state.equipped_item_data.has(slot), "Registered female NPC should receive an installed fitted garment in %s" % slot)
@@ -42,7 +42,7 @@ func _run() -> void:
 	var baked_tunic_material := baked_tunic.get_active_material(0) as StandardMaterial3D
 	assert(baked_tunic_material != null and is_zero_approx(baked_tunic_material.albedo_color.a), "Unequipped baked tunic must be hidden")
 	var attachments: Dictionary = model.get("garment_attachments")
-	for slot in ["underTop", "underBottom", "shirt", "pants", "shoes"]:
+	for slot in ["underTop", "underBottom", "shirt", "pants", "skirt", "shoes"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
 		var asset_path := GarmentCatalog.get_asset_path(visual, "female")
