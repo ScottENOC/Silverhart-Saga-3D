@@ -66,6 +66,7 @@ var _pre_sleep_actor_rotations: Dictionary = {}
 var _pre_sleep_actor_local_transforms: Dictionary = {}
 var _sleep_position_index_by_character: Dictionary = {}
 var _sleep_final_destination_by_character: Dictionary = {}
+var _sleep_sequence_character_ids: Dictionary = {}
 var _cook_phase_by_character: Dictionary = {}
 var _cook_task_running: Dictionary = {}
 var _meal_cook_character_id: String = ""
@@ -170,6 +171,7 @@ func stop() -> void:
 	_destination_by_character.clear()
 	_sleep_position_index_by_character.clear()
 	_sleep_final_destination_by_character.clear()
+	_sleep_sequence_character_ids.clear()
 	_activity_by_character.clear()
 	_activity_reached_by_character.clear()
 	_fire_starting.clear()
@@ -649,7 +651,7 @@ func _play_assigned_activity(character_id: String) -> void:
 	_play_actor_activity(character_id, String(_activity_by_character.get(character_id, "socialise")))
 
 
-func _plan_tent_layout() -> void:
+func _plan_tent_layout(include_setup_activity: bool = true) -> void:
 	if simulation == null:
 		return
 	var camp := simulation.camp_simulation
@@ -733,6 +735,8 @@ func _plan_tent_layout() -> void:
 	camp.site["tent_entrance_hexes"] = tent_entrance_hexes
 	# The companion assigned to erect the tent walks to one of its actual
 	# sleeping-footprint hexes, so the setup animation happens at the prop.
+	if not include_setup_activity:
+		return
 	for character_id_value in camp.party_ids:
 		var character_id := String(character_id_value)
 		if character_id == simulation.player_character_id:
@@ -807,95 +811,120 @@ func move_party_to_sleeping_positions() -> void:
 	if simulation == null:
 		return
 	stop()
+	# stop() releases the tent's blocked side edges along with old activity
+	# routes. Rebuild the same footprint without restarting the evening setup chore.
+	_plan_tent_layout(false)
 	var camp := simulation.camp_simulation
 	var tent_sleep_hexes: Array = camp.site.get("tent_sleep_hexes", [])
 	var tent_entrance_hexes: Array = camp.site.get("tent_entrance_hexes", [])
+	var first_shift_watchers: Array[String] = []
+	var sleeper_ids: Dictionary = {}
+	var watcher_ids: Dictionary = {}
 	for arrangement in camp.sleeping_arrangements:
 		var tent_index := int(arrangement.get("tent_index", -1))
-		if tent_index < 0 or tent_index >= tent_sleep_hexes.size():
-			continue
-		var target_hexes: Array = tent_sleep_hexes[tent_index]
-		var entrance_hex: Vector2i = tent_entrance_hexes[tent_index] if tent_index < tent_entrance_hexes.size() else INVALID_HEX
-		var member_ids: Array = arrangement.get("character_ids", [])
-		var sleeper_ids: Array[String] = []
-		for member_id_value in member_ids:
-			var member_id := String(member_id_value)
-			var assignment: Dictionary = camp.assignments.get(member_id, {})
-			if String(assignment.get("activity", "sleep")) == "sleep":
-				sleeper_ids.append(member_id)
-		var available_target_indices: Array[int] = []
-		# Keep each sleeper aligned with the bedroll index used by the tent
-		# presentation. Watchers and other occupants reserve their occupied slot.
-		for target_index in range(target_hexes.size()):
-			var target_value: Variant = target_hexes[target_index]
-			if not target_value is Vector2i:
-				continue
-			var target_hex: Vector2i = target_value
-			var occupant_id := String(simulation.occupied_hexes.get(target_hex, ""))
-			if sleeper_ids.has(occupant_id):
-				var occupant_state := simulation.get_character(occupant_id)
-				if occupant_state != null and occupant_state.axial != target_hex and entrance_hex != INVALID_HEX and occupant_state.axial != entrance_hex:
-					_destination_by_character[occupant_id] = entrance_hex
-					_sleep_final_destination_by_character[occupant_id] = target_hex
+		if tent_index >= 0 and tent_index < tent_sleep_hexes.size():
+			var target_hexes: Array = tent_sleep_hexes[tent_index]
+			var entrance_hex: Vector2i = tent_entrance_hexes[tent_index] if tent_index < tent_entrance_hexes.size() else INVALID_HEX
+			var member_ids: Array = arrangement.get("character_ids", [])
+			var available_target_indices: Array[int] = []
+			for target_index in range(target_hexes.size()):
+				var target_value: Variant = target_hexes[target_index]
+				if not target_value is Vector2i:
+					continue
+				var target_hex: Vector2i = target_value
+				var occupant_id := String(simulation.occupied_hexes.get(target_hex, ""))
+				if member_ids.has(occupant_id) and not _is_night_watcher(camp, occupant_id, first_shift_watchers):
+					var occupant_state := simulation.get_character(occupant_id)
+					if occupant_state != null and occupant_state.axial != target_hex and entrance_hex != INVALID_HEX and occupant_state.axial != entrance_hex:
+						_destination_by_character[occupant_id] = entrance_hex
+						_sleep_final_destination_by_character[occupant_id] = target_hex
+					else:
+						_destination_by_character[occupant_id] = target_hex
+					_sleep_position_index_by_character[occupant_id] = target_index
+					sleeper_ids[occupant_id] = true
+				elif occupant_id.is_empty() or _is_night_watcher(camp, occupant_id, first_shift_watchers):
+					available_target_indices.append(target_index)
+			for member_index in range(member_ids.size()):
+				var character_id := String(member_ids[member_index])
+				if _is_night_watcher(camp, character_id, first_shift_watchers) or _destination_by_character.has(character_id):
+					continue
+				var target_index := member_index if available_target_indices.has(member_index) else -1
+				if target_index < 0 and not available_target_indices.is_empty():
+					target_index = available_target_indices[0]
+				if target_index < 0:
+					continue
+				var target_hex: Vector2i = target_hexes[target_index]
+				var member_state := simulation.get_character(character_id)
+				if member_state != null and member_state.axial != target_hex and entrance_hex != INVALID_HEX and member_state.axial != entrance_hex:
+					_destination_by_character[character_id] = entrance_hex
+					_sleep_final_destination_by_character[character_id] = target_hex
 				else:
-					_destination_by_character[occupant_id] = target_hex
-				_sleep_position_index_by_character[occupant_id] = target_index
-			elif occupant_id.is_empty():
-				available_target_indices.append(target_index)
-		for member_index in range(member_ids.size()):
-			var character_id := String(member_ids[member_index])
-			if not sleeper_ids.has(character_id) or _destination_by_character.has(character_id):
+					_destination_by_character[character_id] = target_hex
+				_sleep_position_index_by_character[character_id] = target_index
+				available_target_indices.erase(target_index)
+				sleeper_ids[character_id] = true
+
+	# Reserve the tent footprint and both open ends before assigning overflow
+	# sleepers to outdoor hexes. Every overflow member gets a real destination,
+	# whether or not they own a sleeping bag.
+	var reserved: Dictionary = {}
+	for target_hexes_value in tent_sleep_hexes:
+		if target_hexes_value is Array:
+			for target_hex_value in target_hexes_value:
+				if target_hex_value is Vector2i:
+					reserved[target_hex_value] = true
+	for entrance_value in tent_entrance_hexes:
+		if entrance_value is Vector2i and entrance_value != INVALID_HEX:
+			reserved[entrance_value] = true
+	for character_id_value in sleeper_ids:
+		var sleeper_id := String(character_id_value)
+		_activity_by_character[sleeper_id] = "sleep"
+		_sleep_sequence_character_ids[sleeper_id] = true
+		reserved[_destination_by_character[sleeper_id]] = true
+	for arrangement in camp.sleeping_arrangements:
+		if int(arrangement.get("tent_index", -1)) != -1:
+			continue
+		for member_id_value in arrangement.get("character_ids", []):
+			var member_id := String(member_id_value)
+			if _is_night_watcher(camp, member_id, first_shift_watchers) or sleeper_ids.has(member_id):
 				continue
-			var target_index := member_index if available_target_indices.has(member_index) else -1
-			if target_index < 0 and not available_target_indices.is_empty():
-				target_index = available_target_indices[0]
-			if target_index < 0:
+			var outdoor_target := _choose_station("sleep", reserved, member_id)
+			if outdoor_target == INVALID_HEX:
+				push_warning("No reachable outdoor sleeping hex is available for overflow sleeper '%s'." % member_id)
 				continue
-			var target_hex: Vector2i = target_hexes[target_index]
-			var member_state := simulation.get_character(character_id)
-			if member_state != null and member_state.axial != target_hex and entrance_hex != INVALID_HEX and member_state.axial != entrance_hex:
-				_destination_by_character[character_id] = entrance_hex
-				_sleep_final_destination_by_character[character_id] = target_hex
-			else:
-				_destination_by_character[character_id] = target_hex
-			_sleep_position_index_by_character[character_id] = target_index
-			available_target_indices.erase(target_index)
-		for character_id_value in _destination_by_character:
-			var character_id := String(character_id_value)
-			_activity_by_character[character_id] = "sleep"
-			if not _active_character_ids.has(character_id):
-				_active_character_ids.append(character_id)
-	# Night watchers must take a separate outdoor/threshold station. They are
-	# never assigned a tent hex, even if every sleeping arrangement includes them.
-	var reserved_watch_stations: Dictionary = {}
-	for destination_value in _destination_by_character.values():
-		reserved_watch_stations[destination_value] = true
-	for tent_hexes_value in camp.site.get("tent_sleep_hexes", []):
-		if tent_hexes_value is Array:
-			for tent_hex_value in tent_hexes_value:
-				if tent_hex_value is Vector2i:
-					reserved_watch_stations[tent_hex_value] = true
+			_destination_by_character[member_id] = outdoor_target
+			_activity_by_character[member_id] = "sleep"
+			_sleep_sequence_character_ids[member_id] = true
+			sleeper_ids[member_id] = true
+			reserved[outdoor_target] = true
+
 	for character_id_value in camp.party_ids:
 		var character_id := String(character_id_value)
-		if String(camp.assignments.get(character_id, {}).get("activity", "")) != "watch":
+		if not _is_night_watcher(camp, character_id, first_shift_watchers):
 			continue
-		var watch_station := _choose_station("watch", reserved_watch_stations, character_id)
+		var watch_station := _choose_station("watch", reserved, character_id)
 		if watch_station != INVALID_HEX:
 			_destination_by_character[character_id] = watch_station
-			reserved_watch_stations[watch_station] = true
+			reserved[watch_station] = true
 			_activity_by_character[character_id] = "watch"
-			if not _active_character_ids.has(character_id):
-				_active_character_ids.append(character_id)
+			watcher_ids[character_id] = true
 		else:
-			push_warning("Camp night watch has no free outdoor station for '%s'; keeping the watcher out of the tent." % character_id)
-			_play_actor_activity(character_id, "watch")
+			push_warning("Camp night watch has no free outdoor station for '%s'; keeping the watcher outside the tent." % character_id)
+			watcher_ids[character_id] = true
+
+	for character_id_value in _destination_by_character:
+		var character_id := String(character_id_value)
+		if not _active_character_ids.has(character_id):
+			_active_character_ids.append(character_id)
 	if _destination_by_character.is_empty():
-		play_party_activity("sleep")
+		for character_id_value in _sleep_sequence_character_ids:
+			_play_actor_activity(String(character_id_value), "sleep")
 		return
 	_running = true
 	var waited := 0.0
-	while waited < 5.0:
-		var all_arrived := true
+	var all_arrived := false
+	while waited < 15.0:
+		all_arrived = true
 		for character_id_value in _destination_by_character:
 			var character_id := String(character_id_value)
 			var state := simulation.get_character(character_id)
@@ -907,19 +936,31 @@ func move_party_to_sleeping_positions() -> void:
 		await get_tree().create_timer(0.2).timeout
 		waited += 0.2
 	_running = false
+	if not all_arrived:
+		for character_id_value in _destination_by_character:
+			var character_id := String(character_id_value)
+			var state := simulation.get_character(character_id)
+			if state != null and state.axial != _destination_by_character[character_id_value]:
+				push_warning("Camp sleep movement timed out for '%s' at %s; expected %s." % [
+					character_id, state.axial, _destination_by_character[character_id_value]
+				])
+	# Let the final world-movement tween settle before aligning the actor model
+	# with the authored bedroll position.
+	await get_tree().create_timer(0.45).timeout
 	_orient_sleeping_party(camp)
-	# Request the lie-down transition explicitly for each assigned sleeper.
-	for arrangement in camp.sleeping_arrangements:
-		for member_id_value in arrangement.get("character_ids", []):
-			var member_id := String(member_id_value)
-			if String(camp.assignments.get(member_id, {}).get("activity", "sleep")) != "sleep":
-				continue
-			_play_actor_activity(member_id, "sleep")
-	for character_id_value in camp.party_ids:
-		var watcher_id := String(character_id_value)
-		if String(camp.assignments.get(watcher_id, {}).get("activity", "")) == "watch":
-			_play_actor_activity(watcher_id, "watch")
+	for character_id_value in _sleep_sequence_character_ids:
+		_play_actor_activity(String(character_id_value), "sleep")
+	for character_id_value in watcher_ids:
+		_play_actor_activity(String(character_id_value), "watch")
 
+
+func _is_night_watcher(camp: CampSimulation, character_id: String, first_shift_watchers: Array[String]) -> bool:
+	if camp.phase == "evening":
+		# Evening assignments are chores, not the overnight sleep roster. All
+		# party members should reach their assigned sleeping place before the
+		# night simulation assigns the first watch shift.
+		return false
+	return String(camp.assignments.get(character_id, {}).get("activity", "")) == "watch"
 
 func _orient_sleeping_party(camp: CampSimulation) -> void:
 	# Place every sleeper on the bedroll assigned by CampWorldPresentation.
@@ -942,7 +983,7 @@ func _orient_sleeping_party(camp: CampSimulation) -> void:
 			var member_ids: Array = arrangement.get("character_ids", [])
 			for member_index in range(member_ids.size()):
 				var member_id := String(member_ids[member_index])
-				if String(camp.assignments.get(member_id, {}).get("activity", "sleep")) == "sleep":
+				if _sleep_sequence_character_ids.has(member_id):
 					var actor: Variant = _actor_lookup.call(member_id) if _actor_lookup.is_valid() else null
 					if actor == null or not is_instance_valid(actor):
 						push_warning("Camp sleep could not orient actor '%s': actor lookup returned no live node." % member_id)
@@ -959,13 +1000,13 @@ func _orient_sleeping_party(camp: CampSimulation) -> void:
 		else:
 			# Open-air sleeping bags are arranged radially around the camp.
 			# Match the same index, position and tangent used by the prop presenter.
-			var outdoor_ids: Array = arrangement.get("sleeping_bag_character_ids", [])
+			var outdoor_ids: Array = arrangement.get("character_ids", []) if tent_index == -1 else arrangement.get("sleeping_bag_character_ids", [])
 			for member_id_value in outdoor_ids:
 				var member_id := String(member_id_value)
 				var angle := TAU * float(bedroll_index) / 6.0
 				var bedroll_offset := Vector3(cos(angle) * 2.0, 0.09, sin(angle) * 2.0)
 				var yaw := -atan2(bedroll_offset.z, bedroll_offset.x)
-				if String(camp.assignments.get(member_id, {}).get("activity", "sleep")) == "sleep":
+				if _sleep_sequence_character_ids.has(member_id):
 					var actor: Variant = _actor_lookup.call(member_id) if _actor_lookup.is_valid() else null
 					if actor == null or not is_instance_valid(actor):
 						push_warning("Outdoor camp sleep could not orient actor '%s': actor lookup returned no live node." % member_id)
@@ -1043,6 +1084,7 @@ func play_party_activity(activity: String) -> void:
 		return
 	if activity == "wake":
 		restore_sleeping_party_positions()
+		_sleep_sequence_character_ids.clear()
 	for character_id_value in simulation.camp_simulation.party_ids:
 		var character_id := String(character_id_value)
 		if activity == "sleep" and String(simulation.camp_simulation.assignments.get(character_id, {}).get("activity", "sleep")) != "sleep":
@@ -1059,10 +1101,8 @@ func wait_for_sleep_transitions(timeout_seconds: float = 5.0) -> void:
 	while waited < maxf(0.0, timeout_seconds):
 		var transition_pending := false
 		if _actor_lookup.is_valid():
-			for character_id_value in simulation.camp_simulation.party_ids:
+			for character_id_value in _sleep_sequence_character_ids:
 				var character_id := String(character_id_value)
-				if String(simulation.camp_simulation.assignments.get(character_id, {}).get("activity", "sleep")) != "sleep":
-					continue
 				var actor: Variant = _actor_lookup.call(character_id)
 				if actor != null and is_instance_valid(actor) and actor.has_method("is_camp_sleep_transition_pending"):
 					if bool(actor.call("is_camp_sleep_transition_pending")):
@@ -1072,7 +1112,6 @@ func wait_for_sleep_transitions(timeout_seconds: float = 5.0) -> void:
 			return
 		await get_tree().create_timer(0.1).timeout
 		waited += 0.1
-
 
 func _play_actor_activity(character_id: String, activity: String) -> void:
 	if not _actor_lookup.is_valid():

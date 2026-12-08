@@ -1175,6 +1175,22 @@ func _test_bedroll_hex_alignment() -> void:
 		_check(second_roll.position.distance_to(expected_second) < 0.001, "The second bedroll must align with its assigned world sleep hex.")
 	presenter.queue_free()
 
+	# A third party member outside a two-person tent still receives a ground
+	# bedroll even when the inventory contains no spare sleeping bag.
+	var overflow_presenter := CampWorldPresentation.new()
+	get_root().add_child(overflow_presenter)
+	overflow_presenter.present_camp(
+		{"hex": Vector2i.ZERO, "position": Vector3.ZERO, "tent_offsets": [{
+			"position": tent_origin, "rotation_y": rotation_y, "sleep_positions": sleep_positions
+		}]},
+		[
+			{"tent_index": 0, "character_ids": ["player", "wren"]},
+			{"tent_index": -1, "character_ids": ["reyna"], "sleeping_bag_character_ids": []}
+		]
+	)
+	_check(overflow_presenter.has_node("InWorldCampsite/Bedroll_02"), "An overflow sleeper must have an outdoor bedroll even without a sleeping bag.")
+	overflow_presenter.free()
+
 	# Exercise the actual campsite planner: its two sleeping cells should sit
 	# symmetrically across the tent width, not diagonally beneath the ridge.
 	var world := WorldSimulation.new()
@@ -1197,8 +1213,11 @@ func _test_bedroll_hex_alignment() -> void:
 	var director := CampPartyActivityDirector.new()
 	director.configure(world, Callable(self, "_camp_actor_for_id"))
 	director.begin_camp({"hex": Vector2i.ZERO})
+	_check(not director._is_night_watcher(world.camp_simulation, "wren", []), "Evening chores must not prevent a party member from moving to their sleeping place before the night roster is assigned.")
 	world.camp_simulation.assign_activity("player", "sleep", false)
 	world.camp_simulation.assign_activity("wren", "sleep", false)
+	director._sleep_sequence_character_ids["player"] = true
+	director._sleep_sequence_character_ids["wren"] = true
 	director._orient_sleeping_party(world.camp_simulation)
 	var expected_sleep_yaw := float(world.camp_simulation.site.get("tent_offsets", [])[0].get("rotation_y", 0.0))
 	_check(is_equal_approx((_camp_actor_probes["player"] as CampActivityProbe).last_sleep_yaw, expected_sleep_yaw), "The player must face along their assigned bedroll.")
@@ -1207,6 +1226,7 @@ func _test_bedroll_hex_alignment() -> void:
 	_check(String((_camp_actor_probes["player"] as CampActivityProbe).last_activity) == "sleep", "The controlled player must receive the lie-down/sleep activity.")
 	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "sleep", "Wren must receive the lie-down/sleep activity.")
 	world.camp_simulation.assign_activity("wren", "watch", false)
+	director._sleep_sequence_character_ids.erase("wren")
 	var reserved_tent_hexes: Dictionary = {}
 	for tent_hexes_value in world.camp_simulation.site.get("tent_sleep_hexes", []):
 		if tent_hexes_value is Array:
