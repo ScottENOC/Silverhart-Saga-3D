@@ -28,6 +28,15 @@ func present_chunk(chunk_root: Node3D, chunk_min: Vector2i, chunk_size: int) -> 
 	}
 
 
+func _sync_presentations() -> void:
+	super._sync_presentations()
+	_ensure_actor_for_state(TROLL_ID)
+	var actor := actors_by_id.get(TROLL_ID) as Node3D
+	var state := simulation.get_character(TROLL_ID) if simulation != null else null
+	if actor != null and is_instance_valid(actor):
+		actor.visible = state != null and state.alive and _is_hex_chunk_loaded(state.axial)
+
+
 func _ensure_actor_for_state(character_id: String) -> void:
 	if character_id != TROLL_ID:
 		super._ensure_actor_for_state(character_id)
