@@ -167,7 +167,8 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 		mesh = _remove_slit_faces(mesh, widened_rows[0].size(), slit_plans)
 	mesh = AraRuntimeRingGeometry.orient_outward(mesh, Vector3(0.0, (y_top + y_bottom) * 0.5, torso_z))
 
-	var waistband := _build_waistband(rows[0], centres[0], torso_z)
+	var band_bottom_index := clampi(ceili((0.22) / maxf(0.00001, ys[0] - ys[1])), 1, row_count)
+	var waistband := _build_waistband(rows[0], rows[band_bottom_index], centres[0], torso_z)
 	if not waistband.get("ok", false):
 		return _failure(String(waistband.get("error", "Skirt waistband could not be fitted.")))
 	var skin_at := PackedFloat32Array()
@@ -339,15 +340,18 @@ static func _remove_slit_faces(mesh: Dictionary, column_count: int, plans: Array
 	return result
 
 
-static func _build_waistband(top_row: Array[Vector3], centre: Vector2, torso_z: float) -> Dictionary:
-	var outer: Array[Vector3] = []
-	var inner: Array[Vector3] = []
+static func _build_waistband(top_row: Array[Vector3], bottom_row: Array[Vector3], centre: Vector2, torso_z: float) -> Dictionary:
+	var outer_top: Array[Vector3] = []
+	var outer_bottom: Array[Vector3] = []
 	for point in top_row:
 		var delta := Vector2(point.x - centre.x, point.z - centre.y)
 		var direction := delta.normalized()
-		outer.append(Vector3(point.x + direction.x * 0.012, point.y - 0.22, point.z + direction.y * 0.012))
-		inner.append(Vector3(point.x + direction.x * 0.001, point.y - 0.22, point.z + direction.y * 0.001))
-	var loft := AraRuntimeRingGeometry.loft_rings([outer, inner], {"closed_around": true, "closed_across": true, "tile_u": 0.3, "tile_v": 0.05})
+		outer_top.append(Vector3(point.x + direction.x * 0.012, point.y + 0.015, point.z + direction.y * 0.012))
+	for point in bottom_row:
+		var delta := Vector2(point.x - centre.x, point.z - centre.y)
+		var direction := delta.normalized()
+		outer_bottom.append(Vector3(point.x + direction.x * 0.012, point.y, point.z + direction.y * 0.012))
+	var loft := AraRuntimeRingGeometry.loft_rings([outer_top, outer_bottom], {"closed_around": true, "tile_u": 0.3, "tile_v": 0.05})
 	if not loft.get("ok", false):
 		return _failure(String(loft.get("error", "Skirt waistband loft failed.")))
 	return {"ok": true, "mesh": AraRuntimeRingGeometry.orient_outward(loft.mesh, Vector3(0.0, top_row[0].y - 0.11, torso_z))}
