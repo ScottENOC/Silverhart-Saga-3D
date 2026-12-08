@@ -602,17 +602,21 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	approach_metrics["detected_initial_rear_foot"] = String(first_rear_side)
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
-		# Keep the actor's centre-of-mass advance tied to the measured strike
-		# envelope, but make the foot placement visibly read as a real step.
-		# The planted foot may lead the root by a controlled amount; the maximum
-		# remains bounded by measured leg length and is checked after transfer.
-		var foot_placement_distance := maxf(stride, minf(stride_limit * 0.70, 0.32))
-		var foot_placement_excess := foot_placement_distance - stride
-		# Detect the actual rear foot from the two measured foot positions.
-		# After it lands ahead, alternate: the former lead foot is now rear.
+		# Keep centre-of-mass advance tied to the measured strike envelope,
+		# but finish in an unmistakable one-foot-forward fighting stance. Place
+		# the stepping (rear) foot a measured 0.42 m behind the existing lead
+		# foot, preserving the actor's lateral stance width. This defines the
+		# final foot-to-foot stagger directly instead of guessing from root stride.
 		var side: StringName = first_rear_side if step_index % 2 == 0 else _opposite_foot(first_rear_side)
+		var lead_side := _opposite_foot(side)
 		var foot_start := _foot_world_position(aldric_skeleton, side)
-		var landing_target := foot_start + approach_direction * foot_placement_distance
+		var lead_foot_start := _foot_world_position(aldric_skeleton, lead_side)
+		var lateral_offset := foot_start - lead_foot_start
+		lateral_offset -= approach_direction * lateral_offset.dot(approach_direction)
+		var desired_stance_gap := 0.42
+		var landing_target := lead_foot_start + approach_direction * desired_stance_gap + lateral_offset
+		var foot_placement_distance := foot_start.distance_to(landing_target)
+		var foot_placement_excess := foot_placement_distance - stride
 		var step_result: Dictionary = aldric_director.step(side, landing_target, {"lift_m": 0.105, "duration_s": 0.52})
 		if not bool(step_result.get("ok", false)):
 			_fail("Aldric %s approach step %d was not accepted: %s" % [side, step_index + 1, str(step_result.get("reason", "unknown"))])
@@ -660,6 +664,8 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 			"side": String(side),
 			"planned_root_advance_m": stride,
 			"planned_foot_placement_m": foot_placement_distance,
+			"desired_forward_stance_gap_m": desired_stance_gap,
+			"measured_forward_stance_gap_m": (landing_target - lead_foot_start).dot(approach_direction),
 			"foot_placement_excess_over_root_m": foot_placement_excess,
 			"measured_peak_lift_m": maximum_foot_lift,
 			"landing_error_m": planted_error,
