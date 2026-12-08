@@ -5,6 +5,7 @@ extends SceneTree
 
 const ACTOR_SCRIPT := preload("res://scripts/presentation/ara_character_actor.gd")
 const BODY_PATH := "res://art/characters/ara_runtime/ara_player_female_body.glb"
+const MALE_BODY_PATH := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const REPORT_PATH := "res://build/ara_animation_inventory.json"
 
 var failures: Array[String] = []
@@ -48,20 +49,26 @@ func _run() -> void:
 
 	var source_bone_inventory := _bone_inventory(source_skeleton)
 	var target_bone_inventory := _bone_inventory(target_skeleton)
-	var compatible_bone_pairs: Array[Dictionary] = []
-	for source_entry in source_bone_inventory:
-		var target_index := target_skeleton.find_bone(StringName(source_entry["name"]))
-		if target_index < 0:
-			continue
-		var target_parent := target_skeleton.get_bone_parent(target_index)
-		var target_parent_name := String(target_skeleton.get_bone_name(target_parent)) if target_parent >= 0 else ""
-		if target_parent_name != String(source_entry["parent_name"]):
-			continue
-		compatible_bone_pairs.append({
-			"source_index": int(source_entry["index"]),
-			"target_index": target_index,
-			"name": String(source_entry["name"])
-		})
+	var compatible_bone_pairs := _compatible_retarget_pairs(source_skeleton, target_skeleton)
+
+	# Verify the same carrier against the male player body as well. This is a
+	# compatibility inventory only; companion-specific rigs remain a separate
+	# coverage question.
+	var male_actor := ACTOR_SCRIPT.new() as AraCharacterActor
+	root.add_child(male_actor)
+	_check(male_actor.configure(MALE_BODY_PATH), "Male Ara actor configures with the shared animation carrier")
+	await process_frame
+	var male_source_skeleton := _find_skeleton(male_actor.animation_source_root) if male_actor.animation_source_root != null else null
+	var male_target_skeleton := _find_skeleton(male_actor.model_root) if male_actor.model_root != null else null
+	_check(male_source_skeleton != null, "Male actor exposes a source animation skeleton")
+	_check(male_target_skeleton != null, "Male actor retains its native skeleton")
+	var male_bone_pairs: Array[Dictionary] = []
+	var male_source_bones: Array[Dictionary] = []
+	var male_target_bones: Array[Dictionary] = []
+	if male_source_skeleton != null and male_target_skeleton != null:
+		male_source_bones = _bone_inventory(male_source_skeleton)
+		male_target_bones = _bone_inventory(male_target_skeleton)
+		male_bone_pairs = _compatible_retarget_pairs(male_source_skeleton, male_target_skeleton)
 
 	var report := {
 		"schema_version": 2,
@@ -74,6 +81,13 @@ func _run() -> void:
 		"source_bones": source_bone_inventory,
 		"target_bones": target_bone_inventory,
 		"compatible_retarget_bones": compatible_bone_pairs,
+		"male_visible_body_asset": MALE_BODY_PATH,
+		"male_source_bone_count": male_source_bones.size(),
+		"male_target_bone_count": male_target_bones.size(),
+		"male_compatible_retarget_bone_count": male_bone_pairs.size(),
+		"male_source_bones": male_source_bones,
+		"male_target_bones": male_target_bones,
+		"male_compatible_retarget_bones": male_bone_pairs,
 		"source_top_level_bones": root_bones,
 		"candidate_motion_bones": motion_bones,
 		"clips": []
@@ -150,9 +164,13 @@ func _run() -> void:
 		file.close()
 		print("ARA_ANIMATION_INVENTORY_PATH=", output_path)
 
-	print("ARA_ANIMATION_INVENTORY clips=%d source_bones=%d root_bones=%s motion_bones=%s" % [
+	print("ARA_ANIMATION_INVENTORY clips=%d source_bones=%d female_target_bones=%d female_mapped=%d male_target_bones=%d male_mapped=%d root_bones=%s motion_bones=%s" % [
 		(report["clips"] as Array).size(),
 		source_skeleton.get_bone_count(),
+		target_skeleton.get_bone_count(),
+		compatible_bone_pairs.size(),
+		male_target_bones.size(),
+		male_bone_pairs.size(),
 		str(root_bones),
 		str(motion_bones)
 	])
@@ -174,6 +192,25 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 		if found != null:
 			return found
 	return null
+
+
+
+func _compatible_retarget_pairs(source: Skeleton3D, target: Skeleton3D) -> Array[Dictionary]:
+	var pairs: Array[Dictionary] = []
+	for source_entry in _bone_inventory(source):
+		var target_index := target.find_bone(StringName(source_entry["name"]))
+		if target_index < 0:
+			continue
+		var target_parent := target.get_bone_parent(target_index)
+		var target_parent_name := String(target.get_bone_name(target_parent)) if target_parent >= 0 else ""
+		if target_parent_name != String(source_entry["parent_name"]):
+			continue
+		pairs.append({
+			"source_index": int(source_entry["index"]),
+			"target_index": target_index,
+			"name": String(source_entry["name"])
+		})
+	return pairs
 
 
 func _bone_inventory(skeleton: Skeleton3D) -> Array[Dictionary]:
