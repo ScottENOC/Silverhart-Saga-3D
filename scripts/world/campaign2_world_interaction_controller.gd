@@ -129,8 +129,7 @@ func interact_with_object(
 		var nature_rank := UNICORN_TRACKING_SERVICE.nature_rank_for_character(player)
 		if nature_rank <= 0:
 			return {"ok": false, "reason": "track_not_visible"}
-		var unicorn := simulation.get_character("wild_unicorn")
-		var waypoint_index := UNICORN_TRACKING_SERVICE.nearest_waypoint_index(unicorn.axial) if unicorn != null else -1
+		var waypoint_index := UNICORN_TRACKING_SERVICE.current_waypoint_index(simulation)
 		var detail := UNICORN_TRACKING_SERVICE.track_detail(
 			interaction_metadata.get("track_direction", Vector2i.ZERO),
 			int(interaction_metadata.get("track_segment_index", 0)),
