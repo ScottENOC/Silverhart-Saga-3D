@@ -1,0 +1,26 @@
+extends SceneTree
+
+const CLOTHING_INTERACTION := preload("res://scripts/simulation/campaign_clothing_interaction_service.gd")
+
+
+func _initialize() -> void:
+	var greeting := CLOTHING_INTERACTION.greeting_for_character("mirelle_sondhe")
+	if not bool(greeting.get("ok", false)):
+		push_error("Mirelle Sondhe must expose the authored tailor conversation.")
+		quit(1)
+		return
+	if String(greeting.get("speaker", "")) != "Mirelle Sondhe":
+		push_error("The tailor greeting must preserve the clothier's authored identity.")
+		quit(1)
+		return
+	var choices: Array = greeting.get("choices", [])
+	if choices.size() != 2 or not CLOTHING_INTERACTION.handles_choice(String(choices[0].get("id", ""))):
+		push_error("The tailor conversation must expose a single explicit commission action and a leave option.")
+		quit(1)
+		return
+	if CLOTHING_INTERACTION.handles_choice("continue") or not CLOTHING_INTERACTION.greeting_for_character("perrin_vance").is_empty():
+		push_error("Non-tailor NPCs and ordinary dialogue choices must not open tailoring.")
+		quit(1)
+		return
+	print("Campaign clothing interaction service tests passed.")
+	quit(0)
