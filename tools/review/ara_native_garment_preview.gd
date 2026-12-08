@@ -100,7 +100,13 @@ func _run() -> void:
 					_fail("%s %s attachment was not made visible from equipped state." % [String(wearer_data.name), visual])
 					return
 			if not _appearance_is_applied(meshes[0], item.get("garment_appearance", {})):
-				_fail("%s %s appearance was not applied to the generated mesh." % [String(wearer_data.name), visual])
+				var failed_mesh := meshes[0] as MeshInstance3D
+				var failed_material := failed_mesh.get_active_material(0) as StandardMaterial3D
+				var failed_region := String(failed_mesh.get_meta("garment_region", "body"))
+				var expected_appearance: Dictionary = item.get("garment_appearance", {})
+				var expected_regions: Dictionary = expected_appearance.get("regions", {})
+				var expected_region: Dictionary = expected_regions.get(failed_region, expected_appearance)
+				_fail("%s %s appearance mismatch region=%s expected_colour=%s expected_opacity=%s actual_colour=%s actual_opacity=%s material=%s" % [String(wearer_data.name), visual, failed_region, String(expected_region.get("colour", expected_appearance.get("colour", "#E9E5D9"))), str(expected_region.get("opacity", expected_appearance.get("opacity", 1.0))), str(failed_material.albedo_color if failed_material != null else "null"), str(failed_material.albedo_color.a if failed_material != null else -1.0), failed_material.resource_name if failed_material != null else "null"])
 				return
 
 		var equipped_top: Dictionary = state.equipped_item_data.get("underTop", {})
