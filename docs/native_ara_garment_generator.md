@@ -120,7 +120,7 @@ The allocator's existing rules are retained rather than replaced with new charac
 - Bikini-bottom garment controls are stable per character in the existing 0.4–0.7 range.
 - Wren retains her authored near-black solid outfit, 0.9 opacity and 0.4 garment controls.
 - Reyna retains white lace-coloured fabric (`#F2F0EA`) with 0.8 opacity and 0.5 garment controls.
-- Mirabel retains sapphire satin (`#1646A0`), full opacity and 0.0 garment controls (the TypeScript source defines the slider range as 0.0–1.0).
+- Mirabel retains sapphire satin (`#1646A0`), full opacity and 0.1 garment controls (the TypeScript source defines the slider range as 0.0–1.0).
 - Dagna retains grey-green linen (`#737D6B`), full opacity and 0.7 garment controls.
 
 These are item appearance values, not body creator slider values or per-character garment mesh configurations. No accepted character body GLB is regenerated or modified by this runtime path.
