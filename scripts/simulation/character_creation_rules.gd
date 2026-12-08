@@ -117,7 +117,7 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	if feminine_body:
 		# Keep the requested bikini top and skirt as the visible starting outfit. Other
 		# clothing/armour remains in inventory and can be equipped later.
-		for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
+		for slot in ["armour", "helmet", "shirt", "pants", "skirt", "shoes"]:
 			state.unequip_equipment_slot(slot)
 	SkillProgression.initialise(state)
 	state.sync_skill_effects()
