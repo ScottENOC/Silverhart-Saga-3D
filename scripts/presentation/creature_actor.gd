@@ -7,7 +7,7 @@ const UNICORN_HORN_ATTACHMENT = preload("res://scripts/presentation/unicorn_horn
 ## runtime because the packs do not share one naming convention.
 
 @export_file("*.tscn", "*.gltf", "*.glb") var model_path: String = ""
-@export_enum("cow", "sheep", "bull", "horse", "donkey", "alpaca", "wolf", "fox", "deer", "stag", "husky", "shiba_inu") var creature_kind: String = "cow"
+@export_enum("cow", "sheep", "bull", "horse", "donkey", "alpaca", "wolf", "fox", "deer", "stag", "husky", "shiba_inu", "unicorn") var creature_kind: String = "cow"
 @export_enum("farm", "passive_wildlife", "predator", "mount") var behaviour: String = "farm"
 @export var dialogue_id: String = ""
 @export var unicorn_horn_enabled: bool = false
@@ -27,6 +27,7 @@ var simulation_state: CharacterState
 
 func _ready() -> void:
 	_load_model()
+	_ensure_interaction_area()
 
 func _load_model() -> void:
 	if model_path.is_empty():
@@ -62,9 +63,29 @@ func _load_model() -> void:
 			idle_animation_hints = PackedStringArray(["idle", "stand", "look", "alert"])
 		"wolf", "husky", "shiba_inu":
 			idle_animation_hints = PackedStringArray(["idle", "stand", "look", "alert"])
-		"horse", "donkey", "alpaca":
+		"horse", "donkey", "alpaca", "unicorn":
 			idle_animation_hints = PackedStringArray(["idle", "stand", "graze", "eat"])
 	play_idle()
+
+func _ensure_interaction_area() -> void:
+	var character_id := String(get_meta("campaign2_npc_id", ""))
+	if character_id.is_empty() or get_node_or_null("CampaignCharacterInteractionArea") != null:
+		return
+	var area := Area3D.new()
+	area.name = "CampaignCharacterInteractionArea"
+	area.collision_layer = 1
+	area.collision_mask = 1
+	area.input_ray_pickable = true
+	area.set_meta("campaign2_character_actor_id", character_id)
+	var collision := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.48
+	shape.height = 1.5
+	collision.shape = shape
+	collision.position.y = 0.78
+	area.add_child(collision)
+	add_child(area)
+
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	if root is AnimationPlayer:
