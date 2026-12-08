@@ -172,6 +172,8 @@ func _on_dev_tailor_requested(garment_id: String, appearance: Dictionary) -> voi
 
 func _on_character_created(profile: Dictionary) -> void:
 	loading_layer.visible = true
+	if pending_save_data.is_empty():
+		CampaignClothingService.restore_sold_stock({})
 	# Resolve constants dynamically from the preloaded location Script. This
 	# avoids GDScript's external-member resolution failure for the nested
 	# data-only location definition during the real save/restore scene load.
