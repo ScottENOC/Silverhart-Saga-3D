@@ -111,7 +111,8 @@
       "npc_weight": 0.5,
       "roughness": 0.88,
       "metallic": 0,
-      "default_opacity": 1
+      "default_opacity": 1,
+      "uses_alpha_pattern": true
     },
     "damask": {
       "source": "ara",
