@@ -2,11 +2,6 @@
 name: Female NPC skirt, bikini-top and brief fitting
 
 on:
-  push:
-    branches: [feature/garment-lace-variety-mira-dev-controls-20261208]
-    paths:
-      - "art/characters/hollowmere/mira_ashbrook.glb"
-      - "art/characters/hollowmere/profiles.json"
   pull_request:
     branches: [dev]
     paths:
@@ -56,7 +51,7 @@ permissions:
 
 jobs:
   incremental-npc-fit-batch:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     concurrency:
       # Serialize only asset-producing jobs; a cancelled batch's always-run Godot
       # regression job must not hold up the next fitting batch.
@@ -143,7 +138,7 @@ jobs:
             --asset-root art/characters/ara_runtime/garments/characters \
             --work-dir build/all-npc-garments \
             --max-builds "${{ inputs.max_builds || '0' }}" \
-            --characters "${{ inputs.characters || (github.event_name == 'push' && 'mira_ashbrook' || 'player,companion_wren_talbot') }}"
+            --characters "${{ inputs.characters || 'player,companion_wren_talbot' }}"
 
       - uses: actions/upload-artifact@v6
         if: ${{ always() && steps.install_blender.outcome == 'success' }}
