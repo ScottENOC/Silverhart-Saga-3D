@@ -83,6 +83,10 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	_stitch_side_edges(front, back)
 	var front_lifted := AraRuntimeProjection.lift_grid(front, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(front[r][c], origin_z), 0)
 	var back_lifted := AraRuntimeProjection.lift_grid(back, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(back[r][c], origin_z), 0)
+	# The clearance pass may smooth each panel boundary against different interior
+	# neighbours; re-stitch the shared hip edges afterwards so the visible side join
+	# remains continuous under every coverage/tension combination.
+	_stitch_side_edges(front_lifted, back_lifted)
 	var gusset_result := _build_gusset(body, keep_faces, front_lifted, back_lifted, centre_columns, coverage_front, coverage_back, origin_z)
 	if not gusset_result.ok:
 		return gusset_result
