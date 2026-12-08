@@ -145,6 +145,8 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 	var rare_weight := float(GarmentCatalog.get_npc_pool_weight(true))
 	var common_weight := float(GarmentCatalog.get_npc_pool_weight(false))
 	var rare_colour := rng.randf() * (rare_weight + common_weight) < rare_weight
+	if String(garment.get("id", "")) == "skirt":
+		rare_colour = rng.randf() < 0.18
 	var colours := GarmentCatalog.get_npc_colour_pool(rare_colour)
 	var colour := _weighted_pick(colours, rng, "npc_weight")
 	if colour.is_empty():
@@ -174,8 +176,26 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 		}
 	var appearance := {"recipe_id": recipe_id, "material_id": material_id, "colour_id": colour_id, "colour": String(colour.get("hex", "#E9E5D9")), "opacity": opacity, "regions": regions}
 	if String(garment.get("id", "")) == "skirt":
-		var lengths := [35, 45, 55, 65]
-		appearance["skirt_length_cm"] = lengths[rng.randi_range(0, lengths.size() - 1)]
+		# Ratios are relative to the wearer's hip-to-ankle span and hip width.
+		# The runtime clamps random skirts to >=32 cm; tailor orders may explicitly use 18 cm.
+		var length_ratios := [0.38, 0.5, 0.62, 0.78, 0.98, 1.12]
+		var hem_width_ratios := [1.25, 1.45, 1.7, 1.95, 2.25]
+		appearance["skirt_length_ratio"] = length_ratios[rng.randi_range(0, length_ratios.size() - 1)]
+		appearance["skirt_hem_width_ratio"] = hem_width_ratios[rng.randi_range(0, hem_width_ratios.size() - 1)]
+		appearance["skirt_top"] = snappedf(rng.randf_range(0.08, 0.92), 0.01)
+		appearance["skirt_hem_depth_ratio"] = snappedf(rng.randf_range(0.72, 1.12), 0.01)
+		appearance["skirt_flare_start"] = snappedf(rng.randf_range(0.08, 0.58), 0.01)
+		appearance["skirt_flare_curve"] = snappedf(rng.randf_range(0.65, 2.1), 0.01)
+		appearance["skirt_looseness"] = snappedf(rng.randf_range(0.35, 0.95), 0.01)
+		appearance["skirt_ease_ratio"] = snappedf(rng.randf_range(0.008, 0.02), 0.001)
+		# Slits are a deliberate minority style, not the default silhouette.
+		if rng.randf() < 0.1:
+			var slit_angles := [0.0, 90.0, 180.0, -90.0]
+			appearance["skirt_slits"] = [{
+				"angle_deg": slit_angles[rng.randi_range(0, slit_angles.size() - 1)],
+				"height_ratio": snappedf(rng.randf_range(0.2, 0.55), 0.01),
+				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
+			}]
 	elif String(garment.get("id", "")) == "bikini_bottom":
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
@@ -242,16 +262,21 @@ static func _apply_companion_overrides(state: CharacterState) -> bool:
 	return changed
 
 
-static func _pick_material(rng: RandomNumberGenerator) -> String:
+static func _npc_material_candidates() -> Array[Dictionary]:
 	var candidates: Array[Dictionary] = []
 	for material_id in GarmentCatalog.get_material_ids():
 		var material := GarmentCatalog.get_material(material_id)
-		# Use a deliberately small common-cloth pool for everyday medieval-town NPCs.
-		# The full 33-material catalogue remains available to authored equipment.
-		if String(material.get("kind", "")) != "fabric_pattern" or material_id not in ["solid", "khaki", "jersey", "linen", "workwear"]:
+		var weight := maxf(0.0, float(material.get("npc_weight", 0.0)))
+		if weight <= 0.0:
 			continue
-		candidates.append({"id": material_id, "npc_weight": float(material.get("npc_weight", 0.0))})
-	var selected := _weighted_pick(candidates, rng, "npc_weight")
+		# All catalogue materials participate; their authored weights keep common
+		# cloth dominant and lace/openwork exceptionally rare.
+		candidates.append({"id": material_id, "npc_weight": weight})
+	return candidates
+
+
+static func _pick_material(rng: RandomNumberGenerator) -> String:
+	var selected := _weighted_pick(_npc_material_candidates(), rng, "npc_weight")
 	return String(selected.get("id", "solid"))
 
 static func _weighted_pick(entries: Array[Dictionary], rng: RandomNumberGenerator, weight_key: String) -> Dictionary:

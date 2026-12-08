@@ -180,14 +180,13 @@ static func _build_garment_parts(
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
 		"skirt":
 			var skirt_part_start := output.size()
-			var length_cm := float(appearance.get("skirt_length_cm", 45.0))
-			var skirt := AraRuntimeSkirtGeometry.build(body, length_cm)
+			var skirt := AraRuntimeParametricSkirtGeometry.build(body, appearance)
 			if not skirt.get("ok", false):
 				return skirt
 			_append_mesh(output, skirt.get("mesh", {}), "body", garment_id, skirt.get("skin_at", PackedFloat32Array()), appearance)
 			_append_mesh(output, skirt.get("waistband", {}), "waistband", garment_id, PackedFloat32Array(), appearance)
 			if output.size() - skirt_part_start != 2:
-				return _failure("Skirt mesh assembly omitted the skirt surface or waistband.")
+				return _failure("Parametric skirt assembly omitted the skirt surface or waistband.")
 	return {"ok": not output.is_empty()}
 
 

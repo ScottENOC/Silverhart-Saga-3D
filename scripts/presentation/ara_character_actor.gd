@@ -8,6 +8,7 @@ const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
 const POSE_DIRECTOR_SCRIPT = preload("res://scripts/posing/pose_director.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
 const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
+const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
 ## Runtime wrapper for generated Ara GLBs. The selected body asset is supplied
@@ -22,6 +23,7 @@ var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
+var _last_equipped_item_data: Dictionary = {}
 const RUNTIME_GENERATED_GARMENTS := ["bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
@@ -42,6 +44,39 @@ var _camp_fire_pose_director: Node
 var _camp_fire_left_target: Node3D
 var _camp_fire_right_target: Node3D
 var _camp_carry_attachments: Array[BoneAttachment3D] = []
+
+
+func _ready() -> void:
+	var settings := DEV_MODE_ACCESS.settings_node()
+	if settings == null:
+		return
+	for signal_name in ["enabled_changed", "npc_garment_visibility_changed"]:
+		var callback := Callable(self, "_on_dev_garment_visibility_changed")
+		if settings.has_signal(signal_name) and not settings.is_connected(signal_name, callback):
+			settings.connect(signal_name, callback)
+
+
+func _on_dev_garment_visibility_changed(_first: Variant = null, _second: Variant = null) -> void:
+	if not _last_equipped_item_data.is_empty():
+		apply_equipment_visuals(_last_equipped_item_data.duplicate(true))
+
+
+func _is_npc_for_dev_garment_controls() -> bool:
+	# Every non-player Ara actor is an NPC for these presentation-only tools,
+	# including named companions; player aliases are normalised to "player".
+	return not character_id.is_empty() and character_id != "player"
+
+
+static func is_dev_hidden_npc_equipment_slot(
+	actor_id: String,
+	slot: String,
+	hide_outer_clothing: bool,
+	hide_underwear: bool
+) -> bool:
+	if actor_id.is_empty() or actor_id == "player":
+		return false
+	return (hide_outer_clothing and slot in ["shirt", "pants"]) or (hide_underwear and slot in ["underTop", "underBottom"])
+
 
 func configure(glb_path: String) -> bool:
 	_clear_camp_fire_props()
@@ -239,6 +274,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["bottom_cut"] = appearance.get("bottom_cut", "string")
 		"skirt":
 			geometry["skirt_length_cm"] = appearance.get("skirt_length_cm", 45.0)
+			geometry["skirt_hem_width"] = appearance.get("skirt_hem_width", 1.0)
 	return JSON.stringify(geometry)
 
 
@@ -367,6 +403,14 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 
 ## Render the actual equipped item instances from CharacterState.
 func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
+	_last_equipped_item_data = equipped_item_data.duplicate(true)
+	var hide_npc_outer := false
+	var hide_npc_underwear := false
+	if _is_npc_for_dev_garment_controls() and DEV_MODE_ACCESS.is_enabled():
+		var dev_settings := DEV_MODE_ACCESS.settings_node()
+		if dev_settings != null:
+			hide_npc_outer = bool(dev_settings.get("hide_npc_outer_clothing"))
+			hide_npc_underwear = bool(dev_settings.get("hide_npc_underwear"))
 	var visible_garments: Array[String] = []
 	var garment_appearances: Dictionary = {}
 	var weapon_id := ""
@@ -374,6 +418,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var helmet_id := ""
 	for slot_variant in equipped_item_data:
 		var slot := _safe_text(slot_variant)
+		if is_dev_hidden_npc_equipment_slot(character_id, slot, hide_npc_outer, hide_npc_underwear):
+			continue
 		var item: Variant = equipped_item_data[slot_variant]
 		if not item is Dictionary:
 			continue

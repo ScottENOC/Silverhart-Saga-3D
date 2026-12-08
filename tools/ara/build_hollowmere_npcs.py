@@ -106,6 +106,7 @@ def main() -> None:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--profiles", type=Path, default=PROFILE_FILE, help="Profile manifest to build")
     parser.add_argument("--detail", choices=("low", "medium", "high"), default=None)
+    parser.add_argument("--only", action="append", default=[], help="Only rebuild these character IDs; retain all other existing GLBs and profile records.")
     args = parser.parse_args()
 
     if not (ARA_ROOT / "package.json").exists() or not (ARA_ROOT / "src").exists():
@@ -122,6 +123,7 @@ def main() -> None:
     # do not invent coordinates for newly added NPCs.
     previous_hex_by_identity = {}
     previous_manifest_path = args.out / "profiles.json"
+    previous_manifest = {}
     if previous_manifest_path.is_file():
         previous_manifest = json.loads(previous_manifest_path.read_text())
         for previous in previous_manifest.get("characters", []):
@@ -133,8 +135,29 @@ def main() -> None:
                     previous_hex_by_identity[identity] = previous_hex
 
     built = []
+    selected_ids = set(args.only)
+    previous_records = {
+        str(record.get("id", "")): record
+        for record in previous_manifest.get("characters", [])
+    }
+    source_ids = {str(profile.get("id", "")) for profile in manifest["characters"]}
+    unknown_ids = selected_ids - source_ids
+    if unknown_ids:
+        raise SystemExit(f"Unknown --only character IDs: {', '.join(sorted(unknown_ids))}")
+    if selected_ids and not previous_manifest:
+        raise SystemExit("--only requires an existing output profiles.json so untouched body GLBs can be preserved.")
+    missing_preserved = (source_ids - selected_ids) - set(previous_records)
+    if selected_ids and missing_preserved:
+        raise SystemExit(
+            "Cannot safely rebuild only selected characters; existing output is missing untouched profiles: "
+            + ", ".join(sorted(missing_preserved))
+        )
+
     for profile in manifest["characters"]:
         character_id = profile["id"]
+        if selected_ids and character_id not in selected_ids:
+            built.append(previous_records[character_id])
+            continue
         detail = args.detail or profile.get("detail", "medium")
         params = dict(profile["params"])
         params["name"] = profile["name"]
