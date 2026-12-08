@@ -290,3 +290,13 @@ The downloaded shield/helmet bundle contains three shields and four helmets. It 
 
 This means the sword is a useful first prop candidate for grip-frame authoring; the current shields are visual blockouts and should not yet be treated as correctly rigged hand/forearm props. The generator comment is not sufficient evidence of a grip pivot when the geometry does not contain a grip.
 
+### 11. Automated skeleton and animation inventory (added in this PR)
+
+A read-only Godot diagnostic now inventories the shared carrier against the actual visible Ara female player rig in CI: `tests/test_ara_animation_inventory.gd`. It records every clip's exact name, duration, loop mode and track paths/types/key counts; root/hips/pelvis candidate tracks include all key samples, and carrier-node plus candidate motion-bone transforms are sampled at the first and final clip poses.
+
+The diagnostic now also records the complete source and target skeleton bone lists (index, name, parent and a descriptive role hint), plus the compatible retarget pairs using the same name-and-parent rule as `AraSkeletonRetargeter.configure()`. This makes the report useful for deciding which limbs and anchors can be supported by the shared animation source and which are native-rig-only. Role hints are name-based inventory labels, not proof of anatomical semantics or a solver capability; the exact bone names and parent relationships remain the authoritative data.
+
+The `Character pipeline validation` workflow imports the real GLBs, runs this diagnostic and uploads `build/ara_animation_inventory.json` even when the diagnostic fails. Once the current PR run completes, inspect that artifact before selecting root-motion ownership or deciding which clips can be used as full-body motion inputs. The report is evidence about the packaged female target rig; repeat the compatibility inventory against the male body and representative companion rigs before claiming universal Ara coverage.
+
+**Important limit:** the report identifies root-motion candidates and measured start/end deltas; it does not automatically classify every root track as locomotion or decide whether the actor root should consume it. Root ownership remains an architecture decision. Also, first/last pose deltas do not describe intermediate foot contacts or prove that a clip is safe to blend; a later clip-analysis tool should add sampled trajectories/markers where those matter.
+
