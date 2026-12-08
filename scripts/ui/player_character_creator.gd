@@ -28,7 +28,6 @@ const MALE_PREVIEW_ASSET := "res://art/characters/ara_runtime/ara_player_male_bo
 const ARA_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 
 var name_edit: LineEdit
-var game_mode_select: OptionButton
 var difficulty_select: OptionButton
 var race_select: OptionButton
 var class_select: OptionButton
@@ -210,8 +209,19 @@ func _build_screen() -> void:
 	male_anatomy_section = VBoxContainer.new()
 	male_anatomy_section.add_theme_constant_override("separation", 6)
 	panel.add_child(male_anatomy_section)
-	var male_anatomy_content := _collapsible_section(panel, "MALE ANATOMY")
+	var male_anatomy_header := Button.new()
+	male_anatomy_header.text = "+ MALE ANATOMY"
+	male_anatomy_header.toggle_mode = true
+	male_anatomy_header.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	male_anatomy_section.add_child(male_anatomy_header)
+	var male_anatomy_content := VBoxContainer.new()
+	male_anatomy_content.visible = false
+	male_anatomy_content.add_theme_constant_override("separation", 6)
 	male_anatomy_section.add_child(male_anatomy_content)
+	male_anatomy_header.toggled.connect(func(expanded: bool):
+		male_anatomy_content.visible = expanded
+		male_anatomy_header.text = ("− " if expanded else "+ ") + "MALE ANATOMY"
+	)
 	male_anatomy_length_slider = HSlider.new()
 	male_anatomy_length_slider.min_value = 0.0
 	male_anatomy_length_slider.max_value = 1.0
@@ -224,7 +234,7 @@ func _build_screen() -> void:
 	male_length_label.custom_minimum_size.x = 135
 	male_length_row.add_child(male_length_label)
 	male_length_row.add_child(male_anatomy_length_slider)
-	male_anatomy_section.add_child(male_length_row)
+	male_anatomy_content.add_child(male_length_row)
 	male_anatomy_girth_slider = HSlider.new()
 	male_anatomy_girth_slider.min_value = 0.0
 	male_anatomy_girth_slider.max_value = 1.0
@@ -237,10 +247,10 @@ func _build_screen() -> void:
 	male_girth_label.custom_minimum_size.x = 135
 	male_girth_row.add_child(male_girth_label)
 	male_girth_row.add_child(male_anatomy_girth_slider)
-	male_anatomy_section.add_child(male_girth_row)
+	male_anatomy_content.add_child(male_girth_row)
 	male_anatomy_summary = Label.new()
 	male_anatomy_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	male_anatomy_section.add_child(male_anatomy_summary)
+	male_anatomy_content.add_child(male_anatomy_summary)
 	male_anatomy_length_slider.value_changed.connect(_refresh_appearance_preview_value)
 	male_anatomy_girth_slider.value_changed.connect(_refresh_appearance_preview_value)
 
@@ -276,10 +286,10 @@ func _build_screen() -> void:
 	var details_content := _collapsible_section(panel, "PIERCINGS & TATTOOS")
 	ear_piercing_check = CheckBox.new()
 	ear_piercing_check.text = "Ear hoops / studs"
-		details_content.add_child(ear_piercing_check)
+	details_content.add_child(ear_piercing_check)
 	nipple_piercing_check = CheckBox.new()
 	nipple_piercing_check.text = "Left nipple hoop"
-		details_content.add_child(nipple_piercing_check)
+	details_content.add_child(nipple_piercing_check)
 	clit_piercing_check = CheckBox.new()
 	clit_piercing_check.text = "Clitoral hood barbell"
 		details_content.add_child(clit_piercing_check)
@@ -518,28 +528,28 @@ func _preview_equipment_for_class() -> Dictionary:
 
 func _load_preview_asset(path: String, description: String, loaded_count: int, total_count: int) -> Resource:
 	if ResourceLoader.has_cached(path):
-		preview_status.text = "Loaded %d of %d assets · Currently loading: %s (cached)" % [loaded_count + 1, total_count, description]
+		preview_status.text = "Preparing character preview…" % [loaded_count + 1, total_count, description]
 		return load(path)
 	var request_error := ResourceLoader.load_threaded_request(path)
 	if request_error != OK and request_error != ERR_BUSY:
-		preview_status.text = "FAILED to start loading %s (error %d)." % [description, request_error]
+		preview_status.text = "Character preview couldn't be loaded. Your appearance choices can still be saved." % [description, request_error]
 		return null
 	var progress: Array = []
 	var status := ResourceLoader.load_threaded_get_status(path, progress)
 	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		var percent := int(round(float(progress[0]) * 100.0)) if not progress.is_empty() else 0
-		preview_status.text = "Loaded %d of %d assets\nCurrently loading: %s (%d%%)" % [loaded_count, total_count, description, percent]
+		preview_status.text = "Preparing character preview…" % [loaded_count, total_count, description, percent]
 		await get_tree().process_frame
 		progress.clear()
 		status = ResourceLoader.load_threaded_get_status(path, progress)
 	if status != ResourceLoader.THREAD_LOAD_LOADED:
-		preview_status.text = "FAILED loading %s (status %d). Check the Godot Output panel for the resource error." % [description, status]
+		preview_status.text = "Character preview couldn't be loaded. Your appearance choices can still be saved." % [description, status]
 		return null
 	var resource := ResourceLoader.load_threaded_get(path)
 	if resource == null:
-		preview_status.text = "FAILED loading %s: Godot returned an empty resource." % description
+		preview_status.text = "Character preview couldn't be loaded. Your appearance choices can still be saved." % description
 		return null
-	preview_status.text = "Loaded %d of %d assets · Finished: %s" % [loaded_count + 1, total_count, description]
+	preview_status.text = "Preparing character preview…" % [loaded_count + 1, total_count, description]
 	return resource
 
 func _rotate_preview(degrees: float) -> void:
