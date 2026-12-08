@@ -239,8 +239,11 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 	var alpha_mode := "blend" if opacity < 0.999 or pattern_id in ["open_lace", "fishnet"] else "opaque"
 	return {
 		"name": "Ara runtime garment %s %s" % [material_id, region],
-		"color": colour,
-		"opacity": opacity,
+		# GarmentAppearance is the single authority for the equipped item's
+		# tint and opacity. Keep the generated source neutral so the item alpha
+		# is applied once rather than multiplying it by itself.
+		"color": "#FFFFFF",
+		"opacity": 1.0,
 		"roughness": roughness,
 		"metalness": 0.7 if material_id == "foil" else 0.0,
 		"alpha": alpha_mode,
