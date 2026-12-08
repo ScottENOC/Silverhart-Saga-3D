@@ -346,15 +346,18 @@ func _process(delta: float) -> void:
 ## A snapshot for a preview or debug display: everything the layers report, nothing computed here.
 func status() -> Dictionary:
 	var reach_info := {}
+	var foot_info := {}
 	for side in SIDES:
 		if reach_layer != null:
 			reach_info[String(side)] = reach_layer.result(side)
+		if foot_layer != null:
+			foot_info[String(side)] = foot_layer.result(side)
 	return {
 		"capabilities": capabilities(),
 		"owners": limb_owners(),
 		"looking": head_layer != null and head_layer.is_targeting(),
 		"reach": reach_info,
-		"feet": {String(side): foot_layer.result(side) for side in SIDES} if foot_layer != null else {},
+		"feet": foot_info,
 		"script_playing": _playing,
 		"script_time": _time,
 		"script_log": script_log(),
