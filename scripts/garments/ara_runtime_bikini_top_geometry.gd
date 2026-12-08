@@ -155,8 +155,14 @@ static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> void:
 	var lateral_reach := maxf(0.0, silhouette - nx)
 	var medial_reach := maxf(0.0, nx - 1.2 * CM)
 	var target_half := clampf(maxf(lateral_reach, medial_reach), 6.0 * CM, 9.0 * CM)
-	# Never let a symmetric cup cross the centreline into the other cup.
-	var half := minf(target_half, maxf(0.6 * CM, nx - 0.6 * CM))
+	# Keep a small positive clearance from the centreline. Ara coordinates are
+	# decimetres, so subtract a tolerance as well as the requested 0.6 cm clearance;
+	# clamping the half-width to the clearance itself can round just below the limit.
+	var midline_clearance := 0.6 * CM
+	var maximum_half_width := maxf(0.0, nx - midline_clearance - 0.01 * CM)
+	var half := minf(target_half, maximum_half_width)
+	if half <= 0.0:
+		return
 	var base_y := ny - half * 0.7
 	cup.inner = Vector2(nx - half, base_y)
 	cup.outer = Vector2(nx + half, base_y)
