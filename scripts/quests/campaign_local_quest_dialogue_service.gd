@@ -52,6 +52,7 @@ const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_ca
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const EVERGREEN_DIALOGUE = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
+const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -346,6 +347,17 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 				{"id": "conversation_end", "label": "Not right now.", "text": ""}
 			]
 		}
+	if npc_id in ["warlord_grukk_ironhide", "companion_warlord_grukk"]:
+		COMPANION_CAMPAIGN_CONTENT.register_quest_definitions(simulation.campaign_journal)
+		var grukk_player := simulation.get_character(simulation.player_character_id)
+		if grukk_player == null:
+			return {}
+		return COMPANION_CAMPAIGN_CONTENT.conversation(
+			npc_id,
+			simulation.campaign_journal,
+			grukk_player.inventory,
+			simulation.get_party_member_ids()
+		)
 	if npc_id in ["kesh", "orc_trader"]:
 		if simulation.campaign_journal.faction_standing("orc_raiders") < 20.0:
 			return {
@@ -616,6 +628,71 @@ static func resolve_choice(
 		}
 	if choice_id == "bone_trader_open_shop":
 		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "bone_trader"}
+	if choice_id == "start:orc_stronghold_trust":
+		COMPANION_CAMPAIGN_CONTENT.register_quest_definitions(simulation.campaign_journal)
+		var started := simulation.campaign_journal.start_quest("orc_stronghold_trust")
+		if not bool(started.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(started.get("reason", "quest_start_failed"))}
+		var status_message := "Quest added: Prove Your Strength."
+		var follow_up: Dictionary = {}
+		if bool(simulation.campaign_journal.world_flag("orc_stronghold_denning_troll_defeated", false)):
+			var objective_result := COMPANION_CAMPAIGN_CONTENT.complete_objective(
+				simulation.campaign_journal, "orc_stronghold_trust", "troll_slain"
+			)
+			if not bool(objective_result.get("ok", false)):
+				return {"handled": true, "ok": false, "reason": String(objective_result.get("reason", "objective_completion_failed"))}
+			status_message = "The Denning Troll is already dead. Speak with Grukk to claim your reward."
+			follow_up = dialogue_for_npc(simulation, "warlord_grukk_ironhide")
+		return {"handled": true, "ok": true, "quest_started": true, "status_message": status_message, "dialogue": follow_up}
+	if choice_id == "orc_stronghold_troll_claim_reward":
+		var player_for_reward := simulation.get_character(simulation.player_character_id)
+		if player_for_reward == null:
+			return {"handled": true, "ok": false, "reason": "missing_player"}
+		if not bool(simulation.campaign_journal.world_flag("orc_stronghold_denning_troll_defeated", false)):
+			return {"handled": true, "ok": false, "reason": "troll_not_defeated"}
+		if bool(simulation.campaign_journal.world_flag("orc_stronghold_trust_reward_claimed", false)):
+			return {"handled": true, "ok": false, "reason": "reward_already_claimed"}
+		COMPANION_CAMPAIGN_CONTENT.register_quest_definitions(simulation.campaign_journal)
+		var quest_state := simulation.campaign_journal.quest_state("orc_stronghold_trust")
+		if quest_state.is_empty():
+			var quest_start := simulation.campaign_journal.start_quest("orc_stronghold_trust")
+			if not bool(quest_start.get("ok", false)):
+				return {"handled": true, "ok": false, "reason": String(quest_start.get("reason", "quest_start_failed"))}
+			quest_state = simulation.campaign_journal.quest_state("orc_stronghold_trust")
+		if String(quest_state.get("status", "")) == "active":
+			var objective_result := COMPANION_CAMPAIGN_CONTENT.complete_objective(
+				simulation.campaign_journal, "orc_stronghold_trust", "troll_slain"
+			)
+			if not bool(objective_result.get("ok", false)):
+				return {"handled": true, "ok": false, "reason": String(objective_result.get("reason", "objective_completion_failed"))}
+		elif String(quest_state.get("status", "")) != "completed":
+			return {"handled": true, "ok": false, "reason": "quest_not_completable"}
+		player_for_reward.gold += 40
+		player_for_reward.experience += 150
+		var reputation_result := simulation.campaign_journal.adjust_faction_reputation(
+			"orc_raiders", 25.0, 25.0, "Prove Your Strength reward"
+		)
+		if not bool(reputation_result.get("ok", false)):
+			player_for_reward.gold -= 40
+			player_for_reward.experience -= 150
+			return {"handled": true, "ok": false, "reason": String(reputation_result.get("reason", "reputation_award_failed"))}
+		simulation.campaign_journal.set_world_flag("orc_stronghold_trust_reward_claimed", true)
+		simulation.action_committed.emit(SimulationEvent.new("orc_stronghold_trust_reward_claimed", player_for_reward.id, "warlord_grukk_ironhide", {
+			"quest_id": "orc_stronghold_trust",
+			"gold_awarded": 40,
+			"experience_awarded": 150,
+			"reputation_awarded": float(reputation_result.get("delta", 0.0))
+		}))
+		return {
+			"handled": true,
+			"ok": true,
+			"quest_completed": true,
+			"gold_awarded": 40,
+			"experience_awarded": 150,
+			"reputation_awarded": float(reputation_result.get("delta", 0.0)),
+			"status_message": "Quest complete: Prove Your Strength  ·  +40 gold  ·  +150 XP",
+			"dialogue": dialogue_for_npc(simulation, "warlord_grukk_ironhide")
+		}
 	if choice_id == "kesh_open_shop":
 		if simulation.campaign_journal.faction_standing("orc_raiders") < 20.0:
 			return {"handled": true, "ok": false, "reason": "orc_trust_required"}
