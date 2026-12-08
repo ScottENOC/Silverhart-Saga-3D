@@ -9,7 +9,7 @@ on:
       - "character-preview/denning-troll-ara.json"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: denning-troll-ara-placeholder
@@ -82,6 +82,22 @@ jobs:
           Path("build/denning-troll/build-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
           print(json.dumps(manifest, indent=2))
           PY
+
+
+      - name: Commit the generated Troll model to the asset branch
+        run: |
+          set -euo pipefail
+          mkdir -p art/characters/monsters
+          cp build/denning-troll/denning_troll_ara.glb art/characters/monsters/denning_troll_ara.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/monsters/denning_troll_ara.glb
+          if git diff --cached --quiet; then
+            echo "Generated Troll model is already current"
+          else
+            git commit -m "Add Ara-generated Denning Troll placeholder"
+            git push origin HEAD:art/denning-troll-ara-placeholder-20261209
+          fi
 
       - name: Upload troll GLB and reproducible profile
         uses: actions/upload-artifact@v7
