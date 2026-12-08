@@ -197,13 +197,25 @@ static func get_available_layer_modes_for_item(item: Dictionary, equipped_item_d
 	var result: Array[String] = []
 	for mode_variant in mode_orders.keys():
 		var mode := String(mode_variant)
-		var required_slots: Variant = requirements.get(mode, [])
-		var compatible := required_slots is Array
-		if compatible:
-			for slot_variant in required_slots:
+		var mode_requirements: Variant = requirements.get(mode, [])
+		var compatible := mode_requirements is Array or mode_requirements is Dictionary
+		if mode_requirements is Array:
+			for slot_variant in mode_requirements:
 				if not equipped_item_data.has(String(slot_variant)):
 					compatible = false
 					break
+		elif mode_requirements is Dictionary:
+			for slot_variant in mode_requirements:
+				var slot := String(slot_variant)
+				if not equipped_item_data.has(slot):
+					compatible = false
+					break
+				var allowed_item_ids: Variant = mode_requirements[slot_variant]
+				if allowed_item_ids is Array and not allowed_item_ids.is_empty():
+					var equipped_item: Variant = equipped_item_data[slot]
+					if not equipped_item is Dictionary or not allowed_item_ids.has(String(equipped_item.get("id", ""))):
+						compatible = false
+						break
 		if compatible:
 			result.append(mode)
 	result.sort()
