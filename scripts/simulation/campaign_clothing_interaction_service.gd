@@ -19,12 +19,14 @@ static func greeting_for_character(character_id: String, display_name: String = 
 			{
 				"id": OPEN_TAILOR_CHOICE,
 				"label": "I'd like to commission a garment.",
-				"text": ""
+				"text": "",
+				"ends_conversation": true
 			},
 			{
 				"id": "continue",
 				"label": "Not now.",
-				"text": ""
+				"text": "",
+				"ends_conversation": true
 			}
 		]
 	}
