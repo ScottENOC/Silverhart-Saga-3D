@@ -30,9 +30,15 @@ static func merchant_definition(merchant_id: String) -> Dictionary:
 	return value.duplicate(true) if value is Dictionary else {}
 
 
-static func stock_for(merchant_id: String) -> Array[Dictionary]:
+static func stock_for(merchant_id: String, world_seconds: float = 0.0) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var merchant := merchant_definition(merchant_id)
+	var garment_tier := "village" if merchant_id == "wick_hallow" else ("capital" if merchant_id == "silverhart_general_goods" else "")
+	if not garment_tier.is_empty():
+		for clothing in CampaignClothingService.stock_for(merchant_id, garment_tier, world_seconds):
+			if String(clothing.get("item_id", "")) == item_id:
+				var clothing_result := CampaignClothingService.purchase_stock(null, buyer, clothing)
+				return clothing_result
 	if merchant.is_empty():
 		return result
 	for item_id_value in merchant.get("item_ids", []):
@@ -50,6 +56,24 @@ static func stock_for(merchant_id: String) -> Array[Dictionary]:
 			"description": String(item.get("description", "")),
 			"stock_mode": String(merchant.get("stock_mode", "unlimited"))
 		})
+	# Clothing is generated per merchant refresh window. Village stores have a
+	# small, ordinary selection; capital general goods have a broader selection.
+	var clothing_tier := ""
+	if merchant_id == "wick_hallow":
+		clothing_tier = "village"
+	elif merchant_id == "silverhart_general_goods":
+		clothing_tier = "capital"
+	if not clothing_tier.is_empty():
+		for clothing in CampaignClothingService.stock_for(merchant_id, clothing_tier, world_seconds):
+			result.append({
+				"item_id": String(clothing.get("item_id", "")),
+				"name": String(clothing.get("name", "Clothing")),
+				"price": int(clothing.get("price", 0)),
+				"description": "Procedurally selected clothing. Stock refreshes every few in-game days.",
+				"stock_mode": "finite",
+				"garment_stock": true,
+				"appearance": clothing.get("appearance", {}).duplicate(true)
+			})
 	return result
 
 
@@ -57,7 +81,8 @@ static func purchase(
 	merchant_id: String,
 	buyer: CharacterState,
 	item_id: String,
-	instance_id: String = ""
+	instance_id: String = "",
+	world_seconds: float = 0.0
 ) -> Dictionary:
 	if buyer == null:
 		return {"ok": false, "reason": "missing_buyer"}
