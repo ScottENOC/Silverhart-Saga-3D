@@ -39,5 +39,6 @@ static func build(
 		"world_loot": simulation.world_loot.to_dict(),
 		"companion_bonds": simulation.companion_bonds.to_dict(),
 		"campaign_dwellings": simulation.campaign_dwellings.to_dict(),
+		"clothing_orders": simulation.clothing_orders.duplicate(true),
 		"dynamic_campaign_characters": dynamic_campaign_characters.duplicate(true)
 	}
