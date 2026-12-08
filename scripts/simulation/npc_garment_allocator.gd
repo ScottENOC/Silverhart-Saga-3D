@@ -99,7 +99,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 			continue
 		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_bottom":
 			continue
-		if body_variant == "female" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) != "skirt":
+		if body_variant == "female" and slot == "skirt" and String(item.get("garment_style_id", item.get("id", ""))) != "skirt":
 			continue
 		var item_category := String(item.get("npc_wear_category", "unisex"))
 		if item_category != "unisex" and item_category != wearer_category:
