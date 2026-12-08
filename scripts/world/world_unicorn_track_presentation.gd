@@ -60,19 +60,33 @@ static func present_chunk(parent: Node3D, terrain_data: Campaign2WorldTerrainDat
 		var player := simulation.get_character(simulation.player_character_id)
 		nature_rank = TRACKING_SERVICE.nature_rank_for_character(player)
 	var count := 0
-	for track in TRACKS:
+	for track_index in range(TRACKS.size()):
+		var track: Dictionary = TRACKS[track_index]
 		var hex: Vector2i = track["hex"] + anchor_offset
 		if not _contains(hex, chunk_min, chunk_size) or not TRACKING_SERVICE.track_is_visible(hex, nature_rank):
 			continue
-		_add_track(parent, terrain_data, hex, track["direction"], hex_radius)
+		_add_track(parent, terrain_data, hex, track["direction"], track_index, hex_radius)
 		count += 1
 	return {"ok": true, "features": count, "vale_center": vale_center, "nature_rank": nature_rank}
 
 
-static func _add_track(parent: Node3D, terrain_data: Campaign2WorldTerrainData, hex: Vector2i, direction: Vector2i, radius: float) -> void:
-	var root := Node3D.new()
+static func _add_track(parent: Node3D, terrain_data: Campaign2WorldTerrainData, hex: Vector2i, direction: Vector2i, segment_index: int, radius: float) -> void:
+	var root := Area3D.new()
 	root.name = "UnicornHoofprints_%d_%d" % [hex.x, hex.y]
 	root.position = HexGrid.axial_to_world(hex, radius, terrain_data.elevation_for_hex(hex))
+	root.collision_layer = 1
+	root.input_ray_pickable = true
+	root.set_meta("campaign2_tile_object_id", "unicorn_hoofprint")
+	root.set_meta("campaign2_tile_object_label", "Unicorn hoofprints")
+	root.set_meta("campaign2_world_site_hex", hex)
+	root.set_meta("campaign2_unicorn_track_direction", direction)
+	root.set_meta("campaign2_unicorn_track_segment_index", segment_index)
+	var hit_shape := CollisionShape3D.new()
+	var hit_sphere := SphereShape3D.new()
+	hit_sphere.radius = 0.48
+	hit_shape.shape = hit_sphere
+	hit_shape.position.y = 0.08
+	root.add_child(hit_shape)
 	parent.add_child(root)
 	var next_hex := hex + direction
 	var origin := HexGrid.axial_to_world(hex, radius, terrain_data.elevation_for_hex(hex))
