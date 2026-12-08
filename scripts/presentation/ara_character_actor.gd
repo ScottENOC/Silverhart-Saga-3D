@@ -28,7 +28,7 @@ var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
 var equipment_stowed: Dictionary = {}
 var body_variant: String = "female"
-## Stable simulation identity used to select this wearer's offline-fitted garment set.
+## Stable simulation identity for diagnostics and appearance allocation; native garments fit the live body GLB.
 var character_id: String = ""
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
@@ -168,10 +168,9 @@ func _dump_garment_surface_report() -> void:
 func _character_garment_asset_path(garment_id: String) -> String:
 	if loaded_asset_path.is_empty() or character_id.is_empty():
 		return ""
-	# Garment assets are keyed exclusively by the canonical wearer identity
-	# assigned by CampaignCharacterActorFactory. A body filename is not an
-	# identity: multiple character records can share a body asset, and legacy
-	# short-name folders must never become an implicit fallback.
+	# Legacy fitted assets for clothing categories not yet ported to native
+	# generation remain keyed by canonical wearer identity. Bikini top, briefs
+	# and skirt bypass this path and are generated from the live wearer GLB.
 	var character_key := character_id.to_lower().replace("-", "_")
 	var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
 	return candidate if ResourceLoader.exists(candidate) else ""
