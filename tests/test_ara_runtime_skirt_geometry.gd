@@ -52,7 +52,7 @@ func _run() -> void:
 	var upper_y: float = float(result.skin_at[1])
 	var lower_y: float = float(result.skin_at[result.skin_at.size() - 2])
 	assert(lower_y <= upper_y, "lower skirt skin-follow coordinates should progress down the garment")
-	var wide := SKIRT.build(body, 15.0, null, 64, 1.5)
+	var wide := SKIRT.build(body, 45.0, null, 64, 1.5)
 	assert(wide.ok, String(wide.get("error", "wide skirt build failed")))
 	var standard_hem_radius := _max_radius_at_y(result.mesh, float(result.y_bottom))
 	var wide_hem_radius := _max_radius_at_y(wide.mesh, float(wide.y_bottom))
