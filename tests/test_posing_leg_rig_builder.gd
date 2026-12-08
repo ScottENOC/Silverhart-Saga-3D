@@ -33,7 +33,7 @@ func _test_leg(skeleton: Skeleton3D, side: StringName) -> void:
 	_check(rig.toe_end_bone >= 0 and rig.toe_len > 0.0, "%s optional toe-end is measured" % side)
 
 func _test_missing_chain() -> void:
-	var skeleton := Fixtures.make_skeleton(Fixtures.character_params(1.0, 1.0), [], root, {"legs": true, "omit": ["RightFoot"]})
+	var skeleton := Fixtures.make_skeleton(Fixtures.character_params(1.0, 1.0), ["RightFoot"], root, {"legs": true})
 	_check(LegRigBuilder.from_skeleton(skeleton, &"right") == null, "a broken right chain is rejected")
 	_check(LegRigBuilder.from_skeleton(skeleton, &"left") == null, "the character frame is rejected when the other chain is missing")
 	skeleton.free()
