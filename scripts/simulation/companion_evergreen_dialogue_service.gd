@@ -82,6 +82,74 @@ static func topics_for_character(simulation: WorldSimulation, character_id: Stri
 	return _topics_for_character(simulation, character_id, true)
 
 
+## Mirrors Hex-crpg's availableTopics default limit and salience ordering while
+## leaving topics_for_* as the complete eligible inventory for validation/tools.
+static func suggested_topics_for_companion(simulation: WorldSimulation, companion_id: String, limit: int = 4) -> Array[Dictionary]:
+	return _suggested_topics_for_character(simulation, companion_id, false, limit)
+
+
+static func suggested_topics_for_character(simulation: WorldSimulation, character_id: String, limit: int = 4) -> Array[Dictionary]:
+	return _suggested_topics_for_character(simulation, character_id, true, limit)
+
+
+static func _suggested_topics_for_character(simulation: WorldSimulation, character_id: String, allow_world_npc: bool, limit: int) -> Array[Dictionary]:
+	var topics := _topics_for_character(simulation, character_id, allow_world_npc)
+	var id := _canonical_id(character_id)
+	var history := _state_for(simulation)
+	var companion_history: Dictionary = history.get(id, {})
+	for topic in topics:
+		var topic_id := String(topic.get("topic_id", ""))
+		var topic_state: Dictionary = companion_history.get(topic_id, {})
+		var uses := int(topic_state.get("uses", 0))
+		var salience := float(topic.get("priority", 20))
+		if uses == 0:
+			salience += 15.0
+		salience -= minf(18.0, float(uses) * 3.0)
+		if bool(topic.get("reactive", false)):
+			salience += 10.0
+		if bool(topic.get("milestone", false)):
+			salience += 18.0
+		topic["uses"] = uses
+		topic["salience"] = salience
+	topics.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_score := float(a.get("salience", 0.0))
+		var b_score := float(b.get("salience", 0.0))
+		if not is_equal_approx(a_score, b_score):
+			return a_score > b_score
+		return String(a.get("topic_id", "")) < String(b.get("topic_id", ""))
+	)
+	return topics.slice(0, mini(maxi(limit, 1), topics.size()))
+
+
+static func memory_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
+	if simulation == null:
+		return {}
+	var memory_by_companion: Dictionary = _state_for(simulation).get("_memory", {})
+	return memory_by_companion.get(_canonical_id(companion_id), {}).duplicate(true)
+
+
+static func _record_conversation_memory(simulation: WorldSimulation, companion_id: String, topic_id: String, topic: Dictionary, variant_index: int, use_count: int) -> void:
+	var state := _state_for(simulation)
+	var memory_by_companion: Dictionary = state.get("_memory", {})
+	var memory: Dictionary = memory_by_companion.get(companion_id, {"history": [], "last_meaningful": {}})
+	var history: Array = memory.get("history", [])
+	var entry := {
+		"topic_id": topic_id,
+		"subject": String(topic.get("subject", topic.get("label", topic_id))),
+		"at": simulation.clock.world_seconds,
+		"use": use_count,
+		"variant_index": variant_index
+	}
+	history.append(entry)
+	if history.size() > 40:
+		history = history.slice(history.size() - 40)
+	memory["history"] = history
+	memory["last_meaningful"] = entry.duplicate(true)
+	memory_by_companion[companion_id] = memory
+	state["_memory"] = memory_by_companion
+	simulation.set_meta(STATE_META_KEY, state)
+
+
 static func _topics_for_character(simulation: WorldSimulation, character_id: String, allow_world_npc: bool) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if simulation == null or simulation.campaign_journal == null:
@@ -171,7 +239,8 @@ static func _topics_for_character(simulation: WorldSimulation, character_id: Str
 					label = "Has Tamsin changed how you think about relying on people?"
 				"uncounted_aftermath":
 					label = "Has “The Uncounted” changed how you think about attachment?"
-		result.append({"id":"companion_evergreen:%s:%s" % [id, topic_id], "label":label, "priority":int(topic.priority), "topic_id":topic_id, "companion_id":id})
+		var is_milestone := bool(topic.get("milestone", not String(topic.get("quest", "")).is_empty() and not topic.get("resolution_lines", {}).is_empty()))
+		result.append({"id":"companion_evergreen:%s:%s" % [id, topic_id], "label":label, "priority":int(topic.priority), "topic_id":topic_id, "companion_id":id, "reactive":not String(topic.get("reactive", "")).is_empty(), "milestone":is_milestone})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.priority) > int(b.priority))
 	return result
 
@@ -215,6 +284,7 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 		return {"ok":false,"reason":"missing_authored_lines"}
 	var relationship := relationship_for(simulation, id)
 	var line_index := _line_index_for(id, topic_id, relationship, uses, lines.size())
+	var selected_variant_index := line_index
 	var text := String(lines[line_index])
 	var relationship_variants: Dictionary = topic.get("relationship_variants", {})
 	if topic_id == "relationship_checkin" and not relationship_variants.is_empty():
@@ -231,13 +301,15 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 			relationship_group = "friend"
 		var selected_variants: Array = relationship_variants.get(relationship_group, [])
 		if not selected_variants.is_empty():
-			text = String(selected_variants[uses % selected_variants.size()])
+			selected_variant_index = uses % selected_variants.size()
+			text = String(selected_variants[selected_variant_index])
 	var resolution_lines: Dictionary = topic.get("resolution_lines", {})
 	if uses == 0 and not resolution_lines.is_empty() and not String(topic.get("quest", "")).is_empty():
 		var quest_state := simulation.campaign_journal.quest_state(String(topic.quest))
 		var decisions: Dictionary = quest_state.get("decisions", {})
 		var resolution := String(quest_state.get("resolution", decisions.get("resolution", "")))
 		if resolution_lines.has(resolution):
+			selected_variant_index = -1
 			text = String(resolution_lines[resolution])
 	var followup_arc: Dictionary = topic.get("followup_arc", {})
 	if uses > 0 and not followup_arc.is_empty():
@@ -245,8 +317,10 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 		var variant_key := "high" if trait_value >= float(followup_arc.get("threshold", 0.0)) else "low"
 		var selected_followup: Variant = followup_arc.get(variant_key, text)
 		if selected_followup is Array and not selected_followup.is_empty():
-			text = String(selected_followup[uses % selected_followup.size()])
+			selected_variant_index = uses % selected_followup.size()
+			text = String(selected_followup[selected_variant_index])
 		else:
+			selected_variant_index = -1
 			text = String(selected_followup)
 	var followup_world_flag_trait: Dictionary = topic.get("followup_world_flag_trait", {})
 	var followup_flag_id := String(followup_world_flag_trait.get("flag", ""))
@@ -259,26 +333,31 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 		if flag_arc is Dictionary and flag_arc.has(flag_trait_id):
 			var flag_trait_value := float(flag_arc.get(flag_trait_id, 0.0))
 			var flag_variant := "high" if flag_trait_value >= float(followup_world_flag_trait.get("threshold", 0.0)) else "low"
+			selected_variant_index = -1
 			text = String(followup_world_flag_trait.get(flag_variant, text))
 	if not arc_variants.is_empty():
 		var arc_value := _arc_trait_value(simulation, id, String(arc_variants.get("trait", "")))
 		var arc_variant := "high" if arc_value >= float(arc_variants.get("threshold", 0.0)) else "low"
 		var arc_lines: Array = arc_variants.get(arc_variant, [])
 		if not arc_lines.is_empty():
-			text = String(arc_lines[uses % arc_lines.size()])
+			selected_variant_index = uses % arc_lines.size()
+			text = String(arc_lines[selected_variant_index])
 	var quest_variant: Dictionary = topic.get("quest_variant", {})
 	if not quest_variant.is_empty():
 		var variant_quest := simulation.campaign_journal.quest_state(String(quest_variant.get("quest", "")))
 		if String(variant_quest.get("status", "")) == "completed":
 			var quest_lines: Array = quest_variant.get("lines", [])
 			if not quest_lines.is_empty():
-				text = String(quest_lines[uses % quest_lines.size()])
+				selected_variant_index = uses % quest_lines.size()
+				text = String(quest_lines[selected_variant_index])
 	topic_history["uses"] = uses + 1
 	topic_history["last_at"] = simulation.clock.world_seconds
+	topic_history["last_variant"] = selected_variant_index
 	companion_history[topic_id] = topic_history
 	state[id] = companion_history
 	simulation.set_meta(STATE_META_KEY, state)
-	return {"ok":true,"speaker":_display_name(id),"text":text,"topic_id":topic_id,"character_id":id,"companion_id":id,"uses":uses + 1}
+	_record_conversation_memory(simulation, id, topic_id, topic, selected_variant_index, uses + 1)
+	return {"ok":true,"speaker":_display_name(id),"text":text,"topic_id":topic_id,"character_id":id,"companion_id":id,"uses":uses + 1,"variant_index":selected_variant_index}
 
 
 static func to_dict(simulation: WorldSimulation) -> Dictionary:

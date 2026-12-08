@@ -60,7 +60,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
-		for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
+		for evergreen_choice in EVERGREEN_DIALOGUE.suggested_topics_for_companion(simulation, canonical_id):
 			wren_choices.append(evergreen_choice)
 		var wren_private_barks := _append_private_reaction_choices(simulation, canonical_id, wren_choices)
 		backfill_presentation = _merge_private_reaction_barks(backfill_presentation, wren_private_barks)
@@ -157,7 +157,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
-	for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
+	for evergreen_choice in EVERGREEN_DIALOGUE.suggested_topics_for_companion(simulation, canonical_id):
 		choices.append(evergreen_choice)
 	var companion_private_barks := _append_private_reaction_choices(simulation, canonical_id, choices)
 	backfill_presentation = _merge_private_reaction_barks(backfill_presentation, companion_private_barks)

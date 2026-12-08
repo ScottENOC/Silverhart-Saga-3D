@@ -9,6 +9,7 @@ var failures := 0
 
 func _initialize() -> void:
 	_test_wren_evergreen_selection_and_cooldown()
+	_test_source_conversation_memory_salience_and_history()
 	_test_aldric_party_gates_and_persistence()
 	_test_other_companion_evergreen_pools()
 	_test_source_topic_inventory()
@@ -488,6 +489,69 @@ func _test_wren_evergreen_selection_and_cooldown() -> void:
 	var restored_topics := SERVICE.topics_for_companion(restored, "wren_talbot")
 	for topic in restored_topics:
 		_check(String(topic.get("topic_id", "")) != "road_smalltalk", "Topic cooldown survives save/load")
+
+
+
+func _test_source_conversation_memory_salience_and_history() -> void:
+	var simulation := WorldSimulation.new()
+	_add_companion(simulation, "wren_talbot")
+	_add_companion(simulation, "player")
+	_add_companion(simulation, "ser_aldric_thorne")
+	_add_companion(simulation, "mirabel_quill")
+	var player := simulation.get_character("player")
+	player.max_health = 100
+	player.health = 40
+	simulation.campaign_journal.quests["wren_crown_quiet_hand"] = {"status":"completed","resolution":"public_truth"}
+	simulation.campaign_journal.world_flags["hollowmere_event_fired"] = true
+	simulation.campaign_journal.world_flags["player_is_lich"] = true
+	var relationships := STORE.relationship_state_for(simulation)
+	var wren_relationship := relationships.ensure("wren_talbot", "feminine")
+	wren_relationship["familiarity"] = 60.0
+	relationships.states["wren_talbot"] = wren_relationship
+
+	var all_topics := SERVICE.topics_for_companion(simulation, "wren_talbot")
+	var suggestions := SERVICE.suggested_topics_for_companion(simulation, "wren_talbot")
+	_check(all_topics.size() >= 8, "The full eligible evergreen topic inventory remains available to systems and validation.")
+	_check(suggestions.size() == 4, "The player-facing conversation hub follows the source default limit of four topics.")
+	if suggestions.size() == 4:
+		_check(String(suggestions[0].get("topic_id", "")) == "lich_tension", "Reactive lich dialogue receives the source salience boost.")
+		_check(String(suggestions[1].get("topic_id", "")) == "crown_aftermath", "Unused quest-milestone dialogue ranks ahead of routine topics.")
+		_check(String(suggestions[2].get("topic_id", "")) == "injury_check", "Reactive injury dialogue ranks above ordinary relationship and travel topics.")
+		_check(float(suggestions[0].get("salience", 0.0)) > float(suggestions[3].get("salience", 0.0)), "Suggestions are ordered by source salience rather than registry order.")
+
+	var road_topic: Dictionary = {}
+	for topic in all_topics:
+		if String(topic.get("topic_id", "")) == "road_smalltalk":
+			road_topic = topic
+			break
+	var first_response := SERVICE.resolve_topic(simulation, road_topic)
+	_check(bool(first_response.get("ok", false)), "A topic outside the four suggestions can still be resolved when explicitly selected by another system.")
+	var memory := SERVICE.memory_for_companion(simulation, "wren_talbot")
+	_check(memory.get("history", []).size() == 1, "A meaningful evergreen conversation is appended to companion history.")
+	_check(String(memory.get("last_meaningful", {}).get("topic_id", "")) == "road_smalltalk", "The last meaningful conversation is retained for later companion systems.")
+	_check(int(memory.get("last_meaningful", {}).get("variant_index", -1)) == int(first_response.get("variant_index", -2)), "Conversation memory records the exact authored dialogue variant.")
+	var saved := STORE.to_dict(simulation)
+	var restored := WorldSimulation.new()
+	_add_companion(restored, "wren_talbot")
+	_add_companion(restored, "player")
+	_check(STORE.restore(restored, saved), "The existing campaign runtime store restores evergreen dialogue state.")
+	var restored_memory := SERVICE.memory_for_companion(restored, "wren_talbot")
+	_check(restored_memory == memory, "Conversation history and last meaningful topic survive campaign save/load.")
+
+	for use_index in range(40):
+		restored.clock.world_seconds += 3.0 * 86400.0
+		var available_topic: Dictionary = {}
+		for topic in SERVICE.topics_for_companion(restored, "wren_talbot"):
+			if String(topic.get("topic_id", "")) == "road_smalltalk":
+				available_topic = topic
+				break
+		var response := SERVICE.resolve_topic(restored, available_topic)
+		_check(bool(response.get("ok", false)), "Repeated road conversation %d remains available after its source cooldown." % (use_index + 2))
+	var capped_memory := SERVICE.memory_for_companion(restored, "wren_talbot")
+	_check(capped_memory.get("history", []).size() == 40, "Conversation history retains the source maximum of forty entries.")
+	_check(int(capped_memory.get("last_meaningful", {}).get("use", 0)) == 41, "Last meaningful conversation advances after older history entries roll off.")
+	simulation.free()
+	restored.free()
 
 
 func _test_aldric_party_gates_and_persistence() -> void:
