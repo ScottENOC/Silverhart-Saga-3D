@@ -30,7 +30,7 @@ static func _pos(skeleton: Skeleton3D, bone: int) -> Vector3:
 	return skeleton.get_bone_global_pose(bone).origin
 
 static func leg_bones(skeleton: Skeleton3D, side: StringName) -> Dictionary:
-	if skeleton == null:
+	if skeleton == null or not [&"left", &"right"].has(side):
 		return {}
 	var prefix := "Left" if side == &"left" else "Right"
 	var hips := find_bone(skeleton, ["Hips", "Hip", "Pelvis"])
@@ -70,6 +70,9 @@ static func from_skeleton(skeleton: Skeleton3D, side: StringName) -> RefCounted:
 	rig.upper_len = rig.hip.distance_to(knee)
 	rig.lower_len = knee.distance_to(ankle)
 	rig.foot_len = ankle.distance_to(toe)
+	if rig.upper_len <= 1e-5 or rig.lower_len <= 1e-5 or rig.foot_len <= 1e-5:
+		push_warning("LegRigBuilder: %s leg has a zero-length segment." % side)
+		return null
 	if rig.toe_end_bone >= 0:
 		rig.toe_len = toe.distance_to(_pos(skeleton, rig.toe_end_bone))
 	var left_hip := _pos(skeleton, int(other["upper"])) if side == &"right" else rig.hip
