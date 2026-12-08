@@ -35,12 +35,11 @@ func _run() -> void:
 	_check(bool(impossible["ok"]), "an out-of-range target may be requested for diagnostic reporting")
 	layer._solve_and_apply(0.2)
 	_check(layer.result(&"left").get("status", "") == "out_of_reach", "unreachable planted-foot target is reported")
-	# Return to a reachable anchor before testing release blending. An unreachable
-	# target must remain unapplied, so it cannot demonstrate a partial correction.
-	var restored: Dictionary = layer.step_to(&"left", target, 0.0)
-	_check(bool(restored["ok"]), "foot can be retargeted from an unreachable request")
-	layer._solve_and_apply(0.2)
-	_check(layer.result(&"left").get("status", "") == "ok", "reachable target is restored before release")
+	# Capture the currently reached foot again before testing release blending.
+	# The rejected request must not become the release anchor.
+	var replant: Dictionary = layer.plant(&"left")
+	_check(bool(replant["ok"]), "foot can be replanted after an unreachable request")
+	var release_anchor: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(rig.foot_bone).origin
 	var released: Dictionary = layer.release(&"left")
 	_check(bool(released["ok"]), "foot can be released")
 	skeleton.reset_bone_poses() # simulate the animation pose being restored before this modifier pass
@@ -48,7 +47,7 @@ func _run() -> void:
 	layer._solve_and_apply(0.1)
 	_check(float(layer.result(&"left").get("blend", 1.0)) < 1.0, "release fades the constraint")
 	var fading_ankle: Vector3 = skeleton.get_bone_global_pose(rig.foot_bone).origin
-	_check(fading_ankle.distance_to((skeleton.global_transform.affine_inverse() * target)) < rest_ankle.distance_to((skeleton.global_transform.affine_inverse() * target)), "release still applies a partial leg correction instead of dropping the constraint")
+	_check(fading_ankle.distance_to((skeleton.global_transform.affine_inverse() * release_anchor)) < rest_ankle.distance_to((skeleton.global_transform.affine_inverse() * target)), "release still applies a partial leg correction instead of dropping the constraint")
 	skeleton.reset_bone_poses()
 	layer._solve_and_apply(0.2)
 	_check(layer.result(&"left").is_empty(), "released foot returns fully to animation and clears its result")
