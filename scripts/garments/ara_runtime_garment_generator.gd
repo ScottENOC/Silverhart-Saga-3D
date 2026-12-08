@@ -144,7 +144,7 @@ static func _build_garment_parts(
 ) -> Dictionary:
 	match garment_id:
 		"bikini_top":
-			var part_start := output.size()
+			var top_part_start := output.size()
 			var top := AraRuntimeBikiniTopGeometry.build(body, body_variant)
 			if not top.get("ok", false):
 				return top
@@ -152,10 +152,10 @@ static func _build_garment_parts(
 			_append_meshes(output, top.get("piping", []), "cups", garment_id)
 			_append_meshes(output, top.get("strings", []), "straps", garment_id)
 			var expected_top_parts := top.get("cups", []).size() + top.get("piping", []).size() + top.get("strings", []).size()
-			if output.size() - part_start != expected_top_parts:
+			if output.size() - top_part_start != expected_top_parts:
 				return _failure("Bikini top mesh assembly omitted one or more generated components.")
 		"bikini_bottom":
-			var part_start := output.size()
+			var bottom_part_start := output.size()
 			var fit: Dictionary = appearance.get("fit_sliders", {})
 			var options := {
 				"body_variant": body_variant,
@@ -176,17 +176,17 @@ static func _build_garment_parts(
 			_append_meshes(output, bottom.get("back_trims", []), "waistband", garment_id)
 			_append_meshes(output, bottom.get("side_seams", []), "waistband", garment_id)
 			var expected_bottom_parts := 3 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
-			if output.size() - part_start != expected_bottom_parts:
+			if output.size() - bottom_part_start != expected_bottom_parts:
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
 		"skirt":
-			var part_start := output.size()
+			var skirt_part_start := output.size()
 			var length_cm := float(appearance.get("skirt_length_cm", 45.0))
 			var skirt := AraRuntimeSkirtGeometry.build(body, length_cm)
 			if not skirt.get("ok", false):
 				return skirt
 			_append_mesh(output, skirt.get("mesh", {}), "body", garment_id, skirt.get("skin_at", PackedFloat32Array()))
 			_append_mesh(output, skirt.get("waistband", {}), "waistband", garment_id)
-			if output.size() - part_start != 2:
+			if output.size() - skirt_part_start != 2:
 				return _failure("Skirt mesh assembly omitted the skirt surface or waistband.")
 	return {"ok": not output.is_empty()}
 
