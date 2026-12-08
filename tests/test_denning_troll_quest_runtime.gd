@@ -50,6 +50,8 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	var troll := simulation.get_character(TROLL_QUEST.TROLL_ID)
 	assert(troll != null, "The Denning Troll must be registered as a persistent CharacterState.")
 	assert(troll.display_name == "Denning Troll" and troll.race == "troll")
+	assert(troll.max_health == 60 and troll.creature_size == 2, "The troll must retain the source template's health ranks and large-creature size.")
+	assert(int(troll.skills.get("meleeDamage", 0)) == 3 and int(troll.skills.get("club_hit", 0)) == 1)
 	assert(troll.axial == Vector2i(441, 21), "The troll must use the source-derived hex east of Skarnak's Hold.")
 	assert(troll.side == "neutral" and not troll.combat_dormant, "The troll must retain its source neutral allegiance while remaining targetable.")
 	var runtime := setup["runtime"] as Campaign2DenningTrollRuntime
