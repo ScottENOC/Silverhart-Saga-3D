@@ -193,7 +193,7 @@ static func _companion_garment_override(wearer_id: String) -> Dictionary:
 		"companion_wren_talbot":
 			return {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9, "slider": 0.4}
 		"companion_mirabel_quill":
-			return {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1}
+			return {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "slider": 0.0}
 		"companion_dagna":
 			return {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0, "slider": 0.7}
 		"companion_reyna_fletcher":
