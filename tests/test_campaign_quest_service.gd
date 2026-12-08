@@ -2059,19 +2059,22 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	var early_sighting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, DRUID_GROVE_CONTENT.UNICORN_ID)
 	assert(String(early_sighting.get("text", "")).contains("legend"))
-	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_ask_unicorn"})
+	var offer := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_ask_unicorn"})
+	assert(bool(offer.get("ok", false)))
+	assert(not bool(offer.get("quest_started", false)), "Asking about the unicorn must not accept the trust-task on its own.")
+	assert(_has_choice_prefix(offer.get("dialogue", {}).get("choices", []), "druid_grove_accept_trial"))
+	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.OLD_FAITH_ID).is_empty())
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_accept_trial"})
 	assert(bool(accepted.get("quest_started", false)))
 	assert(accepted.get("encounter", {}).get("actor_ids", []).size() == 3)
 	var blocked := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
 	assert(not bool(blocked.get("ok", false)))
-	for wolf_index in range(DRUID_GROVE_CONTENT.WOLF_IDS.size()):
-		var wolf := CharacterState.new(
-			DRUID_GROVE_CONTENT.WOLF_IDS[wolf_index],
-			"Feral Wolf",
-			DRUID_GROVE_CONTENT.WOLF_SPAWNS[wolf_index]
-		)
+	for wolf_id in DRUID_GROVE_CONTENT.WOLF_IDS:
+		var wolf := simulation.get_character(wolf_id)
+		assert(wolf != null, "Accepting the Grove trial must register each feral wolf in the shared simulation.")
+		assert(wolf.race == "animal" and wolf.creature_kind == "wolf", "The feral den actors must use the real wolf animal profile.")
+		assert(wolf.side == "enemy" and not wolf.combat_dormant, "Feral wolves must be live hostile encounter actors.")
 		wolf.alive = false
-		simulation.register_character(wolf)
 	var resolved := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
 	assert(bool(resolved.get("ok", false)))
 	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.OLD_FAITH_ID).get("status", "") == "completed")
