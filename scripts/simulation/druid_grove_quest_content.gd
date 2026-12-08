@@ -151,6 +151,11 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return {"handled": true, "ok": false, "reason": "missing_player"}
 		if String(journal.quest_state(SILVER_TRAIL_ID).get("status", "")) != "active":
 			return {"handled": true, "ok": false, "reason": "tracking_quest_not_active"}
+		if not UnicornTrackingService.can_earn_trust(simulation):
+			return {
+				"handled": true, "ok": false, "reason": "unicorn_not_within_reach",
+				"status_message": "The unicorn is still too far away. Follow the hoofprints and approach it on foot."
+			}
 		var progress := journal.set_objective_progress(SILVER_TRAIL_ID, "find_and_earn_unicorn_trust", 1.0)
 		if not bool(progress.get("ok", false)):
 			return progress
