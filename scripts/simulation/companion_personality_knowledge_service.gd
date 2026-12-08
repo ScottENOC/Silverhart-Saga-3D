@@ -293,12 +293,19 @@ static func record_evergreen_topic(simulation: WorldSimulation, companion_id: St
 
 static func sync_from_evergreen_history(simulation: WorldSimulation, companion_id: String) -> void:
 	var id := _canonical_id(companion_id)
-	var history := CompanionEvergreenDialogueService.memory_for_companion(simulation, id)
 	var counts: Dictionary = {}
-	for entry_value in history.get("history", []):
-		if entry_value is Dictionary:
-			var topic_id := String(entry_value.get("topic_id", ""))
-			counts[topic_id] = int(counts.get(topic_id, 0)) + 1
+	for topic_id in ["crown_aftermath", "injury_check", "shared_burden", "measure_aftermath", "concordance_aftermath", "thessaly", "lich_response", "road_smalltalk", "old_stories", "boundary_aftermath", "aelwen_accord", "nessa", "empty_blind_aftermath", "northwatch", "institutions", "uncounted_aftermath", "aldric", "death_and_necromancy"]:
+		counts[topic_id] = CompanionEvergreenDialogueService.use_count_for_companion(simulation, id, topic_id)
+	var personality_state: Variant = simulation.get_meta("companion_personality_dialogue_state", {}) if simulation != null else {}
+	var personality_topics: Dictionary = personality_state.get("topics", {}) if personality_state is Dictionary else {}
+	for topic_id_value in TOPIC_TRAITS.get(id, {}):
+		var topic_id := String(topic_id_value)
+		var topic_state: Dictionary = personality_topics.get(id + ":" + topic_id, {})
+		var target_level := mini(3, int(topic_state.get("uses", 0)))
+		var mapped: Variant = TOPIC_TRAITS[id][topic_id]
+		var mapped_traits: Array = mapped if mapped is Array else [mapped]
+		for trait_value in mapped_traits:
+			learn_to(simulation, id, String(trait_value), target_level, topic_id)
 	var resolution := ""
 	if id == "wren_talbot" and int(counts.get("crown_aftermath", 0)) >= 1:
 		resolution = _quest_resolution(simulation, "wren_crown_quiet_hand")
