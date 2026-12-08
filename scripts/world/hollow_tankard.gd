@@ -3445,7 +3445,7 @@ func _process(delta: float) -> void:
 	_check_reyna_story_proximity()
 	_check_farm_wolf_proximity()
 	_check_druid_grove_wolf_proximity()
-	_sync_druid_grove_combat_actor_registry()
+	_sync_druid_grove_actor_registry()
 	_check_abandoned_house_proximity()
 	_update_combat(delta)
 	_refresh_combat_target_highlights()
