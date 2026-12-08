@@ -35,6 +35,12 @@ func _run() -> void:
 	_check(bool(impossible["ok"]), "an out-of-range target may be requested for diagnostic reporting")
 	layer._solve_and_apply(0.2)
 	_check(layer.result(&"left").get("status", "") == "out_of_reach", "unreachable planted-foot target is reported")
+	# Return to a reachable anchor before testing release blending. An unreachable
+	# target must remain unapplied, so it cannot demonstrate a partial correction.
+	var restored: Dictionary = layer.step_to(&"left", target, 0.0)
+	_check(bool(restored["ok"]), "foot can be retargeted from an unreachable request")
+	layer._solve_and_apply(0.2)
+	_check(layer.result(&"left").get("status", "") == "ok", "reachable target is restored before release")
 	var released: Dictionary = layer.release(&"left")
 	_check(bool(released["ok"]), "foot can be released")
 	skeleton.reset_bone_poses() # simulate the animation pose being restored before this modifier pass
