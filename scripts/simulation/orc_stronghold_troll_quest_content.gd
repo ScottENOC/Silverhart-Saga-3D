@@ -95,36 +95,36 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 	if choice_id == "orc_stronghold_troll_acknowledge" or choice_id == "orc_stronghold_troll_decline":
 		return {"handled": true, "ok": true, "close": true}
 	if choice_id == "orc_stronghold_troll_accept":
-		var registration := register_definition(journal)
-		if not bool(registration.get("ok", false)):
-			return {"handled": true, "ok": false, "reason": String(registration.get("reason", "quest_registration_failed"))}
-		var started := journal.start_quest(QUEST_ID)
-		if not bool(started.get("ok", false)):
-			return {"handled": true, "ok": false, "reason": String(started.get("reason", "quest_start_failed"))}
+		var accept_registration := register_definition(journal)
+		if not bool(accept_registration.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(accept_registration.get("reason", "quest_registration_failed"))}
+		var accept_started := journal.start_quest(QUEST_ID)
+		if not bool(accept_started.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(accept_started.get("reason", "quest_start_failed"))}
 		return {
 			"handled": true, "ok": true, "quest_started": true, "quest_id": QUEST_ID,
 			"close": true, "status_message": "Quest added: Prove Your Strength."
 		}
 	if choice_id == "orc_stronghold_troll_claim_already_dead":
-		var registration := register_definition(journal)
-		if not bool(registration.get("ok", false)):
-			return {"handled": true, "ok": false, "reason": String(registration.get("reason", "quest_registration_failed"))}
+		var claim_registration := register_definition(journal)
+		if not bool(claim_registration.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(claim_registration.get("reason", "quest_registration_failed"))}
 		if not troll_is_defeated(simulation):
 			return {"handled": true, "ok": false, "reason": "troll_not_defeated"}
 		if String(journal.quest_state(QUEST_ID).get("status", "")) == "":
-			var started := journal.start_quest(QUEST_ID)
-			if not bool(started.get("ok", false)):
-				return {"handled": true, "ok": false, "reason": String(started.get("reason", "quest_start_failed"))}
-		var progress := journal.set_objective_progress(QUEST_ID, "kill_denning_troll", 1.0)
-		if not bool(progress.get("ok", false)):
-			return {"handled": true, "ok": false, "reason": String(progress.get("reason", "objective_update_failed"))}
+			var claim_started := journal.start_quest(QUEST_ID)
+			if not bool(claim_started.get("ok", false)):
+				return {"handled": true, "ok": false, "reason": String(claim_started.get("reason", "quest_start_failed"))}
+		var claim_progress := journal.set_objective_progress(QUEST_ID, "kill_denning_troll", 1.0)
+		if not bool(claim_progress.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(claim_progress.get("reason", "objective_update_failed"))}
 		return _complete_and_reward(simulation)
 	if choice_id == "orc_stronghold_troll_turn_in":
 		if String(journal.quest_state(QUEST_ID).get("status", "")) != "active" or not troll_is_defeated(simulation):
 			return {"handled": true, "ok": false, "reason": "quest_not_ready_to_turn_in"}
-		var progress := journal.set_objective_progress(QUEST_ID, "kill_denning_troll", 1.0)
-		if not bool(progress.get("ok", false)):
-			return {"handled": true, "ok": false, "reason": String(progress.get("reason", "objective_update_failed"))}
+		var turn_in_progress := journal.set_objective_progress(QUEST_ID, "kill_denning_troll", 1.0)
+		if not bool(turn_in_progress.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(turn_in_progress.get("reason", "objective_update_failed"))}
 		return _complete_and_reward(simulation)
 	return {"handled": false}
 
@@ -133,12 +133,12 @@ static func _complete_and_reward(simulation: WorldSimulation) -> Dictionary:
 	var journal := simulation.campaign_journal
 	if bool(journal.world_flags.get(REWARD_CLAIMED_FLAG, false)):
 		return {"handled": true, "ok": true, "close": true, "quest_already_rewarded": true}
-	var completed := journal.complete_quest(QUEST_ID)
-	if not bool(completed.get("ok", false)):
-		return {"handled": true, "ok": false, "reason": String(completed.get("reason", "quest_completion_failed"))}
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {"handled": true, "ok": false, "reason": "missing_player"}
+	var completed := journal.complete_quest(QUEST_ID)
+	if not bool(completed.get("ok", false)):
+		return {"handled": true, "ok": false, "reason": String(completed.get("reason", "quest_completion_failed"))}
 	player.gold += 40
 	player.experience += 150
 	journal.adjust_faction_reputation("orc_raiders", 25.0, 25.0, "denning_troll_defeated")
