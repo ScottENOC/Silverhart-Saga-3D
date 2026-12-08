@@ -52,7 +52,7 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 	for i in range(target_bind_indices.size()):
 		target_bind_indices[i] = 65535
 	for bind_index in range(target_skin.get_bind_count()):
-		var skeleton_bone := target_skin.get_bind_bone(bind_index)
+		var skeleton_bone := _bind_skeleton_bone(target_skin, bind_index, skeleton)
 		if skeleton_bone >= 0 and skeleton_bone < target_bind_indices.size():
 			target_bind_indices[skeleton_bone] = bind_index
 	var surfaces: Array[Dictionary] = []
@@ -149,7 +149,9 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 					var bind_index := raw_bones[i]
 					if bind_index < 0 or bind_index >= mesh_instance.skin.get_bind_count():
 						return _failure("Ara anatomy surface references an invalid Skin bind index.")
-					skeleton_bones[i] = mesh_instance.skin.get_bind_bone(bind_index)
+					skeleton_bones[i] = _bind_skeleton_bone(mesh_instance.skin, bind_index, skeleton)
+					if skeleton_bones[i] < 0:
+						return _failure("Ara anatomy surface bind %d (%s) names a bone the skeleton does not have." % [bind_index, mesh_instance.skin.get_bind_name(bind_index)])
 				input_surface["skeletonBoneIndices"] = skeleton_bones
 				input_surface["weights"] = raw_weights
 				input_surface["influencesPerVertex"] = influences
@@ -267,11 +269,21 @@ func _find_anatomy_mesh(mesh_instances: Array[MeshInstance3D]) -> MeshInstance3D
 	return null
 
 
+## Imported GLB skins may store named binds without a numeric bone index.
+## Resolve either representation against the live skeleton.
+func _bind_skeleton_bone(skin: Skin, bind_index: int, skeleton: Skeleton3D) -> int:
+	var bone := skin.get_bind_bone(bind_index)
+	if bone >= 0:
+		return bone
+	var bone_name := skin.get_bind_name(bind_index)
+	return skeleton.find_bone(bone_name) if bone_name != &"" else -1
+
+
 func _same_skin_binding(a: Skin, b: Skin) -> bool:
 	if a == null or b == null or a.get_bind_count() != b.get_bind_count():
 		return false
 	for bind_index in range(a.get_bind_count()):
-		if a.get_bind_bone(bind_index) != b.get_bind_bone(bind_index):
+		if a.get_bind_bone(bind_index) != b.get_bind_bone(bind_index) or a.get_bind_name(bind_index) != b.get_bind_name(bind_index):
 			return false
 		if a.get_bind_pose(bind_index) != b.get_bind_pose(bind_index):
 			return false
