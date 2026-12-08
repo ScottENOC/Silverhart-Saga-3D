@@ -2,8 +2,9 @@ class_name GarmentAppearance
 extends RefCounted
 ## Applies per-item, per-region appearance to duplicated garment surface materials.
 
-static func apply_to(meshes: Array, appearance: Dictionary) -> int:
-	_apply_skirt_length(meshes, appearance)
+static func apply_to(meshes: Array, appearance: Dictionary, apply_geometry_parameters: bool = true) -> int:
+	if apply_geometry_parameters:
+		_apply_skirt_length(meshes, appearance)
 	var regions: Dictionary = appearance.get("regions", {})
 	var changed := 0
 	for mesh_value in meshes:
