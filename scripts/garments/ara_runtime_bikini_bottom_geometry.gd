@@ -190,8 +190,8 @@ static func _panel_grid(radial: AraRuntimeRadialCaster, phi: Array[float], direc
 				var total := Vector3.ZERO
 				var count := 0
 				for offset in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
-					var r := i + offset.x
-					var c := j + offset.y
+					var r: int = i + offset.x
+					var c: int = j + offset.y
 					if r >= 0 and r < ROWS and c >= 0 and c < columns and grid[r][c] != null:
 						total += grid[r][c]
 						count += 1
@@ -266,7 +266,7 @@ static func _drape(grid: Array, origin_z: float, tension: float) -> Array:
 		for j in range(columns):
 			var edge := mini(j, columns - 1 - j)
 			var weight := _smoothstep(clampf(float(edge) / 3.0, 0.0, 1.0))
-			var radius := depth[i][j] + (maxf(depth[i][j], closed[i][j]) - depth[i][j]) * weight
+			var radius: float = float(depth[i][j]) + (maxf(float(depth[i][j]), float(closed[i][j])) - float(depth[i][j])) * weight
 			var direction: Vector2 = unit[i][j]
 			row.append(Vector3(direction.x * radius, grid[i][j].y, origin_z + direction.y * radius))
 		output.append(row)
