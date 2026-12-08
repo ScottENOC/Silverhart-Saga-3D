@@ -300,3 +300,22 @@ The `Character pipeline validation` workflow imports the real GLBs, runs this di
 
 **Important limit:** the report identifies root-motion candidates and measured start/end deltas; it does not automatically classify every root track as locomotion or decide whether the actor root should consume it. Root ownership remains an architecture decision. Also, first/last pose deltas do not describe intermediate foot contacts or prove that a clip is safe to blend; a later clip-analysis tool should add sampled trajectories/markers where those matter.
 
+### 12. World movement ownership and choreography hand-off
+
+The existing playable world has a clean simulation/presentation split that the choreography system must preserve:
+
+- `WorldPlayerMovementController` requests legal adjacent-hex movement through `WorldSimulation.try_move_character_step()`. It owns path planning, turn/TP checks and follower decisions; it does not directly animate the visible actor.
+- The simulation emits the authorised movement event. `HexActorPresentation.present_move_to()` then owns a 0.40-second linear world-position tween and facing update, while calling the Ara actor's `set_moving()` to select the walk/idle clip. The visual tween is presentation only; the simulation remains authoritative for logical hex, occupancy, movement allowance and combat turns.
+- Camp activities use a separate station/routine director for logical destinations and call the same actor clip-selection methods. They currently layer some hard-coded local prop offsets/tweens and pose-director reach over those clips; they do not use a shared choreography scheduler.
+
+This creates a specific integration requirement: choreography cannot simply write the actor's world transform while a normal `HexActorPresentation` tween is still running, nor can it let `AnimationPlayer` root tracks and the world tween both drive the actor. A future motion-control hand-off must acquire/release a per-actor presentation lease (or equivalent explicit ownership token) that suspends ordinary movement tween/locomotion updates while the choreography owns the visual root and pose. Interruption, failure and cancellation must restore the previous owner safely without snapping to a stale waypoint.
+
+Keep two kinds of spatial motion distinct in the contract:
+
+1. **World-authoritative relocation:** crossing logical cells or changing occupancy goes through the simulation's movement API and existing validation. Choreography can request a sequence of legal world steps and choose how those steps are visually performed, but it cannot silently move a character's logical position or bypass movement/combat rules.
+2. **Local authored root motion:** stance adjustments, pivots, weight shifts, dance steps and close-range choreography can move within the current logical space using a controlled presentation offset/trajectory. The solver must define bounds and reconciliation at completion; it must not leave the visible actor separated from the simulation's world transform.
+
+For narrative scenes, a staged presentation may temporarily use a dedicated scene-space transform, but entering/exiting that space must be an explicit transition with a saved world transform and a deterministic return/reconciliation policy. It must not become an alternate owner of campaign position.
+
+**Design consequence:** the first full-body motion PR needs to establish root-transform ownership and a composable local-root offset before implementing leg IK. The choreography runtime should call a motion facade; it should not directly tween `AraCharacterActor.global_position`, `HexActorPresentation` internals, or simulation state.
+
