@@ -148,9 +148,9 @@ static func _build_garment_parts(
 			var top := AraRuntimeBikiniTopGeometry.build(body, body_variant)
 			if not top.get("ok", false):
 				return top
-			_append_meshes(output, top.get("cups", []), "cups", garment_id)
-			_append_meshes(output, top.get("piping", []), "cups", garment_id)
-			_append_meshes(output, top.get("strings", []), "straps", garment_id)
+			_append_meshes(output, top.get("cups", []), "cups", garment_id, appearance)
+			_append_meshes(output, top.get("piping", []), "cups", garment_id, appearance)
+			_append_meshes(output, top.get("strings", []), "straps", garment_id, appearance)
 			var expected_top_parts := top.get("cups", []).size() + top.get("piping", []).size() + top.get("strings", []).size()
 			if output.size() - top_part_start != expected_top_parts:
 				return _failure("Bikini top mesh assembly omitted one or more generated components.")
@@ -169,12 +169,12 @@ static func _build_garment_parts(
 			var bottom := AraRuntimeBikiniBottomGeometry.build(body, options)
 			if not bottom.get("ok", false):
 				return bottom
-			_append_mesh(output, bottom.get("front", {}), "body", garment_id)
-			_append_mesh(output, bottom.get("back", {}), "body", garment_id)
-			_append_mesh(output, bottom.get("gusset", {}), "gusset", garment_id)
-			_append_meshes(output, bottom.get("front_trims", []), "waistband", garment_id)
-			_append_meshes(output, bottom.get("back_trims", []), "waistband", garment_id)
-			_append_meshes(output, bottom.get("side_seams", []), "waistband", garment_id)
+			_append_mesh(output, bottom.get("front", {}), "body", garment_id, PackedFloat32Array(), appearance)
+			_append_mesh(output, bottom.get("back", {}), "body", garment_id, PackedFloat32Array(), appearance)
+			_append_mesh(output, bottom.get("gusset", {}), "gusset", garment_id, PackedFloat32Array(), appearance)
+			_append_meshes(output, bottom.get("front_trims", []), "waistband", garment_id, appearance)
+			_append_meshes(output, bottom.get("back_trims", []), "waistband", garment_id, appearance)
+			_append_meshes(output, bottom.get("side_seams", []), "waistband", garment_id, appearance)
 			var expected_bottom_parts := 3 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
 			if output.size() - bottom_part_start != expected_bottom_parts:
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
@@ -184,16 +184,16 @@ static func _build_garment_parts(
 			var skirt := AraRuntimeSkirtGeometry.build(body, length_cm)
 			if not skirt.get("ok", false):
 				return skirt
-			_append_mesh(output, skirt.get("mesh", {}), "body", garment_id, skirt.get("skin_at", PackedFloat32Array()))
-			_append_mesh(output, skirt.get("waistband", {}), "waistband", garment_id)
+			_append_mesh(output, skirt.get("mesh", {}), "body", garment_id, skirt.get("skin_at", PackedFloat32Array()), appearance)
+			_append_mesh(output, skirt.get("waistband", {}), "waistband", garment_id, PackedFloat32Array(), appearance)
 			if output.size() - skirt_part_start != 2:
 				return _failure("Skirt mesh assembly omitted the skirt surface or waistband.")
 	return {"ok": not output.is_empty()}
 
 
-static func _append_meshes(output: Array[Dictionary], meshes: Array, region: String, garment_id: String) -> void:
+static func _append_meshes(output: Array[Dictionary], meshes: Array, region: String, garment_id: String, appearance: Dictionary = {}) -> void:
 	for mesh in meshes:
-		_append_mesh(output, mesh, region, garment_id)
+		_append_mesh(output, mesh, region, garment_id, PackedFloat32Array(), appearance)
 
 
 static func _append_mesh(
@@ -201,7 +201,8 @@ static func _append_mesh(
 	mesh_value: Variant,
 	region: String,
 	garment_id: String,
-	skin_at: PackedFloat32Array = PackedFloat32Array()
+	skin_at: PackedFloat32Array = PackedFloat32Array(),
+	appearance: Dictionary = {}
 ) -> void:
 	if not mesh_value is Dictionary:
 		return
@@ -215,18 +216,35 @@ static func _append_mesh(
 		"skin_at": query,
 		"region": region,
 		"source_garment": garment_id,
-		"material": _base_material(region)
+		"material": _base_material(region, appearance)
 	})
 
 
-static func _base_material(region: String) -> Dictionary:
+static func _base_material(region: String, appearance: Dictionary) -> Dictionary:
+	var regions: Dictionary = appearance.get("regions", {})
+	var region_data: Dictionary = regions.get(region, appearance)
+	var material_id := String(region_data.get("material_id", appearance.get("material_id", "solid")))
+	var opacity := clampf(float(region_data.get("opacity", appearance.get("opacity", 1.0))), 0.0, 1.0)
+	var colour := String(region_data.get("colour", appearance.get("colour", "#FFFFFF")))
+	var roughness := 0.82
+	if material_id == "satin":
+		roughness = 0.48
+	elif material_id in ["lace", "open_lace"]:
+		roughness = 0.72
+	elif material_id == "foil":
+		roughness = 0.32
+	elif material_id == "fishnet":
+		roughness = 0.78
+	var pattern_id := "open_lace" if material_id == "lace" else material_id
+	var alpha_mode := "blend" if opacity < 0.999 or pattern_id in ["open_lace", "fishnet"] else "opaque"
 	return {
-		"name": "Ara runtime garment " + region,
-		"color": "#FFFFFF",
-		"opacity": 1.0,
-		"roughness": 0.8,
-		"metalness": 0.0,
-		"alpha": "opaque",
+		"name": "Ara runtime garment %s %s" % [material_id, region],
+		"color": colour,
+		"opacity": opacity,
+		"roughness": roughness,
+		"metalness": 0.7 if material_id == "foil" else 0.0,
+		"alpha": alpha_mode,
+		"pattern_id": pattern_id,
 		"doubleSided": true
 	}
 
