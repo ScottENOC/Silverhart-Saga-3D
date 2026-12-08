@@ -386,3 +386,21 @@ The follow-on leg motion slice reuses the existing analytic `ik_two_bone.gd` sol
 - A deterministic headless test checks a raised forward step, ankle target accuracy, preserved upper/lower segment lengths, foot direction and out-of-reach rejection.
 
 This is still a low-level pose primitive, not yet a planted-foot/support-polygon system. It does not move the pelvis/root, infer ground contact, blend with locomotion clips, or expose a choreography action. Those responsibilities must be layered on deliberately after this solve is validated.
+
+
+
+## Third implementation slice: planted feet through the shared PoseDirector
+
+The planted-foot primitive is now exposed through the same per-character coordinator and data-driven timeline as looking, reaching and gripping. The public actions are deliberately small and reusable:
+
+- `plant_foot(side)` captures the current ankle position and toe-forward direction as a world-space anchor.
+- `step_foot(side, target, duration, foot_forward)` moves that anchor to a world-space point, registry target or live node/callable target using eased interpolation.
+- `release_foot(side)` fades the constraint back to the current animation pose.
+- The `plant_foot`, `step_foot` and `release_foot` verbs are available in ordinary `PoseDirector.play()` timelines. Each foot is independently owned as `foot_left` or `foot_right`, so a conflicting action cannot silently take the same foot.
+- `PoseDirector.capabilities()` reports leg/foot support only when the bilateral rig and planted-foot layer initialise successfully. Missing or incompatible chains remain unavailable rather than being assumed.
+
+The foot modifier is ordered after head/torso, arm reach and finger layers, and before the final anchor recorder. It reuses `LegRigBuilder`, `LegPoseSolver` and `LegPoseApplier`; it does not introduce another IK implementation. The timeline still describes intent, while the modifier solves that intent against the current skeleton pose.
+
+**Scope boundary:** this is a local foot-anchor and stepping constraint, not yet a complete stance or locomotion system. It does not move the pelvis or actor root, compute a support polygon or centre of mass, guarantee balance, coordinate both feet with a root trajectory, or take ownership from the ordinary world-movement presentation tween. A step can therefore be correctly solved at the leg level without yet constituting a convincing full-body advance. Those are the next separate motion-facade and pelvis/balance responsibilities; do not claim the Aldric combat approach proof is complete until they exist.
+
+The next integration proof should use the same director timeline for an explicit combat stance, controlled weight shift, foot advance and recovery, with Wren stationary. Once that uses a coordinated root/pelvis solution, the same action primitives can be scheduled for dance, cutscenes and social choreography without adding scene-specific leg systems.

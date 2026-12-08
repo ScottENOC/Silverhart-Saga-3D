@@ -23,6 +23,7 @@ func _run() -> void:
 	await _test_capabilities_and_partial_rig()
 	await _test_chain_order()
 	await _test_ownership()
+	await _test_foot_script_actions()
 	await _test_bad_targets()
 	_test_script_validation()
 	await _test_script_from_file()
@@ -39,7 +40,7 @@ func _make(options: Dictionary = {}, omit: Array = [], at: Vector3 = Vector3.ZER
 	actor.rotation.y = yaw
 	root.add_child(actor)
 	_actors.append(actor)
-	var skeleton := Fixtures.make_skeleton(params if not params.is_empty() else Fixtures.adult(), omit, actor, {"fingers": true, "eyes": true})
+	var skeleton := Fixtures.make_skeleton(params if not params.is_empty() else Fixtures.adult(), omit, actor, {"fingers": true, "eyes": true, "legs": true})
 	var director := PoseDirector.new()
 	actor.add_child(director)
 	var merged := INSTANT.duplicate(true)
@@ -69,7 +70,7 @@ func _test_capabilities_and_partial_rig() -> void:
 	var caps: Dictionary = full["caps"]
 	for key in ["ok", "look", "lean", "reach_right", "reach_left", "fingers_right", "fingers_left"]:
 		_check(bool(caps[key]), "a full character can: %s" % key)
-	_check(caps["legs"] == false and caps["feet"] == false, "legs and feet are reported as not implemented")
+	_check(caps["legs"] == true and caps["feet"] == true, "a complete bilateral rig exposes leg and foot capabilities")
 	var partial := _make({}, ["LeftArm", "LeftForeArm", "LeftHand", "LeftHandMiddle1", "LeftHandMiddle2", "LeftHandMiddle3", "LeftHandMiddle4"])
 	_check(partial["caps"]["reach_right"] == true and partial["caps"]["reach_left"] == false, "a character without a left arm can reach with the right only")
 	var refused: Dictionary = partial["director"].reach(&"left", Vector3(0, 1, -0.4))
@@ -85,7 +86,7 @@ func _test_chain_order() -> void:
 	d.ensure_chain()
 	var children: Array = (c["skeleton"] as Skeleton3D).get_children()
 	var order: Array = []
-	for layer in [d.head_layer, d.reach_layer, d.finger_layer]:
+	for layer in [d.head_layer, d.reach_layer, d.finger_layer, d.foot_layer]:
 		for node in layer.chain_nodes():
 			order.append(children.find(node))
 	var increasing := true
@@ -115,7 +116,38 @@ func _test_ownership() -> void:
 	_check(not d.limb_owners().has(&"hand_right") and d.limb_owners().get(&"torso", "") == "lean", "releasing the grip frees the hand without cancelling the torso lean (%s)" % [d.limb_owners()])
 	d.lean(0.0, 0.0, 0.0)
 	_check(d.limb_owners().is_empty(), "returning the torso to neutral frees its ownership too")
+	_check(bool(d.plant_foot(&"left")["ok"]), "the left foot can be planted through the director")
+	_check(d.limb_owners().get(&"foot_left", "") == "foot", "a planted foot claims its own limb")
+	_check(bool(d.step_foot(&"left", Vector3(-0.18, 0.14, -0.10), 0.2)["ok"]), "a planted foot can be deliberately stepped to a world target")
+	_check(d.limb_owners().get(&"foot_left", "") == "foot", "stepping retains foot ownership")
+	_check(bool(d.release_foot(&"left")["ok"]), "a foot constraint can be released")
+	_check(not d.limb_owners().has(&"foot_left"), "release frees foot ownership while its blend fades")
 
+	_clear()
+
+
+func _test_foot_script_actions() -> void:
+	var c := _make()
+	var d: Node = c["director"]
+	d.set_process(false)
+	var script := {"name": "deliberate_step", "duration": 0.7, "steps": [
+		{"at": 0.0, "do": "plant_foot", "side": "left"},
+		{"at": 0.1, "do": "step_foot", "side": "left", "target": [-0.18, 0.14, -0.10], "duration": 0.4},
+		{"at": 0.6, "do": "release_foot", "side": "left"}
+	]}
+	var started: Dictionary = d.play(script)
+	_check(bool(started["ok"]) and d.is_playing(), "a foot choreography script validates and starts")
+	_check(d.limb_owners().get(&"foot_left", "") == "foot", "the time-zero plant action claims the left foot")
+	d.step_script(0.1)
+	_check(d.limb_owners().get(&"foot_left", "") == "foot", "the step action retains the foot claim")
+	d.step_script(0.5)
+	var log: Array = d.script_log()
+	_check(log.size() == 3, "all three foot choreography actions are executed")
+	var all_ok := true
+	for entry in log:
+		all_ok = all_ok and bool(entry["ok"])
+	_check(all_ok, "plant, step and release succeed through the shared PoseDirector timeline")
+	_check(not d.limb_owners().has(&"foot_left"), "the scripted release frees the foot")
 	_clear()
 
 
@@ -153,8 +185,18 @@ func _test_script_validation() -> void:
 		var checked: Dictionary = PoseScript.validate(cases[label][0], known)
 		var text := " | ".join(checked["errors"])
 		_check(not bool(checked["ok"]) and text.contains(String(cases[label][1])), "validation rejects %s with a useful message (%s)" % [label, text])
-	var legs := PoseScript.validate({"steps": [{"at": 0.0, "do": "step_forward"}]}, known)
-	_check(" | ".join(legs["errors"]).contains("Legs and feet are not implemented"), "a leg verb says that legs are not implemented yet")
+	var legacy_leg := PoseScript.validate({"steps": [{"at": 0.0, "do": "step_forward"}]}, known)
+	_check(" | ".join(legacy_leg["errors"]).contains("Supported verbs"), "an unsupported bespoke leg verb is rejected with the supported verb list")
+	var foot_script := {"steps": [
+		{"at": 0.0, "do": "plant_foot", "side": "left"},
+		{"at": 0.2, "do": "step_foot", "side": "left", "target": [0.0, 0.1, -0.1], "duration": 0.4},
+		{"at": 0.8, "do": "release_foot", "side": "left"}
+	]}
+	_check(bool(PoseScript.validate(foot_script, known)["ok"]), "data-driven foot plant, step and release verbs validate")
+	var bad_foot_duration := PoseScript.validate({"steps": [{"at": 0.0, "do": "step_foot", "side": "left", "target": [0, 0, 0], "duration": -0.1}]}, known)
+	_check(" | ".join(bad_foot_duration["errors"]).contains("'duration' cannot be negative"), "negative foot-step duration is rejected")
+	var bad_foot_forward := PoseScript.validate({"steps": [{"at": 0.0, "do": "step_foot", "side": "left", "target": [0, 0, 0], "foot_forward": [1, 2]}]}, known)
+	_check("foot_forward" in " | ".join(bad_foot_forward["errors"]), "malformed foot direction is rejected")
 	var unregistered := PoseScript.validate({"steps": [{"at": 0.0, "do": "look_at", "target": "later.head"}]}, known)
 	_check(bool(unregistered["ok"]) and (unregistered["warnings"] as Array).size() == 1, "an unregistered target name is a warning, since it may be registered later")
 	_check(not bool(PoseScript.validate("nonsense")["ok"]), "a script that is not a Dictionary is rejected")
