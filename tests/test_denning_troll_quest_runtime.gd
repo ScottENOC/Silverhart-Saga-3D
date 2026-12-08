@@ -1,0 +1,93 @@
+extends SceneTree
+
+const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
+const WORLD_STREAM = preload("res://scripts/world/campaign2_regional_world_stream.gd")
+const TROLL_RUNTIME = preload("res://scripts/world/campaign2_denning_troll_runtime.gd")
+const TROLL_QUEST = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
+	_test_live_troll_and_active_quest_turn_in()
+	_test_grukk_dialogue_when_troll_was_killed_first()
+	print("Denning Troll / Grukk quest tests passed.")
+	quit()
+
+
+func _make_runtime() -> Dictionary:
+	var terrain := TERRAIN_DATA.new() as Campaign2WorldTerrainData
+	var simulation := WorldSimulation.new()
+	simulation.player_character_id = "player"
+	simulation.world_cell_loader.terrain_data = terrain
+	var player := CharacterState.new("player", "Player", Vector2i(8, 24))
+	player.gold = 0
+	player.experience = 0
+	simulation.register_character(player)
+	var stream := WORLD_STREAM.new() as Campaign2RegionalWorldStream
+	stream.terrain_data = terrain
+	stream.ecology_simulation = simulation
+	stream.set_process(false)
+	root.add_child(stream)
+	var runtime := TROLL_RUNTIME.new() as Campaign2DenningTrollRuntime
+	var configured := runtime.configure(simulation, terrain, stream)
+	assert(bool(configured.get("ok", false)), "The Denning Troll runtime must configure against the campaign simulation.")
+	runtime.set_process(false)
+	root.add_child(runtime)
+	var troll_chunk := Vector2i(18, 0)
+	stream.chunk_nodes["18,0"] = Node3D.new()
+	var presentation := runtime.present_chunk(null, troll_chunk * 24, 24)
+	assert(bool(presentation.get("ok", false)), "The troll's source chunk must register without a preview-only simulation.")
+	return {"terrain": terrain, "simulation": simulation, "stream": stream, "runtime": runtime}
+
+
+func _test_live_troll_and_active_quest_turn_in() -> void:
+	var setup := _make_runtime()
+	var simulation := setup["simulation"] as WorldSimulation
+	var troll := simulation.get_character(TROLL_QUEST.TROLL_ID)
+	assert(troll != null, "The Denning Troll must be registered as a persistent CharacterState.")
+	assert(troll.display_name == "Denning Troll" and troll.race == "troll")
+	assert(troll.axial == Vector2i(441, 21), "The troll must use the source-derived hex east of Skarnak's Hold.")
+	assert(troll.side == "neutral" and not troll.combat_dormant, "The troll must retain its source neutral allegiance while remaining targetable.")
+	var actor := setup["runtime"].actors_by_id.get(TROLL_QUEST.TROLL_ID) as CreatureActor
+	assert(actor != null, "The troll must have a live creature actor in the streamed world.")
+	assert(actor.model_path == "res://art/characters/monsters/denning_troll_ara.glb", "The Ara troll GLB must be used for the live actor.")
+
+	assert(TROLL_QUEST.register_definition(simulation.campaign_journal).get("ok", false))
+	assert(simulation.campaign_journal.start_quest(TROLL_QUEST.QUEST_ID).get("ok", false))
+	troll.apply_damage(troll.max_health * 3)
+	assert(not troll.alive, "The troll must use normal CharacterState death lifecycle.")
+	assert(TROLL_QUEST.troll_is_defeated(simulation), "Death must persist in the campaign journal.")
+	assert(float(simulation.campaign_journal.quest_state(TROLL_QUEST.QUEST_ID).objectives.kill_denning_troll.progress) == 1.0)
+	var grukk_dialogue := TROLL_QUEST.dialogue_for_grukk(simulation)
+	assert(String(grukk_dialogue.text).contains("stopped taking our scouts"), "Grukk must acknowledge an active quest's completed kill.")
+	var turn_in := TROLL_QUEST.resolve_choice(simulation, "orc_stronghold_troll_turn_in")
+	assert(bool(turn_in.get("quest_completed", false)))
+	var player := simulation.get_character("player")
+	assert(player.gold == 40 and player.experience == 150)
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("orc_raiders", 0.0)), 25.0))
+	var duplicate_turn_in := TROLL_QUEST.resolve_choice(simulation, "orc_stronghold_troll_turn_in")
+	assert(bool(duplicate_turn_in.get("quest_already_rewarded", false)), "Rewards must not be claimable twice.")
+	(setup["runtime"] as Node).queue_free()
+	(setup["stream"] as Node).queue_free()
+
+
+func _test_grukk_dialogue_when_troll_was_killed_first() -> void:
+	var setup := _make_runtime()
+	var simulation := setup["simulation"] as WorldSimulation
+	var troll := simulation.get_character(TROLL_QUEST.TROLL_ID)
+	assert(troll != null)
+	troll.apply_damage(troll.max_health * 3)
+	var dialogue := TROLL_QUEST.dialogue_for_grukk(simulation)
+	assert(String(dialogue.text).contains("already proved your strength"), "Grukk must use the already-killed-troll dialogue before the quest is accepted.")
+	assert(not dialogue.choices.is_empty())
+	assert(String(dialogue.choices[0].id) == "orc_stronghold_troll_claim_already_dead")
+	var claim := TROLL_QUEST.resolve_choice(simulation, "orc_stronghold_troll_claim_already_dead")
+	assert(bool(claim.get("quest_completed", false)), "Claiming a prior kill must start and complete the quest immediately.")
+	var player := simulation.get_character("player")
+	assert(player.gold == 40 and player.experience == 150)
+	assert(bool(simulation.campaign_journal.world_flags.get(TROLL_QUEST.REWARD_CLAIMED_FLAG, false)))
+	(setup["runtime"] as Node).queue_free()
+	(setup["stream"] as Node).queue_free()
