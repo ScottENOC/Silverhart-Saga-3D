@@ -181,8 +181,7 @@ static func _build_garment_parts(
 		"skirt":
 			var skirt_part_start := output.size()
 			var length_cm := float(appearance.get("skirt_length_cm", 45.0))
-			var hem_width := float(appearance.get("skirt_hem_width", 1.0))
-			var skirt := AraRuntimeSkirtGeometry.build(body, length_cm, null, 64, hem_width)
+			var skirt := AraRuntimeSkirtGeometry.build(body, length_cm)
 			if not skirt.get("ok", false):
 				return skirt
 			_append_mesh(output, skirt.get("mesh", {}), "body", garment_id, skirt.get("skin_at", PackedFloat32Array()), appearance)

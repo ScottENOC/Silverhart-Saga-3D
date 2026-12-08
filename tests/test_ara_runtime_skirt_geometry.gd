@@ -6,6 +6,16 @@ const SKIRT = preload("res://scripts/garments/ara_runtime_skirt_geometry.gd")
 func _initialize() -> void:
 	call_deferred("_run")
 
+func _max_radius_at_y(mesh: Dictionary, target_y: float) -> float:
+	var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
+	var maximum := 0.0
+	for offset in range(0, positions.size(), 3):
+		if absf(float(positions[offset + 1]) - target_y) > 0.02:
+			continue
+		maximum = maxf(maximum, Vector2(positions[offset], positions[offset + 2]).length())
+	return maximum
+
+
 func _run() -> void:
 	var body = BODY.new()
 	body.landmarks = {"hip_y": 0.0, "neck_y": 3.0, "torso_z": 0.0}
@@ -42,7 +52,14 @@ func _run() -> void:
 	var upper_y: float = float(result.skin_at[1])
 	var lower_y: float = float(result.skin_at[result.skin_at.size() - 2])
 	assert(lower_y <= upper_y, "lower skirt skin-follow coordinates should progress down the garment")
+	var wide := SKIRT.build(body, 15.0, null, 64, 1.5)
+	assert(wide.ok, String(wide.get("error", "wide skirt build failed")))
+	var standard_hem_radius := _max_radius_at_y(result.mesh, float(result.y_bottom))
+	var wide_hem_radius := _max_radius_at_y(wide.mesh, float(wide.y_bottom))
+	assert(wide_hem_radius > standard_hem_radius * 1.15, "larger hem-width multiplier should visibly widen the skirt hem")
 	var invalid := SKIRT.build(body, 121.0)
 	assert(not invalid.ok, "out-of-range skirt length should return a diagnostic")
+	var invalid_width := SKIRT.build(body, 45.0, null, 64, 1.9)
+	assert(not invalid_width.ok, "out-of-range hem width should return a diagnostic")
 	print("ARA_NATIVE_SKIRT_GEOMETRY_OK")
 	quit(0)

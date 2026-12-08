@@ -55,8 +55,6 @@ var settings_dialog: PanelContainer
 var dev_menu_button: Button
 var dev_teleport_button: Button
 var dev_level_up_button: Button
-var dev_hide_outer_clothing_toggle: CheckButton
-var dev_hide_underwear_toggle: CheckButton
 var dev_level_up_dialog: Window
 var dev_level_class_selector: OptionButton
 
@@ -408,29 +406,6 @@ func _build_settings_dialog(parent: Node) -> void:
 	dev_level_up_button.text = "Level up"
 	dev_level_up_button.pressed.connect(_open_dev_level_up_dialog)
 	content.add_child(dev_level_up_button)
-
-	var dev_settings := DEV_MODE_ACCESS.settings_node()
-	dev_hide_outer_clothing_toggle = CheckButton.new()
-	dev_hide_outer_clothing_toggle.name = "DevHideNpcOuterClothing"
-	dev_hide_outer_clothing_toggle.text = "Hide NPC top + pants slots"
-	dev_hide_outer_clothing_toggle.tooltip_text = "Hide equipped shirt/top and pants/skirt visuals on NPCs only."
-	dev_hide_outer_clothing_toggle.button_pressed = bool(dev_settings.get("hide_npc_outer_clothing")) if dev_settings != null else false
-	dev_hide_outer_clothing_toggle.toggled.connect(func(hidden: bool):
-		if DEV_MODE_ACCESS.is_enabled() and dev_settings != null:
-			dev_settings.call("set_hide_npc_outer_clothing", hidden)
-	)
-	content.add_child(dev_hide_outer_clothing_toggle)
-
-	dev_hide_underwear_toggle = CheckButton.new()
-	dev_hide_underwear_toggle.name = "DevHideNpcUnderwear"
-	dev_hide_underwear_toggle.text = "Hide NPC briefs + bra slots"
-	dev_hide_underwear_toggle.tooltip_text = "Hide equipped briefs/bottom and bra/top underwear visuals on NPCs only."
-	dev_hide_underwear_toggle.button_pressed = bool(dev_settings.get("hide_npc_underwear")) if dev_settings != null else false
-	dev_hide_underwear_toggle.toggled.connect(func(hidden: bool):
-		if DEV_MODE_ACCESS.is_enabled() and dev_settings != null:
-			dev_settings.call("set_hide_npc_underwear", hidden)
-	)
-	content.add_child(dev_hide_underwear_toggle)
 	_refresh_dev_controls()
 
 func _build_dev_level_up_dialog(parent: Node) -> void:
@@ -524,16 +499,6 @@ func _refresh_dev_controls() -> void:
 		dev_teleport_button.visible = visible_in_dev_mode
 	if dev_level_up_button != null:
 		dev_level_up_button.visible = visible_in_dev_mode
-	if dev_hide_outer_clothing_toggle != null:
-		dev_hide_outer_clothing_toggle.visible = visible_in_dev_mode
-		var settings := DEV_MODE_ACCESS.settings_node()
-		if settings != null:
-			dev_hide_outer_clothing_toggle.set_pressed_no_signal(bool(settings.get("hide_npc_outer_clothing")))
-	if dev_hide_underwear_toggle != null:
-		dev_hide_underwear_toggle.visible = visible_in_dev_mode
-		var settings2 := DEV_MODE_ACCESS.settings_node()
-		if settings2 != null:
-			dev_hide_underwear_toggle.set_pressed_no_signal(bool(settings2.get("hide_npc_underwear")))
 
 
 func refresh_character_panel() -> void:

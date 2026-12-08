@@ -18,6 +18,13 @@ func _run() -> void:
 		quit(0)
 		return
 	DEV_MODE_ACCESS.set_enabled(true)
+	var dev_settings := DEV_MODE_ACCESS.settings_node()
+	dev_settings.call("set_hide_npc_outer_clothing", true)
+	dev_settings.call("set_hide_npc_underwear", true)
+	_check(bool(dev_settings.get("hide_npc_outer_clothing")), "Dev Mode should retain the NPC outer-clothing visibility toggle.")
+	_check(bool(dev_settings.get("hide_npc_underwear")), "Dev Mode should retain the NPC underwear visibility toggle.")
+	dev_settings.call("set_hide_npc_outer_clothing", false)
+	dev_settings.call("set_hide_npc_underwear", false)
 	_test_relationship_overrides()
 	_test_real_class_level_grant()
 	DEV_MODE_ACCESS.set_enabled(false)

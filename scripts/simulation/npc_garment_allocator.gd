@@ -246,7 +246,7 @@ static func _apply_companion_overrides(state: CharacterState) -> bool:
 	return changed
 
 
-static func _pick_material(rng: RandomNumberGenerator) -> String:
+static func _npc_material_candidates() -> Array[Dictionary]:
 	var candidates: Array[Dictionary] = []
 	for material_id in GarmentCatalog.get_material_ids():
 		var material := GarmentCatalog.get_material(material_id)
@@ -256,7 +256,11 @@ static func _pick_material(rng: RandomNumberGenerator) -> String:
 		# All catalogue materials participate; their authored weights keep common
 		# cloth dominant and lace/openwork exceptionally rare.
 		candidates.append({"id": material_id, "npc_weight": weight})
-	var selected := _weighted_pick(candidates, rng, "npc_weight")
+	return candidates
+
+
+static func _pick_material(rng: RandomNumberGenerator) -> String:
+	var selected := _weighted_pick(_npc_material_candidates(), rng, "npc_weight")
 	return String(selected.get("id", "solid"))
 
 static func _weighted_pick(entries: Array[Dictionary], rng: RandomNumberGenerator, weight_key: String) -> Dictionary:

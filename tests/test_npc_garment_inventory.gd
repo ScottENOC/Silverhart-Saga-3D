@@ -14,6 +14,15 @@ func _run() -> void:
 	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
 	var material_ids := GarmentCatalog.get_material_ids()
 	_check(material_ids.size() == 33, "Catalogue should expose 31 fabric patterns plus two openwork materials")
+	var npc_material_candidates := NpcGarmentAllocator._npc_material_candidates()
+	var npc_material_ids: Array[String] = []
+	for candidate in npc_material_candidates:
+		npc_material_ids.append(String(candidate.get("id", "")))
+	_check(npc_material_ids.size() == 33, "Every catalogue material with a positive NPC weight should enter the unspecified-material pool")
+	for material_id in material_ids:
+		_check(npc_material_ids.has(material_id), "Unspecified NPC clothing should be able to select catalogue material: " + material_id)
+	_check(float(GarmentCatalog.get_material("lace").get("npc_weight", 1.0)) <= 0.5, "Lace should remain a rare NPC fabric")
+	_check(float(GarmentCatalog.get_material("open_lace").get("npc_weight", 1.0)) <= 0.2 and float(GarmentCatalog.get_material("fishnet").get("npc_weight", 1.0)) <= 0.2, "Openwork materials should remain very rare NPC outcomes")
 	var fabric_pattern_count := 0
 	for material_id in material_ids:
 		if String(GarmentCatalog.get_material(material_id).get("kind", "")) == "fabric_pattern":
@@ -89,7 +98,8 @@ func _run() -> void:
 	_check(String(locked_female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(locked_female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom" and String(locked_female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Locked female NPCs should receive the complete fitted set")
 	_check(not locked_female.equipped_item_data.has("shirt") and not locked_female.equipped_item_data.has("shoes"), "Locked female NPCs should not retain generic Ara outer clothing")
 	_check(not String(female_skirt.get("garment_appearance", {}).get("material_id", "")).is_empty(), "NPC skirt should persist its material selection")
-	_check([35, 45, 55, 65].has(int(female_skirt.get("garment_appearance", {}).get("skirt_length_cm", 0))), "NPC skirt should receive a supported length")
+	_check([32, 40, 48, 56, 64].has(int(female_skirt.get("garment_appearance", {}).get("skirt_length_cm", 0))), "NPC skirt should receive a supported length")
+	_check([1.0, 1.12, 1.28, 1.45, 1.6].has(float(female_skirt.get("garment_appearance", {}).get("skirt_hem_width", 0.0))), "NPC skirt should receive an independent hem-width variation")
 	_check(not female_skirt.get("garment_appearance", {}).get("regions", {}).is_empty(), "NPC skirt should persist per-region appearance")
 
 	var equipped_count := female.equipped_item_data.size()
@@ -121,10 +131,11 @@ func _run() -> void:
 	var player_top_appearance: Dictionary = player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
 	var player_bottom_appearance: Dictionary = player_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {})
 	var player_skirt_appearance: Dictionary = player_start.equipped_item_data.get("pants", {}).get("garment_appearance", {})
-	_check(["solid", "khaki", "jersey", "linen", "workwear"].has(String(player_top_appearance.get("material_id", ""))), "Unspecified player starting top should use a common cloth material")
+	_check(material_ids.has(String(player_top_appearance.get("material_id", ""))), "Unspecified player starting top should use one of the 33 weighted catalogue materials")
 	_check(["white", "black", "grey", "brown"].has(String(player_top_appearance.get("colour_id", ""))), "Unspecified player starting top should use a natural plain colour")
 	_check(float(player_top_appearance.get("opacity", 0.0)) >= 0.9, "Unspecified player starting top should have no more than ten percent transparency")
-	_check([35, 45, 55, 65].has(int(player_skirt_appearance.get("skirt_length_cm", 0))), "Player starting skirt should use the procedural length distribution")
+	_check([32, 40, 48, 56, 64].has(int(player_skirt_appearance.get("skirt_length_cm", 0))), "Player starting skirt should use the procedural length distribution")
+	_check([1.0, 1.12, 1.28, 1.45, 1.6].has(float(player_skirt_appearance.get("skirt_hem_width", 0.0))), "Player starting skirt should use the independent hem-width distribution")
 	var player_fit_sliders: Dictionary = player_bottom_appearance.get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 		var player_slider := float(player_fit_sliders.get(slider_name, -1.0))
