@@ -509,7 +509,7 @@ func _test_campaign_character_factory() -> void:
 	_check(String(wren.equipment.get("weapon", "")) == "hunting_bow", "Wren should start with the source hunting bow equipped and her sword in reserve")
 	_check(bool(CombatAI.attack_options_for(wren).get("is_ranged", false)) and CombatAI.attack_range_for(wren) == 16, "Wren's equipped hunting bow should be a usable 16-hex ranged weapon")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
-	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Wren's unequipped outer clothing should remain in inventory")
+	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Wren should keep her fitted skirt while generic outer clothing remains unequipped")
 
 	# Aldric's authored multiclass progression remains a separate companion path.
 	var aldric := CampaignCharacterFactory.create_npc_state(

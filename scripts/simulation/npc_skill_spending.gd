@@ -529,6 +529,11 @@ static func _spend_all(character: CharacterState, preferred: Dictionary, archety
 	var priorities: Array[String] = []
 	if spend_remaining_points:
 		priorities = _priority_list(character, preferred, archetype)
+		# Authored skill_picks are exact rank targets, not merely early priorities.
+		# Keep those ranks from being purchased again by the generic allocation pass.
+		for index in range(priorities.size() - 1, -1, -1):
+			if preferred.has(priorities[index]):
+				priorities.remove_at(index)
 		var progress := true
 		var passes := 0
 		while progress and SkillProgression.available_points(character) > 0 and passes < 60:
@@ -546,7 +551,7 @@ static func _spend_all(character: CharacterState, preferred: Dictionary, archety
 			var candidates: Array[String] = []
 			for skill_id in SkillCatalog.all_skill_ids():
 				var skill := SkillCatalog.get_skill(skill_id)
-				if _contextually_suitable(character, skill_id, skill) and _rank_legal(character, skill_id, false):
+				if not preferred.has(skill_id) and _contextually_suitable(character, skill_id, skill) and _rank_legal(character, skill_id, false):
 					var check := SkillProgression.can_purchase(character, skill_id)
 					if bool(check.get("ok", false)) or String(check.get("reason", "")) == "funding_pool_choice_required":
 						candidates.append(skill_id)

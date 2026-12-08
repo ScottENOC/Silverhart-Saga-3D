@@ -1546,7 +1546,8 @@ func _submit_attack(request: SimulationActionRequest, random_seed: int) -> Dicti
             "reactions": reactions.duplicate(true),
             "random_seed": random_seed
         }
-        var reaction_result := request_reaction(target.id, reactions, "attack:%s:%s" % [request.actor_id, request.target_id])
+        var first_reactor_id := String(reactions[0].get("reactor_id", target.id))
+        var reaction_result := request_reaction(first_reactor_id, reactions, "attack:%s:%s" % [request.actor_id, request.target_id])
         if bool(reaction_result.get("pending", false)):
             return {"ok": true, "pending": true, "action_type": "attack", "request_id": reaction_result.get("request_id", 0)}
         pending_attack_context.clear()
@@ -1590,7 +1591,9 @@ func _attack_reaction_options(attacker: CharacterState, target: CharacterState, 
         if HexGrid.distance(ally.axial, target.axial) > 1:
             continue
 
-        var offhand: Variant = ally.equipped_item_data.get("offhand", ally.equipment.get("offhand", {}))
+        var offhand: Variant = ally.equipped_item_data.get("offhand", {})
+        if (not offhand is Dictionary or offhand.is_empty()):
+            offhand = ally.equipment.get("offhand", {})
         if offhand is Dictionary and String(offhand.get("type", "")) == "shield" and ally.can_spend_time_points(1.0):
             result.append({
                 "id": "shield_other_%s" % ally.id,

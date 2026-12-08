@@ -425,6 +425,9 @@ func _test_attack_waits_for_parry_resolution() -> void:
 	sim.map_data.add_cell(Vector2i(1, 0))
 	var attacker := CharacterState.new("attacker", "Attacker", Vector2i.ZERO)
 	var defender := CharacterState.new("defender", "Defender", Vector2i(1, 0))
+	attacker.base_health = 100
+	attacker.max_health = 100
+	attacker.health = 100
 	attacker.to_hit_melee = 100.0
 	attacker.base_damage = 20
 	attacker.time_points = 30.0
@@ -462,10 +465,16 @@ func _test_feint_uses_parry_reaction_without_attacking() -> void:
 	var attacker := CharacterState.new("feinter", "Feinter", Vector2i.ZERO)
 	var defender := CharacterState.new("feint_defender", "Feint Defender", Vector2i(1, 0))
 	attacker.side = "player"
+	attacker.base_health = 100
+	attacker.max_health = 100
+	attacker.health = 100
 	attacker.time_points = 10.0
 	attacker.equipment["weapon"] = "sword"
 	attacker.skills["sword_feint"] = 1
 	defender.side = "enemy"
+	defender.base_health = 100
+	defender.max_health = 100
+	defender.health = 100
 	defender.time_points = 20.0
 	defender.to_hit_melee = 100.0
 	defender.equipment["weapon"] = "sword"
@@ -498,6 +507,9 @@ func _test_protector_ally_parry() -> void:
 	attacker.base_damage = 20
 	attacker.time_points = 30.0
 	target.side = "player"
+	target.base_health = 100
+	target.max_health = 100
+	target.health = 100
 	target.time_points = 10.0
 	protector.side = "player"
 	protector.time_points = 20.0
@@ -535,6 +547,9 @@ func _test_shield_other_reduces_one_attack() -> void:
 	attacker.base_damage = 20
 	attacker.time_points = 30.0
 	target.side = "player"
+	target.base_health = 100
+	target.max_health = 100
+	target.health = 100
 	target.time_points = 10.0
 	protector.side = "player"
 	protector.time_points = 20.0
@@ -593,6 +608,8 @@ func _test_spear_intercept_resolves_before_movement() -> void:
 	var mover := CharacterState.new("mover", "Mover", Vector2i.ZERO)
 	var guard := CharacterState.new("interceptor", "Spear Guard", Vector2i(0, 1))
 	mover.time_points = 100.0
+	mover.base_health = 100
+	mover.max_health = 100
 	mover.health = 100
 	guard.time_points = 20.0
 	guard.to_hit_melee = 100.0

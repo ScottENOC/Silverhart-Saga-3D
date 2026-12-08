@@ -134,14 +134,14 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if not state.tags.has("clothing_loadout_locked"):
 		state.tags.append("clothing_loadout_locked")
 		changed = true
-	# Wren's authored black bikini is her visible outfit. Keep replaced garments
-	# and armour in inventory rather than rendering them over the bikini.
-	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
+	# Wren wears her authored black bikini under her fitted black skirt.
+	# Keep replaced armour and outer garments in inventory.
+	for slot in ["armour", "helmet", "shirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["bikini_bottom", "bikini_top"]:
-		var slot := "underBottom" if garment_id == "bikini_bottom" else "underTop"
+	for garment_id in ["skirt", "bikini_bottom", "bikini_top"]:
+		var slot := "pants" if garment_id == "skirt" else ("underBottom" if garment_id == "bikini_bottom" else "underTop")
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
