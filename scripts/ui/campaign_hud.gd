@@ -27,6 +27,7 @@ signal merchant_purchase_requested(item_id: String)
 signal merchant_closed
 signal dev_teleport_reyna_requested
 signal dev_level_up_requested(class_id: String)
+signal dev_tailor_requested(garment_id: String, appearance: Dictionary)
 signal narrative_cutscene_choice_selected(choice: Dictionary)
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
@@ -35,6 +36,7 @@ const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
 const MERCHANT_PANEL_SCRIPT = preload("res://scripts/ui/campaign_merchant_panel.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
+const DEV_TAILOR_SCRIPT = preload("res://scripts/ui/dev_tailor_panel.gd")
 
 var location_label: Label
 var world_clock_label: Label
@@ -59,6 +61,7 @@ var dev_hide_outer_clothing_toggle: CheckButton
 var dev_hide_underwear_toggle: CheckButton
 var dev_level_up_dialog: Window
 var dev_level_class_selector: OptionButton
+var dev_tailor_panel: DevTailorPanel
 
 var save_load_menu: CanvasLayer
 var reaction_prompt: CanvasLayer
@@ -273,6 +276,10 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dev_menu_button.pressed.connect(_toggle_dev_options)
 	layer.add_child(dev_menu_button)
 	_build_dev_level_up_dialog(layer)
+	dev_tailor_panel = DEV_TAILOR_SCRIPT.new() as DevTailorPanel
+	dev_tailor_panel.name = "DevTailorPanel"
+	dev_tailor_panel.commission_requested.connect(func(garment_id: String, appearance: Dictionary): dev_tailor_requested.emit(garment_id, appearance))
+	layer.add_child(dev_tailor_panel)
 	var dev_settings := DEV_MODE_ACCESS.settings_node()
 	if dev_settings != null and not dev_settings.is_connected("enabled_changed", Callable(self, "_on_dev_mode_changed")):
 		dev_settings.connect("enabled_changed", Callable(self, "_on_dev_mode_changed"))
@@ -408,6 +415,14 @@ func _build_settings_dialog(parent: Node) -> void:
 	dev_level_up_button.text = "Level up"
 	dev_level_up_button.pressed.connect(_open_dev_level_up_dialog)
 	content.add_child(dev_level_up_button)
+	var dev_tailor_button := Button.new()
+	dev_tailor_button.name = "DevTailorButton"
+	dev_tailor_button.text = "Open tailor (free / instant)"
+	dev_tailor_button.pressed.connect(func():
+		if DEV_MODE_ACCESS.is_enabled() and dev_tailor_panel != null:
+			dev_tailor_panel.popup_centered()
+	)
+	content.add_child(dev_tailor_button)
 
 	var dev_settings := DEV_MODE_ACCESS.settings_node()
 	dev_hide_outer_clothing_toggle = CheckButton.new()
@@ -524,6 +539,9 @@ func _refresh_dev_controls() -> void:
 		dev_teleport_button.visible = visible_in_dev_mode
 	if dev_level_up_button != null:
 		dev_level_up_button.visible = visible_in_dev_mode
+	var tailor_button := settings_dialog.find_child("DevTailorButton", true, false) as Button if settings_dialog != null else null
+	if tailor_button != null:
+		tailor_button.visible = visible_in_dev_mode
 	if dev_hide_outer_clothing_toggle != null:
 		dev_hide_outer_clothing_toggle.visible = visible_in_dev_mode
 		var settings := DEV_MODE_ACCESS.settings_node()
