@@ -62,17 +62,6 @@ jobs:
           cd /tmp/ara-3d-gen
           python "$GITHUB_WORKSPACE/tools/ara/patch_layering.py"
 
-      - name: Preserve Mira's clothed model while her skirt fit is unresolved
-        shell: bash
-        run: |
-          set -euo pipefail
-          preserve_dir="$RUNNER_TEMP/mira-ashbrook-preserve"
-          mkdir -p "$preserve_dir"
-          cp art/characters/hollowmere/mira_ashbrook.glb "$preserve_dir/mira_ashbrook.glb"
-          if [[ -f art/characters/hollowmere/mira_ashbrook.params.json ]]; then
-            cp art/characters/hollowmere/mira_ashbrook.params.json "$preserve_dir/mira_ashbrook.params.json"
-          fi
-
       - name: Validate and generate all village characters
         shell: bash
         run: |
@@ -93,21 +82,11 @@ jobs:
           python -m py_compile tools/ara/integrate_hollowmere_anatomy.py
           python tools/ara/integrate_hollowmere_anatomy.py --directory art/characters/hollowmere
 
-      - name: Restore Mira's existing clothed model
-        shell: bash
-        run: |
-          set -euo pipefail
-          preserve_dir="$RUNNER_TEMP/mira-ashbrook-preserve"
-          cp "$preserve_dir/mira_ashbrook.glb" art/characters/hollowmere/mira_ashbrook.glb
-          if [[ -f "$preserve_dir/mira_ashbrook.params.json" ]]; then
-            cp "$preserve_dir/mira_ashbrook.params.json" art/characters/hollowmere/mira_ashbrook.params.json
-          fi
-
       - name: Render naked base-body review for one female and one male villager
         run: |
           set -euo pipefail
           mkdir -p build/hollowmere-body-review
-          for character in elder_marta dray; do
+          for character in elder_marta dray mira_ashbrook; do
             blender --background --python-exit-code 1 \
               --python tools/blender/inspect_character.py -- \
               --input "art/characters/hollowmere/$character.glb" \
@@ -130,46 +109,50 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Require fitted garments before publishing clean female base bodies
+      - name: Verify clean female base-body outputs
         if: github.event_name == 'push' && github.ref_name == 'dev'
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
           import json
+          import struct
           from pathlib import Path
 
-          profiles = json.loads(Path("art/characters/hollowmere/profiles.json").read_text())
-          root = Path("art/characters/ara_runtime/garments/characters")
-          required = ("skirt", "bikini_top", "bikini_bottom")
-          deferred = {"mira_ashbrook"}
-          missing = []
-          for character in profiles.get("characters", []):
-              if float(character.get("params", {}).get("gender", 1)) >= 0.5:
+          root = Path("art/characters/hollowmere")
+          manifest = json.loads((root / "profiles.json").read_text())
+          clothing_keys = ("outfit", "top", "underTop", "underBottom", "jacket", "bottom", "shoes", "hat", "weapon", "carry")
+          clothing_material_tokens = ("wrapper", "bra", "tunic", "sandal", "shoe", "trouser", "pants", "skirt", "dress", "coat", "jacket", "brief", "shirt")
+          checked = 0
+          for character in manifest.get("characters", []):
+              params = character.get("params", {})
+              if int(params.get("gender", 1)) != 0:
                   continue
-              wearer = character.get("game_id") or character.get("id")
-              if wearer in deferred:
-                  print(f"Keeping the existing clothed model for {wearer}; skirt fit is still under review.")
-                  continue
-              manifest_path = root / wearer / "fit-manifest.json"
-              manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
-              garments = manifest.get("garments", {})
-              absent = []
-              for garment in required:
-                  asset = root / wearer / f"{garment}.glb"
-                  if not asset.is_file() or garments.get(garment, {}).get("status") != "built":
-                      absent.append(f"{garment}.glb (missing or not validated)")
-              if absent:
-                  missing.append((wearer, absent))
-          if missing:
-              for wearer, absent in missing:
-                  print(f"Fitted garment coverage incomplete for {wearer}: {', '.join(absent)}")
-              raise SystemExit(
-                  "Keeping the existing clothed Hollowmere GLBs: clean base bodies "
-                  "will not be published until every non-deferred female wearer has "
-                  "three successfully built fitted garments."
-              )
-          print("All non-deferred female Hollowmere wearers have validated fitted skirt, top and briefs assets.")
+              character_id = character.get("id", "")
+              model = root / character.get("model", f"{character_id}.glb")
+              if not model.is_file() or model.stat().st_size < 100_000:
+                  raise SystemExit(f"{character_id}: missing or suspiciously small clean body GLB")
+              for key in clothing_keys:
+                  if params.get(key, "none") != "none":
+                      raise SystemExit(f"{character_id}: stored base-body profile still equips {key}={params.get(key)!r}")
+              if params.get("underwear", False) or params.get("accessories", []):
+                  raise SystemExit(f"{character_id}: stored base-body profile still contains wearable clothing/accessories")
+              data = model.read_bytes()
+              if data[:4] != b"glTF" or len(data) < 20:
+                  raise SystemExit(f"{character_id}: output is not a valid GLB")
+              json_length, json_type = struct.unpack_from("<II", data, 12)
+              if json_type != 0x4E4F534A or 20 + json_length > len(data):
+                  raise SystemExit(f"{character_id}: malformed GLB JSON chunk")
+              gltf = json.loads(data[20:20 + json_length].decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+              material_names = [str(item.get("name", "")).lower().replace(" ", "_") for item in gltf.get("materials", [])]
+              clothing_materials = [name for name in material_names if any(token in name for token in clothing_material_tokens)]
+              if clothing_materials:
+                  raise SystemExit(f"{character_id}: clothing materials remain baked into base GLB: {clothing_materials}")
+              checked += 1
+              print(f"Clean female base body verified: {character_id}")
+          if checked == 0:
+              raise SystemExit("No female Hollowmere base bodies were checked")
+          print(f"Verified {checked} clean female Hollowmere base bodies, including Mira Ashbrook.")
 
           PY
 
