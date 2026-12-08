@@ -3,6 +3,7 @@ extends "res://tests/posing_test_base.gd"
 
 const Fixtures := preload("res://tests/posing_fixtures.gd")
 const LegFootPlantLayer := preload("res://scripts/posing/leg_foot_plant_layer.gd")
+const LegRigBuilder := preload("res://scripts/posing/leg_rig_builder.gd")
 
 func _run() -> void:
 	var skeleton := Fixtures.make_skeleton(Fixtures.character_params(1.0, 1.0), [], root, {"legs": true})
@@ -15,7 +16,7 @@ func _run() -> void:
 		return
 	var planted := layer.plant(&"left")
 	_check(bool(planted["ok"]), "plant captures the current left foot")
-	var rig := preload("res://scripts/posing/leg_rig_builder.gd").from_skeleton(skeleton, &"left")
+	var rig: RefCounted = LegRigBuilder.from_skeleton(skeleton, &"left")
 	var start_model: Vector3 = skeleton.get_bone_global_pose(rig.foot_bone).origin
 	var start_world: Vector3 = skeleton.global_transform * start_model
 	layer._solve_and_apply(0.2)
