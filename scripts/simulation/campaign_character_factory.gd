@@ -127,6 +127,8 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	var signal_emitted := false
 	if not state.tags.has("clothing_loadout_locked"):
 		state.tags.append("clothing_loadout_locked")
+	if not state.tags.has("clothing_loadout_authored"):
+		state.tags.append("clothing_loadout_authored")
 		changed = true
 	# Wren's requested swimwear is her visible outfit. Keep replaced garments
 	# and armour in inventory rather than rendering them over the bikini.
@@ -198,6 +200,18 @@ static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
 
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
 	var params: Dictionary = npc_profile.get("params", {})
+	# Preserve authored omissions as well as authored garments. Do not let the
+	# procedural allocator later interpret an intentionally empty slot as a gap.
+	var authored_clothing_keys := ["outfit", "top", "underTop", "underBottom", "jacket", "bottom", "underwear", "shoes", "hat", "garmentStyles"]
+	var has_authored_clothing := npc_profile.has("clothing_loadout") or npc_profile.has("clothing")
+	for key in authored_clothing_keys:
+		if params.has(key):
+			has_authored_clothing = true
+			break
+	var authored_appearance: Dictionary = npc_profile.get("appearance", {})
+	has_authored_clothing = has_authored_clothing or authored_appearance.has("clothing") or authored_appearance.has("clothing_loadout")
+	if has_authored_clothing and not state.tags.has("clothing_loadout_authored"):
+		state.tags.append("clothing_loadout_authored")
 	var clothing_parameters := [
 		{"parameter": "underTop", "slot": "underTop"},
 		{"parameter": "underBottom", "slot": "underBottom"},

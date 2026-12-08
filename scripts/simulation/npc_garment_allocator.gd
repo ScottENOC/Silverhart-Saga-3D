@@ -10,24 +10,19 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		return false
 	if not _has_supported_fitting_body(state, npc_profile):
 		return false
+	# Wren's explicitly requested canonical outfit is a deliberate migration/
+	# override path, not procedural clothing generation.
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		var wren_changed := CAMPAIGN_CHARACTER_FACTORY.ensure_wren_skirt_loadout(state)
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
 		return _apply_companion_overrides(state) or wren_changed
+	# Authored clothing is authoritative, including explicitly empty slots. The
+	# procedural allocator must never fill gaps or replace a specified outfit.
+	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or _profile_declares_clothing(npc_profile):
+		return false
 	var body_variant := _body_variant_for(state, npc_profile)
-	if state.tags.has("clothing_loadout_locked"):
-		if body_variant != "female":
-			return false
-		var locked_rng := RandomNumberGenerator.new()
-		locked_rng.seed = _stable_seed(state.id)
-		var locked_changed := false
-		for slot in ["shirt", "shoes"]:
-			locked_changed = state.unequip_equipment_slot(slot) or locked_changed
-		for slot in ["underBottom", "underTop", "pants"]:
-			locked_changed = _ensure_slot(state, slot, "female", "female", locked_rng) or locked_changed
-		return _apply_companion_overrides(state) or locked_changed
 	# This allocator currently owns only the three authored female garments:
 	# underwear top, underwear bottom and skirt. Do not invent a male clothing
 	# loadout from the broader catalogue; male starting equipment remains authored
@@ -44,6 +39,19 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	for slot in ["underBottom", "underTop", "pants"]:
 		changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
+
+static func _profile_declares_clothing(npc_profile: Dictionary) -> bool:
+	# A present field is an authored decision even when its value is "none".
+	# This is how content authors intentionally leave an NPC without a garment.
+	if npc_profile.has("clothing_loadout") or npc_profile.has("clothing"):
+		return true
+	var params: Dictionary = npc_profile.get("params", {})
+	for key in ["outfit", "top", "underTop", "underBottom", "jacket", "bottom", "underwear", "shoes", "hat", "garmentStyles"]:
+		if params.has(key):
+			return true
+	var appearance: Dictionary = npc_profile.get("appearance", {})
+	return appearance.has("clothing") or appearance.has("clothing_loadout")
+
 
 static func _has_supported_fitting_body(state: CharacterState, npc_profile: Dictionary) -> bool:
 	# Do not attach human-shaped fitted meshes to a non-human model we have not
