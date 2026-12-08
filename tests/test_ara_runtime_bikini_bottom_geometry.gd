@@ -82,6 +82,7 @@ func _run() -> void:
 	assert(result.front_trims.size() == 4, "front waist, leg and gusset-edge cords should be generated")
 	assert(result.back_trims.size() == 2, "back waist and leg cords should be generated")
 	assert(result.side_seams.size() == 2, "both side seams should be generated")
+	assert(float(result.diagnostics.side_join_max_error) < 0.001, "front and back panels must meet exactly at the existing side joins")
 	assert(result.front.positions.size() > 0 and result.back.positions.size() > 0 and result.gusset.positions.size() > 0)
 	for mesh in [result.front, result.back, result.gusset, result.front_trims[0], result.front_trims[1], result.front_trims[2], result.front_trims[3], result.back_trims[0], result.back_trims[1], result.side_seams[0], result.side_seams[1]]:
 		for coordinate in mesh.positions:
@@ -105,5 +106,9 @@ func _run() -> void:
 		for coordinate in mesh.positions:
 			assert(is_finite(coordinate), "minimum garment settings must not create NaN or infinite coordinates")
 	assert(minimum_result.front.positions.size() > 0 and minimum_result.back.positions.size() > 0, "minimum coverage still creates both brief panels")
+	var high_coverage := BOTTOM.build(body, {"rise": 0.9, "front_coverage": 1.0, "back_coverage": 1.0, "leg_cut": 0.9, "fabric_tension": 0.9})
+	assert(high_coverage.ok, String(high_coverage.get("error", "high-coverage brief fit failed")))
+	assert(float(high_coverage.diagnostics.fabric_tension) == 0.9, "fabric tension slider should reach the native drape solver")
+	assert(float(high_coverage.diagnostics.side_join_max_error) < 0.001, "high-coverage settings must preserve the joined side seams")
 	print("ARA_NATIVE_BIKINI_BOTTOM_GEOMETRY_OK")
 	quit(0)
