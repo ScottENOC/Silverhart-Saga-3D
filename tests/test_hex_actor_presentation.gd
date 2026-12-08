@@ -100,6 +100,7 @@ func _run() -> void:
 	_check(presentation.choreography_motion_owner() == owner, "The active choreography owner is explicit")
 	var competing_lease: Dictionary = presentation.acquire_choreography_motion(&"dance_sequence_02")
 	_check(not bool(competing_lease.get("ok", true)), "A second choreography cannot steal an active root lease")
+	var scale_before_pose: Vector3 = presentation.global_transform.basis.get_scale()
 	var authored_transform := Transform3D(Basis.from_euler(Vector3(0.0, PI / 4.0, 0.0)), Vector3(6.0, 3.5, 1.0))
 	var wrong_owner_pose: Dictionary = presentation.set_choreography_root_transform(&"other_sequence", authored_transform)
 	_check(not bool(wrong_owner_pose.get("ok", true)), "Only the lease owner can author the root transform")
@@ -107,7 +108,9 @@ func _run() -> void:
 	_check(bool(authored_pose.get("ok", false)), "Lease owner can set an authored world-space root pose")
 	_check(presentation.global_position.is_equal_approx(authored_transform.origin), "Authored root position is applied")
 	_check(absf(wrapf(presentation.global_rotation.y - PI / 4.0, -PI, PI)) < 0.02,
-		"Authored root facing is applied without changing actor scale")
+		"Authored root facing is applied")
+	_check(presentation.global_transform.basis.get_scale().is_equal_approx(scale_before_pose),
+		"Choreography root poses preserve the actor presentation scale")
 	var leased_position := presentation.global_position
 	presentation.present_move_to(Vector3(99.0, 0.0, 0.0))
 	await create_timer(0.08).timeout
