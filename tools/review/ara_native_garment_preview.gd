@@ -181,6 +181,11 @@ func _has_starting_garment_items(state: CharacterState) -> bool:
 	return true
 
 func _inventory_has_matching_instance(state: CharacterState, instance_id: String, appearance: Variant) -> bool:
+	# Equipped items are removed from the loose inventory array by CharacterState;
+	# their item-instance dictionary lives in equipped_item_data until unequipped.
+	for item_value in state.equipped_item_data.values():
+		if item_value is Dictionary and String(item_value.get("instance_id", "")) == instance_id:
+			return item_value.get("garment_appearance", {}) == appearance
 	for item in state.inventory:
 		if String(item.get("instance_id", "")) == instance_id:
 			return item.get("garment_appearance", {}) == appearance
