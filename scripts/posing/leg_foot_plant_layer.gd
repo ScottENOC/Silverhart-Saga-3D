@@ -173,6 +173,10 @@ func _solve_and_apply(delta: float) -> void:
 			continue
 		var world_to_model := skeleton.global_transform.affine_inverse()
 		var ankle_model: Vector3 = world_to_model * target_world
+		var current_ankle: Vector3 = skeleton.get_bone_global_pose(rig.foot_bone).origin
+		if current_ankle.distance_to(ankle_model) <= 1e-4:
+			_results[side] = {"valid": true, "status": "planted", "reason": "", "blend": blend * _weight, "target_world": target_world}
+			continue
 		var forward_world: Vector3 = entry["forward_world"]
 		var forward_model := (world_to_model.basis * forward_world).normalized()
 		var solved := LegPoseSolver.solve(rig, ankle_model, Vector3.ZERO, forward_model)
