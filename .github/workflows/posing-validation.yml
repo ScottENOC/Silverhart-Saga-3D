@@ -52,7 +52,7 @@ jobs:
       - name: Run posing tests
         run: |
           set -euo pipefail
-          for test in test_hex_actor_presentation test_posing_math test_posing_contact test_posing_nose_poke test_posing_arm_rig_builder test_posing_leg_rig_builder test_posing_leg_pose_solver test_posing_leg_foot_plant_layer test_posing_support_polygon_solver test_posing_pose_applier test_posing_garrick_bar_wipe test_posing_head_look_builder test_posing_head_look_layer test_posing_look_idle test_posing_torso test_posing_torso_arm_order test_posing_look_and_touch test_posing_finger_grip; do
+          for test in test_hex_actor_presentation test_posing_math test_posing_contact test_posing_nose_poke test_posing_arm_rig_builder test_posing_leg_rig_builder test_posing_leg_pose_solver test_posing_leg_foot_plant_layer test_posing_foot_support_patch_builder test_posing_support_polygon_solver test_posing_pose_applier test_posing_garrick_bar_wipe test_posing_head_look_builder test_posing_head_look_layer test_posing_look_idle test_posing_torso test_posing_torso_arm_order test_posing_look_and_touch test_posing_finger_grip; do
             echo "::group::$test"
             bash tools/ci/run_godot_checked.sh godot --headless --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"

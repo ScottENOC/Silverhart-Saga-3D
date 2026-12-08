@@ -136,6 +136,23 @@ func result(side: StringName) -> Dictionary:
 	return (_results.get(side, {}) as Dictionary).duplicate(true)
 
 
+## Read-only description of an explicitly planted support foot.
+## The anchor follows the current eased step target; unplanted/releasing feet are excluded.
+func support_state(side: StringName) -> Dictionary:
+	if not has_leg(side):
+		return {"valid": false, "active": false, "reason": "no usable %s leg" % side}
+	var entry: Dictionary = _feet.get(side, {})
+	if entry.is_empty() or not bool(entry.get("active", false)):
+		return {"valid": true, "active": false, "reason": ""}
+	return {
+		"valid": true,
+		"active": true,
+		"anchor_world": _current_target(entry),
+		"forward_world": entry.get("forward_world", Vector3.ZERO),
+		"blend": float(entry.get("blend", 0.0)) * _weight,
+		"reason": "",
+	}
+
 func ensure_last() -> void:
 	if is_ready():
 		skeleton.move_child(_modifier, skeleton.get_child_count() - 1)

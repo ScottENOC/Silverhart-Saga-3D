@@ -26,6 +26,7 @@ const HeadLookLayer := preload("res://scripts/posing/head_look_layer.gd")
 const ArmReachLayer := preload("res://scripts/posing/arm_reach_layer.gd")
 const FingerGripLayer := preload("res://scripts/posing/finger_grip_layer.gd")
 const LegFootPlantLayer := preload("res://scripts/posing/leg_foot_plant_layer.gd")
+const FootSupportPatchBuilder := preload("res://scripts/posing/foot_support_patch_builder.gd")
 const PoseScript := preload("res://scripts/posing/pose_script.gd")
 const PoseTargetRegistry := preload("res://scripts/posing/pose_target_registry.gd")
 const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
@@ -222,6 +223,31 @@ func release_grip(side: StringName) -> Dictionary:
 	finger_layer.release(side)
 	_release_owned([_limb("hand", side)], "grip")
 	return _ok()
+
+
+## Build explicit world-space support patches from currently planted feet.
+## A caller must provide a measured/authored sole profile; no foot dimensions are guessed here.
+func support_geometry(profile: Dictionary) -> Dictionary:
+	if foot_layer == null or not foot_layer.is_ready():
+		return {"valid": false, "reason": "this character has no usable bilateral foot rig", "support_vertices_world": [], "feet": {}}
+	var vertices: Array = []
+	var feet := {}
+	for side in SIDES:
+		var state: Dictionary = foot_layer.support_state(side)
+		if not bool(state.get("valid", false)):
+			return {"valid": false, "reason": String(state.get("reason", "foot state unavailable")), "support_vertices_world": [], "feet": {}}
+		if not bool(state.get("active", false)):
+			continue
+		var patch: Dictionary = FootSupportPatchBuilder.build(
+			state["anchor_world"], state["forward_world"], Vector3.UP, profile
+		)
+		if not bool(patch.get("valid", false)):
+			return {"valid": false, "reason": "%s foot: %s" % [side, patch.get("reason", "invalid support patch")], "support_vertices_world": [], "feet": {}}
+		vertices.append_array(patch["vertices_world"])
+		feet[String(side)] = patch
+	if vertices.size() < 3:
+		return {"valid": false, "reason": "no planted feet provide a support area", "support_vertices_world": [], "feet": feet}
+	return {"valid": true, "reason": "", "support_vertices_world": vertices, "feet": feet}
 
 
 ## Capture a foot's current position as a world-space plant constraint.
