@@ -75,7 +75,7 @@ static func is_dev_hidden_npc_equipment_slot(
 ) -> bool:
 	if actor_id.is_empty() or actor_id == "player":
 		return false
-	return (hide_outer_clothing and slot in ["shirt", "pants", "skirt", "dress", "cloak"]) or (hide_underwear and slot in ["underTop", "underBottom"])
+	return (hide_outer_clothing and slot in ["shirt", "pants", "skirt", "dress", "corset", "cloak"]) or (hide_underwear and slot in ["underTop", "underBottom"])
 
 
 func configure(glb_path: String) -> bool:
