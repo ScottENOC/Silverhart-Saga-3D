@@ -2,6 +2,7 @@ extends SceneTree
 
 const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
 const SKIRT = preload("res://scripts/garments/ara_runtime_skirt_geometry.gd")
+const PARAMETRIC_SKIRT = preload("res://scripts/garments/ara_runtime_parametric_skirt_geometry.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -61,5 +62,38 @@ func _run() -> void:
 	assert(not invalid.ok, "out-of-range skirt length should return a diagnostic")
 	var invalid_width := SKIRT.build(body, 45.0, null, 64, 1.9)
 	assert(not invalid_width.ok, "out-of-range hem width should return a diagnostic")
+	_test_parametric_skirt(body)
 	print("ARA_NATIVE_SKIRT_GEOMETRY_OK")
 	quit(0)
+
+
+func _test_parametric_skirt(body: AraRuntimeBody) -> void:
+	var default_result: Dictionary = PARAMETRIC_SKIRT.build(body, {"skirt_length_ratio": 0.1})
+	assert(default_result.ok, String(default_result.get("error", "parametric skirt build failed")))
+	assert(float(default_result.diagnostics.length_cm) >= 32.0, "Random-style skirt lengths must enforce the 32 cm minimum")
+	assert(default_result.mesh.positions.size() >= 300, "Parametric skirt should generate a full body-relative mesh")
+	assert(default_result.skin_at.size() == default_result.mesh.positions.size(), "Parametric skirt skin-follow coordinates must match its mesh")
+	assert(default_result.waistband.positions.size() >= 100, "Parametric skirt should generate its waistband")
+
+	var mini: Dictionary = PARAMETRIC_SKIRT.build(body, {"skirt_length_cm": 18.0, "skirt_top": 0.2})
+	assert(mini.ok, String(mini.get("error", "tailor mini skirt build failed")))
+	assert(is_equal_approx(float(mini.diagnostics.length_cm), 18.0), "Tailor orders must support an 18 cm skirt")
+	var floor_length: Dictionary = PARAMETRIC_SKIRT.build(body, {"skirt_length_cm": 120.0})
+	assert(floor_length.ok, String(floor_length.get("error", "floor-length skirt build failed")))
+	assert(bool(floor_length.diagnostics.length_clamped), "Floor-length skirt should clamp to ankle clearance rather than fail")
+
+	var fitted: Dictionary = PARAMETRIC_SKIRT.build(body, {
+		"skirt_length_cm": 45.0,
+		"skirt_flare_start": 0.1,
+		"skirt_flare_curve": 0.7,
+		"skirt_hem_width_ratio": 2.2,
+		"skirt_looseness": 0.9
+	})
+	assert(fitted.ok, String(fitted.get("error", "custom flare skirt build failed")))
+	var slit: Dictionary = PARAMETRIC_SKIRT.build(body, {
+		"skirt_length_cm": 45.0,
+		"skirt_slits": [{"angle_deg": 90.0, "height_ratio": 0.4, "width_ratio": 0.14}]
+	})
+	assert(slit.ok, String(slit.get("error", "slit skirt build failed")))
+	assert(int(slit.diagnostics.slits) == 1, "Skirt geometry should retain a requested side slit")
+	assert(slit.mesh.face_sizes.size() < default_result.mesh.face_sizes.size(), "A slit should remove the corresponding skirt faces to create an opening")
