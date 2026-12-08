@@ -11,6 +11,7 @@ func _run() -> void:
 			_test_leg(skeleton, side)
 		skeleton.free()
 	_test_missing_chain()
+	_test_invalid_side()
 	_test_namespace_aliases()
 
 func _test_leg(skeleton: Skeleton3D, side: StringName) -> void:
@@ -36,6 +37,11 @@ func _test_missing_chain() -> void:
 	var skeleton := Fixtures.make_skeleton(Fixtures.character_params(1.0, 1.0), ["RightFoot"], root, {"legs": true})
 	_check(LegRigBuilder.from_skeleton(skeleton, &"right") == null, "a broken right chain is rejected")
 	_check(LegRigBuilder.from_skeleton(skeleton, &"left") == null, "the character frame is rejected when the other chain is missing")
+	skeleton.free()
+
+func _test_invalid_side() -> void:
+	var skeleton := Fixtures.make_skeleton(Fixtures.character_params(1.0, 1.0), [], root, {"legs": true})
+	_check(LegRigBuilder.leg_bones(skeleton, &"centre").is_empty(), "unknown side is rejected")
 	skeleton.free()
 
 func _test_namespace_aliases() -> void:
