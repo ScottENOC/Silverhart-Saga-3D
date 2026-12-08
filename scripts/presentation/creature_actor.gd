@@ -1,5 +1,7 @@
 class_name CreatureActor
 extends Node3D
+
+const UNICORN_HORN_ATTACHMENT = preload("res://scripts/presentation/unicorn_horn_attachment.gd")
 ## Runtime wrapper for Quaternius animal scenes. Keeps each animal's imported
 ## skeleton and animation library intact; animation names are discovered at
 ## runtime because the packs do not share one naming convention.
@@ -8,6 +10,7 @@ extends Node3D
 @export_enum("cow", "sheep", "bull", "horse", "donkey", "alpaca", "wolf", "fox", "deer", "stag", "husky", "shiba_inu") var creature_kind: String = "cow"
 @export_enum("farm", "passive_wildlife", "predator", "mount") var behaviour: String = "farm"
 @export var dialogue_id: String = ""
+@export var unicorn_horn_enabled: bool = false
 @export_range(0.1, 4.0, 0.05) var model_scale: float = 1.0
 @export var idle_animation_hints: PackedStringArray = PackedStringArray(["idle", "graze", "eat", "stand"])
 @export var move_animation_hints: PackedStringArray = PackedStringArray(["walk", "move", "trot"])
@@ -40,6 +43,8 @@ func _load_model() -> void:
     model_root.name = "ImportedAnimalModel"
     model_root.scale = Vector3.ONE * model_scale
     add_child(model_root)
+    if unicorn_horn_enabled:
+        UNICORN_HORN_ATTACHMENT.attach_to_head(model_root)
     animation_player = _find_animation_player(model_root)
     if animation_player == null:
         if creature_kind != "sheep":
