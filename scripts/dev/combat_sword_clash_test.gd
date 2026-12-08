@@ -614,7 +614,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		# actual ankle arc; an accepted command is not counted as a footfall
 		# unless the foot visibly lifts and reaches its landing target.
 		var maximum_foot_lift := 0.0
-		for frame in range(stride_frame_count):
+		for frame in range(stride_frames):
 			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
 			await get_tree().process_frame
 			var foot_now := _foot_world_position(aldric_skeleton, side)
@@ -625,7 +625,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		var root_origin := aldric.global_position
 		# Bring the complete actor over the newly planted foot. The support
 		# foot must remain at its world-space landing point through this transfer.
-		for frame in range(stride_frame_count):
+		for frame in range(stride_frames):
 			var t := float(frame + 1) / float(stride_frames)
 			var eased := t * t * (3.0 - 2.0 * t)
 			aldric.global_position = root_origin + approach_direction * stride * eased
@@ -1538,7 +1538,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			approach_elapsed += 1
 		# Phase 2: bring the pelvis and torso forward over the planted foot.
 		for local_frame in range(stride_frame_count):
-			var t := float(local_frame + 1) / float(stride_frames)
+			var t := float(local_frame + 1) / float(stride_frame_count)
 			var eased := t * t * (3.0 - 2.0 * t)
 			aldric.global_position = stride_origin.lerp(stride_origin + aldric_forward * stride, eased)
 			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
