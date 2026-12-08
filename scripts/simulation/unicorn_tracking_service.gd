@@ -27,9 +27,9 @@ static func track_detail(direction: Vector2i, segment_index: int, current_waypoi
 	if rank <= 1:
 		return {"visible": true, "text": "Faint hoofprints, half-obscured — hard to say which way they lead."}
 	var message := "Hoofprints lead %s." % _direction_label(direction)
-	if rank >= 3:
+	if rank >= 3 and current_waypoint_index >= 0:
 		message += " They look %s." % _age_label(segment_index, current_waypoint_index)
-	return {"visible": true, "text": message, "direction": _direction_label(direction), "age": _age_label(segment_index, current_waypoint_index) if rank >= 3 else ""}
+	return {"visible": true, "text": message, "direction": _direction_label(direction), "age": _age_label(segment_index, current_waypoint_index) if rank >= 3 and current_waypoint_index >= 0 else ""}
 
 
 static func nearest_waypoint_index(hex: Vector2i) -> int:
