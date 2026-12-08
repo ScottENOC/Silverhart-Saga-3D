@@ -1,6 +1,8 @@
 name: Native Ara garment generator
 
 on:
+  push:
+    branches: [feature/native-garment-engine-adapter]
   pull_request:
     branches: [dev]
     paths:
