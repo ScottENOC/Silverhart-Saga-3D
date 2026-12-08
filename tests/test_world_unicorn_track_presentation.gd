@@ -56,7 +56,8 @@ func _initialize() -> void:
 				assert(String(track_node.get_meta("campaign2_tile_object_id", "")) == "unicorn_hoofprint", "Hoofprints must route through the shared world interaction controller")
 				var hit_shape := track_node.get_node_or_null("CollisionShape3D") as CollisionShape3D
 				assert(hit_shape != null, "Hoofprints must have a physical click target")
-				var should_be_visible := TRACKING.track_is_visible(track_node.get_meta("campaign2_world_site_hex"), 3)
+				var track_hex: Vector2i = track_node.get_meta("campaign2_world_site_hex")
+				var should_be_visible := TRACKING.track_is_visible(track_hex, 3)
 				assert(track_node.visible == should_be_visible, "Each marker must reflect the current Nature rank at chunk creation")
 				assert(hit_shape.disabled == not should_be_visible, "Hidden tracks must not remain clickable")
 				all_markers.append(track_node as Area3D)
