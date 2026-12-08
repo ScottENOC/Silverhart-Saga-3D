@@ -145,6 +145,8 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 	var rare_weight := float(GarmentCatalog.get_npc_pool_weight(true))
 	var common_weight := float(GarmentCatalog.get_npc_pool_weight(false))
 	var rare_colour := rng.randf() * (rare_weight + common_weight) < rare_weight
+	if String(garment.get("id", "")) == "skirt":
+		rare_colour = rng.randf() < 0.18
 	var colours := GarmentCatalog.get_npc_colour_pool(rare_colour)
 	var colour := _weighted_pick(colours, rng, "npc_weight")
 	if colour.is_empty():
@@ -174,8 +176,10 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 		}
 	var appearance := {"recipe_id": recipe_id, "material_id": material_id, "colour_id": colour_id, "colour": String(colour.get("hex", "#E9E5D9")), "opacity": opacity, "regions": regions}
 	if String(garment.get("id", "")) == "skirt":
-		var lengths := [35, 45, 55, 65]
+		var lengths := [32, 40, 48, 56, 64]
+		var hem_widths := [1.0, 1.12, 1.28, 1.45, 1.6]
 		appearance["skirt_length_cm"] = lengths[rng.randi_range(0, lengths.size() - 1)]
+		appearance["skirt_hem_width"] = hem_widths[rng.randi_range(0, hem_widths.size() - 1)]
 	elif String(garment.get("id", "")) == "bikini_bottom":
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
@@ -246,11 +250,12 @@ static func _pick_material(rng: RandomNumberGenerator) -> String:
 	var candidates: Array[Dictionary] = []
 	for material_id in GarmentCatalog.get_material_ids():
 		var material := GarmentCatalog.get_material(material_id)
-		# Use a deliberately small common-cloth pool for everyday medieval-town NPCs.
-		# The full 33-material catalogue remains available to authored equipment.
-		if String(material.get("kind", "")) != "fabric_pattern" or material_id not in ["solid", "khaki", "jersey", "linen", "workwear"]:
+		var weight := maxf(0.0, float(material.get("npc_weight", 0.0)))
+		if weight <= 0.0:
 			continue
-		candidates.append({"id": material_id, "npc_weight": float(material.get("npc_weight", 0.0))})
+		# All catalogue materials participate; their authored weights keep common
+		# cloth dominant and lace/openwork exceptionally rare.
+		candidates.append({"id": material_id, "npc_weight": weight})
 	var selected := _weighted_pick(candidates, rng, "npc_weight")
 	return String(selected.get("id", "solid"))
 
