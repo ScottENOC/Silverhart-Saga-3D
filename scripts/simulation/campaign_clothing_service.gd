@@ -180,6 +180,17 @@ static func _shop_appearance(garment: Dictionary, rng: RandomNumberGenerator, ti
    weighted.append(id)
  if not weighted.is_empty():
   appearance["material_id"] = weighted[rng.randi_range(0, weighted.size() - 1)]
+ # Capitals occasionally carry rare fabrics with little or no NPC allocation
+ # weight; ordinary stock remains drawn from the same common weighted pool.
+ var rare_chance := 0.18 if tier == "capital" else 0.03
+ if rng.randf() < rare_chance:
+  var rare_materials: Array[String] = []
+  for id in material_ids:
+   var material := GarmentCatalog.get_material(id)
+   if float(material.get("npc_weight", 0.0)) <= 0.1:
+    rare_materials.append(id)
+  if not rare_materials.is_empty():
+   appearance["material_id"] = rare_materials[rng.randi_range(0, rare_materials.size() - 1)]
  if tier == "village":
   appearance["opacity"] = minf(float(appearance.get("opacity", 1.0)), 1.0)
  if String(garment.get("id", "")) == "skirt":
