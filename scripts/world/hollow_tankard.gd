@@ -15,6 +15,7 @@ const CAMPAIGN_QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_que
 const CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_ambassador_dialogue_service.gd")
 const CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const DRUID_GROVE_QUEST_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const DRUID_GROVE_ENCOUNTER_SERVICE = preload("res://scripts/simulation/druid_grove_encounter_service.gd")
 const CAMPAIGN_MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
 const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
@@ -1927,24 +1928,6 @@ func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
 func _select_dialogue_choice(choice: Dictionary) -> void:
 	_refresh_party_reaction_perception()
 	var choice_id := String(choice.get("id", ""))
-	if choice_id.begins_with("druid_grove_") or choice_id.begins_with("unicorn_tracking_"):
-		var druid_result: Dictionary = DRUID_GROVE_QUEST_CONTENT.resolve_choice(simulation, choice_id)
-		if not bool(druid_result.get("handled", false)):
-			return
-		if not bool(druid_result.get("ok", false)):
-			var druid_status := String(druid_result.get("status_message", "That cannot be done just now."))
-			_show_dialogue("Elder Nessa Wren", druid_status, [{"id": "druid_grove_acknowledge", "label": "Understood."}])
-			return
-		var druid_dialogue: Variant = druid_result.get("dialogue", {})
-		if druid_dialogue is Dictionary and not druid_dialogue.is_empty():
-			_show_dialogue(
-				String(druid_dialogue.get("speaker", "Elder Nessa Wren")),
-				String(druid_dialogue.get("text", "")),
-				druid_dialogue.get("choices", [])
-			)
-		elif bool(druid_result.get("close", false)):
-			_close_dialogue()
-		return
 	if choice_id.begins_with("rowan_camp:"):
 		_resolve_rowan_camp_choice(choice)
 		return
@@ -3126,53 +3109,21 @@ func _check_farm_wolf_proximity() -> void:
 func _check_druid_grove_wolf_proximity() -> void:
 	if simulation == null or simulation.is_in_combat or encounter_active:
 		return
-	var journal := simulation.campaign_journal
-	if journal == null or String(journal.quest_state(DRUID_GROVE_QUEST_CONTENT.OLD_FAITH_ID).get("status", "")) != "active":
+	var encounter_result: Dictionary = DRUID_GROVE_ENCOUNTER_SERVICE.try_begin(simulation)
+	if not bool(encounter_result.get("ok", false)) or not bool(encounter_result.get("started", false)):
 		return
-	var player := simulation.get_character(simulation.player_character_id)
-	if player == null or not player.can_act():
-		return
-	var den_hex: Vector2i = DRUID_GROVE_QUEST_CONTENT.WOLF_SPAWNS[0]
-	if bool(journal.world_flags.get("druid_grove_wolf_encounter_retry_blocked", false)):
-		if simulation.hex_distance(player.axial, den_hex) <= 5:
-			return
-		journal.world_flags["druid_grove_wolf_encounter_retry_blocked"] = false
-	var enemy_ids: Array[String] = []
-	var nearest_distance := 2147483647
-	for wolf_id in DRUID_GROVE_QUEST_CONTENT.WOLF_IDS:
-		var wolf := simulation.get_character(wolf_id)
-		if wolf == null or not wolf.can_act():
-			continue
-		enemy_ids.append(wolf_id)
-		nearest_distance = mini(nearest_distance, simulation.hex_distance(player.axial, wolf.axial))
-	if enemy_ids.is_empty() or nearest_distance > 3:
-		return
-	var party_ids: Array[String] = []
-	for party_id_value in simulation.get_party_member_ids():
-		var party_id := String(party_id_value)
-		var member := simulation.get_character(party_id)
-		if member != null and member.can_act() and not party_ids.has(party_id):
-			party_ids.append(party_id)
-	if player.can_act() and not party_ids.has(player.id):
-		party_ids.push_front(player.id)
-	if party_ids.is_empty():
-		return
-	var begin_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
-	if not bool(begin_result.get("ok", false)):
-		push_warning("Could not start the Emberwood Grove wolf encounter: %s" % begin_result)
-		return
-	active_combat_session = begin_result.get("session", {})
-	active_combat_session["enemy_defeat_requires_death"] = true
-	active_encounter_resolver = Callable(DRUID_GROVE_QUEST_CONTENT, "resolve_combat")
+	active_combat_session = encounter_result.get("session", {})
+	active_encounter_resolver = encounter_result.get("resolver", Callable())
 	encounter_active = true
-	if not party_ids.has(active_character_id):
-		active_character_id = player.id
-	var controlled_ids: Array[String] = COMBAT_ENCOUNTER_SERVICE.player_controlled_ids(simulation, party_ids)
+	active_character_id = String(encounter_result.get("active_character_id", simulation.player_character_id))
+	var enemy_ids: Array[String] = encounter_result.get("enemy_ids", [])
+	var party_ids: Array[String] = encounter_result.get("party_ids", [])
+	var controlled_ids: Array[String] = encounter_result.get("controlled_ids", [])
 	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
 	_update_combat_ui()
 	_show_dialogue(
-		"Emberwood Grove",
-		"A ragged growl rises from the den upstream. Three feral wolves fan out through the trees and charge.",
+		String(encounter_result.get("speaker", "Emberwood Grove")),
+		String(encounter_result.get("opening_text", "The wolves attack.")),
 		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
 	)
 
