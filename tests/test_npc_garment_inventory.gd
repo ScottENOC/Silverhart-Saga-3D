@@ -326,7 +326,7 @@ func _test_fabric_patterns() -> void:
 		_check(texture != null, "Every catalogue material should have a visible fabric texture: " + material_id)
 		if texture != null:
 			_check(texture.get_width() == 64 and texture.get_height() == 64, "Fabric texture should have the expected swatch size: " + material_id)
-	for material_id in ["open_lace", "fishnet"]:
+	for material_id in ["lace", "open_lace", "fishnet"]:
 		var image := GarmentFabricPatterns.get_texture(material_id).get_image()
 		var has_transparent_pixels := false
 		for y in range(image.get_height()):
@@ -336,7 +336,7 @@ func _test_fabric_patterns() -> void:
 					break
 			if has_transparent_pixels:
 				break
-		_check(has_transparent_pixels, material_id + " should contain transparent openwork areas")
+		_check(has_transparent_pixels, material_id + " should contain transparent lace/openwork areas")
 
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = BoxMesh.new()
