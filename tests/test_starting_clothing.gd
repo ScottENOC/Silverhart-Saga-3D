@@ -28,6 +28,7 @@ func _test_player_starting_clothing() -> void:
 	assert(String(female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs")
 	assert(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	assert(not female.equipped_item_data.has("shirt"), "Female player should start without an outer shirt over the bikini top")
+	assert(not female.equipped_item_data.has("pants"), "Female starting skirt should not occupy or require the pants slot")
 	assert(female.equipped_item_data.has("skirt"), "Female player should start with the skirt in its independent slot")
 	assert(String(female.equipped_item_data["skirt"].get("id", "")) == "skirt")
 
