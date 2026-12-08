@@ -292,7 +292,7 @@ func _build_screen() -> void:
 	details_content.add_child(nipple_piercing_check)
 	clit_piercing_check = CheckBox.new()
 	clit_piercing_check.text = "Clitoral hood barbell"
-		details_content.add_child(clit_piercing_check)
+	details_content.add_child(clit_piercing_check)
 	tattoo_style_select = _option_row(details_content, "Tattoo design", ["None", "Arcane constellation", "Shoulder-back motif"])
 	for control in [ear_piercing_check, nipple_piercing_check, clit_piercing_check]:
 		control.toggled.connect(func(_pressed: bool): _refresh_appearance_preview(0))
@@ -423,12 +423,12 @@ func _refresh_character_preview(_index: int) -> void:
 		return
 	var asset_path := MALE_PREVIEW_ASSET if variant == "male" else FEMALE_PREVIEW_ASSET
 	if not ResourceLoader.exists(asset_path):
-		preview_status.text = "Preview asset not found: %s. Your appearance choices can still be saved." % asset_path
+		preview_status.text = "Character preview unavailable. Your appearance choices can still be saved."
 		return
 	if preview_variant_loaded != variant:
 		var body_resource := await _load_preview_asset(asset_path, "%s Ara body model" % variant.capitalize(), 0, 2)
 		if body_resource == null or not preview_actor.configure(asset_path):
-			preview_status.text = "Preview asset unavailable or failed to instantiate: %s. Your appearance choices can still be saved." % asset_path
+			preview_status.text = "Character preview couldn't be loaded. Your appearance choices can still be saved."
 			preview_variant_loaded = ""
 			return
 		preview_variant_loaded = variant
@@ -458,21 +458,20 @@ func _refresh_character_preview(_index: int) -> void:
 		if hair_id == "none":
 			preview_actor.clear_hairstyle()
 			hair_loaded = true
-			preview_status.text = "Loaded 2 of 2 assets · %s body ready · no separate hairstyle required." % variant.capitalize()
+			preview_status.text = "Character preview ready."
 		elif ResourceLoader.exists(hair_path):
 			var hair_resource := await _load_preview_asset(hair_path, "%s hairstyle (%s)" % [hair_style_select.get_item_text(hair_style_select.selected), hair_id], 1, 2)
 			hair_loaded = hair_resource != null and preview_actor.set_hairstyle(hair_path)
 	if using_ara_base and hair_loaded:
-		preview_status.text = "Loaded 2 of 2 assets · %s body and %s hairstyle ready. Hair colour is independently tintable." % [variant.capitalize(), hair_style_select.get_item_text(hair_style_select.selected)]
+		preview_status.text = "Character preview ready."
 	elif using_ara_base:
-		preview_status.text = "Loaded 1 of 2 assets · %s body ready. FAILED: hairstyle asset %s is missing or incompatible with the body skeleton." % [variant.capitalize(), hair_id]
+		preview_status.text = "The character preview is incomplete, but your choices can still be saved."
 	else:
-		preview_status.text = "Loaded 1 of 1 assets · Legacy preview model ready. Install the Ara hair bundle to enable separate hairstyles."
+		preview_status.text = "Character preview ready."
 
 
 func _male_anatomy_profile() -> Dictionary:
-	# Slider positions span the measured 5th–95th percentile interval.
-	# The published mean and SD are absolute centimetre measurements.
+	# The normalised values are mapped onto the character rig's supported morph ranges.
 	var z_length := lerpf(-1.644854, 1.644854, male_anatomy_length_slider.value)
 	var z_girth := lerpf(-1.644854, 1.644854, male_anatomy_girth_slider.value)
 	var length_cm := 13.12 + z_length * 1.66
