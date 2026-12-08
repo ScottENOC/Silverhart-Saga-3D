@@ -27,10 +27,12 @@ func _run() -> void:
 	await process_frame
 	var source_root := actor.animation_source_root as Node3D
 	var source_skeleton := _find_skeleton(source_root)
+	var target_skeleton := _find_skeleton(actor.model_root) if actor.model_root != null else null
 	var player := actor.animation_player as AnimationPlayer
 	_check(source_skeleton != null, "Carrier exposes a source Skeleton3D")
+	_check(target_skeleton != null, "Visible character retains its native Skeleton3D")
 	_check(player != null and not player.get_animation_list().is_empty(), "Carrier exposes animation clips")
-	if source_skeleton == null or player == null:
+	if source_skeleton == null or target_skeleton == null or player == null:
 		_finish()
 		return
 
@@ -44,12 +46,34 @@ func _run() -> void:
 		if parent_index < 0 or bone_name.to_lower().contains("root") or bone_name.to_lower().contains("hips") or bone_name.to_lower().contains("pelvis"):
 			motion_bones.append({"index": bone_index, "name": bone_name, "parent": parent_index})
 
+	var source_bone_inventory := _bone_inventory(source_skeleton)
+	var target_bone_inventory := _bone_inventory(target_skeleton)
+	var compatible_bone_pairs: Array[Dictionary] = []
+	for source_entry in source_bone_inventory:
+		var target_index := target_skeleton.find_bone(StringName(source_entry["name"]))
+		if target_index < 0:
+			continue
+		var target_parent := target_skeleton.get_bone_parent(target_index)
+		var target_parent_name := String(target_skeleton.get_bone_name(target_parent)) if target_parent >= 0 else ""
+		if target_parent_name != String(source_entry["parent_name"]):
+			continue
+		compatible_bone_pairs.append({
+			"source_index": int(source_entry["index"]),
+			"target_index": target_index,
+			"name": String(source_entry["name"])
+		})
+
 	var report := {
-		"schema_version": 1,
+		"schema_version": 2,
 		"source_asset": "art/characters/ara_runtime/ara_person_benchmark.glb",
 		"visible_body_asset": BODY_PATH,
 		"animation_player_root_node": str(player.root_node),
 		"source_bone_count": source_skeleton.get_bone_count(),
+		"target_bone_count": target_skeleton.get_bone_count(),
+		"compatible_retarget_bone_count": compatible_bone_pairs.size(),
+		"source_bones": source_bone_inventory,
+		"target_bones": target_bone_inventory,
+		"compatible_retarget_bones": compatible_bone_pairs,
 		"source_top_level_bones": root_bones,
 		"candidate_motion_bones": motion_bones,
 		"clips": []
@@ -150,6 +174,34 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 		if found != null:
 			return found
 	return null
+
+
+func _bone_inventory(skeleton: Skeleton3D) -> Array[Dictionary]:
+	var inventory: Array[Dictionary] = []
+	for bone_index in range(skeleton.get_bone_count()):
+		var parent_index := skeleton.get_bone_parent(bone_index)
+		var bone_name := String(skeleton.get_bone_name(bone_index))
+		var parent_name := String(skeleton.get_bone_name(parent_index)) if parent_index >= 0 else ""
+		var lower := bone_name.to_lower()
+		var role := "other"
+		if lower.contains("foot") or lower.contains("ankle") or lower.contains("toe"):
+			role = "foot"
+		elif lower.contains("leg") or lower.contains("thigh") or lower.contains("calf") or lower.contains("knee"):
+			role = "leg"
+		elif lower.contains("hand") or lower.contains("wrist") or lower.contains("finger") or lower.contains("thumb"):
+			role = "hand"
+		elif lower.contains("arm") or lower.contains("shoulder") or lower.contains("elbow"):
+			role = "arm"
+		elif lower.contains("root") or lower.contains("hips") or lower.contains("pelvis"):
+			role = "root_pelvis"
+		inventory.append({
+			"index": bone_index,
+			"name": bone_name,
+			"parent_index": parent_index,
+			"parent_name": parent_name,
+			"role_hint": role
+		})
+	return inventory
 
 
 func _capture_node_transforms(node: Node3D) -> Dictionary:
