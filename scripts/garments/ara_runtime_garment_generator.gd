@@ -151,7 +151,7 @@ static func _build_garment_parts(
 			_append_meshes(output, top.get("cups", []), "cups", garment_id, appearance)
 			_append_meshes(output, top.get("piping", []), "cups", garment_id, appearance)
 			_append_meshes(output, top.get("strings", []), "straps", garment_id, appearance)
-			var expected_top_parts := top.get("cups", []).size() + top.get("piping", []).size() + top.get("strings", []).size()
+			var expected_top_parts: int = top.get("cups", []).size() + top.get("piping", []).size() + top.get("strings", []).size()
 			if output.size() - top_part_start != expected_top_parts:
 				return _failure("Bikini top mesh assembly omitted one or more generated components.")
 		"bikini_bottom":
@@ -175,7 +175,7 @@ static func _build_garment_parts(
 			_append_meshes(output, bottom.get("front_trims", []), "waistband", garment_id, appearance)
 			_append_meshes(output, bottom.get("back_trims", []), "waistband", garment_id, appearance)
 			_append_meshes(output, bottom.get("side_seams", []), "waistband", garment_id, appearance)
-			var expected_bottom_parts := 3 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
+			var expected_bottom_parts: int = 3 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
 			if output.size() - bottom_part_start != expected_bottom_parts:
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
 		"skirt":
