@@ -1,5 +1,7 @@
 extends SceneTree
 
+# Regression coverage includes body-relative mini/floor skirts and multi-direction slits.
+
 const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
 const SKIRT = preload("res://scripts/garments/ara_runtime_skirt_geometry.gd")
 const PARAMETRIC_SKIRT = preload("res://scripts/garments/ara_runtime_parametric_skirt_geometry.gd")
