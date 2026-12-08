@@ -33,12 +33,6 @@ static func merchant_definition(merchant_id: String) -> Dictionary:
 static func stock_for(merchant_id: String, world_seconds: float = 0.0) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var merchant := merchant_definition(merchant_id)
-	var garment_tier := "village" if merchant_id == "wick_hallow" else ("capital" if merchant_id == "silverhart_general_goods" else "")
-	if not garment_tier.is_empty():
-		for clothing in CampaignClothingService.stock_for(merchant_id, garment_tier, world_seconds):
-			if String(clothing.get("item_id", "")) == item_id:
-				var clothing_result := CampaignClothingService.purchase_stock(null, buyer, clothing)
-				return clothing_result
 	if merchant.is_empty():
 		return result
 	for item_id_value in merchant.get("item_ids", []):
@@ -91,6 +85,11 @@ static func purchase(
 	var merchant := merchant_definition(merchant_id)
 	if merchant.is_empty():
 		return {"ok": false, "reason": "unknown_merchant"}
+	var garment_tier := "village" if merchant_id == "wick_hallow" else ("capital" if merchant_id == "silverhart_general_goods" else "")
+	if not garment_tier.is_empty():
+		for clothing in CampaignClothingService.stock_for(merchant_id, garment_tier, world_seconds):
+			if String(clothing.get("item_id", "")) == item_id:
+				return CampaignClothingService.purchase_stock(buyer, clothing)
 	if not merchant.get("item_ids", []).has(item_id):
 		return {"ok": false, "reason": "item_not_sold"}
 	var item := ITEM_CATALOG.create_instance(item_id, instance_id)
