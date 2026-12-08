@@ -29,6 +29,8 @@ func present_chunk(chunk_root: Node3D, chunk_min: Vector2i, chunk_size: int) -> 
 
 
 func _sync_presentations() -> void:
+	if simulation == null or world_stream == null:
+		return
 	super._sync_presentations()
 	_ensure_actor_for_state(TROLL_ID)
 	var actor := actors_by_id.get(TROLL_ID) as Node3D
