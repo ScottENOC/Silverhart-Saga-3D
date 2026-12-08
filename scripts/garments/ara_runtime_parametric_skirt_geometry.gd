@@ -32,6 +32,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	p["ease_ratio"] = appearance.get("skirt_ease_ratio", appearance.get("ease_ratio", p.ease_ratio))
 	p["top_ease_ratio"] = appearance.get("skirt_top_ease_ratio", appearance.get("top_ease_ratio", p.top_ease_ratio))
 	p["slits"] = appearance.get("skirt_slits", appearance.get("slits", []))
+	p["profile"] = appearance.get("skirt_profile", appearance.get("profile", []))
 	if appearance.has("skirt_length_cm"):
 		p["length_cm"] = appearance.skirt_length_cm
 	elif appearance.has("length_cm"):
