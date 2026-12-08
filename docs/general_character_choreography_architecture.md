@@ -348,3 +348,15 @@ The key distinction is that a `Hips` track is not automatically locomotion root 
 This is a policy layer, not a blanket root-motion toggle. It must be represented in clip/action metadata and tested for double-rotation, foot sliding and root displacement before the full-body solver is considered ready.
 
 **Coverage limit:** the artifact compares the shared carrier to the female visible target. The male and individual companion rigs still need compatibility verification before claiming the same 69-bone map for every playable character.
+
+
+### 14. Lower-body skeleton capability available for the first solver
+
+The female player target inventory confirms that the rig already has usable named leg chains; the missing feature is the solver and control layer, not the bones themselves:
+
+- Left: `Hips -> LeftUpLeg -> LeftLeg -> LeftFoot -> LeftToeBase -> LeftToe_End`
+- Right: `Hips -> RightUpLeg -> RightLeg -> RightFoot -> RightToeBase -> RightToe_End`
+
+The inventory labels these as one pelvis/root bone, two leg chains and foot/toe chains. This is enough to begin a generic two-bone leg IK and foot-orientation prototype, provided the implementation discovers chains from the rig at runtime instead of hardcoding only these Ara names. The rig's rest transforms and bone aliases should seed a capability descriptor; the solver should fail clearly on rigs that lack a complete chain.
+
+The first full-body slice should not try to infer balance from foot positions alone. It needs a stable support polygon from planted feet, a pelvis/root target, and a measurable centre-of-mass approximation. Start with deterministic stance/weight-shift constraints and diagnostics; add dynamic balance/physics only if the authored actions require it. This avoids building an unbounded physics simulation before the basic stance-and-step choreography works.
