@@ -30,7 +30,8 @@ static func merchant_definition(merchant_id: String) -> Dictionary:
 	return value.duplicate(true) if value is Dictionary else {}
 
 
-static func stock_for(merchant_id: String, world_seconds: float = 0.0) -> Array[Dictionary]:
+static func stock_for(merchant_id: String, world_seconds: float = -1.0) -> Array[Dictionary]:
+	world_seconds = _resolve_world_seconds(world_seconds)
 	var result: Array[Dictionary] = []
 	var merchant := merchant_definition(merchant_id)
 	if merchant.is_empty():
@@ -76,8 +77,9 @@ static func purchase(
 	buyer: CharacterState,
 	item_id: String,
 	instance_id: String = "",
-	world_seconds: float = 0.0
+	world_seconds: float = -1.0
 ) -> Dictionary:
+	world_seconds = _resolve_world_seconds(world_seconds)
 	if buyer == null:
 		return {"ok": false, "reason": "missing_buyer"}
 	if instance_id.strip_edges().is_empty():
@@ -142,3 +144,14 @@ static func _next_instance_id(buyer: CharacterState, item_id: String) -> String:
 		if not collision:
 			return candidate
 	return ""
+
+
+static func _resolve_world_seconds(requested: float) -> float:
+	if requested >= 0.0:
+		return requested
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		for node in (loop as SceneTree).get_nodes_in_group("world_simulations"):
+			if node is WorldSimulation:
+				return (node as WorldSimulation).clock.world_seconds
+	return 0.0
