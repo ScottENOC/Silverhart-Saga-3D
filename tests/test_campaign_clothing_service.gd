@@ -32,6 +32,7 @@ func _run_tests() -> void:
 	var purchased := CLOTHING.purchase_stock(direct_buyer, village_stock[0])
 	assert(bool(purchased.get("ok", false)), "A generated clothing stock item should be purchasable.")
 	assert(direct_buyer.gold < 2000)
+	assert(CLOTHING.stock_for("wick_hallow", "village", 0.0).size() == 1, "Purchased village stock should be removed until the next refresh.")
 	var purchased_item: Dictionary = purchased.get("item", {})
 	assert(purchased_item.get("garment_appearance", {}) is Dictionary and not purchased_item.get("garment_appearance", {}).is_empty())
 
@@ -58,6 +59,7 @@ func _run_tests() -> void:
 	assert(simulation.clothing_orders.size() == 1)
 	var saved := SNAPSHOT_BUILDER.build(simulation, {}, {}, "player", 0, "", {})
 	assert(saved.get("clothing_orders", []).size() == 1, "Pending tailor orders must be included in campaign snapshots.")
+	assert(saved.get("clothing_sold_stock", {}) is Dictionary and not saved.get("clothing_sold_stock", {}).is_empty(), "Sold shop stock must be saved with the campaign.")
 
 	simulation.clock.skip_world_seconds(9.0 * WorldClock.SECONDS_PER_HOUR)
 	var collected := CLOTHING.collect_ready(simulation, player)
