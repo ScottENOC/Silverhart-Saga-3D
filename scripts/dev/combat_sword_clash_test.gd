@@ -598,12 +598,13 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		return
 	var completed_footfalls := 0
 	var footfall_diagnostics: Array[Dictionary] = []
+	var first_rear_side := _rear_foot_side(aldric_skeleton, approach_direction)
+	approach_metrics["detected_initial_rear_foot"] = String(first_rear_side)
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
-		# The boundary stance is right-foot-forward, so Aldric's left foot is
-		# the rear/support foot and must move first. Alternate only after each
-		# completed landing and body-weight transfer.
-		var side: StringName = &"left" if step_index % 2 == 0 else &"right"
+		# Detect the actual rear foot from the two measured foot positions.
+		# After it lands ahead, alternate: the former lead foot is now rear.
+		var side: StringName = first_rear_side if step_index % 2 == 0 else _opposite_foot(first_rear_side)
 		var foot_start := _foot_world_position(aldric_skeleton, side)
 		var landing_target := foot_start + approach_direction * stride
 		var step_result: Dictionary = aldric_director.step(side, landing_target, {"lift_m": 0.095, "duration_s": 0.46})
@@ -1500,6 +1501,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	# Wren reacts only as the incoming blade enters the final interception window.
 	var defence_start_frame := clampi(attack_start_frame + roundi((SWORD_TRAVEL_TIME_S - 0.12) * CAPTURE_FPS), 0, approach_frames - 1)
 	var frame_cursor := frame_offset
+	var first_rear_side := _rear_foot_side(aldric_skeleton, aldric_forward)
+	approach_metrics["detected_initial_rear_foot"] = String(first_rear_side)
 	var approach_remaining := approach_distance
 	var approach_origin := aldric.position
 	var approach_elapsed := 0
@@ -1508,12 +1511,9 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		var stride := minf(stride_limit_m, approach_remaining)
 		if stride <= 0.001:
 			continue
-		# Right is the validated lead foot at the starting boundary; lift the
-		# left/rear foot first. Complete the foot swing with the pelvis stationary,
-		# then transfer the whole actor over the newly planted foot. Moving the
-		# root during the swing made the foot target lag behind the body and read
-		# visually as a backward step.
-		var side: StringName = &"left" if step_index % 2 == 0 else &"right"
+		# Lift whichever foot is actually farther behind along the approach
+		# vector. Once it lands ahead, the opposite foot becomes the rear foot.
+		var side: StringName = first_rear_side if step_index % 2 == 0 else _opposite_foot(first_rear_side)
 		var foot_start := _foot_world_position(aldric_skeleton, side)
 		var landing_target := foot_start + aldric_forward * stride
 		var step_result: Dictionary = aldric_director.step(side, landing_target, {"lift_m": 0.095, "duration_s": 0.46})
@@ -2178,6 +2178,24 @@ func _track_foot_anchors(skeleton: Skeleton3D, director: Variant) -> void:
 		if not rig.is_empty():
 			director.anchor_recorder.track(int(rig["bones"]["foot"]))
 
+
+
+
+## Determine the rear foot from its projection along the intended travel direction.
+## The lower projection is behind; this works for either left- or right-lead stances.
+func _rear_foot_side(skeleton: Skeleton3D, travel_direction: Vector3) -> StringName:
+	var direction := travel_direction
+	direction.y = 0.0
+	if direction.length_squared() < 1.0e-6:
+		return &"left"
+	direction = direction.normalized()
+	var left_position := _foot_world_position(skeleton, &"left")
+	var right_position := _foot_world_position(skeleton, &"right")
+	return &"left" if left_position.dot(direction) < right_position.dot(direction) else &"right"
+
+
+func _opposite_foot(side: StringName) -> StringName:
+	return &"right" if side == &"left" else &"left"
 
 func _foot_world_position(skeleton: Skeleton3D, side: StringName) -> Vector3:
 	var rig := LEG_RIG_BUILDER.from_skeleton(skeleton, side)
