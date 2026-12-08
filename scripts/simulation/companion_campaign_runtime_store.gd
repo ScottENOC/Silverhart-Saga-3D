@@ -9,6 +9,7 @@ const BEHAVIOUR_MEMORY_META_KEY := "player_behaviour_evidence_state"
 const PARTY_REACTION_META_KEY := "companion_party_reaction_state"
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 const PERSONALITY_DIALOGUE = preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
+const PERSONALITY_KNOWLEDGE = preload("res://scripts/simulation/companion_personality_knowledge_service.gd")
 const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const TRIAD_CONVERSATIONS = preload("res://scripts/simulation/companion_triad_conversation_service.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
@@ -103,7 +104,7 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 	if relationships == null or quest_chain == null or wren_arc == null or behaviour_memory == null or party_reactions == null or evergreen_dialogue == null:
 		return {}
 	return {
-		"version": 6,
+		"version": 7,
 		"relationships": relationships.to_dict(),
 		"quest_chain": quest_chain.to_dict(),
 		"wren_character_arc": wren_arc.to_dict(),
@@ -112,6 +113,7 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 		"evergreen_dialogue": evergreen_dialogue.to_dict(simulation),
 		"wren_romance_cutscenes": WREN_ROMANCE_CUTSCENES.to_dict(simulation),
 		"personality_dialogue": PERSONALITY_DIALOGUE.to_dict(simulation),
+		"personality_knowledge": PERSONALITY_KNOWLEDGE.to_dict(simulation),
 		"companion_contextual_banter": CONTEXTUAL_BANTER.to_dict(simulation),
 		"triad_conversations": TRIAD_CONVERSATIONS.to_dict(simulation)
 	}
@@ -143,6 +145,9 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var reaction_data: Variant = saved_state.get("companion_party_reactions", {})
 	if reaction_data is Dictionary:
 		party_reactions.from_dict(reaction_data)
+	var knowledge_data: Variant = saved_state.get("personality_knowledge", {})
+	if knowledge_data is Dictionary:
+		PERSONALITY_KNOWLEDGE.restore(simulation, knowledge_data)
 	var personality_data: Variant = saved_state.get("personality_dialogue", {})
 	if personality_data is Dictionary:
 		PERSONALITY_DIALOGUE.restore(simulation, personality_data)
