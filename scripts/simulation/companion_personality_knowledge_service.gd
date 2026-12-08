@@ -227,7 +227,7 @@ static func record_evergreen_topic(simulation: WorldSimulation, companion_id: St
 	var clues: Array[Dictionary] = []
 	match id:
 		"wren_talbot":
-			if topic_id == "crown_aftermath" and variant_index == 0:
+			if topic_id == "crown_aftermath" and variant_index in [0, -1]:
 				var depth := 3 if resolution == "wren_chose" else (2 if resolution == "buried_for_stability" else 1)
 				clues.append({"trait":"authority","amount":depth})
 				if resolution == "buried_for_stability":
@@ -238,13 +238,13 @@ static func record_evergreen_topic(simulation: WorldSimulation, companion_id: St
 			if topic_id == "shared_burden":
 				clues.append({"trait":"burden","amount":1})
 			elif topic_id == "measure_aftermath":
-				if variant_index == 0 and resolution == "bounded_service":
+				if variant_index in [0, -1] and resolution == "bounded_service":
 					clues.append({"trait":"burden","amount":2})
 				elif variant_index == 1:
 					clues.append({"trait":"burden","amount":1})
 		"mirabel_quill":
 			if topic_id == "concordance_aftermath":
-				if variant_index == 0:
+				if variant_index in [0, -1]:
 					var depth := int({"preserve_open":1,"preserve_sealed":2,"destroy_appendix":2,"experiment":3}.get(resolution, 1))
 					clues.append({"trait":"responsibility","amount":depth})
 				elif variant_index == 1:
@@ -257,7 +257,7 @@ static func record_evergreen_topic(simulation: WorldSimulation, companion_id: St
 				clues.append({"trait":"roots","amount":1})
 		"fenn_oakheart":
 			if topic_id == "boundary_aftermath":
-				if variant_index == 0:
+				if variant_index in [0, -1]:
 					var depth := int({"preserve_marsh":1,"drain_marsh":1,"managed_spillway":2,"compensate_preserve":3}.get(resolution, 1))
 					clues.append({"trait":"stewardship","amount":1})
 					clues.append({"trait":"reciprocity","amount":depth})
@@ -269,7 +269,7 @@ static func record_evergreen_topic(simulation: WorldSimulation, companion_id: St
 				clues.append({"trait":"reciprocity","amount":1})
 		"reyna_fletcher":
 			if topic_id == "empty_blind_aftermath":
-				if variant_index == 0:
+				if variant_index in [0, -1]:
 					clues.append({"trait":"justice","amount":1})
 				elif variant_index == 1:
 					clues.append({"trait":"interdependence","amount":1})
@@ -279,7 +279,7 @@ static func record_evergreen_topic(simulation: WorldSimulation, companion_id: St
 				clues.append({"trait":"justice","amount":1})
 		"brother_alden":
 			if topic_id == "uncounted_aftermath":
-				if variant_index == 0:
+				if variant_index in [0, -1]:
 					clues.append({"trait":"dignity","amount":2 if resolution == "restore_names" else 1})
 				elif variant_index == 1:
 					clues.append({"trait":"dignity","amount":1})
