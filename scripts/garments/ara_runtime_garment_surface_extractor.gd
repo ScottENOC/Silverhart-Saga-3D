@@ -167,6 +167,7 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 		joint_positions[joint_key] = [model_position.x * ARA_UNITS_PER_METRE, model_position.y * ARA_UNITS_PER_METRE, model_position.z * ARA_UNITS_PER_METRE]
 
 	return {
+		"ok": true,
 		"surfaces": surfaces,
 		"skeletonBoneNames": skeleton_names,
 		"targetBindIndices": target_bind_indices,
