@@ -1009,7 +1009,18 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 			if not bool(targeted.get("ok", false)):
 				var targeted_reason := str(targeted.get("reason", "unspecified target-grip failure"))
 				targeted_failure_counts[targeted_reason] = int(targeted_failure_counts.get(targeted_reason, 0)) + 1
-				closure += maxf(0.05, float(targeted.get("shortfall_m", 0.0)))
+				var reach_shortfall := float(targeted.get("reach_shortfall_m", 0.0))
+				var requested_wrist_world: Vector3 = targeted.get("requested_wrist_world", Vector3.ZERO)
+				var shoulder_world: Vector3 = targeted.get("shoulder_world", Vector3.ZERO)
+				if reach_shortfall > 0.001 and requested_wrist_world != Vector3.ZERO:
+					var wrist_to_target_direction := (requested_wrist_world - shoulder_world).normalized()
+					var closure_projection := wrist_to_target_direction.dot(direction)
+					if closure_projection > 0.10:
+						closure += reach_shortfall / closure_projection + 0.01
+					else:
+						closure += 0.05
+				else:
+					closure += 0.05
 				if closure > axial_distance + 0.5:
 					break
 				continue
@@ -1163,7 +1174,16 @@ func _apply_targeted_weapon_grip(
 	if not bool(command.get("ok", false)):
 		reach_layer.goal_speed_m_s = previous_goal_speed
 		reach_layer.blend_seconds = previous_blend_seconds
-		return {"ok": false, "reason": str(command.get("reason", "arm reach command rejected"))}
+		return {
+			"ok": false,
+			"reason": str(command.get("reason", "arm reach command rejected")),
+			"weapon_pose": command.get("weapon_pose", {}),
+			"requested_wrist_world": command.get("requested_wrist_world", Vector3.ZERO),
+			"shoulder_world": command.get("shoulder_world", Vector3.ZERO),
+			"requested_reach_m": float(command.get("requested_reach_m", 0.0)),
+			"maximum_reach_m": float(command.get("maximum_reach_m", 0.0)),
+			"reach_shortfall_m": float(command.get("reach_shortfall_m", 0.0))
+		}
 
 	# Keep the reach planner's turn-limited plan state alive while it converges.
 	var reach_result: Dictionary = {}
@@ -1888,6 +1908,11 @@ func _reach_weapon_grip(
 		desired_hand_axis_model
 	)
 	if not bool(weapon_pose.get("valid", false)) or not bool(weapon_pose.get("weapon_valid", false)):
+		var requested_wrist_model: Vector3 = weapon_pose.get("requested_wrist", grip_target_model - desired_grip_direction_model * grip_offset_model.length())
+		var requested_wrist_world: Vector3 = skeleton.global_transform * requested_wrist_model
+		var shoulder_world: Vector3 = skeleton.global_transform * rig.shoulder
+		var requested_reach_m := shoulder_world.distance_to(requested_wrist_world)
+		var maximum_reach_m := (float(rig.upper_len) + float(rig.fore_len)) * world_scale
 		return {
 			"ok": false,
 			"reason": "weapon arm IK rejected target: %s (arm reasons=%s detail=%s)" % [
@@ -1895,9 +1920,14 @@ func _reach_weapon_grip(
 				str(weapon_pose.get("reasons", [])),
 				str(weapon_pose.get("detail_reason", "none"))
 			],
-			# Preserve the solver's requested wrist even when the pose is invalid.
-			# Stance placement needs the geometric target, not a least-bad clamped pose.
-			"weapon_pose": weapon_pose
+			# Preserve the solver's requested wrist and geometric shortfall so
+			# stance placement can solve root translation instead of guessing.
+			"weapon_pose": weapon_pose,
+			"requested_wrist_world": requested_wrist_world,
+			"shoulder_world": shoulder_world,
+			"requested_reach_m": requested_reach_m,
+			"maximum_reach_m": maximum_reach_m,
+			"reach_shortfall_m": maxf(0.0, requested_reach_m - maximum_reach_m)
 		}
 
 	# ArmReachLayer's end effector is the rig's measured fingertip (or its
