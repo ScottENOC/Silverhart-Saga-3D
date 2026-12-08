@@ -6,16 +6,20 @@ on:
     paths:
       - "scripts/posing/**"
       - "scripts/presentation/garrick_bar_wipe_*.gd"
+      - "scripts/presentation/hex_actor_presentation.gd"
       - "scripts/world/hollow_tankard.gd"
       - "data/posing/**"
       - "tests/posing_*.gd"
       - "tests/test_posing_*.gd"
+      - "tests/test_hex_actor_presentation.gd"
       - "docs/posing/**"
       - ".github/workflows/posing-validation.yml"
   push:
     branches: [dev, physics, "feature/**", "feat/**"]
     paths:
       - "scripts/posing/**"
+      - "scripts/presentation/hex_actor_presentation.gd"
+      - "tests/test_hex_actor_presentation.gd"
       - "data/posing/**"
       - "tests/posing_*.gd"
       - "tests/test_posing_*.gd"
@@ -37,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check indentation
-        run: python tools/ci/check_gdscript_indentation.py scripts/posing/*.gd scripts/presentation/garrick_bar_wipe_*.gd scripts/world/hollow_tankard.gd tests/posing_*.gd tests/test_posing_*.gd data/posing/*.json
+        run: python tools/ci/check_gdscript_indentation.py scripts/posing/*.gd scripts/presentation/garrick_bar_wipe_*.gd scripts/world/hollow_tankard.gd scripts/presentation/hex_actor_presentation.gd tests/posing_*.gd tests/test_posing_*.gd tests/test_hex_actor_presentation.gd data/posing/*.json
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
@@ -48,7 +52,7 @@ jobs:
       - name: Run posing tests
         run: |
           set -euo pipefail
-          for test in test_posing_math test_posing_contact test_posing_nose_poke test_posing_arm_rig_builder test_posing_leg_rig_builder test_posing_leg_pose_solver test_posing_leg_foot_plant_layer test_posing_pose_applier test_posing_garrick_bar_wipe test_posing_head_look_builder test_posing_head_look_layer test_posing_look_idle test_posing_torso test_posing_torso_arm_order test_posing_look_and_touch test_posing_finger_grip; do
+          for test in test_hex_actor_presentation test_posing_math test_posing_contact test_posing_nose_poke test_posing_arm_rig_builder test_posing_leg_rig_builder test_posing_leg_pose_solver test_posing_leg_foot_plant_layer test_posing_pose_applier test_posing_garrick_bar_wipe test_posing_head_look_builder test_posing_head_look_layer test_posing_look_idle test_posing_torso test_posing_torso_arm_order test_posing_look_and_touch test_posing_finger_grip; do
             echo "::group::$test"
             bash tools/ci/run_godot_checked.sh godot --headless --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
