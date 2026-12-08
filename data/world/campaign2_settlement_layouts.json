@@ -17115,7 +17115,7 @@
         }
       ],
       "creatures": [],
-      "source_note": "Source-authored Warlord Grukk and Kesh are placed through the shared settlement streamer. Finite orc guard patrols, the denning troll encounter, faction/quest behaviour and dialogue routing still require their own runtime integration."
+      "source_note": "Source-authored Warlord Grukk and Kesh are placed through the shared settlement streamer. Kesh source-gated merchant dialogue and stock are routed through the shared merchant service. Grukk common dialogue routing, the denning troll encounter and quest completion/reward integration, and finite orc guard patrols remain outstanding."
     },
     {
       "id": "abandoned_house_site",

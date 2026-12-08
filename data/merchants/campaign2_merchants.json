@@ -1,5 +1,5 @@
 {
-  "source": "Hex-crpg/campaign2Content.js:campaign2BoneTrader and campaign2BoneTraderItems",
+  "source": "Hex-crpg/campaign2Content.js:campaign2BoneTrader and campaign2BoneTraderItems; Hex-crpg/campaign2Content.js:campaign2OrcTraderItems",
   "merchants": {
     "bone_trader": {
       "name": "The Bone Trader",
@@ -130,6 +130,22 @@
         "provisions"
       ],
       "source": "Hex-crpg/campaign2Content.js:campaign2SilverhartInnkeeper"
+    },
+    "kesh": {
+      "name": "Kesh",
+      "title": "Stronghold Trader",
+      "dialogue_id": "orc_trader",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "axe",
+        "spear",
+        "club",
+        "medium_armor",
+        "wooden_shield",
+        "torch",
+        "potion_health"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2OrcTraderItems"
     }
   }
 }

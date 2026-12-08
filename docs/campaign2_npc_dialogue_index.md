@@ -161,6 +161,7 @@ This index is a mechanical first-pass inventory of source identifiers and displa
 - `northwatch_commander`
 - `old_mac`
 - `orc_warlord`
+- `orc_trader`
 - `oskar_vinn`
 - `palace_chancellor`
 - `petra_hollis`
