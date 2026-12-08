@@ -1,0 +1,100 @@
+extends SceneTree
+
+const CHARACTER_STATE = preload("res://scripts/simulation/character_state.gd")
+const ITEM_CATALOG = preload("res://scripts/simulation/item_catalog.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var catalogue_errors := GarmentCatalog.validate_catalogue()
+	assert(catalogue_errors.is_empty(), "Garment catalogue metadata should validate: %s" % [catalogue_errors])
+
+	_test_independent_slots()
+	_test_coverage_is_not_slot_occupancy()
+	_test_layer_mode_overrides()
+	_test_gender_neutral_equipping_with_npc_eligibility()
+	print("GARMENT_LAYERING_METADATA_TEST: PASS")
+	quit(0)
+
+
+func _test_independent_slots() -> void:
+	var state := CHARACTER_STATE.new("layer_test", "Layer Test", Vector2i.ZERO)
+	for item_id in ["briefs", "trousers", "skirt"]:
+		var item := ITEM_CATALOG.create_instance(item_id, "layer_test_%s" % item_id)
+		assert(not item.is_empty(), "Expected item definition for %s" % item_id)
+		assert(state.add_inventory_item(item), "Could not add %s to inventory" % item_id)
+		assert(state.equip_inventory_item(String(item.get("instance_id", ""))), "Could not equip %s" % item_id)
+	assert(state.equipped_item_data.has("underBottom"), "Briefs should occupy the underwear slot")
+	assert(state.equipped_item_data.has("pants"), "Trousers should occupy the pants slot")
+	assert(state.equipped_item_data.has("skirt"), "Skirt should occupy its own slot")
+	assert(String(state.equipped_item_data["pants"].get("id", "")) == "trousers")
+	assert(String(state.equipped_item_data["skirt"].get("id", "")) == "skirt")
+
+	var tights := {
+		"instance_id": "layer_test_tights",
+		"id": "future_tights",
+		"name": "Future Tights",
+		"type": "clothing",
+		"equipment_slot": "tights"
+	}
+	assert(state.add_inventory_item(tights), "Could not add a future tights item")
+	assert(state.equip_inventory_item("layer_test_tights"), "A data-defined tights slot should be equipable")
+	assert(state.equipped_item_data.has("tights"), "Tights should coexist with briefs and a skirt")
+
+
+func _test_coverage_is_not_slot_occupancy() -> void:
+	var dress := {
+		"instance_id": "future_dress",
+		"id": "future_dress",
+		"type": "clothing",
+		"equipment_slot": "dress",
+		"coverage_regions": ["torso", "hips", "legs"],
+		"layer_role": "outer",
+		"layer_order": 30
+	}
+	var equipped := {"dress": dress}
+	var covered := GarmentCatalog.get_equipped_coverage_regions(equipped)
+	assert(covered.has("torso") and covered.has("hips") and covered.has("legs"), "A dress should report torso and leg coverage")
+	assert(not equipped.has("shirt") and not equipped.has("pants"), "Dress coverage must not occupy shirt or pants slots")
+	assert(GarmentCatalog.get_uncovered_coverage_regions(["torso", "hips", "legs"], equipped).is_empty(), "Dress coverage should satisfy those procedural coverage requirements")
+
+
+func _test_layer_mode_overrides() -> void:
+	var corset_under := {
+		"id": "future_corset",
+		"coverage_regions": ["torso"],
+		"layer_order": 30,
+		"layer_mode_orders": {"under_shirt": 25, "over_shirt": 35},
+		"garment_layer_mode": "under_shirt"
+	}
+	var corset_over := corset_under.duplicate(true)
+	corset_over["garment_layer_mode"] = "over_shirt"
+	assert(GarmentCatalog.get_layer_order_for_item(corset_under) == 25, "Corset should support an under-shirt layer mode")
+	assert(GarmentCatalog.get_layer_order_for_item(corset_over) == 35, "Corset should support an over-shirt layer mode")
+
+	var cloak_under := {
+		"id": "future_cloak",
+		"coverage_regions": ["torso", "arms"],
+		"layer_order": 50,
+		"layer_mode_orders": {"under_armour": 45, "over_armour": 60},
+		"garment_layer_mode": "over_armour"
+	}
+	assert(GarmentCatalog.get_layer_order_for_item(cloak_under) == 60, "Cloak should support an over-armour layer mode")
+
+
+func _test_gender_neutral_equipping_with_npc_eligibility() -> void:
+	var masculine_state := CHARACTER_STATE.new("masculine_bra_test", "Masculine Bra Test", Vector2i.ZERO)
+	masculine_state.gender_presentation = "Masculine"
+	var bra := ITEM_CATALOG.create_instance("bra", "masculine_bra_test")
+	assert(not bra.is_empty(), "Bra item definition should exist")
+	assert(masculine_state.add_inventory_item(bra), "Bra should be addable to inventory")
+	assert(masculine_state.equip_inventory_item("masculine_bra_test"), "The equipment system should not gender-restrict the bra slot")
+
+	var male_npc_candidates := GarmentCatalog.get_garments_for_slot("underBottom", "male", "male")
+	for garment in male_npc_candidates:
+		assert(String(garment.get("garment_type", "")) != "briefs", "Briefs should not be selected for male NPC procedural outfits")
+
+
