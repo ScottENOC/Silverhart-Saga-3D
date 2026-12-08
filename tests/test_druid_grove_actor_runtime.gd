@@ -85,16 +85,16 @@ func _run_tests() -> void:
 	# as a continuous actor move rather than leaving the rendered unicorn behind.
 	var before_patrol := unicorn.axial
 	var actor_start := unicorn_actor.position
-	runtime._process(0.4)
+	runtime._process(1.0)
 	var after_patrol := simulation.get_character("wild_unicorn").axial
 	assert(after_patrol != before_patrol, "A patrol step must move the live unicorn on its route.")
 	assert(HexGrid.distance(before_patrol, after_patrol) == 1, "Each patrol step must use one adjacent shared-simulation movement.")
 	assert(unicorn_actor.axial_hex == after_patrol, "The creature presentation must track the authoritative axial position.")
 	var actor_target := runtime.to_local(runtime._world_position_for_hex(after_patrol))
-	await create_timer(0.20).timeout
+	await create_timer(0.40).timeout
 	assert(unicorn_actor.position.distance_to(actor_start) > 0.05, "The unicorn actor must visibly interpolate after a simulation move.")
 	assert(unicorn_actor.position.distance_to(actor_target) > 0.05, "The unicorn actor must not snap instantly to the destination hex.")
-	await create_timer(0.25).timeout
+	await create_timer(0.45).timeout
 	assert(unicorn_actor.position.distance_to(actor_target) < 0.02, "The unicorn actor must finish at the authoritative destination.")
 	for wolf_id in DRUID_GROVE_CONTENT.WOLF_IDS:
 		var wolf_actor := runtime.actors_by_id.get(wolf_id) as CreatureActor
