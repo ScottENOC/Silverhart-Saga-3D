@@ -42,19 +42,29 @@ func _initialize() -> void:
 	simulation.register_character(player)
 	simulation.player_character_id = player.id
 	var total := 0
+	var all_markers: Array[Area3D] = []
+	var chunk_parents: Array[Node3D] = []
+	var visible_at_rank_three := 0
 	for chunk_q in [-13, -12]:
 		for chunk_r in [0, 1]:
 			var parent := Node3D.new()
 			var result: Dictionary = PRESENTATION.present_chunk(parent, terrain, Vector2i(chunk_q, chunk_r) * 24, 24, HexGrid.DEFAULT_RADIUS_M, simulation)
 			assert(bool(result.get("ok", false)), "Unicorn track chunk should present successfully: %s" % result)
-			assert(int(result.get("features", -1)) == parent.get_child_count(), "Each source hoofprint must have exactly one chunk-owned presentation")
+			assert(int(result.get("features", -1)) == parent.get_child_count(), "Every source hoofprint must have exactly one chunk-owned marker")
 			for track_node in parent.get_children():
-				assert(track_node is Area3D, "Visible hoofprints must be ray-pickable world interactions")
+				assert(track_node is Area3D, "Hoofprints must be ray-pickable world interactions")
 				assert(String(track_node.get_meta("campaign2_tile_object_id", "")) == "unicorn_hoofprint", "Hoofprints must route through the shared world interaction controller")
-				assert(track_node.get_node_or_null("CollisionShape3D") != null, "Hoofprints must have a physical click target")
+				var hit_shape := track_node.get_node_or_null("CollisionShape3D") as CollisionShape3D
+				assert(hit_shape != null, "Hoofprints must have a physical click target")
+				var should_be_visible := TRACKING.track_is_visible(track_node.get_meta("campaign2_world_site_hex"), 3)
+				assert(track_node.visible == should_be_visible, "Each marker must reflect the current Nature rank at chunk creation")
+				assert(hit_shape.disabled == not should_be_visible, "Hidden tracks must not remain clickable")
+				all_markers.append(track_node as Area3D)
+				if should_be_visible:
+					visible_at_rank_three += 1
 			assert(result.get("vale_center") == Vector2i(-286, 24), "Streamed hoofprints must use the canonical vale anchor")
 			total += int(result.get("features", 0))
-			parent.free()
+			chunk_parents.append(parent)
 	assert(PRESENTATION.TRACKS.size() == EXPECTED_TRACKS.size(), "Wild Unicorn trail must retain all 24 source track markers")
 	assert(PRESENTATION.VALE_CENTER == Vector2i(-286, 24), "Wild Unicorn Vale must retain the source-derived centre")
 	assert(PRESENTATION.PATROL_RADIUS == 12.0, "Wild Unicorn Vale must retain the source patrol radius")
@@ -66,17 +76,29 @@ func _initialize() -> void:
 	for waypoint_index in range(expected_waypoints.size()):
 		assert(PRESENTATION.PATROL_WAYPOINTS[waypoint_index] == expected_waypoints[waypoint_index], "Wild Unicorn patrol waypoint must match the source hex rounding")
 		assert(PRESENTATION.TRACKS[waypoint_index * 3]["hex"] == expected_waypoints[waypoint_index], "Each three-marker trail segment must begin at its source patrol waypoint")
-	var expected_visible := 0
-	for track in EXPECTED_TRACKS:
-		if TRACKING.track_is_visible(track[0], 3):
-			expected_visible += 1
-	assert(total == expected_visible, "Only rank-three visible source tracks should be presented exactly once across the four streamed chunks")
-	assert(total > 0 and total < EXPECTED_TRACKS.size(), "Nature rank three reveals a source-faithful subset rather than every marker")
+	assert(total == EXPECTED_TRACKS.size(), "All 24 source track markers must exist exactly once across the four streamed chunks")
+	assert(visible_at_rank_three > 0 and visible_at_rank_three < EXPECTED_TRACKS.size(), "Nature rank three reveals a source-faithful subset rather than every marker")
+	assert(all_markers.size() == EXPECTED_TRACKS.size(), "Every source track marker must retain a live visibility controller")
+	# Skill gains must reveal tracks in already-loaded chunks, not wait for a rebuild.
+	player.skills["druid_knowledge_nature"] = 0
+	var visible_at_rank_zero := _refresh_and_count(all_markers)
+	assert(visible_at_rank_zero == 0, "Rank zero must hide every track and disable its click target")
+	player.skills["druid_knowledge_nature"] = 1
+	var visible_at_rank_one := _refresh_and_count(all_markers)
+	player.skills["druid_knowledge_nature"] = 2
+	var visible_at_rank_two := _refresh_and_count(all_markers)
+	player.skills["druid_knowledge_nature"] = 3
+	var visible_at_rank_three_after_gain := _refresh_and_count(all_markers)
+	assert(visible_at_rank_one <= visible_at_rank_two and visible_at_rank_two <= visible_at_rank_three_after_gain, "Higher Nature ranks must reveal monotonically more tracks without rebuilding chunks")
+	assert(visible_at_rank_three_after_gain == visible_at_rank_three, "Live rank changes must preserve the exact deterministic rank-three subset")
 	var unskilled_parent := Node3D.new()
 	var unskilled_result: Dictionary = PRESENTATION.present_chunk(
 		unskilled_parent, terrain, Vector2i(-13, 0) * 24, 24, HexGrid.DEFAULT_RADIUS_M
 	)
-	assert(bool(unskilled_result.get("ok", false)) and int(unskilled_result.get("features", -1)) == 0, "Characters without Nature knowledge should not see hidden hoofprints")
+	assert(bool(unskilled_result.get("ok", false)) and int(unskilled_result.get("features", -1)) > 0, "Unskilled chunks should still own hidden track markers")
+	for marker in unskilled_parent.get_children():
+		assert(not marker.visible, "A marker without a live simulation must remain hidden")
+		assert((marker.get_node("CollisionShape3D") as CollisionShape3D).disabled, "A hidden marker must not be clickable")
 	unskilled_parent.free()
 	# Presentation coverage alone does not prove the unicorn can traverse its
 	# source patrol loop. Check every waypoint and a walkable hex route between
@@ -101,14 +123,26 @@ func _initialize() -> void:
 	assert(bool(shifted_result.get("ok", false)), "A corrected canonical vale anchor should still present")
 	assert(shifted_result.get("vale_center") == Vector2i(-285, 24), "The trail should report a corrected canonical vale anchor")
 	var shifted_first_hex := Vector2i(-273, 24)
-	assert(
-		(shifted_parent.get_node_or_null("UnicornHoofprints_-273_24") != null) == TRACKING.track_is_visible(shifted_first_hex, 3),
-		"The corrected vale anchor must move the first hoofprint while preserving Nature visibility"
-	)
+	var shifted_marker := shifted_parent.get_node_or_null("UnicornHoofprints_-273_24") as Area3D
+	assert(shifted_marker != null, "The corrected vale anchor must move the first hoofprint")
+	assert(shifted_marker.visible == TRACKING.track_is_visible(shifted_first_hex, 3), "The moved hoofprint must preserve live Nature visibility")
 	shifted_parent.free()
+	for parent in chunk_parents:
+		parent.free()
 	simulation.free()
 	print("Wild Unicorn source hoofprint trail presentation tests passed.")
 	quit(0)
+
+
+func _refresh_and_count(markers: Array[Area3D]) -> int:
+	var visible_count := 0
+	for marker in markers:
+		marker.call("sync_visibility")
+		var hit_shape := marker.get_node("CollisionShape3D") as CollisionShape3D
+		assert(hit_shape.disabled == not marker.visible, "Track collision must match its current visibility")
+		if marker.visible:
+			visible_count += 1
+	return visible_count
 
 
 func _has_walkable_route(terrain: Campaign2WorldTerrainData, start: Vector2i, finish: Vector2i) -> bool:
