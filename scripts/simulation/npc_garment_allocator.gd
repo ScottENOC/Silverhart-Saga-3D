@@ -34,9 +34,9 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	var changed := false
 	# Do not layer legacy Ara shirts or shoes over the generated female set.
 	# Actual armour, helmets and combat equipment remain untouched.
-	for slot in ["shirt", "shoes"]:
+	for slot in ["shirt", "pants", "shoes"]:
 		changed = state.unequip_equipment_slot(slot) or changed
-	for slot in ["underBottom", "underTop", "pants"]:
+	for slot in ["underBottom", "underTop", "skirt"]:
 		changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
 
@@ -80,7 +80,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 			preferred_style = "bikini_top"
 		elif body_variant == "female" and slot == "underBottom":
 			preferred_style = "bikini_bottom"
-		elif body_variant == "female" and slot == "pants":
+		elif body_variant == "female" and slot == "skirt":
 			preferred_style = "skirt"
 		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
 		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
