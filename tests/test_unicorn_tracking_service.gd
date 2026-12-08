@@ -23,6 +23,9 @@ func _initialize() -> void:
 	assert(String(middle.get("text", "")).begins_with("Hoofprints lead "), "Rank two should reveal direction")
 	var high := TRACKING.track_detail(Vector2i(-3, 8), 0, 4, 3)
 	assert(String(high.get("text", "")).contains("old, gone cold"), "Rank three should reveal track age")
+	var age_unavailable := TRACKING.track_detail(Vector2i(-3, 8), 0, -1, 3)
+	assert(not String(age_unavailable.get("text", "")).contains("They look"), "Track age must not be invented before a live patrol actor exists")
+	assert(String(age_unavailable.get("age", "")).is_empty(), "Track age remains unavailable until the unicorn patrol is running")
 
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
