@@ -633,7 +633,7 @@ static func resolve_choice(
 		var started := simulation.campaign_journal.start_quest("orc_stronghold_trust")
 		if not bool(started.get("ok", false)):
 			return {"handled": true, "ok": false, "reason": String(started.get("reason", "quest_start_failed"))}
-		var status_message := "Quest added: Prove Your Strength."
+		var grukk_status_message := "Quest added: Prove Your Strength."
 		var follow_up: Dictionary = {}
 		if bool(simulation.campaign_journal.world_flag("orc_stronghold_denning_troll_defeated", false)):
 			var objective_result := COMPANION_CAMPAIGN_CONTENT.complete_objective(
@@ -641,9 +641,9 @@ static func resolve_choice(
 			)
 			if not bool(objective_result.get("ok", false)):
 				return {"handled": true, "ok": false, "reason": String(objective_result.get("reason", "objective_completion_failed"))}
-			status_message = "The Denning Troll is already dead. Speak with Grukk to claim your reward."
+			grukk_status_message = "The Denning Troll is already dead. Speak with Grukk to claim your reward."
 			follow_up = dialogue_for_npc(simulation, "warlord_grukk_ironhide")
-		return {"handled": true, "ok": true, "quest_started": true, "status_message": status_message, "dialogue": follow_up}
+		return {"handled": true, "ok": true, "quest_started": true, "status_message": grukk_status_message, "dialogue": follow_up}
 	if choice_id == "orc_stronghold_troll_claim_reward":
 		var player_for_reward := simulation.get_character(simulation.player_character_id)
 		if player_for_reward == null:
