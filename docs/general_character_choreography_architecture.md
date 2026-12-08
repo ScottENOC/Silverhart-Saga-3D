@@ -158,3 +158,82 @@ The current pass has verified the files above. Before committing to interfaces, 
 - No changes to combat damage/hit rules.
 - No new bespoke dance/romance/cutscene framework.
 - No merge of PR #693.
+
+
+## Detailed audit findings (verified against `dev`)
+
+This section records the second-pass code and test inventory. It distinguishes implemented behaviour from capabilities that still need an asset-level or in-game proof.
+
+### 1. Existing pose and constraint building blocks
+
+- The posing directory contains a working two-bone arm chain: `ArmRigBuilder`, `ArmPoseSolver`, `ArmReachPlanner`, `ArmReachLayer` and `PoseApplier`. The reach layer rebuilds its arm rig from the current skeleton pose each modifier pass, so it composes with upstream torso/head posing and the current animation.
+- Arm reach already has useful general constraint behaviour: animated starting position, moving targets, goal easing, per-frame turn limits, body-proxy clearance, optional touch permissions, reach clamping and a diagnostic result containing validity, clamping and shortfall. This should be reused as a design precedent, not mistaken for a full-body solver.
+- `FingerGripLayer` is more capable than a simple fist pose. It can take a hilt description in the hand-bone's local frame (bone name, segment endpoints and radius), curl each finger, stop fingers at the hilt surface and report achieved closure/contact. `tests/test_posing_finger_grip.gd` measures finger-to-hilt clearance independently of the modifier.
+- However, the public `PoseDirector.grip(side, amount)` and `PoseScript` grip verb do not currently pass a hilt/prop profile into that layer. The hilt-aware grip capability is therefore a lower-level primitive, not yet an integrated held-object system.
+- `PoseAnchorRecorder` captures final post-modifier bone positions, but the current `PoseDirector` registers six named anchors per character: head, chest, left/right hand and left/right fingertip. There are no pelvis, foot, weapon, shield or general prop anchors in that registry contract.
+- The posing tests are substantial and deterministic: fixed-FPS tests cover arm reach/planning, rig construction, two-character shared targets, contact, finger wrapping, torso lean, modifier order and pose-director validation/ownership. They are a strong pattern for future solver tests.
+- The current posing code has no leg/foot rig builder, leg IK layer, foot placement, stance, pelvis/root trajectory or balance implementation. This is a real missing capability, not merely an unexposed API.
+
+### 2. Ara animation source, clips and motion ownership
+
+- `AraCharacterActor.configure()` loads the visible character's native body GLB and a separate shared source scene at `art/characters/ara_runtime/ara_person_benchmark.glb`. When compatible, the source `AnimationPlayer` animates its source skeleton and `AraSkeletonRetargeter` transfers matching bone pose deltas onto the visible character's native skeleton.
+- Retargeting matches bone names and parent-bone names. The actor keeps the native character skeleton and skinned mesh; the benchmark meshes are hidden. The retargeter operates on bone poses, not on the world actor's transform.
+- Existing actor animation entry points are `set_moving()`, `play_walk()`, `play_idle()`, `start_interaction_animation()`, `hold_current_animation_at_end()` and `play_camp_activity()`. Clip lookup is token-based, and the interaction helper returns the selected clip and its duration. These are useful playback utilities, but not an action scheduler: they select one clip at a time and do not expose blending of multiple semantic action tracks or completion conditions beyond specific helpers.
+- The carrier tests require clip tokens for `walk`/locomotion, `idle`, `pick_up`, `carry_idle`, `use_press`, `talk`, `crouch_idle`, `lie_down` and `sleep`. Camp activity hints also request clips such as `sit`, `jump` and `stretch`. These are token assertions, not a complete, versioned inventory of every clip or its exact name, duration, loop mode, root track and bone coverage.
+- `tests/test_ara_animation_import.gd` validates the packaged asset manifest and confirms that at least one clip can drive the rig; it selects a walk clip if present, otherwise the first available clip. `tests/test_ara_character_animation_carrier.gd` exercises retargeting on the player bodies and a broad authored character set, and verifies locomotion plus camp clip availability for the player bodies.
+- No root-motion extraction or application is exposed by the inspected `AraCharacterActor` playback methods or `AraSkeletonRetargeter`. `set_moving()` switches a locomotion clip; the retargeter transfers bone poses. This does not prove that no imported clip contains root translation. The actual carrier GLB tracks and root-bone conventions still need a direct asset inspection before choosing in-place versus root-motion ownership.
+- The next asset audit must therefore enumerate every carrier clip from the imported GLB (exact name, duration, loop mode, root translation/rotation tracks, affected bones), and explicitly decide which root motion is discarded, extracted or retained as skeleton motion. Do not infer this from clip names.
+
+### 3. Equipment and active object handling
+
+- `AraCharacterActor.apply_equipment_visuals()` resolves weapon/offhand/helmet item IDs and creates bone attachments for their visuals. Hand-held weapon/offhand visuals use the `WeaponR`/`WeaponL` socket aliases (with hand-bone fallbacks); the sword stow profile attaches to a hip/pelvis alias with a local offset and rotation.
+- `EquipmentStowProfiles` currently contains one explicit profile, `sword`, for carried-but-not-held placement. Its own comments say these are initial placement values, not animation data. There are no equivalent authored stow profiles in that file for shields, bows, staffs or cups.
+- `attach_camp_carry_prop()` and `_set_camp_fire_props()` show that props can be parented to hand-bone attachments. Camp fire-starting also uses the existing pose director to reach two hand targets and close the fingers. These are useful precedents, but camp props are attached with hard-coded offsets and the dagger's repeated striking movement is a local tween on its attachment. This is not a reusable object interaction/constraint contract.
+- The lower-level finger layer can stop fingers at a supplied hilt segment, but the equipment actor does not currently derive that segment from the equipped item's geometry or feed it into the public pose-director/script API. Nor does the inspected code constrain the prop transform from the solved hand grip during a strike.
+- The Ara runtime asset directory lists the body/benchmark GLBs, garments, hair and manifest; it does not contain a `props` directory at the path named by `AraCharacterActor.EQUIPMENT_PROP_ROOT`. The exact source/installation path for weapon and shield prop meshes must be located in the item/equipment asset pipeline before the new prop-profile loader is designed.
+- Existing equipment tests validate clothing/garment attachment and appearance. The posing finger-grip tests validate synthetic hilt contact. The inspected tests do not yet establish a complete equipped sword/shield lifecycle (equip, draw, grip, animate, contact, release, stow/drop) or a two-handed/two-character shared-object constraint.
+
+### 4. Presentation versus simulation ownership
+
+- Camp activity presentation calls the actor's clip-selection API, while camp simulation and movement determine where characters go. Camp props and pose helpers are presentation-side additions. This supports the intended separation: choreography may present an action, but world movement, inventory ownership and combat outcomes remain authoritative in their domain/simulation systems.
+- The combat encounter controller and other presentation callers should be treated as consumers of the future choreography facade. The choreography runtime must not become the owner of hit resolution, damage, inventory transactions or campaign state.
+- The current `AraCharacterActor` has accumulated animation, equipment visual, camp-prop, portrait and appearance responsibilities. The new architecture should avoid expanding it into the choreography scheduler or prop solver. It can remain an actor/presentation adapter that exposes stable skeleton, animation and attachment capabilities.
+
+### 5. Architecture implications and implementation contracts
+
+The audit suggests the following interfaces/ownership boundaries for the first implementation design. These are proposed contracts, not existing APIs:
+
+| Contract | Owns | Must not own |
+|---|---|---|
+| `CharacterMotionRig` | Skeleton capability map, bone/anchor lookup, root-motion policy, pose modifier ordering | Scene choreography or combat rules |
+| `FullBodyMotionSolver` | Root trajectory, pelvis/torso, leg IK, foot targets, stance, weight/balance diagnostics | Actor identity or action meaning |
+| `PropInteractionProfile` | Local grip frames, contact points, prop pivot, preferred hands, hand/object relation | Per-scene timing or item inventory |
+| `PropConstraintSolver` | Hand-to-grip and prop-to-contact constraints, two-hand coordination, transfer/release state | Item ownership transactions |
+| `ChoreographyDefinition` | Stable actor/prop references, action intent, tracks, conditions, sync and interruption policy | Bone names or solver internals |
+| `ChoreographyDirector` | Scheduling, actor coordination, lifecycle and diagnostics | Damage, hit adjudication or world simulation |
+
+Additional decisions:
+- Extend the shared target/anchor concept to typed actor and prop anchors with explicit coordinate spaces and update phases. A target read must be from the final pose for the current solve, not an earlier pre-modifier skeleton pose.
+- Model active holding as a relationship/constraint (actor, hand set, prop, grip profile), distinct from equipment slot state and visual stow attachment. A draw action changes that relationship; it should not be a second visual-only reparent with no state transition.
+- Give actions declared resource requirements (e.g. left arm, right hand, both feet, sword prop) so parallel tracks cannot command the same limb or prop inconsistently. Cleanup must release owned constraints on success, failure, interruption and cancellation.
+- Treat imported clips as one possible motion source. The solver must be able to blend clip pose with procedural constraints, and diagnostics must distinguish authored clip motion, procedural correction and final achieved pose.
+- Make root-motion ownership explicit before implementing locomotion. Either the solver owns world/root trajectory and consumes in-place clips, or an extraction adapter transfers root tracks to the actor trajectory; never let AnimationPlayer and the simulation movement controller both move the actor independently.
+- Validate skeleton capabilities per character at setup time. Missing feet, fingers or grip anchors should produce declared capability limitations and a useful failure result, not silent partial choreography.
+
+### 6. Audit completion status
+
+| Audit area | Status | Evidence / remaining work |
+|---|---|---|
+| Existing posing layers, arm solver, modifier order and tests | **Inspected** | Script inventory and fixed-FPS posing tests; no lower-body equivalent found |
+| Ara actor playback and retargeting APIs | **Inspected** | Actor methods and retargeter inspected |
+| Camp activity and movement presentation | **Partially inspected** | Actor clip mapping and camp director path inspected; trace all movement/animation callers before implementation |
+| Required clip subset | **Inspected** | Existing tests assert named semantic tokens; complete clip inventory still pending |
+| Actual GLB root tracks and bone coverage | **Pending** | Requires direct inspection of packaged benchmark GLB/imported animation tracks |
+| Equipment stow and hand attachment | **Inspected** | Actor attachment implementation and sword stow profile |
+| Weapon/shield source asset path and geometry anchors | **Pending** | Runtime `props` directory referenced by code is not present in the listed runtime asset directory |
+| Active grip lifecycle and two-hand/shared-object constraints | **Partially inspected** | Hilt-aware finger closure exists; no end-to-end item/prop constraint system or lifecycle test found |
+| Foot/leg rig and balance | **Not implemented** | No leg/foot posing layer or rig builder in `scripts/posing` |
+| Full contact/reach and collision integration | **Partially inspected** | Arm/body contact primitives exist; weapon geometry and world collision/reach integration remain unverified |
+| Visual choreography preview/diagnostics | **Pending** | Existing posing tests are strong; no general multi-actor full-body/prop preview harness yet |
+
+**Gate before solver implementation:** finish the direct GLB clip/root-track inventory and locate the canonical weapon/shield prop assets and their item data. The interfaces above are sufficiently grounded to guide a small design/prototype, but those two asset facts should not be guessed.
