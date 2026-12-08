@@ -20,6 +20,7 @@ func _run() -> void:
 			fabric_pattern_count += 1
 	_check(fabric_pattern_count == 31, "Catalogue should retain all 31 Ara fabric pattern definitions")
 	_check(material_ids.has("open_lace") and material_ids.has("fishnet"), "The two additional openwork materials should be distinct entries")
+	_check(GarmentCatalog.get_npc_colour_pool(false).size() >= 8, "Default NPC clothing should have a broad common colour palette")
 	for material_id in material_ids:
 		_check(float(GarmentCatalog.get_material(material_id).get("npc_weight", 0.0)) > 0.0, "Every catalogue material should be eligible for unspecified NPC clothing: " + material_id)
 	var recipe := GarmentCatalog.get_recipe("open_lace_jersey_gusset")
