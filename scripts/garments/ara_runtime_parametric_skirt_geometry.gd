@@ -2,6 +2,7 @@ class_name AraRuntimeParametricSkirtGeometry
 extends RefCounted
 ## Body-relative skirt loft ported from Claude's skirt_param.ts.
 ## Ara coordinates are decimetres. Ratios are measured from the wearer's own body.
+## NPC appearance fields use skirt_* keys; explicit tailor lengths use skirt_length_cm.
 
 const DEFAULTS := {
 	"top": 0.5,
