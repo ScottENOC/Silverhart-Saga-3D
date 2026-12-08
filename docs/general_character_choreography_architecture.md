@@ -227,8 +227,8 @@ Additional decisions:
 | Ara actor playback and retargeting APIs | **Inspected** | Configure lifecycle, clip selection, hold-at-end and retargeter inspected |
 | Camp activity and movement presentation | **Partially inspected** | Actor clip mapping, camp activity director and hex movement tween inspected; trace every movement/animation caller before runtime integration |
 | Required clip subset and complete shared-carrier inventory | **Inspected** | 77 exact clip names/durations/loop modes/tracks recorded in the CI artifact |
-| Actual GLB root tracks and female target bone coverage | **Inspected** | 69/69 same-name/parent mappings; only top-level bone is Hips; no carrier Node3D transform tracks |
-| Male player rig compatibility | **Verification added** | The inventory diagnostic now measures the male player body against the same carrier; this latest run must complete before reporting its exact mapping |
+| Actual GLB root tracks and player target bone coverage | **Inspected** | Female: 69/69 mapped. Male: 69/69 mapped into a 72-bone target. Only top-level source bone is Hips; no carrier Node3D transform tracks |
+| Male player rig compatibility | **Inspected** | Male target has 72 bones; all 69 carrier bones map (69/69) under the same-name-and-parent rule |
 | Equipment stow and hand attachment | **Inspected** | Actor attachment lifecycle and sword stow profile inspected |
 | Weapon/shield source asset pipeline and geometry anchors | **Partially inspected** | Generated artifacts and geometry inspected; runtime package installation, approved fit, secondary grip and shield rear-handle/forearm metadata remain unverified |
 | Active grip lifecycle and two-hand/shared-object constraints | **Partially inspected** | Hilt-aware finger closure and prior two-handed sword measurements exist; no end-to-end hand-to-prop constraint, draw/transfer/release lifecycle or shared-object test found |
