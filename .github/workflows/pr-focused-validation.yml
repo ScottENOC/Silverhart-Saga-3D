@@ -139,7 +139,10 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Run campaign content and quest service regressions
-        # Includes the player behaviour evidence regression added by this PR.
+        # These tests cover simulation/content, not live garment presentation.
+        # The dedicated native garment preview covers that expensive path.
+        env:
+          SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
         run: |
           timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_hollowmere_opening_sequence.gd
           timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_encounter_controller.gd

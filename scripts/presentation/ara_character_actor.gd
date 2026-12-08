@@ -7,6 +7,7 @@ const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton
 const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
 const POSE_DIRECTOR_SCRIPT = preload("res://scripts/posing/pose_director.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
+const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
 ## Runtime wrapper for generated Ara GLBs. The selected body asset is supplied
@@ -20,12 +21,14 @@ var portrait_renderer: CharacterPortraitRenderer
 var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
+var garment_attachment_signatures: Dictionary = {}
+const RUNTIME_GENERATED_GARMENTS := ["bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
 var equipment_stowed: Dictionary = {}
 var body_variant: String = "female"
-## Stable simulation identity used to select this wearer's offline-fitted garment set.
+## Stable simulation identity for diagnostics and appearance allocation; native garments fit the live body GLB.
 var character_id: String = ""
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
@@ -165,10 +168,9 @@ func _dump_garment_surface_report() -> void:
 func _character_garment_asset_path(garment_id: String) -> String:
 	if loaded_asset_path.is_empty() or character_id.is_empty():
 		return ""
-	# Garment assets are keyed exclusively by the canonical wearer identity
-	# assigned by CampaignCharacterActorFactory. A body filename is not an
-	# identity: multiple character records can share a body asset, and legacy
-	# short-name folders must never become an implicit fallback.
+	# Legacy fitted assets for clothing categories not yet ported to native
+	# generation remain keyed by canonical wearer identity. Bikini top, briefs
+	# and skirt bypass this path and are generated from the live wearer GLB.
 	var character_key := character_id.to_lower().replace("-", "_")
 	var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
 	return candidate if ResourceLoader.exists(candidate) else ""
@@ -207,17 +209,37 @@ func _clear_garment_attachments() -> void:
 			if is_instance_valid(instance):
 				instance.queue_free()
 	garment_attachments.clear()
+	garment_attachment_signatures.clear()
 
 
-func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
+func _set_garment_attachment_visible(garment_id: String, visible: bool, appearance: Dictionary = {}) -> void:
 	if garment_id.is_empty() or body_variant not in ["female", "male"]:
 		return
-	if not garment_attachments.has(garment_id):
-		if not visible or not _load_garment_attachment(garment_id):
+	if not visible:
+		for instance in garment_attachments.get(garment_id, []):
+			if is_instance_valid(instance):
+				instance.visible = false
+		return
+	if RUNTIME_GENERATED_GARMENTS.has(garment_id):
+		if not garment_attachments.has(garment_id):
 			return
+	elif not garment_attachments.has(garment_id) and not _load_garment_attachment(garment_id):
+		return
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
-			instance.visible = visible
+			instance.visible = true
+
+
+func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
+	var geometry := {"garment": garment_id}
+	match garment_id:
+		"bikini_bottom":
+			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
+			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
+			geometry["bottom_cut"] = appearance.get("bottom_cut", "string")
+		"skirt":
+			geometry["skirt_length_cm"] = appearance.get("skirt_length_cm", 45.0)
+	return JSON.stringify(geometry)
 
 
 func _load_garment_attachment(garment_id: String) -> bool:
@@ -378,14 +400,40 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# hide the source garment and leave a character naked.
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(_safe_text(garment_id), false)
+	var runtime_requests: Dictionary = {}
+	for garment_id in visible_garments:
+		if not RUNTIME_GENERATED_GARMENTS.has(garment_id):
+			continue
+		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
+		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
+		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
+		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
+			runtime_requests[garment_id] = appearance_data
+	if not runtime_requests.is_empty():
+		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(model_root, body_variant, runtime_requests)
+		var new_attachments: Dictionary = generated_batch.get("attachments", {})
+		for garment_variant in runtime_requests.keys():
+			var garment_id := String(garment_variant)
+			if not new_attachments.has(garment_id):
+				push_warning("Could not regenerate equipped %s for %s: %s" % [garment_id, character_id, String(generated_batch.get("errors", {}).get(garment_id, generated_batch.get("error", "unknown runtime garment error")))])
+				continue
+			for old_instance in garment_attachments.get(garment_id, []):
+				if is_instance_valid(old_instance):
+					old_instance.queue_free()
+			garment_attachments[garment_id] = new_attachments[garment_id]
+			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+		if generated_batch.has("diagnostics"):
+			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
+
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
-		_set_garment_attachment_visible(garment_id, true)
+		var appearance: Variant = garment_appearances.get(garment_id, {})
+		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {})
 		if garment_attachments.has(garment_id):
 			active_replacements.append(garment_id)
-			var appearance: Variant = garment_appearances.get(garment_id, {})
 			if appearance is Dictionary and not appearance.is_empty():
-				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance)
+				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
+				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored

@@ -423,7 +423,13 @@ static func _create_actor_presentation(
 				)
 		if model_path.contains("/ara_runtime/"):
 			_attach_ara_hair(ara_model, body_variant, hair_id)
-		ara_model.apply_equipment_visuals(equipped_item_data)
+		# Runtime garment fitting reads live global transforms from the imported body.
+		# The factory returns an unattached actor, so wait until its caller adds it
+		# to the scene tree before extracting the wearer surface. The focused
+		# campaign-content suite opts out of this expensive presentation-only work;
+		# the dedicated native garment preview exercises the complete live path.
+		if OS.get_environment("SILVERHART_SKIP_RUNTIME_GARMENT_FITTING") != "1":
+			ara_model.call_deferred("apply_equipment_visuals", equipped_item_data.duplicate(true))
 	else:
 		push_error("Character '%s' could not load Ara model '%s'. No primitive substitute will be shown." % [display_name, model_path])
 		ara_model.queue_free()

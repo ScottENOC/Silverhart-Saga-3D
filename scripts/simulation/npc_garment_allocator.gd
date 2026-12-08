@@ -5,8 +5,6 @@ const CAMPAIGN_CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_c
 ## Idempotently equips NPC underwear through the ordinary CharacterState inventory.
 ## Player equipment is never filtered by this allocator.
 
-const AUTO_EQUIPMENT_SLOTS := ["underBottom", "underTop", "shirt", "pants", "shoes"]
-
 static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) -> bool:
 	if state == null or state.id.is_empty() or not state.alive or state.race == "animal":
 		return false
@@ -30,22 +28,21 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		for slot in ["underBottom", "underTop", "pants"]:
 			locked_changed = _ensure_slot(state, slot, "female", "female", locked_rng) or locked_changed
 		return _apply_companion_overrides(state) or locked_changed
-	var wearer_category := "female" if body_variant == "female" else "male"
+	# This allocator currently owns only the three authored female garments:
+	# underwear top, underwear bottom and skirt. Do not invent a male clothing
+	# loadout from the broader catalogue; male starting equipment remains authored
+	# by its existing gameplay/loadout path until those garment types are ported.
+	if body_variant != "female":
+		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
 	var changed := false
-	if body_variant == "female":
-		# Female fitting-supported NPCs use the wearer-specific Silverhart set:
-		# bra, briefs and skirt. Do not layer Ara's old generic shirt or shoes
-		# over the fitted set. Keep actual equipped armour and helmets intact;
-		# those remain gameplay equipment, not baked Ara base-body clothing.
-		for slot in ["shirt", "shoes"]:
-			changed = state.unequip_equipment_slot(slot) or changed
-		for slot in ["underBottom", "underTop", "pants"]:
-			changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
-	else:
-		for slot in AUTO_EQUIPMENT_SLOTS:
-			changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
+	# Do not layer legacy Ara shirts or shoes over the generated female set.
+	# Actual armour, helmets and combat equipment remain untouched.
+	for slot in ["shirt", "shoes"]:
+		changed = state.unequip_equipment_slot(slot) or changed
+	for slot in ["underBottom", "underTop", "pants"]:
+		changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
 
 static func _has_supported_fitting_body(state: CharacterState, npc_profile: Dictionary) -> bool:
@@ -80,13 +77,13 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
 		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
 			return false
-		# Old Ara random outfits may occupy a slot without a matching fitted GLB.
-		# Keep that item in inventory, but replace the equipped visual with a
-		# catalogue garment that has a real runtime attachment.
+		# Old Ara random outfits may occupy a slot without a supported catalogue visual.
+		# Keep that item in inventory, but equip a catalogue item handled by the
+		# shared live-body runtime garment generator.
 		if not state.unequip_equipment_slot(slot):
 			return false
 		changed = true
-	# Reuse an existing unequipped item only if its fitted asset is installed.
+	# Reuse an existing unequipped item only if its catalogue visual is supported.
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
 			continue

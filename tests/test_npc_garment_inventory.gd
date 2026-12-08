@@ -31,15 +31,8 @@ func _run() -> void:
 	male.gender_presentation = "Masculine"
 	male.progression_mode = "npc"
 	simulation.register_character(male)
-	_check(male.equipped_item_data.has("underBottom"), "Male NPC should receive equipped briefs on registration")
-	_check(not male.equipped_item_data.has("underTop"), "Male NPC should not be automatically assigned a bra")
-	var male_briefs: Dictionary = male.equipped_item_data.get("underBottom", {})
-	_check(String(male_briefs.get("id", "")) == "classic_briefs", "Male NPC should use the classic briefs style")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "male")):
-		_check(male.equipped_item_data.has("shirt"), "Male NPC should receive a fitted tunic when its asset is installed")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("trousers", "male")):
-		_check(male.equipped_item_data.has("pants"), "Male NPC should receive fitted trousers when its asset is installed")
-	_check(material_ids.has(String(male_briefs.get("garment_appearance", {}).get("material_id", ""))), "Male briefs should reference a catalogue material")
+	_check(male.equipped_item_data.is_empty(), "Female-only underwear/skirt allocator must not invent a male starting loadout")
+	_check(male.inventory.is_empty(), "Male starting inventory remains owned by the existing authored loadout path")
 
 	# Legacy random Ara outfits can occupy clothing slots without a fitted GLB.
 	# Keep those items in inventory, but equip catalogue garments with real assets.
