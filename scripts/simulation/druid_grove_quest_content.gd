@@ -145,6 +145,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			"ok": true,
 			"quest_started": true,
 			"quest_id": OLD_FAITH_ID,
+			"close": true,
 			"encounter": {
 				"id": "emberwood_grove_feral_den",
 				"actor_ids": WOLF_IDS.duplicate(),
