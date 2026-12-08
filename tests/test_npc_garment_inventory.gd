@@ -57,7 +57,7 @@ func _run() -> void:
 		_check(legacy_clothed.equip_inventory_item("legacy_random_pants"), "Legacy pants should equip before migration")
 		simulation.register_character(legacy_clothed)
 		_check(String(legacy_clothed.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "tunic", "Legacy unfitted shirt should be replaced by a fitted tunic")
-		_check(String(legacy_clothed.equipped_item_data.get("skirt", {}).get("garment_visual", "")) == "trousers", "Legacy unfitted pants should be replaced by fitted trousers")
+		_check(String(legacy_clothed.equipped_item_data.get("pants", {}).get("garment_visual", "")) == "trousers", "Legacy unfitted pants should be replaced by fitted trousers")
 		_check(_has_inventory_instance(legacy_clothed, "legacy_random_shirt") and _has_inventory_instance(legacy_clothed, "legacy_random_pants"), "Replaced legacy clothing should remain in inventory")
 
 	var female := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
@@ -68,7 +68,7 @@ func _run() -> void:
 	_check(String(female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female NPC should receive the bikini top in the bra slot")
 	_check(not female.equipped_item_data.has("shirt") and not female.equipped_item_data.has("shoes"), "Female NPC should not layer generic outer Ara clothing over the fitted set")
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("skirt", "female")):
-		_check(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female NPC should receive a fitted skirt in the pants slot")
+		_check(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female NPC should receive a fitted skirt in its independent slot")
 	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
 	var female_skirt: Dictionary = female.equipped_item_data.get("skirt", {})
@@ -149,7 +149,7 @@ func _run() -> void:
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 		var player_slider := float(player_fit_sliders.get(slider_name, -1.0))
 		_check(player_slider >= 0.4 and player_slider <= 0.7, "Unspecified player brief slider %s should use the procedural 0.4–0.7 range" % slider_name)
-	_check(not player_start.equipped_item_data.has("shirt") and player_start.equipped_item_data.has("pants") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
+	_check(not player_start.equipped_item_data.has("shirt") and player_start.equipped_item_data.has("skirt") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
 	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
 	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
 
