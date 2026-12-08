@@ -295,7 +295,7 @@ static func sync_from_evergreen_history(simulation: WorldSimulation, companion_i
 	var id := _canonical_id(companion_id)
 	var counts: Dictionary = {}
 	for topic_id in ["crown_aftermath", "injury_check", "shared_burden", "measure_aftermath", "concordance_aftermath", "thessaly", "lich_response", "road_smalltalk", "old_stories", "boundary_aftermath", "aelwen_accord", "nessa", "empty_blind_aftermath", "northwatch", "institutions", "uncounted_aftermath", "aldric", "death_and_necromancy"]:
-		counts[topic_id] = CompanionEvergreenDialogueService.use_count_for_companion(simulation, id, topic_id)
+		counts[topic_id] = _evergreen_use_count(simulation, id, topic_id)
 	var personality_state: Variant = simulation.get_meta("companion_personality_dialogue_state", {}) if simulation != null else {}
 	var personality_topics: Dictionary = personality_state.get("topics", {}) if personality_state is Dictionary else {}
 	for topic_id_value in TOPIC_TRAITS.get(id, {}):
@@ -362,6 +362,17 @@ static func sync_from_evergreen_history(simulation: WorldSimulation, companion_i
 		if engagement > 0: learn_to(simulation, id, "engagement", engagement, "evergreen_engagement")
 		var impermanence := mini(3, int(counts.get("death_and_necromancy", 0)) + int(counts.get("lich_response", 0)))
 		if impermanence > 0: learn_to(simulation, id, "impermanence", impermanence, "evergreen_impermanence")
+
+static func _evergreen_use_count(simulation: WorldSimulation, companion_id: String, topic_id: String) -> int:
+	if simulation == null:
+		return 0
+	var saved_state: Variant = simulation.get_meta("companion_evergreen_dialogue_state", {})
+	if not saved_state is Dictionary:
+		return 0
+	var companion_state: Dictionary = saved_state.get(companion_id, {})
+	var topic_state: Dictionary = companion_state.get(topic_id, {})
+	return int(topic_state.get("uses", 0))
+
 
 static func to_dict(simulation: WorldSimulation) -> Dictionary:
 	return state_for(simulation).duplicate(true)
