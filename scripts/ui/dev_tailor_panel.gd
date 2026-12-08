@@ -35,15 +35,15 @@ func _ready() -> void:
   var id := String(garment.get("id", ""))
   garment_picker.add_item(String(garment.get("name", id)))
   garment_picker.set_item_metadata(garment_picker.item_count - 1, id)
- layout.add_child(_field(layout, "Garment", garment_picker))
+ _field(layout, "Garment", garment_picker)
  material_picker = OptionButton.new()
  for material_id in GarmentCatalog.get_material_ids():
   material_picker.add_item(material_id.replace("_", " ").capitalize())
   material_picker.set_item_metadata(material_picker.item_count - 1, material_id)
- layout.add_child(_field(layout, "Fabric", material_picker))
+ _field(layout, "Fabric", material_picker)
  colour_edit = LineEdit.new()
  colour_edit.text = "#6F8298"
- layout.add_child(_field(layout, "Colour (hex)", colour_edit))
+ _field(layout, "Colour (hex)", colour_edit)
  opacity_slider = _add_slider(layout, "Transparency / opacity", "opacity", 0.0, 1.0, 1.0)
  for key in ["rise", "front_coverage", "back_coverage", "leg_cut", "skirt_length_ratio", "skirt_hem_width_ratio", "skirt_top", "skirt_hem_depth_ratio", "skirt_flare_start", "skirt_flare_curve", "skirt_looseness", "skirt_ease_ratio"]:
   var maximum := 1.0
