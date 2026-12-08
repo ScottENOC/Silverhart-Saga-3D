@@ -6,7 +6,7 @@
 
 This is a tracking ledger, not a claim that a static profile or quest resource is playable. Unverified fields remain `not_assessed` rather than being inferred from file presence.
 
-**Current quest reconciliation (2026-12-08):** the row-level quest status snapshot below predates PRs #785 and #794 and its `missing_exact_id` flags are stale. The refreshed source-to-target census and outstanding mechanic list are in [the 2026-12-08 quest mechanics reconciliation](campaign2_quest_mechanics_reconciliation_2026-12-08.md). At the post-#794 `dev` snapshot, 71 of 72 source IDs have target-side content or an adapted module; `orc_stronghold_trust` is the remaining source quest with no target implementation found. Do not use the old row-level missing-ID totals as current counts.
+**Current quest reconciliation (2026-12-08):** the row-level quest status snapshot below predates PRs #785 and #794 and its `missing_exact_id` flags are stale. The refreshed source-to-target census and outstanding mechanic list are in [the 2026-12-08 quest mechanics reconciliation](campaign2_quest_mechanics_reconciliation_2026-12-08.md). At the 2026-12-08 `dev` snapshot, all 72 source IDs have an exact target quest definition or adapted content record. This is identifier coverage, not behaviour parity: `orc_stronghold_trust` is registered in `CompanionCampaignContent`, but its troll encounter, death/objective completion hook, +25 orc standing, +40 gold and +150 XP reward, and common Grukk world-dialogue route are not implemented. Do not use the old row-level missing-ID totals as current counts.
 
 ## Status vocabulary and ownership
 
@@ -215,7 +215,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `missing_child` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `necromancer_hunt` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `necromancer_lichdom` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `orc_stronghold_trust` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `orc_stronghold_trust` | content_recorded_unverified | spatial_dependency_pending | `CompanionCampaignContent` quest definition; `campaign2_settlement_layouts.json` Skarnak's Hold record | Exact target ID and partial Grukk dialogue exist. Denning troll placement, death/objective completion, +25 orc standing, +40 gold, +150 XP, persistence and common world-dialogue route remain unimplemented; do not mark migrated |
 | `ore_road_reopened` | logic_tested | adapter_pending | PR #677 / `tests/test_campaign_quest_service.gd` | Peaceful diplomacy completion, two-goblin straggler ambush, one-time 40 gold/60 XP reward, prosperity effects and optional three-ore donation are covered; Corran live interaction still needs in-world validation |
 | `oskars_wager` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `reddale_cut` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
