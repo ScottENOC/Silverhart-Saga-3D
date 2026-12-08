@@ -139,7 +139,7 @@ static func state_for(simulation: WorldSimulation) -> Dictionary:
 	if not value is Dictionary:
 		value = {"companions": {}}
 		simulation.set_meta(META_KEY, value)
-	if not value.get("companions", {}) is Dictionary:
+	if not (value.get("companions", {}) is Dictionary):
 		value["companions"] = {}
 	return value
 
