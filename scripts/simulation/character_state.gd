@@ -58,8 +58,9 @@ var ironman_mode: bool = false
 var gender_presentation: String = "Masculine"
 var pronouns: String = "they/them"
 var facing_direction: int = 2 # HexGrid direction index; 2 initially faces the W key direction.
-var health: int = 100
-var max_health: int = 100
+var base_health: int = 10
+var health: int = 10
+var max_health: int = 10
 ## Runtime-only portrait supplied by the 3D presentation layer when available.
 var portrait_texture: Texture2D
 var side: String = "neutral"
@@ -238,9 +239,13 @@ func sync_skill_effects() -> void:
 	var health_rank := maxi(0, int(skills.get("health", 0)))
 	var previous_health_rank := maxi(0, int(skill_effect_ranks_applied.get("health", 0)))
 	var health_delta := health_rank - previous_health_rank
+	var expected_max_health := maxi(1, base_health + health_rank * 10)
 	if health_delta != 0:
-		max_health = maxi(1, max_health + health_delta * 10)
-		health = clampi(health + health_delta * 10, -max_health, max_health)
+		health += health_delta * 10
+	elif max_health != expected_max_health:
+		health = roundi(float(health) * float(expected_max_health) / float(maxi(1, max_health)))
+	max_health = expected_max_health
+	health = clampi(health, -max_health, max_health)
 	skill_effect_ranks_applied["health"] = health_rank
 	quick_recovery_rank = clampi(int(skills.get("quickRecovery", 0)), 0, ActionEconomy.MAX_QUICK_RECOVERY_RANK)
 	var rate_rank := maxi(0, int(skills.get("timePointRate", 0)))
@@ -403,6 +408,7 @@ func to_dict() -> Dictionary:
 		"axial_q": axial.x,
 		"axial_r": axial.y,
 		"facing_direction": facing_direction,
+		"base_health": base_health,
 		"health": health,
 		"max_health": max_health,
 		"side": side,
@@ -531,8 +537,8 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	state.ironman_mode = bool(data.get("ironman_mode", false))
 	state.gender_presentation = String(data.get("gender_presentation", "Masculine"))
 	state.pronouns = String(data.get("pronouns", "they/them"))
-	state.health = int(data.get("health", 100))
-	state.max_health = int(data.get("max_health", 100))
+	state.health = int(data.get("health", 10))
+	state.max_health = int(data.get("max_health", 10))
 	state.side = String(data.get("side", "neutral"))
 	state.base_damage = int(data.get("base_damage", 1))
 	state.to_hit_melee = float(data.get("to_hit_melee", 0.0))
@@ -590,8 +596,28 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	state.mounted_original_combat_dormant = bool(data.get("mounted_original_combat_dormant", false))
 	state.skill_effect_ranks_applied = data.get("skill_effect_ranks_applied", {}).duplicate(true)
 	state.health_regen_remainder = maxf(0.0, float(data.get("health_regen_remainder", 0.0)))
+	var saved_health_rank := maxi(0, int(state.skills.get("health", 0)))
+	if data.has("base_health"):
+		state.base_health = maxi(1, int(data.get("base_health", 10)))
+	else:
+		var has_creature_health := not state.creature_kind.is_empty() or state.tags.has("animal")
+		if has_creature_health:
+			state.base_health = maxi(1, state.max_health - saved_health_rank * 10)
+		else:
+			var inferred_base_health := maxi(1, state.max_health - saved_health_rank * 10)
+			# The old monster factory's fallback was also 100 HP. Authored humanoid
+			# templates generally use 10/20 HP, so migrate that fallback value.
+			if state.tags.has("campaign2_monster_npc"):
+				state.base_health = 10 if inferred_base_health == 100 else inferred_base_health
+			else:
+				state.base_health = 10
+			var previous_max_health := maxi(1, state.max_health)
+			var migrated_max_health := state.base_health + saved_health_rank * 10
+			state.health = roundi(float(state.health) * float(migrated_max_health) / float(previous_max_health))
+			state.max_health = migrated_max_health
+		state.skill_effect_ranks_applied["health"] = saved_health_rank
 	if not data.has("skill_effect_ranks_applied"):
-		state.skill_effect_ranks_applied["health"] = maxi(0, int(state.skills.get("health", 0)))
+		state.skill_effect_ranks_applied["health"] = saved_health_rank
 	state.sync_skill_effects()
 	state.equipment = data.get("equipment", {}).duplicate(true)
 	var saved_inventory: Array = data.get("inventory", [])

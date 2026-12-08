@@ -46,6 +46,14 @@ static func _pool_options(character: CharacterState, skill: Dictionary) -> Array
 		options.append(tree)
 	elif tree != "misc" and int(character.attributes.get("wildcard", 0)) > 0:
 		options.append("wildcard")
+	# Authored monster NPCs can exceed player skill-rank caps. When their
+	# racial/class pools are exhausted, source-authored extra ranks may draw
+	# from another remaining pool rather than being silently discarded.
+	if options.is_empty() and character.tags.has("campaign2_monster_npc"):
+		for pool in character.attributes:
+			if int(character.attributes.get(pool, 0)) > 0:
+				options.append(String(pool))
+		options.sort()
 	return options
 
 static func _dynamic_prerequisite_met(character: CharacterState, skill: Dictionary, context: Dictionary) -> bool:
@@ -82,7 +90,7 @@ static func can_purchase(character: CharacterState, skill_id: String, context: D
 		return {"ok": false, "reason": "quest_granted_only"}
 	var current_rank := maxi(0, int(character.skills.get(skill_id, 0)))
 	var max_ranks := int(skill.get("max_ranks", 0))
-	if max_ranks > 0 and current_rank >= max_ranks:
+	if max_ranks > 0 and current_rank >= max_ranks and not character.tags.has("campaign2_monster_npc"):
 		return {"ok": false, "reason": "maximum_rank_reached"}
 	var prerequisite_value: Variant = skill.get("prerequisite", null)
 	var prerequisite := "" if prerequisite_value == null else String(prerequisite_value)

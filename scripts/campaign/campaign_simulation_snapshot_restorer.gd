@@ -28,8 +28,16 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 				if existing == null:
 					push_warning("Save references unknown base character '%s'; skipped." % character_id)
 					continue
-				var merged := existing.to_dict()
+				var base_record := existing.to_dict()
+				var merged := base_record.duplicate(true)
 				merged.merge(diff, true)
+				var legacy_uninitialised: bool = diff.has("skill_progression_initialized") and not bool(diff.get("skill_progression_initialized", false))
+				var stale_wren_class: bool = character_id == "companion_wren_talbot" and (
+					(diff.has("class_level_sequence") and diff.get("class_level_sequence", []) != base_record.get("class_level_sequence", []))
+					or (diff.has("character_class") and diff.get("character_class", "") != base_record.get("character_class", ""))
+				)
+				if existing.skill_progression_initialized and (legacy_uninitialised or stale_wren_class):
+					_preserve_base_progression(merged, base_record)
 				restored = CharacterState.from_dict(merged)
 			restored.id = character_id
 			restored_states.append(restored)
@@ -120,3 +128,17 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 		simulation.building_registry.load_dict(building_data)
 
 	return {"ok": true}
+
+static func _preserve_base_progression(merged: Dictionary, base_record: Dictionary) -> void:
+	var explicit_fields := [
+		"attributes", "skills", "race", "character_class", "level",
+		"class_levels", "class_level_sequence", "progression_mode",
+		"free_skill_ranks", "base_health", "base_damage",
+		"to_hit_melee", "to_hit_ranged", "base_reduction",
+		"armour_reduction", "shield_reduction", "helmet_reduction",
+		"temp_reduction", "passive_dodge", "max_time_points",
+		"movement_speed", "base_movement_speed"
+	]
+	for key in base_record.keys():
+		if key.begins_with("skill_") or key.begins_with("npc_") or explicit_fields.has(key):
+			merged[key] = base_record[key]

@@ -137,6 +137,36 @@ static func damage_reduction(target: CharacterState) -> int:
 	reduction += 2 * int(target.skills.get("spectral_form", 0) > 0)
 	return maxi(0, reduction)
 
+static func attack_range_for(attacker: CharacterState, map_data: HexMapData = null, target: CharacterState = null) -> int:
+	if attacker == null:
+		return 1
+	var weapon_id := String(attacker.equipment.get("weapon", ""))
+	var weapon: Dictionary = attacker.equipped_item_data.get("weapon", {})
+	if weapon.is_empty() and not weapon_id.is_empty():
+		weapon = ItemCatalog.get_definition(weapon_id)
+	var result := maxi(1, 1 + int(weapon.get("range", 0)))
+	if weapon_skill_family(weapon_id, weapon) == "bow":
+		result += maxi(0, int(attacker.skills.get("elf_bow_range", 0))) * 4
+	if String(weapon.get("subType", "")) == "ranged" and map_data != null and target != null:
+		if map_data.has_cell(attacker.axial) and map_data.has_cell(target.axial):
+			if map_data.elevation_at(attacker.axial) > map_data.elevation_at(target.axial):
+				result += 2
+	return result
+
+
+static func validate_attack_target(map_data: HexMapData, attacker: CharacterState, target: CharacterState) -> Dictionary:
+	if attacker == null or target == null:
+		return {"ok": false, "reason": "missing_combatant"}
+	var distance := HexGrid.distance(attacker.axial, target.axial)
+	var attack_range := attack_range_for(attacker, map_data, target)
+	if distance > attack_range:
+		return {"ok": false, "reason": "target_out_of_range", "distance": distance, "range": attack_range}
+	if map_data != null and map_data.has_cell(attacker.axial) and map_data.has_cell(target.axial):
+		if not VisionRules.has_line_of_sight(map_data, attacker.axial, target.axial):
+			return {"ok": false, "reason": "line_of_sight_blocked", "distance": distance, "range": attack_range}
+	return {"ok": true, "distance": distance, "range": attack_range}
+
+
 static func resolve_attack(
 	attacker: CharacterState,
 	target: CharacterState,

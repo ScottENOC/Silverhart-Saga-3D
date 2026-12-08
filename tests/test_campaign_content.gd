@@ -427,44 +427,83 @@ func _test_farmstead_dire_wolf_encounter() -> void:
 	simulation.free()
 
 func _test_hollowmere_encounter() -> void:
+	var manifest_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
+	_check(manifest_file != null, "Hollowmere encounter test should load the authored NPC manifest")
+	if manifest_file == null:
+		return
+	var manifest: Dictionary = JSON.parse_string(manifest_file.get_as_text())
+	var profiles_by_game_id: Dictionary = {}
+	for profile_value in manifest.get("characters", []):
+		if profile_value is Dictionary:
+			profiles_by_game_id[String(profile_value.get("game_id", ""))] = profile_value
+	var loadouts := CampaignCharacterFactory.load_starting_loadouts()
 	var simulation := WorldSimulation.new()
-	var player := CharacterState.new("player", "Adventurer", Vector2i(0, 0))
-	player.side = "player"
+	var player := CharacterCreationRules.create_player_state({
+		"name": "Adventurer", "race": "human", "character_class": "fighter",
+		"game_mode": "campaign", "campaign_id": "2", "difficulty_mode": "normal"
+	}, "player", Vector2i(0, 0))
 	player.time_points = 151.0
 	simulation.register_character(player)
-	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	var wren := CampaignCharacterFactory.create_npc_state(
+		"companion_wren_talbot", "Wren Talbot", Vector2i(0, 1),
+		profiles_by_game_id.get("companion_wren_talbot", {}), loadouts
+	)
 	simulation.register_character(wren)
-	for entry in [["dray_coltayne", Vector2i(0, 1)], ["tomlin_brask", Vector2i(1, 1)], ["hask_greel", Vector2i(2, 1)]]:
-		var enemy := CharacterState.new(String(entry[0]), String(entry[0]), entry[1])
-		simulation.register_character(enemy)
-	var garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(3, 1))
-	simulation.register_character(garrick)
-	var mira := CharacterState.new("mira_ashbrook", "Mira Ashbrook", Vector2i(4, 1))
-	simulation.register_character(mira)
-	var oskar := CharacterState.new("oskar_vinn", "Oskar Vinn", Vector2i(5, 1))
-	simulation.register_character(oskar)
-	var bystander := CharacterState.new("wick_hallow", "Wick Hallow", Vector2i(6, 1))
-	simulation.register_character(bystander)
+	var dray := CampaignCharacterFactory.create_npc_state("dray_coltayne", "Dray Coltayne", Vector2i(1, 1), profiles_by_game_id.get("dray_coltayne", {}), loadouts)
+	var tomlin := CampaignCharacterFactory.create_npc_state("tomlin_brask", "Tomlin Brask", Vector2i(2, 1), profiles_by_game_id.get("tomlin_brask", {}), loadouts)
+	var hask := CampaignCharacterFactory.create_npc_state("hask_greel", "Hask Greel", Vector2i(1, 0), profiles_by_game_id.get("hask_greel", {}), loadouts)
+	var garrick := CampaignCharacterFactory.create_npc_state("garrick_holt", "Garrick Holt", Vector2i(2, 0), profiles_by_game_id.get("garrick_holt", {}), loadouts)
+	var mira := CampaignCharacterFactory.create_npc_state("mira_ashbrook", "Mira Ashbrook", Vector2i(3, 1), profiles_by_game_id.get("mira_ashbrook", {}), loadouts)
+	var oskar := CampaignCharacterFactory.create_npc_state("oskar_vinn", "Oskar Vinn", Vector2i(4, 1), profiles_by_game_id.get("oskar_vinn", {}), loadouts)
+	var bystander := CampaignCharacterFactory.create_npc_state("wick_hallow", "Wick Hallow", Vector2i(5, 1), profiles_by_game_id.get("wick_hallow", {}), loadouts)
+	for combatant in [dray, tomlin, hask, garrick, mira, oskar, bystander]:
+		simulation.register_character(combatant)
+	var balance_probe := CharacterState.new("balance_probe", "Balance Probe")
+	for combatant in [player, wren, dray, tomlin, hask, garrick, mira, oskar]:
+		var balance_options := CombatRules.options_with_skill_ranks(combatant, balance_probe, {})
+		var sample_damage := CombatRules.raw_damage(combatant, balance_options)
+		var sample_hit_chance := CombatRules.hit_chance(combatant, balance_probe, balance_options)
+		var damage_reduction := CombatRules.damage_reduction(combatant)
+		print("[HollowmereBuild] id=%s class=%s level=%d hp=%d/%d base=%d hit=%d raw_damage=%d reduction=%d skills=%s equipment=%s" % [
+			combatant.id, combatant.character_class, combatant.level,
+			combatant.health, combatant.max_health, combatant.base_health,
+			sample_hit_chance, sample_damage, damage_reduction,
+			combatant.skills, combatant.equipment
+		])
+	_check(dray.class_level_sequence.size() == 3 and dray.character_class == "fighter", "Dray should retain his source level-three Fighter build")
+	_check(wren.class_level_sequence.size() == 1 and wren.character_class == "rogue", "Wren should retain her current level-one Rogue build")
+	var combatant_stats_before := {}
+	for combatant in [player, wren, dray, tomlin, hask, garrick, mira, oskar]:
+		combatant_stats_before[combatant.id] = {
+			"health": combatant.health,
+			"max_health": combatant.max_health,
+			"skills": combatant.skills.duplicate(true),
+			"base_damage": combatant.base_damage,
+			"to_hit_melee": combatant.to_hit_melee
+		}
+	var dray_max_health_before := dray.max_health
+	var dray_skills_before := dray.skills.duplicate(true)
 	var started := HollowmereEncounter.start(simulation)
 	_check(bool(started.get("ok", false)), "Hollowmere encounter should start with its authored cast")
 	_check(simulation.is_in_combat)
 	_check(player.side == "player" and wren.side == "player")
 	_check(not player.combat_dormant and not wren.combat_dormant)
-	_check(simulation.get_character("dray_coltayne").side == "enemy")
-	_check(not simulation.get_character("dray_coltayne").combat_dormant)
-	_check(simulation.get_character("dray_coltayne").health == 130)
+	_check(dray.side == "enemy" and not dray.combat_dormant)
+	_check(dray.health == dray_max_health_before and dray.max_health == dray_max_health_before, "The encounter must not overwrite Dray's progression-derived health")
+	_check(dray.skills == dray_skills_before and dray.base_damage == 1 and dray.to_hit_melee == 0.0, "The encounter must not replace Dray's skill build, base damage or hit modifiers")
+	_check(dray.max_health == dray.base_health + int(dray.skills.get("health", 0)) * 10, "Dray's HP should be base health plus purchased Health ranks")
+	for combatant in [player, wren, dray, tomlin, hask, garrick, mira, oskar]:
+		var before: Dictionary = combatant_stats_before[combatant.id]
+		_check(combatant.health == int(before.health) and combatant.max_health == int(before.max_health), "Hollowmere encounter setup must preserve %s's progression-derived health" % combatant.id)
+		_check(combatant.skills == before.skills and combatant.base_damage == int(before.base_damage) and is_equal_approx(combatant.to_hit_melee, float(before.to_hit_melee)), "Hollowmere encounter setup must preserve %s's skill-derived attack stats" % combatant.id)
 	_check(is_equal_approx(player.time_points, 100.0), "The protagonist should begin at 100 TP despite exploration-time accumulation")
 	_check(is_equal_approx(wren.time_points, 100.0), "Wren should begin at 100 TP")
-	_check(is_equal_approx(simulation.get_character("dray_coltayne").time_points, 100.0), "Encounter enemies should begin at 100 TP")
+	_check(is_equal_approx(dray.time_points, 100.0), "Encounter enemies should begin at 100 TP")
 	_check(is_equal_approx(garrick.time_points, 100.0), "Authored allies should begin at 100 TP")
 	_check(garrick.side == "player" and mira.side == "player" and oskar.side == "player", "Garrick, Mira and Oskar should join the player side")
 	_check(not garrick.combat_dormant and not mira.combat_dormant and not oskar.combat_dormant, "Tavern allies should receive AI combat turns")
 	_check(bystander.combat_dormant and bystander.side == "neutral", "Other tavern bystanders must not enter combat initiative")
 	simulation.advance_world_seconds(0.1)
-	# The encounter now intentionally normalises all combatants to 100 TP, so
-	# initiative is no longer won by the player's old 151 TP exploration value.
-	# Select the player explicitly here to keep this test focused on the attack
-	# resolver rather than scheduler tie-breaking.
 	simulation.turn_scheduler.current_character_id = "player"
 	_check(simulation.get_current_turn_character() == player, "The player should be selected for the attack-resolver test turn")
 	var attack := simulation.try_attack_character("player", "hask_greel", {"time_point_cost": 10.0, "weapon_id": "sword"}, 9127)
@@ -478,13 +517,13 @@ func _test_hollowmere_encounter() -> void:
 	_check(garrick.time_points == 80.0, "AI allies should forfeit unused TP after their single action")
 	_check(not HollowmereEncounter.enemies_defeated(simulation))
 	_check(not HollowmereEncounter.party_defeated(simulation))
-	simulation.get_character("dray_coltayne").apply_damage(1000)
-	simulation.get_character("tomlin_brask").apply_damage(1000)
-	simulation.get_character("hask_greel").apply_damage(1000)
+	dray.apply_damage(1000)
+	tomlin.apply_damage(1000)
+	hask.apply_damage(1000)
 	_check(HollowmereEncounter.enemies_defeated(simulation), "Downed or dead Ironbond soldiers should end the encounter")
 	_check(not HollowmereEncounter.party_defeated(simulation))
-	simulation.get_character("player").apply_damage(1000)
-	simulation.get_character("companion_wren_talbot").apply_damage(1000)
+	player.apply_damage(1000)
+	wren.apply_damage(1000)
 	_check(not HollowmereEncounter.party_defeated(simulation), "The three tavern allies should be able to keep fighting after the main pair fall")
 	garrick.apply_damage(1000)
 	mira.apply_damage(1000)

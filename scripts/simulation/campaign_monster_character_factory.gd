@@ -39,12 +39,18 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		push_error("Monster NPC %s has no resolved source template '%s'." % [character_id, monster_type])
 		return null
 
-	var base_hp := maxi(1, int(profile.get("base_hp", template.get("base_hp", 100))))
+	var is_progression_humanoid := _is_progression_humanoid(monster_type)
+	var base_hp := maxi(1, int(profile.get("base_hp", template.get("base_hp", 10))))
 	var state := CharacterState.new(character_id, String(profile.get("name", character_id)), spawn_hex)
+	if not is_progression_humanoid:
+		state.creature_kind = monster_type
 	state.progression_mode = "npc"
 	state.race = _race_for_monster_type(monster_type)
 	state.side = String(profile.get("side", "neutral"))
 	state.combat_dormant = state.side == "neutral"
+	if is_progression_humanoid:
+		_append_tag(state, "campaign2_monster_npc")
+	state.base_health = base_hp
 	state.max_health = base_hp
 	state.health = base_hp
 
@@ -52,21 +58,80 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 	if not skills_value is Dictionary:
 		push_error("Monster NPC %s has invalid source combat skills." % character_id)
 		return null
-	state.skills = skills_value.duplicate(true)
-	state.sync_skill_effects()
-
-	# Source defaultEquipment:'random'/'savage' rolls an archetype and spends
-	# three ranks down its priority list. Use a stable per-identity roll so
-	# streamed/reloaded named NPCs retain the same authored build.
+	var archetype_skills: Array = []
+	# Equipment is applied before progression so weapon and armour prerequisites
+	# are checked against the actual loadout.
 	if bool(profile.get("uses_template_equipment", false)):
-		_apply_template_equipment(state, template)
+		archetype_skills = _apply_template_equipment(state, template)
 	else:
 		_equip_source_items(state, profile.get("custom_equipment", []))
+
+	if is_progression_humanoid:
+		var preferred_skills: Dictionary = {}
+		var innate_skills: Dictionary = {}
+		for skill_id_value in skills_value:
+			var skill_id := String(skill_id_value)
+			var rank := maxi(0, int(skills_value[skill_id_value]))
+			var skill_definition := SkillCatalog.get_skill(skill_id)
+			if skill_definition.is_empty() or String(skill_definition.get("tree", "")) == "monster_skills":
+				innate_skills[skill_id] = rank
+			else:
+				preferred_skills[skill_id] = rank
+		# Monster templates historically supplied fixed skill ranks. Purchase
+		# those exact ranks through SkillProgression instead of copying them.
+		# Random/savage archetypes contribute their first three source priorities.
+		for archetype_index in range(mini(3, archetype_skills.size())):
+			var archetype_skill := String(archetype_skills[archetype_index])
+			preferred_skills[archetype_skill] = maxi(1, int(preferred_skills.get(archetype_skill, 0)))
+		var requested_ranks := 0
+		for rank_value in preferred_skills.values():
+			requested_ranks += maxi(0, int(rank_value))
+		var class_priorities: Array[String] = []
+		for skill_id in preferred_skills:
+			var class_id := _class_for_skill(String(skill_id), SkillCatalog.get_skill(String(skill_id)))
+			if not class_priorities.has(class_id):
+				class_priorities.append(class_id)
+		if class_priorities.is_empty():
+			class_priorities.append("fighter")
+		var inferred_level := maxi(1, ceili(float(requested_ranks) / 3.0))
+		var level := maxi(maxi(inferred_level, class_priorities.size()), int(profile.get("level", template.get("level", 1))))
+		var build_result: Dictionary = {}
+		var all_authored_ranks_purchased := false
+		for attempt in range(16):
+			var class_sequence: Array[String] = []
+			for class_index in range(level):
+				class_sequence.append(class_priorities[class_index % class_priorities.size()])
+			build_result = NPCSkillSpending.build_authored(
+				state, state.race, class_sequence, preferred_skills,
+				"monster-npc:" + character_id,
+				{"innate_skills": innate_skills, "spend_remaining_points": false, "force_rebuild": attempt > 0}
+			)
+			if not bool(build_result.get("ok", false)):
+				push_error("Could not build monster NPC progression for %s: %s" % [character_id, build_result])
+				return null
+			all_authored_ranks_purchased = true
+			for skill_id in preferred_skills:
+				if int(state.skills.get(skill_id, 0)) < int(preferred_skills[skill_id]):
+					all_authored_ranks_purchased = false
+					break
+			if all_authored_ranks_purchased:
+				break
+			level += 1
+		if not all_authored_ranks_purchased:
+			push_error("Monster NPC %s could not afford all source skill ranks through its inferred class progression." % character_id)
+			return null
+		state.base_health = base_hp
+		state.max_health = base_hp + maxi(0, int(state.skills.get("health", 0))) * 10
+		state.health = state.max_health
+	else:
+		state.skills = skills_value.duplicate(true)
+		state.sync_skill_effects()
 
 	# Some source bosses explicitly assign hp/maxHp after createMonster. These
 	# absolute values take precedence over the template + skill-derived total.
 	if profile.has("max_health"):
-		state.max_health = maxi(1, int(profile.get("max_health", state.max_health)))
+		state.base_health = maxi(1, int(profile.get("max_health", state.max_health)) - maxi(0, int(state.skills.get("health", 0))) * 10)
+		state.max_health = state.base_health + maxi(0, int(state.skills.get("health", 0))) * 10
 	if profile.has("health"):
 		state.health = clampi(int(profile.get("health", state.max_health)), -state.max_health, state.max_health)
 	else:
@@ -86,12 +151,12 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 	return state
 
 
-static func _apply_template_equipment(state: CharacterState, template: Dictionary) -> void:
+static func _apply_template_equipment(state: CharacterState, template: Dictionary) -> Array:
 	var policy := String(template.get("default_equipment_policy", ""))
 	if policy in ["random", "savage"]:
 		var pool: Array = SAVAGE_ARCHETYPES if policy == "savage" else COMBAT_ARCHETYPES
 		if pool.is_empty():
-			return
+			return []
 		var archetype: Dictionary = pool[posmod(state.id.hash(), pool.size())]
 		var item_specs: Array = [{"id":String(archetype.get("weapon", ""))}]
 		var offhand_id := String(archetype.get("offhand", ""))
@@ -106,15 +171,12 @@ static func _apply_template_equipment(state: CharacterState, template: Dictionar
 			item_specs.append({"id":helmet_id})
 		_equip_source_items(state, item_specs)
 		var skill_priority: Array = archetype.get("skills", [])
-		for index in range(mini(3, skill_priority.size())):
-			var skill_id := String(skill_priority[index])
-			state.skills[skill_id] = int(state.skills.get(skill_id, 0)) + 1
-		state.sync_skill_effects()
 		_append_tag(state, "combat_archetype:" + String(archetype.get("id", "")))
-		return
+		return skill_priority
 	var default_items: Variant = template.get("default_equipment", [])
 	if default_items is Array:
 		_equip_source_items(state, default_items)
+	return []
 
 
 static func _equip_source_items(state: CharacterState, item_specs: Variant) -> void:
@@ -155,13 +217,34 @@ static func _append_tag(state: CharacterState, tag: String) -> void:
 		state.tags.append(normalized)
 
 
+static func _class_for_skill(skill_id: String, definition: Dictionary) -> String:
+	var tree := String(definition.get("tree", ""))
+	if tree == "divine" or skill_id == "learn_heal":
+		return "cleric"
+	if tree == "arcane" or skill_id == "learn_firebolt":
+		return "wizard"
+	if tree == "nature" or skill_id == "learn_summon_animal":
+		return "druid"
+	if tree == "monk":
+		return "monk"
+	if tree in ["rogue", "agility"] or skill_id.begins_with("stealth_") or skill_id.begins_with("dagger_"):
+		return "rogue"
+	return "fighter"
+
+
+static func _is_progression_humanoid(monster_type: String) -> bool:
+	return monster_type in ["goblin", "elite_goblin", "orc", "ogre", "troll", "minotaur", "harpy", "revenant", "skeleton", "zombie"]
+
+
 static func _race_for_monster_type(monster_type: String) -> String:
 	match monster_type:
 		"goblin", "elite_goblin":
 			return "goblin"
-		"orc":
-			return "orc"
 		"revenant":
-			return "undead"
+			return "revenant"
+		"skeleton":
+			return "skeleton"
+		"zombie":
+			return "zombie"
 		_:
 			return monster_type

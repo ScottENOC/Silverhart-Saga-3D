@@ -46,11 +46,21 @@ func _initialize() -> void:
 					push_error("Monster-backed NPC %s lost source template skill %s." % [character_id, skill_id])
 					quit(1)
 					return
-		elif state.skills != profile.get("custom_skills", {}):
-			push_error("Monster-backed NPC %s lost source-authored custom combat skills." % character_id)
-			quit(1)
-			return
-		var expected_max_hp := int(profile.get("max_health", int(profile.get("base_hp", 100)) + int(state.skills.get("health", 0)) * 10))
+		else:
+			var custom_skills: Dictionary = profile.get("custom_skills", {})
+			for skill_id in custom_skills:
+				var expected_rank := int(custom_skills[skill_id])
+				var skill_definition := SkillCatalog.get_skill(String(skill_id))
+				var is_innate := skill_definition.is_empty() or String(skill_definition.get("tree", "")) == "monster_skills"
+				if int(state.skills.get(skill_id, 0)) < expected_rank:
+					push_error("Monster-backed NPC %s lost source-authored skill %s." % [character_id, skill_id])
+					quit(1)
+					return
+				if not is_innate and int(state.skill_spent_by_id.get(skill_id, 0)) + int(state.free_skill_ranks.get(skill_id, 0)) < expected_rank:
+					push_error("Monster-backed NPC %s did not account for source skill %s through SkillProgression or an innate racial rank." % [character_id, skill_id])
+					quit(1)
+					return
+		var expected_max_hp := int(profile.get("max_health", int(profile.get("base_hp", 10)) + int(state.skills.get("health", 0)) * 10))
 		var expected_hp := int(profile.get("health", expected_max_hp))
 		if state.health != expected_hp or state.max_health != expected_max_hp:
 			push_error("Monster-backed NPC %s has incorrect health: %d/%d expected %d/%d." % [character_id, state.health, state.max_health, expected_hp, expected_max_hp])

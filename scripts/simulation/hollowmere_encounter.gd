@@ -8,17 +8,7 @@ const ENEMY_IDS: Array[String] = ["dray_coltayne", "tomlin_brask", "hask_greel"]
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const HOLLOWMERE_CAMPAIGN_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 
-const ALLY_PROFILES := {
-	"garrick_holt": {"health": 100, "damage": 3, "melee_hit": 5, "skills": {"club_hit": 1, "club_dmg": 1}},
-	"mira_ashbrook": {"health": 100, "damage": 1, "melee_hit": 5, "skills": {"dagger_hit": 1, "stealth_agility": 1}},
-	"oskar_vinn": {"health": 100, "damage": 3, "melee_hit": 5, "skills": {"sword_hit": 1, "sword_dmg": 1}}
-}
 
-const ENEMY_PROFILES := {
-	"dray_coltayne": {"health": 130, "damage": 3, "melee_hit": 5, "skills": {"sword_hit": 1, "sword_dmg": 1, "sword_parry": 1}},
-	"tomlin_brask": {"health": 115, "damage": 3, "melee_hit": 5, "skills": {"spear_hit": 1, "spear_dmg": 1}},
-	"hask_greel": {"health": 115, "damage": 3, "melee_hit": 5, "skills": {"axe_hit": 1, "axe_dmg": 1}}
-}
 
 
 static func start(simulation: WorldSimulation, additional_party_ids: Array[String] = []) -> Dictionary:
@@ -26,31 +16,22 @@ static func start(simulation: WorldSimulation, additional_party_ids: Array[Strin
 		return {"ok": false, "reason": "missing_simulation"}
 	if simulation.is_in_combat:
 		return {"ok": false, "reason": "combat_already_active"}
-	for character_id in COMBAT_ALLY_IDS + ENEMY_IDS:
-		if simulation.get_character(character_id) == null:
+	var progression_check_ids := COMBAT_ALLY_IDS + ENEMY_IDS
+	for party_id in additional_party_ids:
+		if not progression_check_ids.has(party_id):
+			progression_check_ids.append(party_id)
+	for character_id in progression_check_ids:
+		var combatant := simulation.get_character(character_id)
+		if combatant == null:
 			return {"ok": false, "reason": "missing_combatant", "character_id": character_id}
+		if not combatant.skill_progression_initialized:
+			return {"ok": false, "reason": "uninitialised_character_progression", "character_id": character_id}
 
 	for ally_id in ALLY_IDS:
-		var ally := simulation.get_character(ally_id)
-		var ally_profile: Dictionary = ALLY_PROFILES[ally_id]
-		ally.max_health = int(ally_profile["health"])
-		ally.health = ally.max_health
-		ally.base_damage = int(ally_profile["damage"])
-		ally.to_hit_melee = float(ally_profile["melee_hit"])
-		var ally_skills: Dictionary = ally_profile.get("skills", {})
-		ally.skills = ally_skills.duplicate(true)
-		ally.tags.append("hollowmere_defender")
+		_append_tag(simulation.get_character(ally_id), "hollowmere_defender")
 
 	for enemy_id in ENEMY_IDS:
-		var enemy := simulation.get_character(enemy_id)
-		var enemy_profile: Dictionary = ENEMY_PROFILES[enemy_id]
-		enemy.max_health = int(enemy_profile["health"])
-		enemy.health = enemy.max_health
-		enemy.base_damage = int(enemy_profile["damage"])
-		enemy.to_hit_melee = float(enemy_profile["melee_hit"])
-		var enemy_skills: Dictionary = enemy_profile.get("skills", {})
-		enemy.skills = enemy_skills.duplicate(true)
-		enemy.tags.append("ironbond_soldier")
+		_append_tag(simulation.get_character(enemy_id), "ironbond_soldier")
 
 	var encounter_party_ids: Array[String] = []
 	for party_id in COMBAT_ALLY_IDS:
@@ -101,6 +82,11 @@ static func finish(simulation: WorldSimulation, previous_states: Dictionary) -> 
 		if enemy != null:
 			enemy.side = "enemy"
 			enemy.combat_dormant = true
+
+
+static func _append_tag(character: CharacterState, tag: String) -> void:
+	if character != null and not character.tags.has(tag):
+		character.tags.append(tag)
 
 
 static func enemies_defeated(simulation: WorldSimulation) -> bool:

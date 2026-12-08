@@ -35,7 +35,7 @@
         "underwear": true,
         "shoes": "combat_boots",
         "hat": "none",
-        "weapon": "sword",
+        "weapon": "hunting_bow",
         "carry": "none",
         "accessories": [],
         "garmentStyles": {
@@ -80,7 +80,22 @@
         "starts_in_party": true,
         "never_voluntarily_leaves": true
       },
-      "extra_inventory": ["rucksack"]
+      "extra_inventory": [
+        "rucksack"
+      ],
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "rogue"
+        ],
+        "skill_picks": [
+          "health",
+          "bow_hit",
+          "bow_dmg"
+        ],
+        "seed": "canonical-companion:Wren Talbot",
+        "spend_remaining_points": false
+      }
     },
     {
       "id": "garrick_holt",
@@ -114,7 +129,7 @@
         "underwear": false,
         "shoes": "sandals",
         "hat": "none",
-        "weapon": "none",
+        "weapon": "club",
         "carry": "none",
         "accessories": [
           "belt"
@@ -143,7 +158,19 @@
         "legs": 0.68,
         "skinTint": "#DDAE8D"
       },
-      "dialogue_id": "garrick_holt"
+      "dialogue_id": "garrick_holt",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "club_hit",
+          "club_dmg"
+        ],
+        "seed": "hollowmere-source:garrick_holt"
+      }
     },
     {
       "id": "mira_ashbrook",
@@ -206,7 +233,19 @@
         "breasts": 0.43,
         "skinTint": "#C99A75"
       },
-      "dialogue_id": "mira_ashbrook"
+      "dialogue_id": "mira_ashbrook",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "rogue"
+        ],
+        "skill_picks": [
+          "health",
+          "dagger_hit",
+          "stealth_agility"
+        ],
+        "seed": "hollowmere-source:mira_ashbrook"
+      }
     },
     {
       "id": "oskar_vinn",
@@ -269,7 +308,19 @@
         "legs": 0.64,
         "skinTint": "#B98260"
       },
-      "dialogue_id": "oskar_vinn"
+      "dialogue_id": "oskar_vinn",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "sword_hit",
+          "sword_dmg"
+        ],
+        "seed": "hollowmere-source:oskar_vinn"
+      }
     },
     {
       "id": "wick_hallow",
@@ -330,7 +381,17 @@
         "legs": 0.4,
         "skinTint": "#70452F"
       },
-      "dialogue_id": "wick_hallow"
+      "dialogue_id": "wick_hallow",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "health"
+        ],
+        "seed": "hollowmere-source:wick_hallow"
+      }
     },
     {
       "id": "dray",
@@ -396,7 +457,23 @@
         "legs": 0.74,
         "skinTint": "#8F6045"
       },
-      "dialogue_id": "dray_coltayne"
+      "dialogue_id": "dray_coltayne",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter",
+          "fighter",
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "health",
+          "sword_hit",
+          "sword_dmg",
+          "sword_parry"
+        ],
+        "seed": "hollowmere-source:dray"
+      }
     },
     {
       "id": "tomlin",
@@ -458,7 +535,20 @@
         "legs": 0.6,
         "skinTint": "#8F6045"
       },
-      "dialogue_id": "tomlin_brask"
+      "dialogue_id": "tomlin_brask",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter",
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "spear_hit",
+          "spear_dmg"
+        ],
+        "seed": "hollowmere-source:tomlin"
+      }
     },
     {
       "id": "hask",
@@ -522,7 +612,20 @@
         "legs": 0.7,
         "skinTint": "#B98260"
       },
-      "dialogue_id": "hask_greel"
+      "dialogue_id": "hask_greel",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter",
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "axe_hit",
+          "axe_dmg"
+        ],
+        "seed": "hollowmere-source:hask"
+      }
     },
     {
       "id": "yvette",
@@ -773,7 +876,17 @@
         "breasts": 0.4,
         "skinTint": "#E0B99B"
       },
-      "dialogue_id": "marta_wynfield"
+      "dialogue_id": "marta_wynfield",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "cleric"
+        ],
+        "skill_picks": [
+          "health"
+        ],
+        "seed": "hollowmere-source:elder_marta"
+      }
     },
     {
       "id": "rowan_fletcher",
@@ -839,7 +952,17 @@
         "legs": 0.68,
         "skinTint": "#A87552"
       },
-      "dialogue_id": "hollowmere_hunter"
+      "dialogue_id": "hollowmere_hunter",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "bow_hit"
+        ],
+        "seed": "hollowmere-source:rowan_fletcher"
+      }
     },
     {
       "id": "player_avatar",
@@ -1033,6 +1156,9 @@
       "progression": {
         "race": "orc",
         "class_levels": [
+          "fighter",
+          "fighter",
+          "fighter",
           "fighter"
         ],
         "skill_picks": [

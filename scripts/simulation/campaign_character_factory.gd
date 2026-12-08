@@ -40,6 +40,8 @@ static func create_npc_state(
 	if profile_race == null or String(profile_race).strip_edges().is_empty():
 		profile_race = npc_profile.get("species", profile_progression.get("race", state.race))
 	state.race = String(profile_race).to_lower().strip_edges()
+	if NPCSkillSpending.is_monster_race(state.race) and not state.tags.has("campaign2_monster_npc"):
+		state.tags.append("campaign2_monster_npc")
 	var garment_identity := String(npc_profile.get("game_id", character_id)).to_lower().strip_edges().replace("-", "_")
 	if not garment_identity.is_empty():
 		state.tags.append("garment_identity:" + garment_identity)
@@ -67,23 +69,27 @@ static func create_npc_state(
 		ensure_wren_skirt_loadout(state)
 
 	var progression: Dictionary = npc_profile.get("progression", {})
-	if not progression.is_empty():
-		var class_sequence: Array[String] = []
-		for class_id in progression.get("class_levels", []):
-			class_sequence.append(String(class_id))
-		var preferred_skills: Dictionary = {}
-		for skill_id in progression.get("skill_picks", []):
-			var key := String(skill_id)
-			preferred_skills[key] = int(preferred_skills.get(key, 0)) + 1
-		var build_result := NPCSkillSpending.build_authored(
+	var class_sequence: Array[String] = []
+	for class_id in progression.get("class_levels", []):
+		class_sequence.append(String(class_id))
+	var preferred_skills: Dictionary = {}
+	for skill_id in progression.get("skill_picks", []):
+		var key := String(skill_id)
+		preferred_skills[key] = int(preferred_skills.get(key, 0)) + 1
+	var build_result: Dictionary
+	if class_sequence.is_empty():
+		build_result = NPCSkillSpending.build_civilian(state, state.race)
+	else:
+		build_result = NPCSkillSpending.build_authored(
 			state,
-			String(progression.get("race", "human")),
+			String(progression.get("race", state.race)),
 			class_sequence,
 			preferred_skills,
-			String(progression.get("seed", "canonical-companion:" + character_id))
+			String(progression.get("seed", "campaign-npc:" + character_id)),
+			{"spend_remaining_points": bool(progression.get("spend_remaining_points", true))}
 		)
-		if not bool(build_result.get("ok", false)):
-			push_error("Could not build canonical companion %s: %s" % [character_id, build_result])
+	if not bool(build_result.get("ok", false)):
+		push_error("Could not build campaign NPC %s: %s" % [character_id, build_result])
 
 	for extra_item_id in npc_profile.get("extra_inventory", []):
 		var extra_item := ItemCatalog.create_instance(String(extra_item_id), "start_%s_extra_%s" % [character_id, String(extra_item_id)])
@@ -128,14 +134,14 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if not state.tags.has("clothing_loadout_locked"):
 		state.tags.append("clothing_loadout_locked")
 		changed = true
-	# Wren's requested swimwear is her visible outfit. Keep replaced garments
+	# Wren's authored black bikini is her visible outfit. Keep replaced garments
 	# and armour in inventory rather than rendering them over the bikini.
 	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top"]:
-		var slot := "pants" if garment_id == "skirt" else "underTop"
+	for garment_id in ["bikini_bottom", "bikini_top"]:
+		var slot := "underBottom" if garment_id == "bikini_bottom" else "underTop"
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
