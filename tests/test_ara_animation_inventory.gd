@@ -39,7 +39,7 @@ func _run() -> void:
 		var parent_index := source_skeleton.get_bone_parent(bone_index)
 		if parent_index < 0:
 			root_bones.append({"index": bone_index, "name": bone_name})
-		if bone_name.to_lower().contains("root") or bone_name.to_lower().contains("hips") or bone_name.to_lower().contains("pelvis"):
+		if parent_index < 0 or bone_name.to_lower().contains("root") or bone_name.to_lower().contains("hips") or bone_name.to_lower().contains("pelvis"):
 			motion_bones.append({"index": bone_index, "name": bone_name, "parent": parent_index})
 
 	var report := {
