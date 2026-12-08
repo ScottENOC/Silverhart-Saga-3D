@@ -45,7 +45,7 @@ static func stock_for(merchant_id: String, tier: String, world_seconds: float) -
   })
  return result
 
-static func purchase_stock(simulation: WorldSimulation, buyer: CharacterState, stock_entry: Dictionary) -> Dictionary:
+static func purchase_stock(buyer: CharacterState, stock_entry: Dictionary) -> Dictionary:
  if buyer == null:
   return {"ok": false, "reason": "missing_buyer"}
  var item := _make_item(stock_entry)
@@ -74,9 +74,8 @@ static func commission(simulation: WorldSimulation, buyer: CharacterState, garme
  if buyer.gold < price:
   return {"ok": false, "reason": "insufficient_gold", "price": price}
  buyer.gold -= price
- var orders: Array = simulation.clothing_orders
- var order_id := "tailor:%s:%d" % [buyer.id, simulation.clock.tick_index + orders.size() + 1]
- orders.append({
+ var order_id := "tailor:%s:%d" % [buyer.id, simulation.clock.tick_index + simulation.clothing_orders.size() + 1]
+ simulation.clothing_orders.append({
   "order_id": order_id,
   "buyer_id": buyer.id,
   "garment_id": garment_id,
@@ -86,7 +85,6 @@ static func commission(simulation: WorldSimulation, buyer: CharacterState, garme
   "completed_at": simulation.clock.world_seconds + duration,
   "collected": false
  })
- simulation.clothing_orders = orders
  return {"ok": true, "order_id": order_id, "price": price, "completed_at": simulation.clock.world_seconds + duration, "remaining_gold": buyer.gold, "instant": dev_free}
 
 static func collect_ready(simulation: WorldSimulation, buyer: CharacterState) -> Array[Dictionary]:
