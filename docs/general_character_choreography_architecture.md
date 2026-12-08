@@ -360,3 +360,17 @@ The female player target inventory confirms that the rig already has usable name
 The inventory labels these as one pelvis/root bone, two leg chains and foot/toe chains. This is enough to begin a generic two-bone leg IK and foot-orientation prototype, provided the implementation discovers chains from the rig at runtime instead of hardcoding only these Ara names. The rig's rest transforms and bone aliases should seed a capability descriptor; the solver should fail clearly on rigs that lack a complete chain.
 
 The first full-body slice should not try to infer balance from foot positions alone. It needs a stable support polygon from planted feet, a pelvis/root target, and a measurable centre-of-mass approximation. Start with deterministic stance/weight-shift constraints and diagnostics; add dynamic balance/physics only if the authored actions require it. This avoids building an unbounded physics simulation before the basic stance-and-step choreography works.
+
+
+## Initial implementation slice: generic leg-chain discovery
+
+The first full-body implementation slice is deliberately narrow and is stacked on the architecture/audit PR. It adds:
+
+- `LegRig`: a plain-data description of one character leg, including discovered bone indices, hip/knee/ankle/toe positions, measured upper/lower/foot/toe lengths, character frame and preferred knee-bend pole.
+- `LegRigBuilder`: generic alias-based discovery of the required `Hips -> UpLeg -> Leg -> Foot -> ToeBase` hierarchy. It accepts common Ara/Mixamo naming variants and namespace prefixes, validates actual parent relationships, measures proportions from the current skeleton pose, and rejects incomplete or incompatible chains rather than fabricating measurements.
+- Synthetic fixture support and a dedicated test for left/right chains at two body scales, missing-chain rejection, and namespaced Mixamo-style bones.
+- Posing CI now runs the new test.
+
+This is **rig discovery and measurement only**. It does not yet rotate leg bones, plant feet, move the actor root, calculate balance, or claim that the full-body solver exists. It is intentionally the first reusable primitive before adding a leg IK application layer. The existing analytic `TwoBoneIK` is the candidate mathematical primitive for hip-knee-ankle solving; it should be reused and tested against these discovered proportions rather than duplicating another two-bone solver.
+
+The first solver layer must rebuild measurements from the live skeleton pose each modifier pass (as the arm reach layer does), so it sees pelvis/torso motion applied earlier in the modifier chain. The eventual modifier order should be: animation retargeting, torso/pelvis procedural layers, leg IK/foot constraints, arm reach, hand/prop constraints, then final anchor recording. Exact order may be adjusted once root/pelvis ownership and foot contact are implemented and measured.
