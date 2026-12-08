@@ -76,8 +76,9 @@ static func get_asset_path(garment_id: String, body_variant: String) -> String:
 	var filename := String(assets.get(body_variant, ""))
 	return ASSET_ROOT + filename if not filename.is_empty() else ""
 
-## Only installed, positively weighted assets are eligible for automatic NPC
-## allocation. Zero-weight styles remain available for explicit player equipment.
+## Positively weighted catalogue items with valid item definitions are eligible
+## for automatic NPC allocation. Runtime garment generation does not require a fitted GLB.
+## Zero-weight styles remain available for explicit player equipment.
 static func get_garments_for_slot(slot: String, wearer_category: String, body_variant: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in _data().get("garments", []):
