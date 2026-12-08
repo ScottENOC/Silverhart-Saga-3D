@@ -46,8 +46,8 @@ static func stock_for(merchant_id: String, tier: String, world_seconds: float) -
  return result
 
 static func purchase_stock(simulation: WorldSimulation, buyer: CharacterState, stock_entry: Dictionary) -> Dictionary:
- if simulation == null or buyer == null:
-  return {"ok": false, "reason": "missing_simulation_or_buyer"}
+ if buyer == null:
+  return {"ok": false, "reason": "missing_buyer"}
  var item := _make_item(stock_entry)
  if item.is_empty():
   return {"ok": false, "reason": "unsupported_garment"}
