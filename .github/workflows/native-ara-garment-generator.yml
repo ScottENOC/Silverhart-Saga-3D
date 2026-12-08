@@ -15,6 +15,7 @@ on:
       - "tests/test_ara_runtime_radial_caster.gd"
       - "tests/test_ara_runtime_skirt_geometry.gd"
       - "tests/test_ara_runtime_bikini_bottom_geometry.gd"
+      - "tests/test_ara_runtime_bikini_top_geometry.gd"
       - "tests/test_ara_runtime_cord_geometry.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
@@ -66,3 +67,5 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bikini_bottom_geometry.gd
       - name: Test native swept cord geometry
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_cord_geometry.gd
+      - name: Test native wearer-fitted bikini top cups
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bikini_top_geometry.gd
