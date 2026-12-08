@@ -14,7 +14,7 @@ func _run() -> void:
 		layer.free()
 		skeleton.free()
 		return
-	var planted := layer.plant(&"left")
+	var planted: Dictionary = layer.plant(&"left")
 	_check(bool(planted["ok"]), "plant captures the current left foot")
 	var rig: RefCounted = LegRigBuilder.from_skeleton(skeleton, &"left")
 	var start_model: Vector3 = skeleton.get_bone_global_pose(rig.foot_bone).origin
@@ -23,7 +23,7 @@ func _run() -> void:
 	var planted_world: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(rig.foot_bone).origin
 	_near_v(planted_world, start_world, 1e-4, "planted foot remains at its world anchor")
 	var target := start_world + Vector3(0.0, 0.06, -0.10)
-	var moved := layer.step_to(&"left", target, 0.4)
+	var moved: Dictionary = layer.step_to(&"left", target, 0.4)
 	_check(bool(moved["ok"]), "foot can be deliberately stepped to a new target")
 	layer._solve_and_apply(0.2)
 	var halfway: Vector3 = layer.result(&"left").get("target_world", Vector3.ZERO)
@@ -31,11 +31,11 @@ func _run() -> void:
 	layer._solve_and_apply(0.2)
 	var arrived: Vector3 = layer.result(&"left").get("target_world", Vector3.ZERO)
 	_near_v(arrived, target, 1e-4, "step reaches its requested endpoint")
-	var impossible := layer.step_to(&"left", start_world + Vector3.UP * 3.0, 0.0)
+	var impossible: Dictionary = layer.step_to(&"left", start_world + Vector3.UP * 3.0, 0.0)
 	_check(bool(impossible["ok"]), "an out-of-range target may be requested for diagnostic reporting")
 	layer._solve_and_apply(0.2)
 	_check(layer.result(&"left").get("status", "") == "out_of_reach", "unreachable planted-foot target is reported")
-	var released := layer.release(&"left")
+	var released: Dictionary = layer.release(&"left")
 	_check(bool(released["ok"]), "foot can be released")
 	layer._solve_and_apply(0.1)
 	_check(float(layer.result(&"left").get("blend", 1.0)) < 1.0, "release fades the constraint")
