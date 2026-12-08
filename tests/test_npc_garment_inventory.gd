@@ -67,7 +67,7 @@ func _run() -> void:
 	_check(String(female_top.get("id", "")) == "bikini_top", "Female NPC top garment should be the completed bikini top")
 	_check(String(female_bottom.get("id", "")) == "bikini_bottom", "Female NPC bottom garment should be fitted bikini briefs")
 	var fit_sliders: Dictionary = female_bottom.get("garment_appearance", {}).get("fit_sliders", {})
-	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		var slider_value := float(fit_sliders.get(slider_name, -1.0))
 		_check(slider_value >= 0.4 and slider_value <= 0.7, "Female NPC brief slider %s should be between 0.4 and 0.7" % slider_name)
 	_check(String(female_bottom.get("garment_appearance", {}).get("material_id", "")) in material_ids, "Female NPC briefs should select a catalogue fabric")
@@ -126,7 +126,7 @@ func _run() -> void:
 	_check(float(player_top_appearance.get("opacity", 0.0)) >= 0.9, "Unspecified player starting top should have no more than ten percent transparency")
 	_check([35, 45, 55, 65].has(int(player_skirt_appearance.get("skirt_length_cm", 0))), "Player starting skirt should use the procedural length distribution")
 	var player_fit_sliders: Dictionary = player_bottom_appearance.get("fit_sliders", {})
-	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		var player_slider := float(player_fit_sliders.get(slider_name, -1.0))
 		_check(player_slider >= 0.4 and player_slider <= 0.7, "Unspecified player brief slider %s should use the procedural 0.4–0.7 range" % slider_name)
 	_check(not player_start.equipped_item_data.has("shirt") and player_start.equipped_item_data.has("pants") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
