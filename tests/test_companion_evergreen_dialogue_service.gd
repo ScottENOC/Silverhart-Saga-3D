@@ -3,12 +3,15 @@ extends SceneTree
 const SERVICE = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 const STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const PERSONALITY_KNOWLEDGE = preload("res://scripts/simulation/companion_personality_knowledge_service.gd")
+const PERSONALITY_DIALOGUE = preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
 
 var failures := 0
 
 
 func _initialize() -> void:
 	_test_wren_evergreen_selection_and_cooldown()
+	_test_learned_personality_clues_and_notes()
 	_test_source_conversation_memory_salience_and_history()
 	_test_aldric_party_gates_and_persistence()
 	_test_other_companion_evergreen_pools()
@@ -40,6 +43,50 @@ func _add_companion(simulation: WorldSimulation, id: String) -> void:
 	simulation.characters[id] = character
 	simulation.party_member_ids.append(id)
 
+
+
+
+func _test_learned_personality_clues_and_notes() -> void:
+	var simulation := WorldSimulation.new()
+	_add_companion(simulation, "wren_talbot")
+	_add_companion(simulation, "player")
+	var relationship_before := STORE.relationship_state_for(simulation).snapshot("wren_talbot")
+	var personality_choice: Dictionary = {}
+	for choice in PERSONALITY_DIALOGUE.choices_for_companion(simulation, "wren_talbot"):
+		if String(choice.get("id", "")) == "companion_personality:values_mercy_truth":
+			personality_choice = choice
+			break
+	_check(not personality_choice.is_empty(), "Wren's authored mercy conversation is available")
+		var personality_result := PERSONALITY_DIALOGUE.resolve_choice(simulation, personality_choice)
+	_check(bool(personality_result.get("ok", false)), "Wren's authored personality conversation resolves")
+	_check(int(PERSONALITY_KNOWLEDGE.known_trait(simulation, "wren_talbot", "mercy").get("level", 0)) == 1, "hearing Wren's mercy topic teaches the first source-authored clue")
+	var relationship_after := STORE.relationship_state_for(simulation).snapshot("wren_talbot")
+	_check(relationship_before == relationship_after, "personality knowledge does not alter relationship scores")
+	var review_choice := PERSONALITY_KNOWLEDGE.review_choice(simulation, "wren_talbot")
+	_check(String(review_choice.get("label", "")).contains("Wren Talbot"), "learned notes appear as a review choice only after a clue is known")
+	var note := PERSONALITY_KNOWLEDGE.personality_note(simulation, "wren_talbot")
+	_check(note.contains("Wren is softer on frightened or trapped people"), "the review note uses the exact authored clue text")
+
+	var crown_quest := {"status":"completed", "resolution":"wren_chose", "decisions":{"resolution":"wren_chose"}}
+	simulation.campaign_journal.quests["wren_crown_quiet_hand"] = crown_quest
+	var crown_topic: Dictionary = {}
+	for topic in SERVICE.topics_for_companion(simulation, "wren_talbot"):
+		if String(topic.get("topic_id", "")) == "crown_aftermath":
+			crown_topic = topic
+			break
+	_check(not crown_topic.is_empty(), "Wren's completed Crown aftermath topic is available")
+	var crown_result := SERVICE.resolve_topic(simulation, crown_topic)
+	_check(bool(crown_result.get("ok", false)), "Wren's Crown aftermath reflection resolves")
+	_check(int(PERSONALITY_KNOWLEDGE.known_trait(simulation, "wren_talbot", "authority").get("level", 0)) == 3, "the revealing Crown variant teaches the resolution-specific authority clue depth")
+
+	var saved := STORE.to_dict(simulation)
+	var restored := WorldSimulation.new()
+	_add_companion(restored, "wren_talbot")
+	_add_companion(restored, "player")
+	_check(STORE.restore(restored, saved), "companion runtime store restores learned personality state")
+	_check(PERSONALITY_KNOWLEDGE.personality_note(restored, "wren_talbot").contains("accountable and chosen"), "learned personality notes survive campaign save and restore")
+	simulation.free()
+	restored.free()
 
 
 func _test_other_companion_evergreen_pools() -> void:
