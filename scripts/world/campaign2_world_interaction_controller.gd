@@ -50,9 +50,16 @@ func handle_screen_click(screen_position: Vector2) -> bool:
 	if hit.is_empty():
 		return false
 	var collider := hit.get("collider") as Node
-	if collider == null or not collider.has_meta("campaign2_tile_object_id"):
+	if collider == null:
 		return false
 	last_interaction_collider_name = collider.name
+	var character_id := _character_actor_id_from_collider(collider)
+	if not character_id.is_empty():
+		last_interaction_object_id = character_id
+		last_interaction_result = interact_with_character(character_id)
+		return true
+	if not collider.has_meta("campaign2_tile_object_id"):
+		return false
 	var object_id := String(collider.get_meta("campaign2_tile_object_id", ""))
 	last_interaction_object_id = object_id
 	var object_label := String(collider.get_meta("campaign2_tile_object_label", "Document"))
@@ -66,6 +73,46 @@ func handle_screen_click(screen_position: Vector2) -> bool:
 	}
 	last_interaction_result = interact_with_object(object_id, object_label, site_node, site_hex, interaction_metadata)
 	return true
+
+func interact_with_character(character_id: String) -> Dictionary:
+	if simulation == null or conversation_controller == null:
+		return {"ok": false, "reason": "controller_not_configured"}
+	var state := simulation.get_character(character_id)
+	if state == null or not state.alive:
+		return {"ok": false, "reason": "character_unavailable"}
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"ok": false, "reason": "player_unavailable"}
+	var dialogue: Dictionary = LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_npc(simulation, character_id)
+	if dialogue.is_empty():
+		return {"ok": false, "reason": "dialogue_unavailable"}
+	var body := String(dialogue.get("text", ""))
+	var choices: Array = dialogue.get("choices", [])
+	if not simulation.is_character_within_hex_range(player.id, state.axial, 1):
+		body = "You need to move closer before you can speak with %s." % String(dialogue.get("speaker", state.display_name))
+		choices = [{"id": "conversation_end", "label": "Understood.", "ends_conversation": true}]
+	var prompt := conversation_controller.present_prompt(
+		String(dialogue.get("speaker", state.display_name)),
+		"",
+		body,
+		choices,
+		"neutral",
+		"player",
+		character_id
+	)
+	if not bool(prompt.get("ok", false)):
+		return {"ok": false, "reason": "could_not_present_character_dialogue", "detail": prompt}
+	return {"ok": true, "character_id": character_id, "dialogue": dialogue}
+
+
+func _character_actor_id_from_collider(collider: Node) -> String:
+	var current := collider
+	while current != null:
+		if current.has_meta("campaign2_character_actor_id"):
+			return String(current.get_meta("campaign2_character_actor_id", ""))
+		current = current.get_parent()
+	return ""
+
 
 func interact_with_object(
 	object_id: String,

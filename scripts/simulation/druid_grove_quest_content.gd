@@ -18,6 +18,8 @@ const WOLF_SPAWNS: Array[Vector2i] = [
 	Vector2i(-270, 4)
 ]
 const SUMMON_SKILL_ID := "learn_unicorn_summon"
+const ANIMAL_CATALOG = preload("res://scripts/simulation/animal_catalog.gd")
+const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const GROVE_FLAG := "emberwood_grove_spring_cleansed"
 
 static func old_faith_definition() -> Dictionary:
@@ -108,18 +110,47 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 	var journal := simulation.campaign_journal
 	var player := simulation.get_character(simulation.player_character_id)
 	if choice_id == "druid_grove_ask_unicorn":
-		var state := journal.quest_state(OLD_FAITH_ID)
-		if not state.is_empty():
+		if not journal.quest_state(OLD_FAITH_ID).is_empty():
+			return {"handled": true, "ok": false, "reason": "quest_already_started"}
+		return {
+			"handled": true,
+			"ok": true,
+			"dialogue": _dialogue(
+				"Elder Nessa Wren",
+				"Stories. Always stories, never respect. Prove you've something more than curiosity — the spring below has run foul for a week now. Something's denned upstream of it and won't move on. Clear it, and we'll speak again.",
+				[
+					{"id": "druid_grove_accept_trial", "label": "I'll clear the den."},
+					{"id": "druid_grove_decline_trial", "label": "Not now."}
+				]
+			)
+		}
+	if choice_id == "druid_grove_acknowledge":
+		return {"handled": true, "ok": true, "close": true}
+	if choice_id == "druid_grove_decline_trial":
+		return {"handled": true, "ok": true, "close": true}
+	if choice_id == "druid_grove_accept_trial":
+		if not journal.quest_state(OLD_FAITH_ID).is_empty():
 			return {"handled": true, "ok": false, "reason": "quest_already_started"}
 		var registered := register_definitions(journal)
 		if not bool(registered.get("ok", false)):
 			return registered
+		var spawn_result := _spawn_feral_wolves(simulation)
+		if not bool(spawn_result.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": "feral_den_spawn_failed", "status_message": String(spawn_result.get("reason", "The den could not be reached safely."))}
 		var started := journal.start_quest(OLD_FAITH_ID)
 		if not bool(started.get("ok", false)):
 			return started
 		return {
-			"handled": true, "ok": true, "quest_started": true, "quest_id": OLD_FAITH_ID,
-			"encounter": {"id": "emberwood_grove_feral_den", "actor_ids": WOLF_IDS.duplicate(), "spawn_hexes": WOLF_SPAWNS.duplicate()}
+			"handled": true,
+			"ok": true,
+			"quest_started": true,
+			"quest_id": OLD_FAITH_ID,
+			"close": true,
+			"encounter": {
+				"id": "emberwood_grove_feral_den",
+				"actor_ids": WOLF_IDS.duplicate(),
+				"spawn_hexes": spawn_result.get("spawn_hexes", [])
+			}
 		}
 	if choice_id == "druid_grove_what_now":
 		if player == null:
@@ -174,6 +205,83 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 	if choice_id in ["druid_grove_acknowledge"]:
 		return {"handled": true, "ok": true, "close": true}
 	return {"handled": false}
+
+static func resolve_combat(
+	simulation: WorldSimulation,
+	journal: CampaignJournal,
+	_party_ids: Array,
+	session: Dictionary
+) -> Dictionary:
+	var outcome: Dictionary = COMBAT_ENCOUNTER_SERVICE.evaluate_outcome(simulation, session)
+	if not bool(outcome.get("ok", false)) or not bool(outcome.get("resolved", false)):
+		return outcome
+	var finished: Dictionary = COMBAT_ENCOUNTER_SERVICE.finish(simulation, session)
+	if not bool(finished.get("ok", false)):
+		return {"resolved": false, "reason": String(finished.get("reason", "combat_finish_failed"))}
+	if String(outcome.get("outcome", "")) == "defeat" and journal != null:
+		journal.world_flags["druid_grove_wolf_encounter_retry_blocked"] = true
+	return {
+		"resolved": true,
+		"outcome": String(outcome.get("outcome", "victory")),
+		"status_text": "The feral wolves have been driven from the spring." if String(outcome.get("outcome", "")) == "victory" else "The wolves hold the den for now. Regroup before trying again."
+	}
+
+
+static func _spawn_feral_wolves(simulation: WorldSimulation) -> Dictionary:
+	var resolved_spawns: Array[Vector2i] = []
+	for index in range(WOLF_IDS.size()):
+		var actor_id := WOLF_IDS[index]
+		if simulation.get_character(actor_id) != null:
+			resolved_spawns.append(simulation.get_character(actor_id).axial)
+			continue
+		var authored_hex := WOLF_SPAWNS[index]
+		if simulation.world_cell_loader != null and simulation.world_cell_loader.terrain_data != null:
+			simulation.ensure_exploration_region(authored_hex)
+		var spawn_hex := _find_free_wolf_spawn(simulation, authored_hex, resolved_spawns)
+		if spawn_hex == Vector2i(2147483647, 2147483647):
+			return {"ok": false, "reason": "no_free_spawn_hex"}
+		resolved_spawns.append(spawn_hex)
+
+	for index in range(WOLF_IDS.size()):
+		var actor_id := WOLF_IDS[index]
+		if simulation.get_character(actor_id) != null:
+			continue
+		var state: CharacterState = ANIMAL_CATALOG.create_state(
+			"wolf", actor_id, "Feral Wolf", resolved_spawns[index], 7400 + index
+		)
+		if state == null:
+			return {"ok": false, "reason": "wolf_profile_unavailable"}
+		state.side = "enemy"
+		state.combat_dormant = false
+		state.tags.append("druid_grove_feral")
+		var registration := simulation.register_animal(state)
+		if not bool(registration.get("ok", false)):
+			return {"ok": false, "reason": String(registration.get("reason", "wolf_registration_failed"))}
+	return {"ok": true, "spawn_hexes": resolved_spawns}
+
+
+static func _find_free_wolf_spawn(
+	simulation: WorldSimulation,
+	origin: Vector2i,
+	reserved: Array[Vector2i]
+) -> Vector2i:
+	var frontier: Array[Vector2i] = [origin]
+	var visited: Dictionary = {origin: true}
+	for _radius in range(5):
+		var next_frontier: Array[Vector2i] = []
+		for candidate in frontier:
+			var terrain_ready := simulation.map_data.has_cell(candidate)
+			var walkable := simulation.map_data.is_walkable(candidate) if terrain_ready else simulation.world_cell_loader.terrain_data == null
+			if walkable and not simulation.occupied_hexes.has(candidate) and not reserved.has(candidate):
+				return candidate
+			for neighbour in HexGrid.neighbors(candidate):
+				if visited.has(neighbour):
+					continue
+				visited[neighbour] = true
+				next_frontier.append(neighbour)
+		frontier = next_frontier
+	return Vector2i(2147483647, 2147483647)
+
 
 static func _all_feral_wolves_defeated(simulation: WorldSimulation) -> bool:
 	for actor_id in WOLF_IDS:

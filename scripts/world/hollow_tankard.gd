@@ -14,6 +14,8 @@ const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_camp
 const CAMPAIGN_QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_ambassador_dialogue_service.gd")
 const CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const DRUID_GROVE_QUEST_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const DRUID_GROVE_ENCOUNTER_SERVICE = preload("res://scripts/simulation/druid_grove_encounter_service.gd")
 const CAMPAIGN_MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
 const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
@@ -3104,6 +3106,54 @@ func _check_farm_wolf_proximity() -> void:
 		_start_farm_wolf_encounter()
 
 
+func _check_druid_grove_wolf_proximity() -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active:
+		return
+	var encounter_result: Dictionary = DRUID_GROVE_ENCOUNTER_SERVICE.try_begin(simulation)
+	if not bool(encounter_result.get("ok", false)) or not bool(encounter_result.get("started", false)):
+		return
+	active_combat_session = encounter_result.get("session", {})
+	active_encounter_resolver = encounter_result.get("resolver", Callable())
+	encounter_active = true
+	active_character_id = String(encounter_result.get("active_character_id", simulation.player_character_id))
+	var enemy_ids: Array[String] = encounter_result.get("enemy_ids", [])
+	var party_ids: Array[String] = encounter_result.get("party_ids", [])
+	var controlled_ids: Array[String] = encounter_result.get("controlled_ids", [])
+	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
+	_update_combat_ui()
+	_show_dialogue(
+		String(encounter_result.get("speaker", "Emberwood Grove")),
+		String(encounter_result.get("opening_text", "The wolves attack.")),
+		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
+	)
+
+
+func _sync_druid_grove_actor_registry() -> void:
+	if get_tree() == null:
+		return
+	var character_ids: Array[String] = [
+		"elder_nessa_wren",
+		"wild_unicorn"
+	]
+	character_ids.append_array(DRUID_GROVE_QUEST_CONTENT.WOLF_IDS)
+	for character_id in character_ids:
+		var existing := actor_by_id.get(character_id) as Node3D
+		if existing != null and is_instance_valid(existing):
+			continue
+		for group_name in ["campaign2_npc", "creature_actors"]:
+			for candidate in get_tree().get_nodes_in_group(group_name):
+				var candidate_id := String(candidate.get_meta(
+					"campaign2_npc_id",
+					candidate.get_meta("campaign2_actor_id", "")
+				))
+				if candidate_id != character_id:
+					continue
+				actor_by_id[character_id] = candidate as Node3D
+				break
+			if actor_by_id.has(character_id):
+				break
+
+
 func _start_farm_wolf_encounter() -> void:
 	if simulation.is_in_combat or farm_wolves_spawned and _farm_wolves_remaining() == 0:
 		return
@@ -3394,6 +3444,8 @@ func _process(delta: float) -> void:
 	_process_party_reaction_privacy()
 	_check_reyna_story_proximity()
 	_check_farm_wolf_proximity()
+	_check_druid_grove_wolf_proximity()
+	_sync_druid_grove_actor_registry()
 	_check_abandoned_house_proximity()
 	_update_combat(delta)
 	_refresh_combat_target_highlights()

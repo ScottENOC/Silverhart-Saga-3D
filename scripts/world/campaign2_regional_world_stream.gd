@@ -31,6 +31,7 @@ var terrain_data: Campaign2WorldTerrainData
 var settlement_builder: Campaign2SettlementBuilder
 var multistory_registry
 var ecology_simulation: WorldSimulation
+var druid_grove_actor_runtime: Node
 var chunk_nodes: Dictionary = {}
 var target := Vector3.ZERO
 var last_stream_centre := Vector2i(999999, 999999)
@@ -191,6 +192,10 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 		push_warning("Regional Vampire Grave presentation failed: %s" % vampire_grave_presentation)
 	var druid_grove_presentation: Dictionary = DRUID_GROVE_PRESENTATION.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS)
 	var unicorn_track_presentation: Dictionary = UNICORN_TRACK_PRESENTATION.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS, ecology_simulation)
+	if druid_grove_actor_runtime != null:
+		var actor_result: Dictionary = druid_grove_actor_runtime.call("present_chunk", root, chunk_min, CHUNK_SIZE)
+		if not bool(actor_result.get("ok", false)):
+			push_warning("Druid Grove actor runtime could not present this chunk: %s" % actor_result)
 	var wolf_den_presentation: Dictionary = WOLF_DEN_PRESENTATION.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS)
 	if not bool(wolf_den_presentation.get("ok", false)):
 		push_warning("Regional Old Mac wolf den presentation failed: %s" % wolf_den_presentation)
