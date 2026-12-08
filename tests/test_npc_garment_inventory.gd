@@ -146,7 +146,7 @@ func _run() -> void:
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren bikini should use a plain, standard fabric")
 	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 0.9), "Wren's black bikini should have ten percent transparency")
 	var wren_fit: Dictionary = wren.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
-	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		_check(is_equal_approx(float(wren_fit.get(slider_name, -1.0)), 0.4), "Wren's %s brief slider should be authored to 0.4" % slider_name)
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
@@ -173,7 +173,7 @@ func _run() -> void:
 		_check(String(top_appearance.get("material_id", "")) == String(override["material"]), "%s should use the authored fabric" % override["name"])
 		_check(String(top_appearance.get("colour", "")) == String(override["colour"]), "%s should use the authored colour" % override["name"])
 		_check(is_equal_approx(float(top_appearance.get("opacity", -1.0)), float(override["opacity"])), "%s should use the authored opacity" % override["name"])
-		for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+		for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 			_check(is_equal_approx(float(bottom_appearance.get("fit_sliders", {}).get(slider_name, -1.0)), float(override["slider"])), "%s %s slider should use its authored value" % [override["name"], slider_name])
 		companion_spawn_index += 1
 
