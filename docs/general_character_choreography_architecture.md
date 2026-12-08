@@ -237,3 +237,12 @@ Additional decisions:
 | Visual choreography preview/diagnostics | **Pending** | Existing posing tests are strong; no general multi-actor full-body/prop preview harness yet |
 
 **Gate before solver implementation:** finish the direct GLB clip/root-track inventory and locate the canonical weapon/shield prop assets and their item data. The interfaces above are sufficiently grounded to guide a small design/prototype, but those two asset facts should not be guessed.
+
+
+### 7. Item-definition contract and prop asset gap
+
+- `data/items/item_definitions.json` contains 89 item definitions. Weapon entries expose gameplay fields such as `hands`, `canOffhand`, `equipment_slot`, range and damage. Shield entries expose a shield visual category and one-hand requirement.
+- The inspected item definitions do not expose a model resource path, local grip transform, grip segment, prop pivot, contact geometry or per-hand interaction profile. Those must not be inferred from the gameplay `hands` count or item ID.
+- `AraCharacterActor` maps weapon IDs to visual prop IDs (sword, knife, axe, spear, bow, club, mace) and attempts to load `res://art/characters/ara_runtime/props/<prop_id>.glb`. The `props` directory is absent from the current `art/characters/ara_runtime` listing on `dev`. Offhand shield IDs are mapped to `round_shield` / `kite_shield` visual IDs, but no corresponding source assets were found in that runtime directory listing.
+- This is now a concrete dependency for prop interaction work: first locate or restore the canonical weapon/shield meshes and define a validated item-to-prop asset manifest. Then author local grip/contact anchors on those meshes. Do not create a second duplicate prop catalogue in GDScript or hardcode guessed geometry.
+
