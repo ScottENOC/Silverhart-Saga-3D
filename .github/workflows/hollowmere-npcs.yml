@@ -1,9 +1,15 @@
 # Preserve PR validation when a maintainer updates a branch after bot-generated asset commits.
 # Native runtime garments fit the clean body GLBs; per-character fitted garment GLBs are not a publication prerequisite.
-name: Build Hollowmere Ara characters
+name: Regenerate Mira clean body (optional full roster)
 
 on:
   workflow_dispatch:
+    inputs:
+      rebuild_all:
+        description: "Regenerate every Hollowmere body (only use when a full roster rebuild is intended)."
+        required: false
+        type: boolean
+        default: false
   pull_request:
     branches: [dev]
     paths:
@@ -69,7 +75,11 @@ jobs:
           set -euo pipefail
           cd /tmp/ara-3d-gen
           python -m py_compile "$GITHUB_WORKSPACE/tools/ara/build_hollowmere_npcs.py"
-          python "$GITHUB_WORKSPACE/tools/ara/build_hollowmere_npcs.py" --out "$GITHUB_WORKSPACE/art/characters/hollowmere" --only mira_ashbrook
+          if [[ "${{ github.event_name == 'workflow_dispatch' && inputs.rebuild_all }}" == "true" ]]; then
+            python "$GITHUB_WORKSPACE/tools/ara/build_hollowmere_npcs.py" --out "$GITHUB_WORKSPACE/art/characters/hollowmere"
+          else
+            python "$GITHUB_WORKSPACE/tools/ara/build_hollowmere_npcs.py" --out "$GITHUB_WORKSPACE/art/characters/hollowmere" --only mira_ashbrook
+          fi
 
       - name: Install Blender for gendered adult anatomy integration
         run: |
@@ -81,7 +91,11 @@ jobs:
         run: |
           set -euo pipefail
           python -m py_compile tools/ara/integrate_hollowmere_anatomy.py
-          python tools/ara/integrate_hollowmere_anatomy.py --directory art/characters/hollowmere --only mira_ashbrook
+          if [[ "${{ github.event_name == 'workflow_dispatch' && inputs.rebuild_all }}" == "true" ]]; then
+            python tools/ara/integrate_hollowmere_anatomy.py --directory art/characters/hollowmere
+          else
+            python tools/ara/integrate_hollowmere_anatomy.py --directory art/characters/hollowmere --only mira_ashbrook
+          fi
 
       - name: Verify Mira's clean base-body export
         run: |
@@ -145,7 +159,11 @@ jobs:
             echo "Mira's clean body already matches the generated anatomy pipeline."
             exit 0
           fi
-          git commit -m "Regenerate Mira Ashbrook clean base body"
+          if [[ "${{ github.event_name == 'workflow_dispatch' && inputs.rebuild_all }}" == "true" ]]; then
+            git commit -m "Regenerate Hollowmere NPC models with current gendered anatomy"
+          else
+            git commit -m "Regenerate Mira Ashbrook clean base body"
+          fi
           git fetch origin
           # Reapply the generated-model commit on top of the latest branch tip.
           # A plain rebase can silently leave HEAD behind when the trigger SHA
