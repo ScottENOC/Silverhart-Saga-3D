@@ -28,6 +28,21 @@ func _run() -> void:
 	}
 	var actor := FACTORY_SCRIPT.create_settlement_actor(npc, Vector3.ZERO, state)
 	assert(actor != null, "Settlement factory should create an actor from persistent character state")
+
+	# Actor presentation is a read-only projection of CharacterState. In
+	# particular, rebuilding an actor must not create or reroll saved clothing.
+	var presentation_only_state := CharacterState.new("presentation_only_female", "Presentation Only", Vector2i(3, 1))
+	presentation_only_state.gender_presentation = "Feminine"
+	var presentation_only_npc := {
+		"id": presentation_only_state.id,
+		"name": presentation_only_state.display_name,
+		"body_variant": "female",
+		"appearance": {"gender_presentation": "Feminine", "pronouns": "she/her"}
+	}
+	var presentation_only_actor := FACTORY_SCRIPT.create_settlement_actor(presentation_only_npc, Vector3(3.0, 0.0, 0.0), presentation_only_state)
+	assert(presentation_only_actor != null, "Presentation-only test actor should be created")
+	assert(presentation_only_state.inventory.is_empty() and presentation_only_state.equipped_item_data.is_empty(), "Actor presentation must not allocate or mutate a fresh NPC clothing loadout")
+	presentation_only_actor.free()
 	root.add_child(actor)
 	await process_frame
 	var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
