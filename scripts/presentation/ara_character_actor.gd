@@ -271,8 +271,23 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 				instance.render_priority = layer_priority
 
 
-func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
+func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary, equipped_items: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
+	var body_shape_context := {}
+	var under_top_value: Variant = equipped_items.get("underTop", {})
+	if under_top_value is Dictionary:
+		var under_top_item: Dictionary = under_top_value
+		var under_top_style := String(under_top_item.get("garment_style_id", under_top_item.get("id", "")))
+		if under_top_style == "standard_bra" or String(under_top_item.get("garment_visual", "")) == "bra":
+			var under_top_appearance: Variant = under_top_item.get("garment_appearance", {})
+			var bra_appearance: Dictionary = under_top_appearance if under_top_appearance is Dictionary else {}
+			body_shape_context = {
+				"bra_support": float(bra_appearance.get("bra_support", 0.0)),
+				"bra_compression": float(bra_appearance.get("bra_compression", 0.0)),
+				"bra_firmness": float(bra_appearance.get("bra_firmness", 0.5)),
+				"bra_cup_thickness_cm": float(bra_appearance.get("bra_cup_thickness_cm", 0.6))
+			}
+	geometry["body_shape_context"] = body_shape_context
 	match garment_id:
 		"bra":
 			var bra_defaults := {
@@ -474,7 +489,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			continue
 		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
 		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
-		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
+		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data, equipped_item_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
 	var under_top_value: Variant = equipped_item_data.get("underTop", {})
@@ -518,7 +533,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				if is_instance_valid(old_instance):
 					old_instance.queue_free()
 			garment_attachments[garment_id] = new_attachments[garment_id]
-			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id], equipped_item_data)
 		if runtime_requests.is_empty() and not generated_batch.get("ok", false):
 			push_warning("Could not refresh the equipped bra body shape for %s: %s" % [character_id, String(generated_batch.get("error", "unknown body-shape error"))])
 		if generated_batch.has("diagnostics"):
