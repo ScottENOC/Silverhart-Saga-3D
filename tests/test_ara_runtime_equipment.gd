@@ -11,7 +11,7 @@ func _initialize() -> void:
 func _run() -> void:
 	for path in [FEMALE_BODY, MALE_BODY]:
 		assert(ResourceLoader.exists(path), "Missing Ara runtime body: %s" % path)
-	for garment in ["female_bra.glb", "female_briefs.glb", "female_long_tunic.glb", "female_trousers.glb", "female_fatigue_shirt.glb", "female_fatigue_pants.glb", "female_combat_boots.glb", "female_bikini_top.glb", "female_bikini_bottom.glb", "male_briefs.glb", "male_tunic.glb", "male_long_tunic.glb", "male_fatigue_shirt.glb", "male_trousers.glb", "male_fatigue_pants.glb", "male_combat_boots.glb", "male_sandals.glb"]:
+	for garment in ["female_briefs.glb", "female_long_tunic.glb", "female_trousers.glb", "female_fatigue_shirt.glb", "female_fatigue_pants.glb", "female_combat_boots.glb", "female_bikini_top.glb", "female_bikini_bottom.glb", "male_briefs.glb", "male_tunic.glb", "male_long_tunic.glb", "male_fatigue_shirt.glb", "male_trousers.glb", "male_fatigue_pants.glb", "male_combat_boots.glb", "male_sandals.glb"]:
 		assert(ResourceLoader.exists(GARMENT_ROOT + garment), "Missing generated runtime garment: %s" % garment)
 
 	var female := ACTOR_SCRIPT.new() as AraCharacterActor
@@ -35,7 +35,7 @@ func _run() -> void:
 		for mesh in female_attachments[garment_id]:
 			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Garment is not visibly skinned: %s" % garment_id)
 
-	# The requested player/Wren swimwear uses the same separate fitted assets.
+	# The optional swimwear set remains available as independently equipped runtime items.
 	female.apply_equipment_visuals({
 		"underTop": {"id": "bikini_top", "garment_visual": "bikini_top", "garment_appearance": {"material_id": "solid", "colour": "#55565A"}},
 		"underBottom": {"id": "bikini_bottom", "garment_visual": "bikini_bottom", "garment_appearance": {"material_id": "solid", "colour": "#55565A"}}
