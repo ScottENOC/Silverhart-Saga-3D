@@ -114,7 +114,7 @@ func _run() -> void:
 		"name": "interrupt-on-error",
 		"duration": 1.0,
 		"events": [
-			{"at": 0.0, "actor": "aldric", "action": "acquire_root"},
+			{"at": 0.0, "actor": "aldric", "action": "set_root", "payload": {"position": [1.0, 0.0, 0.0], "duration": 1.0}},
 			{"at": 0.1, "actor": "aldric", "action": "unknown_action"},
 		],
 	}
