@@ -42,7 +42,10 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 			if not appearance_value is Dictionary:
 				continue
 			var appearance: Dictionary = appearance_value
-			var entry := GarmentCatalog.get_garment_for_visual(garment_id)
+			var style_id := String(appearance.get("garment_style_id", ""))
+			var entry := GarmentCatalog.get_garment(style_id) if not style_id.is_empty() else {}
+			if entry.is_empty():
+				entry = GarmentCatalog.get_garment_for_visual(garment_id)
 			var profile: Dictionary = entry.get("fit_profile", {})
 			var morph: Dictionary = profile.get("body_morph", {}).duplicate(true)
 			var appearance_morph: Dictionary = appearance.get("body_morph", {})
