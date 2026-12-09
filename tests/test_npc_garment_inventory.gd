@@ -297,7 +297,7 @@ func _test_garment_slot_coverage_and_layers() -> void:
 
 	var cloak := {"id": "future_cloak", "coverage_regions": ["torso", "arms"], "layer_order": 50, "layer_mode_orders": {"under_armour": 45, "over_armour": 60}, "layer_mode_requirements": {"under_armour": {"armour": ["reinforced_leather_armor", "light_armor"]}, "over_armour": {"armour": ["medium_armor", "heavy_armor"]}}}
 	_check(GarmentCatalog.get_layer_order_for_item({"id": "future_cloak", "layer_mode_orders": cloak.layer_mode_orders, "layer_mode_requirements": cloak.layer_mode_requirements, "layer_order": 50, "garment_layer_mode": "over_armour", "coverage_regions": ["torso"]}) == 60, "Cloak should support an over-armour layer order")
-		_check(GarmentCatalog.get_available_layer_modes_for_item(cloak, {"armour": {"id": "light_armor"}}).has("under_armour"), "Light armour should support the cloak under-armour mode")
+	_check(GarmentCatalog.get_available_layer_modes_for_item(cloak, {"armour": {"id": "light_armor"}}).has("under_armour"), "Light armour should support the cloak under-armour mode")
 	_check(not GarmentCatalog.get_available_layer_modes_for_item(cloak, {"armour": {"id": "light_armor"}}).has("over_armour"), "Light armour should not support the cloak over-armour mode")
 	_check(GarmentCatalog.get_available_layer_modes_for_item(cloak, {"armour": {"id": "heavy_armor"}}).has("over_armour"), "Heavy armour should support the cloak over-armour mode")
 	_check(GarmentCatalog.get_available_layer_modes_for_item(cloak, {"armour": {"id": "cloth_robe"}}).is_empty(), "Incompatible armour should not offer a cloak layer mode")
