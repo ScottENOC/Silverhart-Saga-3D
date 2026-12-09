@@ -11,7 +11,7 @@ const INVALID_BIND := 65535
 
 
 static func transfer_runtime_skin_weights(parts: Array, source: Dictionary, spatial_cache: Dictionary = {}) -> Dictionary:
-	var spatial_cache_hit := (
+	var spatial_cache_hit: bool = (
 		spatial_cache.has("tree")
 		and spatial_cache.get("coords", PackedFloat32Array()) == source.get("coords", PackedFloat32Array())
 		and spatial_cache.get("face_sizes", PackedByteArray()) == source.get("face_sizes", PackedByteArray())
