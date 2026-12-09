@@ -28,6 +28,9 @@ func _run() -> void:
 	assert(not bra.is_empty() and not bikini_top.is_empty() and not bikini_bottom.is_empty() and not skirt.is_empty(), "Runtime clothing item definitions should exist")
 	bra["garment_style_id"] = "standard_bra"
 	bra["garment_appearance"] = _black_bra_appearance()
+	bra["garment_appearance"]["bra_support"] = 0.8
+	bra["garment_appearance"]["bra_compression"] = 0.2
+	bra["garment_appearance"]["bra_firmness"] = 0.5
 	bikini_top["garment_style_id"] = "bikini_top"
 	bikini_bottom["garment_style_id"] = "bikini_bottom"
 	bikini_bottom["garment_appearance"] = {"material_id": "solid", "colour_id": "black", "colour": "#171717", "opacity": 1.0}
@@ -44,6 +47,7 @@ func _run() -> void:
 	_assert_runtime_attachment(actor, "bra")
 	_assert_runtime_attachment(actor, "bikini_bottom")
 	_assert_runtime_attachment(actor, "skirt")
+	assert(_has_body_shape(actor), "Equipped bra support/compression should deform the live skinned body underneath")
 	assert(_runtime_piercing_count(socket) == 1, "Equipping generated garments must not remove or duplicate Wren's runtime piercing")
 
 	# Change the underTop item while the actor is alive. The new item must be
@@ -52,11 +56,13 @@ func _run() -> void:
 	actor.apply_equipment_visuals(clothing_state.equipped_item_data)
 	await process_frame
 	_assert_runtime_attachment(actor, "bikini_top")
+	assert(not _has_body_shape(actor), "Removing the shaping bra should restore the pristine anatomical body")
 	assert(not _first_attachment_visible(actor, "bra"), "Replaced bra remained visible after changing the equipped item")
 	assert(clothing_state.equip_inventory_item("wren_runtime_bra"), "Bra should be re-equipable from inventory")
 	actor.apply_equipment_visuals(clothing_state.equipped_item_data)
 	await process_frame
 	_assert_runtime_attachment(actor, "bra")
+	assert(_has_body_shape(actor), "Re-equipping the bra should reapply its body-shape spec")
 	assert(not _first_attachment_visible(actor, "bikini_top"), "Replaced bikini top remained visible after changing the equipped item")
 	assert(_runtime_piercing_count(socket) == 1, "Changing clothing must not remove or duplicate Wren's runtime piercing")
 
@@ -100,6 +106,19 @@ func _assert_runtime_attachment(actor: AraCharacterActor, garment_id: String) ->
 	for mesh in meshes:
 		assert(is_instance_valid(mesh) and mesh.visible, "Runtime garment is not visible: %s" % garment_id)
 		assert(mesh.skin != null, "Runtime garment lost its live skeleton binding: %s" % garment_id)
+
+
+
+func _has_body_shape(actor: AraCharacterActor) -> bool:
+	var nodes: Array[Node] = [actor.model_root]
+	while not nodes.is_empty():
+		var current := nodes.pop_back()
+		if current is MeshInstance3D and current.has_meta("ara_body_shape_signature"):
+			if not String(current.get_meta("ara_body_shape_signature", "")).is_empty():
+				return true
+		for child in current.get_children():
+			nodes.append(child)
+	return false
 
 
 func _first_attachment_visible(actor: AraCharacterActor, garment_id: String) -> bool:
