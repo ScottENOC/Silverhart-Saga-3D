@@ -25,6 +25,7 @@ var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var _last_equipped_item_data: Dictionary = {}
 var _active_body_shape_spec: Dictionary = {}
+var _active_body_shape_input_signature := ""
 const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
@@ -476,17 +477,36 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
-	var body_shape_value: Variant = garment_appearances.get("bra", {}) if visible_garments.has("bra") else {}
-	var body_shape_appearance: Dictionary = body_shape_value if body_shape_value is Dictionary else {}
-	if not runtime_requests.is_empty():
+	var under_top_value: Variant = equipped_item_data.get("underTop", {})
+	var has_standard_bra := false
+	var body_shape_appearance: Dictionary = {}
+	if under_top_value is Dictionary:
+		var under_top_item: Dictionary = under_top_value
+		var under_top_style := String(under_top_item.get("garment_style_id", under_top_item.get("id", "")))
+		has_standard_bra = under_top_style == "standard_bra" or String(under_top_item.get("garment_visual", "")) == "bra"
+		var appearance_value: Variant = under_top_item.get("garment_appearance", {})
+		if appearance_value is Dictionary:
+			body_shape_appearance = appearance_value.duplicate(true)
+	var body_shape_parameters := {
+		"bra_support": float(body_shape_appearance.get("bra_support", 0.0)),
+		"bra_compression": float(body_shape_appearance.get("bra_compression", 0.0)),
+		"bra_firmness": float(body_shape_appearance.get("bra_firmness", 0.5)),
+		"bra_cup_thickness_cm": float(body_shape_appearance.get("bra_cup_thickness_cm", 0.6))
+	}
+	var desired_body_shape_signature := str(JSON.stringify(body_shape_parameters).hash()) if has_standard_bra else ""
+	var body_shape_needs_refresh := has_standard_bra and desired_body_shape_signature != _active_body_shape_input_signature
+	if not runtime_requests.is_empty() or body_shape_needs_refresh:
 		# Always extract from the pristine anatomical mesh. The previous outfit's
 		# body morph is restored first, then the newly equipped shape is applied
 		# once to both the fitting surface and the visible skinned body.
 		AraRuntimeBodyShaping.apply_to_model(model_root, {})
+		var body_shape_request := body_shape_appearance.duplicate(true)
+		body_shape_request["_equipped"] = has_standard_bra
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
-			model_root, body_variant, runtime_requests, body_shape_appearance
+			model_root, body_variant, runtime_requests, body_shape_request
 		)
 		_active_body_shape_spec = generated_batch.get("body_shape_spec", {})
+		_active_body_shape_input_signature = desired_body_shape_signature if not _active_body_shape_spec.is_empty() else ""
 		AraRuntimeBodyShaping.apply_to_model(model_root, _active_body_shape_spec)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
@@ -499,11 +519,15 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					old_instance.queue_free()
 			garment_attachments[garment_id] = new_attachments[garment_id]
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+		if runtime_requests.is_empty() and not generated_batch.get("ok", false):
+			push_warning("Could not refresh the equipped bra body shape for %s: %s" % [character_id, String(generated_batch.get("error", "unknown body-shape error"))])
 		if generated_batch.has("diagnostics"):
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
-	elif body_shape_appearance.is_empty():
-		# Removing/hiding the bra restores the untouched anatomical mesh.
+	elif not has_standard_bra:
+		# Removing the shaping bra restores the untouched anatomy and any outer
+		# garment meshes that had been fitted over its cups.
 		_active_body_shape_spec = {}
+		_active_body_shape_input_signature = ""
 		AraRuntimeBodyShaping.apply_to_model(model_root, {})
 
 	for garment_id in visible_garments:
