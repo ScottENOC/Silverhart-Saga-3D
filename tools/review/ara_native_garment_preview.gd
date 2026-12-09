@@ -159,7 +159,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "inventory_to_runtime_equipment_rendered_on_all_female_body_glbs"
-	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear plus the equipped trousers/shorts visual to each existing body GLB; no per-character garment GLBs were loaded."
+	report["note"] = "Starting inventory item instances were equipped through CharacterState. Dagna is explicitly assigned shorts for a production-body shorts render; other wearers exercise their normal trousers loadouts. AraCharacterActor generated and attached the garments to each existing body GLB; no per-character garment GLBs were loaded."
 	var report_file := FileAccess.open(output_absolute.path_join("preview-report.json"), FileAccess.WRITE)
 	if report_file == null:
 		_fail("Could not write the equipped garment preview report.")
@@ -199,6 +199,21 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 	if not NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile):
 		_fail("NPC starting garment allocator did not change inventory for " + character_id)
 		return null
+	if character_id == "companion_dagna":
+		# Preview-only shorts assignment on a real production companion body.
+		if state.equipped_item_data.has("pants"):
+			state.unequip_equipment_slot("pants")
+		var shorts_item := ItemCatalog.create_instance("shorts", "preview_companion_dagna_shorts")
+		if shorts_item.is_empty():
+			_fail("Could not create the preview shorts item for Dagna.")
+			return null
+		var shorts_definition := GarmentCatalog.get_garment("shorts")
+		shorts_item["garment_style_id"] = "shorts"
+		shorts_item["garment_visual"] = "shorts"
+		shorts_item["garment_appearance"] = NPC_GARMENT_ALLOCATOR.make_starting_appearance(shorts_definition, character_id)
+		if not state.add_inventory_item(shorts_item) or not state.equip_inventory_item("preview_companion_dagna_shorts"):
+			_fail("Could not equip preview shorts on Dagna.")
+			return null
 	if character_id == "companion_wren_talbot":
 		var wren_pants: Dictionary = state.equipped_item_data.get("pants", {})
 		var wren_appearance: Dictionary = wren_pants.get("garment_appearance", {})
