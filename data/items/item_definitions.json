@@ -934,7 +934,7 @@
       "name": "Lace Halter Bra",
       "type": "clothing",
       "equipment_slot": "underTop",
-      "garment_visual": "halter_bra_lace",
+      "garment_visual": "bra",
       "garment_style_id": "lace_bra",
       "npc_wear_category": "female",
       "weight": 0.4
@@ -944,7 +944,7 @@
       "name": "Fishnet Halter Bra",
       "type": "clothing",
       "equipment_slot": "underTop",
-      "garment_visual": "halter_bra_fishnet",
+      "garment_visual": "bra",
       "garment_style_id": "fishnet_bra",
       "npc_wear_category": "female",
       "weight": 0.4
@@ -994,7 +994,7 @@
       "id": "skirt",
       "name": "Skirt",
       "type": "clothing",
-      "equipment_slot": "pants",
+      "equipment_slot": "skirt",
       "garment_visual": "skirt",
       "npc_wear_category": "female",
       "weight": 1.2,

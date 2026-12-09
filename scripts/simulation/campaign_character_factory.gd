@@ -106,6 +106,7 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 	if not item_ids is Array:
 		push_error("Starting loadout for %s is not an array." % state.id)
 		return
+	var has_authored_clothing := false
 	for index in range(item_ids.size()):
 		var item_id := String(item_ids[index])
 		var instance_id := "start_%s_%s_%02d" % [state.id, item_id, index]
@@ -113,11 +114,15 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 		if item.is_empty():
 			push_error("Unknown starting item '%s' for %s." % [item_id, state.id])
 			continue
+		if String(item.get("type", "")) == "clothing" or not GarmentCatalog.get_garment_for_item(item_id).is_empty():
+			has_authored_clothing = true
 		if not state.add_inventory_item(item):
 			push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
 			continue
 		if not state.equip_inventory_item(instance_id):
 			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
+	if has_authored_clothing and not state.tags.has("clothing_loadout_authored"):
+		state.tags.append("clothing_loadout_authored")
 
 
 static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
@@ -130,19 +135,20 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
 		changed = true
-	# Wren's requested swimwear is her visible outfit. Keep replaced garments
-	# and armour in inventory rather than rendering them over the bikini.
-	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
+	# Wren's authored bra-and-skirt outfit is her visible outfit. Keep replaced garments
+	# and armour in inventory rather than rendering them over her chosen clothing.
+	for slot in ["armour", "helmet", "shirt", "pants", "skirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top"]:
-		var slot := "pants" if garment_id == "skirt" else "underTop"
+	for garment_id in ["skirt", "bra"]:
+		var slot := "skirt" if garment_id == "skirt" else "underTop"
+		var style_id := "standard_bra" if garment_id == "bra" else garment_id
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
-			if equipped.get("garment_appearance", {}) != appearance:
-				equipped["garment_style_id"] = garment_id
+			if equipped.get("garment_appearance", {}) != appearance or String(equipped.get("garment_style_id", "")) != style_id:
+				equipped["garment_style_id"] = style_id
 				equipped["garment_appearance"] = appearance
 				state.equipped_item_data[slot] = equipped
 				changed = true
@@ -150,18 +156,24 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var instance_id := "wren_start_%s" % garment_id
 		var item: Dictionary = {}
 		for index in range(state.inventory.size()):
-			if String(state.inventory[index].get("instance_id", "")) == instance_id:
-				item = state.inventory[index].duplicate(true)
-				item["garment_style_id"] = garment_id
-				item["garment_appearance"] = appearance
-				state.inventory[index] = item.duplicate(true)
-				break
+			var carried: Dictionary = state.inventory[index]
+			var matches_instance := String(carried.get("instance_id", "")) == instance_id
+			var matches_legacy_skirt := garment_id == "skirt" and String(carried.get("id", "")) == "skirt"
+			if not matches_instance and not matches_legacy_skirt:
+				continue
+			item = carried.duplicate(true)
+			item["equipment_slot"] = slot
+			item["garment_style_id"] = style_id
+			item["garment_appearance"] = appearance
+			state.inventory[index] = item.duplicate(true)
+			instance_id = String(item.get("instance_id", instance_id))
+			break
 		if item.is_empty():
 			item = ItemCatalog.create_instance(garment_id, instance_id)
 			if item.is_empty():
 				push_error("Wren starting garment item definition is missing: %s" % garment_id)
 				continue
-			item["garment_style_id"] = garment_id
+			item["garment_style_id"] = style_id
 			item["garment_appearance"] = appearance
 			if not state.add_inventory_item(item):
 				push_error("Could not add Wren's %s to inventory." % garment_id)
@@ -177,25 +189,61 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 
 
 static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
-	var opacity := 0.5 if garment_id == "bikini_top" else 1.0
+	var opacity := 0.9 if garment_id == "bra" else 1.0
 	var regions: Dictionary = {}
-	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body", "waistband"]):
+	for region_id in (["cups", "gore", "band", "straps", "clip"] if garment_id == "bra" else ["body", "waistband"]):
 		regions[region_id] = {
 			"material_id": "solid",
 			"colour_id": "black",
-			"colour": "#171717",
+			"colour": "#080808",
 			"opacity": opacity
 		}
 	var appearance := {
 		"material_id": "solid",
 		"colour_id": "black",
-		"colour": "#171717",
+		"colour": "#080808",
 		"opacity": opacity,
 		"regions": regions
 	}
 	if garment_id == "skirt":
 		appearance["skirt_length_cm"] = 45
 	return appearance
+
+static func profile_intentionally_unclothed(npc_profile: Dictionary) -> bool:
+	if bool(npc_profile.get("clothing_intentionally_none", false)):
+		return true
+	var loadout: Variant = npc_profile.get("clothing_loadout", null)
+	if loadout is Dictionary:
+		return bool(loadout.get("intentionally_unclothed", false)) or String(loadout.get("mode", "")).to_lower() in ["none", "unclothed"]
+	return false
+
+
+static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
+	if profile_intentionally_unclothed(npc_profile):
+		return true
+	for field in ["clothing_loadout", "clothing"]:
+		var value: Variant = npc_profile.get(field, null)
+		if value is Dictionary and not value.is_empty():
+			return true
+		if value != null and not value is Dictionary:
+			var text_value := String(value).strip_edges().to_lower()
+			if not text_value.is_empty() and text_value != "none":
+				return true
+	var params: Dictionary = npc_profile.get("params", {})
+	for key in ["outfit", "top", "underTop", "underBottom", "jacket", "bottom", "shoes", "hat"]:
+		var garment_id := String(params.get(key, "")).strip_edges().to_lower()
+		if not garment_id.is_empty() and garment_id != "none":
+			return true
+	var appearance: Dictionary = npc_profile.get("appearance", {})
+	for field in ["clothing", "clothing_loadout"]:
+		var appearance_value: Variant = appearance.get(field, null)
+		if appearance_value is Dictionary and not appearance_value.is_empty():
+			return true
+		if appearance_value != null and not appearance_value is Dictionary:
+			var appearance_text_value := String(appearance_value).strip_edges().to_lower()
+			if not appearance_text_value.is_empty() and appearance_text_value != "none":
+				return true
+	return false
 
 
 static func profile_intentionally_unclothed(npc_profile: Dictionary) -> bool:

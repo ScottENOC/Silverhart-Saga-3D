@@ -33,7 +33,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt"]:
+		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "skirt"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
@@ -42,6 +42,11 @@ static func attach_equipped_garments(
 	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
 	if not assembled.get("ok", false):
 		return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
+	var shaped_joints: Variant = model_root.get_meta("ara_body_shape_joint_positions", {})
+	if shaped_joints is Dictionary and not shaped_joints.is_empty():
+		var shaped_surface: Dictionary = assembled.surface.duplicate(true)
+		shaped_surface["joint_positions"] = shaped_joints.duplicate(true)
+		assembled["surface"] = shaped_surface
 	var body_result := AraRuntimeBody.create(assembled.surface)
 	if not body_result.get("ok", false):
 		return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
@@ -143,6 +148,17 @@ static func _build_garment_parts(
 	output: Array[Dictionary]
 ) -> Dictionary:
 	match garment_id:
+		"bra":
+			var bra := AraRuntimeBraGeometry.build(body, body_variant, appearance)
+			if not bra.get("ok", false):
+				return bra
+			for part_value in bra.get("parts", []):
+				if not part_value is Dictionary:
+					return _failure("Bra generator returned an invalid component.")
+				var part: Dictionary = part_value
+				_append_mesh(output, part.get("mesh", {}), String(part.get("region", "cups")), garment_id, PackedFloat32Array(), appearance)
+			if output.is_empty():
+				return _failure("Bra generator produced no mesh components.")
 		"bikini_top":
 			var top_part_start := output.size()
 			var top := AraRuntimeBikiniTopGeometry.build(body, body_variant)

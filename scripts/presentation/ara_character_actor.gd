@@ -23,8 +23,11 @@ var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
+var body_shape_signature: String = ""
+var body_shape_specs: Array = []
+var body_shape_specs_by_garment: Dictionary = {}
 var _last_equipped_item_data: Dictionary = {}
-const RUNTIME_GENERATED_GARMENTS := ["bikini_top", "bikini_bottom", "skirt"]
+const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -75,7 +78,7 @@ static func is_dev_hidden_npc_equipment_slot(
 ) -> bool:
 	if actor_id.is_empty() or actor_id == "player":
 		return false
-	return (hide_outer_clothing and slot in ["shirt", "pants"]) or (hide_underwear and slot in ["underTop", "underBottom"])
+	return (hide_outer_clothing and slot in ["shirt", "pants", "skirt", "dress", "corset", "cloak"]) or (hide_underwear and slot in ["underTop", "underBottom"])
 
 
 func configure(glb_path: String) -> bool:
@@ -88,6 +91,9 @@ func configure(glb_path: String) -> bool:
 		remove_child(animation_source_root)
 		animation_source_root.queue_free()
 	model_root = null
+	body_shape_signature = ""
+	body_shape_specs.clear()
+	body_shape_specs_by_garment.clear()
 	animation_source_root = null
 	skeleton_retargeter = null
 	animation_player = null
@@ -167,38 +173,7 @@ func configure(glb_path: String) -> bool:
 		animation_player.animation_finished.connect(_on_camp_animation_finished)
 	_camp_sleep_transition_pending = false
 	call_deferred("_play_idle_if_available")
-	call_deferred("_dump_garment_surface_report")
 	return true
-func _dump_garment_surface_report() -> void:
-	if has_meta("ara_garment_surface_reported"):
-		return
-	if model_root == null or not is_instance_valid(model_root):
-		print("[Ara garment report] SKIPPED: character model is not configured")
-		return
-	set_meta("ara_garment_surface_reported", true)
-
-	var actor_path: String = str(get_path()) if is_inside_tree() else String(name)
-	print("[Ara garment report] BEGIN actor=%s asset=%s" % [actor_path, loaded_asset_path])
-	var meshes: Array[MeshInstance3D] = []
-	_collect_meshes(model_root, meshes)
-	for mesh_instance in meshes:
-		if not is_instance_valid(mesh_instance) or mesh_instance.mesh == null:
-			continue
-		print("[Ara garment report] MESH path=%s mesh=%s surfaces=%d" % [
-			str(model_root.get_path_to(mesh_instance)),
-			mesh_instance.mesh.resource_name,
-			mesh_instance.mesh.get_surface_count()
-		])
-		for surface in range(mesh_instance.mesh.get_surface_count()):
-			var material := mesh_instance.get_active_material(surface)
-			var material_name := material.resource_name if material != null else "<none>"
-			print("[Ara garment report] SURFACE mesh=%s index=%d name=%s material=%s" % [
-				mesh_instance.name,
-				surface,
-				_mesh_surface_name(mesh_instance.mesh, surface),
-				material_name
-			])
-	print("[Ara garment report] END")
 
 func _character_garment_asset_path(garment_id: String) -> String:
 	if loaded_asset_path.is_empty() or character_id.is_empty():
@@ -247,7 +222,7 @@ func _clear_garment_attachments() -> void:
 	garment_attachment_signatures.clear()
 
 
-func _set_garment_attachment_visible(garment_id: String, visible: bool, appearance: Dictionary = {}) -> void:
+func _set_garment_attachment_visible(garment_id: String, visible: bool, appearance: Dictionary = {}, render_priority: int = -1) -> void:
 	if garment_id.is_empty() or body_variant not in ["female", "male"]:
 		return
 	if not visible:
@@ -263,11 +238,18 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
 			instance.visible = true
+			if instance is GeometryInstance3D and render_priority >= 0:
+				instance.render_priority = clampi(render_priority, 0, 127)
 
 
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
+		"bra":
+			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
+			for key in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "strapless"]:
+				if appearance.has(key):
+					geometry[key] = appearance[key]
 		"bikini_bottom":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
@@ -275,6 +257,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 		"skirt":
 			geometry["skirt_length_cm"] = appearance.get("skirt_length_cm", 45.0)
 			geometry["skirt_hem_width"] = appearance.get("skirt_hem_width", 1.0)
+	geometry["body_shape_signature"] = body_shape_signature
 	return JSON.stringify(geometry)
 
 
@@ -302,7 +285,6 @@ func _load_garment_attachment(garment_id: String) -> bool:
 	if requires_fitted_asset and not _is_verified_fitted_garment(path, garment_id):
 		push_error("Rejected unverified fitted Ara garment: character=%s garment=%s path=%s; fit manifest/status/output hash must match" % [character_id, garment_id, path])
 		return false
-	print("[Ara fitted garment] character=%s garment=%s path=%s" % [character_id, garment_id, path])
 	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":
 		path = GarmentCatalog.get_asset_path("tunic", "male")
 	if not ResourceLoader.exists(path):
@@ -413,6 +395,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			hide_npc_underwear = bool(dev_settings.get("hide_npc_underwear"))
 	var visible_garments: Array[String] = []
 	var garment_appearances: Dictionary = {}
+	var garment_render_priorities: Dictionary = {}
 	var weapon_id := ""
 	var offhand_id := ""
 	var helmet_id := ""
@@ -429,18 +412,40 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			var garment_id := _garment_asset_id(garment_visual)
 			if not visible_garments.has(garment_id):
 				visible_garments.append(garment_id)
-			garment_appearances[garment_id] = item.get("garment_appearance", {})
+			var appearance_value: Variant = item.get("garment_appearance", {})
+			var appearance: Dictionary = appearance_value.duplicate(true) if appearance_value is Dictionary else {}
+			appearance["garment_style_id"] = _safe_text(item.get("garment_style_id", item_id))
+			appearance["garment_layer_order"] = GarmentCatalog.get_layer_order_for_item(item)
+			appearance["coverage_regions"] = GarmentCatalog.get_coverage_regions_for_item(item)
+			appearance["garment_layer_role"] = GarmentCatalog.get_layer_role_for_item(item)
+			garment_appearances[garment_id] = appearance
+			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
 			"armour":
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
 					if not visible_garments.has("leather_armor"):
 						visible_garments.append("leather_armor")
+					garment_render_priorities["leather_armor"] = GarmentCatalog.get_layer_order_for_item(item)
 			"weapon":
 				weapon_id = item_id
 			"offhand":
 				offhand_id = item_id
 			"helmet":
 				helmet_id = item_id
+
+	# Recompute the body from all currently equipped body-shaping garments before
+	# generating any clothing. Removing or changing the bra restores the pristine
+	# body first, so displacements are never accumulated or applied twice.
+	if model_root != null and is_instance_valid(model_root):
+		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
+		var stored_specs: Variant = model_root.get_meta("ara_body_shape_specs", [])
+		var stored_by_garment: Variant = model_root.get_meta("ara_body_shape_specs_by_garment", {})
+		body_shape_specs = stored_specs.duplicate(true) if stored_specs is Array else []
+		body_shape_specs_by_garment = stored_by_garment.duplicate(true) if stored_by_garment is Dictionary else {}
+	else:
+		body_shape_signature = ""
+		body_shape_specs.clear()
+		body_shape_specs_by_garment.clear()
 
 	# Reset previous attachments first. A failed/missing replacement must never
 	# hide the source garment and leave a character naked.
@@ -468,18 +473,21 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					old_instance.queue_free()
 			garment_attachments[garment_id] = new_attachments[garment_id]
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
-		if generated_batch.has("diagnostics"):
-			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
+			var style_appearance: Dictionary = garment_appearances.get(garment_id, {})
+			var style_id := String(style_appearance.get("garment_style_id", ""))
+			var catalogue_id := style_id if not style_id.is_empty() and not GarmentCatalog.get_garment(style_id).is_empty() else garment_id
+			OutfitFit.mark_fitted(new_attachments[garment_id], body_shape_specs, GarmentCatalog.get_wear_slot(catalogue_id), GarmentCatalog.get_fits_over_slots(catalogue_id))
 
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		var appearance: Variant = garment_appearances.get(garment_id, {})
-		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {})
+		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {}, int(garment_render_priorities.get(garment_id, GarmentCatalog.get_render_priority_for_visual(garment_id))))
 		if garment_attachments.has(garment_id):
 			active_replacements.append(garment_id)
 			if appearance is Dictionary and not appearance.is_empty():
 				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+	_refresh_outfit_fit(visible_garments, garment_appearances)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
@@ -502,16 +510,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				# garment must come from an equipped item and its separate fitted
 				# runtime mesh; unequipping therefore cannot leave baked clothing
 				# behind on companion or generated NPC GLBs.
+				# Character GLBs are body/skeleton sources, never outfit sources.
+				# Every garment must be supplied by an equipped item attachment; a
+				# missing item mesh is a visible error, not a reason to reveal baked clothing.
 				var hide_source_garment := _is_known_garment_surface(label)
-				# A fitted attachment replaces its matching baked surface only after
-				# the attachment has loaded successfully. If one wearer's generated
-				# GLB is missing or invalid, keep that equipped source surface visible
-				# rather than leaving a hole in the outfit. Unequipped baked layers
-				# remain hidden.
-				for garment_id in visible_garments:
-					if _garment_label_matches(label, garment_id):
-						hide_source_garment = active_replacements.has(garment_id)
-						break
 				if hide_source_garment:
 					_set_modular_surface_visible(mesh_instance, surface, false)
 					mesh_instance.set_meta(hidden_key, true)
@@ -526,6 +528,46 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for slot in equipment_prop_ids:
 		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
 	refresh_portrait()
+
+
+func _refresh_outfit_fit(visible_garments: Array[String], garment_appearances: Dictionary) -> void:
+	if model_root == null or not is_instance_valid(model_root):
+		return
+	var bodies: Array = []
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(model_root, meshes)
+	for mesh_instance in meshes:
+		if hair_instances.has(mesh_instance) or bool(mesh_instance.get_meta("ara_external_garment", false)):
+			continue
+		bodies.append(mesh_instance)
+	var worn: Array = []
+	for garment_id in visible_garments:
+		var instances: Array = garment_attachments.get(garment_id, [])
+		var appearance: Dictionary = garment_appearances.get(garment_id, {})
+		var style_id := String(appearance.get("garment_style_id", ""))
+		var catalogue_id := style_id if not style_id.is_empty() and not GarmentCatalog.get_garment(style_id).is_empty() else garment_id
+		var slot := GarmentCatalog.get_wear_slot(catalogue_id)
+		if slot.is_empty():
+			continue
+		var spec: Dictionary = body_shape_specs_by_garment.get(garment_id, {})
+		if instances.is_empty() and spec.is_empty():
+			continue
+		var geometry_signature := JSON.stringify({"style": catalogue_id, "geometry": _runtime_garment_geometry_signature(garment_id, appearance), "fit_sliders": appearance.get("fit_sliders", {}), "layer_order": appearance.get("garment_layer_order", 30), "coverage_regions": appearance.get("coverage_regions", [])}, "", true)
+		worn.append({
+			"id": garment_id,
+			"slot": slot,
+			"fits_over": GarmentCatalog.get_fits_over_slots(catalogue_id),
+			"spec": spec,
+			"instances": instances,
+			"generated": RUNTIME_GENERATED_GARMENTS.has(garment_id),
+			"geometry_signature": geometry_signature,
+			"layer_order": int(appearance.get("garment_layer_order", 30)),
+			"coverage_regions": appearance.get("coverage_regions", []),
+			"layer_role": String(appearance.get("garment_layer_role", ""))
+		})
+	var stale := OutfitFit.refresh(model_root, bodies, worn)
+	for garment_id in stale:
+		push_warning("Generated garment %s was fitted for a different body shape and needs regeneration for %s." % [garment_id, character_id])
 
 
 static func _safe_text(value: Variant, fallback: String = "") -> String:
@@ -553,7 +595,10 @@ func set_equipment_stowed(slot: String, stowed: bool) -> bool:
 
 
 func _garment_asset_id(value: String) -> String:
-	return value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	var visual := value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	if visual in ["halter_bra_lace", "halter_bra_fishnet"]:
+		return "bra"
+	return visual
 
 func _is_known_garment_surface(label: String) -> bool:
 	for garment_id in GARMENT_VISUALS:
@@ -692,10 +737,6 @@ func apply_player_profile(profile: Dictionary) -> void:
 	var eye_surfaces_tinted := tint_materials("eye", eye_colours.get(str(profile.get("eye_colour", "Brown")), Color("#49301f")))
 	set_meta("skin_surfaces_tinted", skin_surfaces_tinted)
 	set_meta("eye_surfaces_tinted", eye_surfaces_tinted)
-	print("[Ara appearance] asset=%s skin=%s surfaces=%d eyes=%s surfaces=%d" % [
-		loaded_asset_path, skin.to_html(false), skin_surfaces_tinted,
-		str(profile.get("eye_colour", "Brown")), eye_surfaces_tinted
-	])
 	var hair_colour_value := str(profile.get("hair_colour", "Dark brown"))
 	current_hair_colour = Color.from_string(
 		hair_colour_value,
@@ -856,10 +897,6 @@ func _remap_hair_skin_to_skeleton(mesh_instance: MeshInstance3D, source_skeleton
 		remapped_skin.set_bind_pose(bind_index, converted_bind)
 
 	mesh_instance.skin = remapped_skin
-	if fallback_count > 0:
-		print("[Ara hair remap] %s: %d named binds, %d auxiliary binds attached to Head" % [
-			mesh_instance.name, remapped_count, fallback_count
-		])
 	return true
 
 
@@ -1537,9 +1574,6 @@ func apply_npc_parameters(params: Dictionary) -> void:
 	apply_player_profile(profile)
 	var hair_surfaces_tinted := tint_materials("hair", hair_tint)
 	current_hair_colour = hair_tint
-	print("[Ara appearance] NPC hair tint=%s base_surfaces=%d style=%s" % [
-		hair_tint.to_html(false), hair_surfaces_tinted, str(params.get("hair", "short02"))
-	])
 	_apply_appearance_details(params)
 	refresh_portrait()
 

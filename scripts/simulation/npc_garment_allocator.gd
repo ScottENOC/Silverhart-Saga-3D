@@ -31,10 +31,9 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or state.tags.has("clothing_intentionally_none") or CAMPAIGN_CHARACTER_FACTORY.profile_declares_authored_clothing(npc_profile):
 		return false
 	var body_variant := _body_variant_for(state, npc_profile)
-	# This allocator currently owns only the three authored female garments:
-	# underwear top, underwear bottom and skirt. Do not invent a male clothing
-	# loadout from the broader catalogue; male starting equipment remains authored
-	# by its existing gameplay/loadout path until those garment types are ported.
+	# This allocator owns runtime bra variants, briefs and skirts for supported
+	# female bodies. Do not invent a male clothing loadout from the broader
+	# catalogue; male starting equipment remains on its authored gameplay path.
 	if body_variant != "female":
 		return false
 	var rng := RandomNumberGenerator.new()
@@ -42,14 +41,14 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	var changed := false
 	# Do not layer legacy Ara shirts or shoes over the generated female set.
 	# Actual armour, helmets and combat equipment remain untouched.
-	for slot in ["shirt", "shoes"]:
+	for slot in ["shirt", "pants", "shoes"]:
 		changed = state.unequip_equipment_slot(slot) or changed
-	for slot in ["underBottom", "underTop", "pants"]:
+	for slot in ["underBottom", "underTop", "skirt"]:
 		changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
 
 static func _has_equipped_clothing(state: CharacterState) -> bool:
-	for slot in ["shirt", "pants", "shoes", "underTop", "underBottom", "armour", "helmet"]:
+	for slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"]:
 		if state.equipped_item_data.has(slot):
 			return true
 	return false
@@ -75,17 +74,17 @@ static func _body_variant_for(state: CharacterState, npc_profile: Dictionary) ->
 
 static func _ensure_slot(state: CharacterState, slot: String, wearer_category: String, body_variant: String, rng: RandomNumberGenerator) -> bool:
 	var changed := false
+	var preferred_styles: Array[String] = []
+	if body_variant == "female" and slot == "underTop":
+		preferred_styles = ["standard_bra", "lace_bra", "fishnet_bra"]
+	elif body_variant == "female" and slot == "underBottom":
+		preferred_styles = ["bikini_bottom"]
+	elif body_variant == "female" and slot == "skirt":
+		preferred_styles = ["skirt"]
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
-		var preferred_style := ""
-		if body_variant == "female" and slot == "underTop":
-			preferred_style = "bikini_top"
-		elif body_variant == "female" and slot == "underBottom":
-			preferred_style = "bikini_bottom"
-		elif body_variant == "female" and slot == "pants":
-			preferred_style = "skirt"
 		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
-		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
+		if _has_catalog_visual(equipped) and (preferred_styles.is_empty() or preferred_styles.has(equipped_style)):
 			return false
 		# Old Ara random outfits may occupy a slot without a supported catalogue visual.
 		# Keep that item in inventory, but equip a catalogue item handled by the
@@ -97,11 +96,8 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
 			continue
-		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_top":
-			continue
-		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_bottom":
-			continue
-		if body_variant == "female" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) != "skirt":
+		var inventory_style := String(item.get("garment_style_id", item.get("id", "")))
+		if not preferred_styles.is_empty() and not preferred_styles.has(inventory_style):
 			continue
 		var item_category := String(item.get("npc_wear_category", "unisex"))
 		if item_category != "unisex" and item_category != wearer_category:
@@ -206,6 +202,17 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 				"height_ratio": snappedf(rng.randf_range(0.2, 0.55), 0.01),
 				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
 			}]
+	elif String(garment.get("garment_type", "")) == "bra" or String(garment.get("id", "")) in ["standard_bra", "lace_bra", "fishnet_bra"]:
+		appearance["fit_sliders"] = {
+			"coverage": 0.7,
+			"cup_thickness_cm": 0.6,
+			"back_strap_cm": 3.5,
+			"shoulder_strap_cm": 1.2,
+			"support": 0.0,
+			"compression": 0.0,
+			"firmness": 0.5,
+			"strapless": false
+		}
 	elif String(garment.get("id", "")) == "bikini_bottom":
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
@@ -241,7 +248,7 @@ static func _apply_companion_overrides(state: CharacterState) -> bool:
 		if not item is Dictionary:
 			continue
 		var style_id := String(item.get("garment_style_id", item.get("id", "")))
-		if style_id not in ["bikini_top", "bikini_bottom"]:
+		if style_id not in ["standard_bra", "lace_bra", "fishnet_bra", "bikini_top", "bikini_bottom"]:
 			continue
 		var appearance: Dictionary = item.get("garment_appearance", {}).duplicate(true)
 		appearance["material_id"] = String(override["material_id"])

@@ -18,16 +18,21 @@ func _run_tests() -> void:
 	simulation.player_character_id = player.id
 	simulation.register_character(player)
 
-	assert(CLOTHING.supported_garments().size() == 3, "Only the three fitted runtime garments are currently exposed.")
+	assert(CLOTHING.supported_garments().size() == 6, "Bra variants, briefs and skirts should be exposed to shops and tailoring.")
+	assert(GarmentCatalog.get_wear_slot("bra") == "underTop", "Runtime bra should occupy the foundation top slot")
+	assert(GarmentCatalog.get_fits_over_slots("tunic").has("underTop"), "Shirts should clear the equipped foundation top")
+	assert(GarmentCatalog.get_fits_over_slots("trousers").has("underBottom"), "Trousers should clear the equipped foundation bottom")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
 	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")
 	assert(capital_stock.size() >= village_stock.size(), "Capital stores should have broader stock.")
-	assert(capital_stock.size() == 3, "Capital stores should carry all three currently supported garment types.")
+	assert(capital_stock.size() == 3, "Capital stores should carry three items from the supported catalogue.")
+	assert(village_stock.any(func(entry: Dictionary) -> bool: return entry.get("garment_id", "") in ["standard_bra", "lace_bra", "fishnet_bra"]), "Village clothiers should stock at least one bra variant.")
+	assert(capital_stock.any(func(entry: Dictionary) -> bool: return entry.get("garment_id", "") in ["standard_bra", "lace_bra", "fishnet_bra"]), "Capital stores should stock at least one bra variant.")
 	var refreshed_stock := CLOTHING.stock_for("wick_hallow", "village", 3.0 * WorldClock.SECONDS_PER_DAY)
 	assert(refreshed_stock.size() == 2 and int(refreshed_stock[0].get("refresh_index", -1)) == 1, "Village stock should refresh after three in-game days.")
 	for entry in village_stock + capital_stock:
-		assert(CLOTHING.SUPPORTED_VISUALS.has(String(entry.get("garment_id", ""))))
+		assert(CLOTHING.SUPPORTED_GARMENT_IDS.has(String(entry.get("garment_id", ""))))
 		assert(entry.get("appearance", {}) is Dictionary and not entry.get("appearance", {}).is_empty())
 
 	var direct_buyer := CharacterState.new("clothing_direct_buyer", "Direct Buyer", Vector2i.ZERO)
