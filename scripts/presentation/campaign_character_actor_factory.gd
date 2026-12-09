@@ -31,6 +31,8 @@ static var _hollowmere_model_index: Dictionary = {}
 static var _hollowmere_body_variant_index: Dictionary = {}
 static var _hollowmere_garment_identity_index: Dictionary = {}
 static var _hollowmere_model_index_loaded := false
+static var _wren_piercing_config: Dictionary = {}
+static var _wren_piercing_config_loaded := false
 
 
 static func create_actor(
@@ -45,8 +47,8 @@ static func create_actor(
 	if state == null:
 		push_error("Cannot create character presentation without simulation state.")
 		return null
-	if not is_player:
-		NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc_profile)
+	# Garment allocation belongs to CharacterState registration/fresh-state creation.
+	# Presentation rebuilds (including chunk reload and save restoration) must be read-only.
 
 	var default_gender := 1 if state.gender_presentation.to_lower() in ["male", "masculine", "man", "he/him"] else 0
 	var body_variant := String(player_profile.get("body_variant", "female")) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", default_gender)) == 1 else "female")
@@ -98,7 +100,8 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 		var presentation := String(appearance.get("gender_presentation", "")).to_lower()
 		body_variant = "male" if presentation in ["male", "masculine", "man"] else "female"
 	state.gender_presentation = "Masculine" if body_variant == "male" else "Feminine"
-	NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc)
+	# The registered CharacterState already owns its saved/authored clothing loadout.
+	# Never allocate or mutate equipment while rebuilding a streamed actor.
 	var height_scale := float(appearance.get("height_scale", 1.0))
 	var build_scale := float(appearance.get("build_scale", 1.0))
 	var profile := {
@@ -321,6 +324,21 @@ static func _male_anatomy_scales_for_id(character_id: String) -> Dictionary:
 	}
 
 
+static func _get_wren_piercing_config() -> Dictionary:
+	if _wren_piercing_config_loaded:
+		return _wren_piercing_config
+	_wren_piercing_config_loaded = true
+	if not FileAccess.file_exists(WREN_PIERCING_CONFIG_PATH):
+		return _wren_piercing_config
+	var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
+	if piercing_file == null:
+		return _wren_piercing_config
+	var parsed: Variant = JSON.parse_string(piercing_file.get_as_text())
+	if parsed is Dictionary:
+		_wren_piercing_config = parsed
+	return _wren_piercing_config
+
+
 static func _safe_metadata_string(value: Variant, fallback: String = "") -> String:
 	if value is String or value is StringName:
 		return String(value)
@@ -386,16 +404,14 @@ static func _create_actor_presentation(
 		if appearance_profile.has("character_details"):
 			detail_profile.merge(appearance_profile.get("character_details", {}), true)
 		if character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-			var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
-			if piercing_file != null:
-				var piercing_config: Variant = JSON.parse_string(piercing_file.get_as_text())
-				if piercing_config is Dictionary:
-					var entry := String(piercing_config.get("profile_entry", "nipple_left"))
-					detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
-					var piercings: Array = detail_profile.get("piercings", []).duplicate()
-					if not piercings.has(entry):
-						piercings.append(entry)
-					detail_profile["piercings"] = piercings
+			var piercing_config := _get_wren_piercing_config()
+			if not piercing_config.is_empty():
+				var entry := String(piercing_config.get("profile_entry", "nipple_left"))
+				detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
+				var piercings: Array = detail_profile.get("piercings", []).duplicate()
+				if not piercings.has(entry):
+					piercings.append(entry)
+				detail_profile["piercings"] = piercings
 		if not detail_profile.get("piercings", []).is_empty() or not detail_profile.get("tattoos", []).is_empty():
 			ara_model.apply_character_details(detail_profile)
 
