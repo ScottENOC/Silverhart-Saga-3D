@@ -181,4 +181,8 @@ static func _forget_if_replaced(instance: MeshInstance3D) -> void:
 static func signature_of(specs: Array) -> String:
 	if specs.is_empty():
 		return ""
-	return str(JSON.stringify(specs, "", true).hash())
+	var canonical: Array[String] = []
+	for spec in specs:
+		canonical.append(JSON.stringify(spec, "", true))
+	canonical.sort()
+	return str(JSON.stringify(canonical).hash())
