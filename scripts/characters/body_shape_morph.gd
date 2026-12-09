@@ -125,7 +125,7 @@ static func body_surface_indices(mesh: ArrayMesh) -> Array[int]:
 		var material_name := material.resource_name.to_lower() if material != null else ""
 		var surface_name := mesh.surface_get_name(surface).to_lower()
 		var label := (material_name + " " + surface_name).replace("_", " ").replace("-", " ")
-		if label.contains("skin anatomy") or label.contains("skin detail") or label == "skin" or label == "anatomy" or label == "details":
+		if label.contains("skin anatomy") or label == "skin" or label == "anatomy":
 			result.append(surface)
 	return result
 
