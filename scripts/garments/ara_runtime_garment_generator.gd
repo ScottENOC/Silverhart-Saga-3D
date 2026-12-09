@@ -33,6 +33,7 @@ static func attach_equipped_garments(
 	var extraction_ms := 0.0
 	var assembly_ms := 0.0
 	var body_model_ms := 0.0
+	var geometry_build_ms := 0.0
 	var skin_transfer_ms := 0.0
 	var mesh_assembly_ms := 0.0
 	var attachment_ms := 0.0
@@ -82,6 +83,7 @@ static func attach_equipped_garments(
 		cache["skinning_spatial"] = {}
 
 	var raw_parts: Array[Dictionary] = []
+	var geometry_started := Time.get_ticks_usec()
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
 	for garment_variant in garment_appearances.keys():
@@ -94,6 +96,7 @@ static func attach_equipped_garments(
 		for part in built_parts:
 			raw_parts.append(part)
 			part_garments.append(garment_id)
+	geometry_build_ms = float(Time.get_ticks_usec() - geometry_started) / 1000.0
 	if raw_parts.is_empty():
 		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
 
@@ -178,6 +181,7 @@ static func attach_equipped_garments(
 				"body_extraction": extraction_ms,
 				"body_assembly": assembly_ms,
 				"body_model": body_model_ms,
+				"geometry_build": geometry_build_ms,
 				"skin_transfer": skin_transfer_ms,
 				"mesh_assembly": mesh_assembly_ms,
 				"attachment": attachment_ms,
