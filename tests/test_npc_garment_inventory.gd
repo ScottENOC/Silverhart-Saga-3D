@@ -105,11 +105,30 @@ func _run() -> void:
 	_check(float(skirt_appearance.get("skirt_looseness", -1.0)) >= 0.0 and float(skirt_appearance.get("skirt_looseness", 2.0)) <= 1.0, "NPC skirt should receive a fabric looseness setting")
 	_check(not female_skirt.get("garment_appearance", {}).get("regions", {}).is_empty(), "NPC skirt should persist per-region appearance")
 
-	var authored_none := CharacterState.new("authored_none_test", "Authored Unclothed NPC", Vector2i.ZERO)
-	authored_none.gender_presentation = "Feminine"
-	var authored_none_profile := {"params": {"top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none"}}
-	_check(not NpcGarmentAllocator.apply_to_state(authored_none, authored_none_profile), "Procedural allocation must skip a profile with explicit clothing omissions")
-	_check(authored_none.equipped_item_data.is_empty() and authored_none.inventory.is_empty(), "Explicitly empty authored clothing slots must remain empty")
+	var authored_none_profile := {
+		"clothing_intentionally_none": true,
+		"params": {"top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none"}
+	}
+	var authored_none := CampaignCharacterFactory.create_npc_state("authored_none_test", "Authored Unclothed NPC", Vector2i.ZERO, authored_none_profile, {})
+	NpcGarmentAllocator.apply_to_state(authored_none, authored_none_profile)
+	_check(authored_none.tags.has("clothing_intentionally_none"), "An explicitly unclothed NPC should retain its deliberate-empty marker")
+	_check(authored_none.equipped_item_data.is_empty() and authored_none.inventory.is_empty(), "An explicitly unclothed NPC should remain without garments")
+
+	var unclothed_wren_profile := {"clothing_intentionally_none": true, "params": {"gender": 0, "top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none"}}
+	var unclothed_wren := CampaignCharacterFactory.create_npc_state("wren_talbot", "Wren Talbot", Vector2i.ZERO, unclothed_wren_profile, {})
+	_check(unclothed_wren.equipped_item_data.is_empty(), "An explicit no-clothing marker should override Wren's normal starting outfit")
+
+	var default_none_profile := {"params": {"gender": 0, "top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none", "outfit": "none"}}
+	var default_none := CampaignCharacterFactory.create_npc_state("default_none_test", "Ordinary NPC", Vector2i.ZERO, default_none_profile, {})
+	NpcGarmentAllocator.apply_to_state(default_none, default_none_profile)
+	_check(not default_none.tags.has("clothing_loadout_authored"), "Default Ara none values must not be mistaken for an authored outfit")
+	_check(default_none.equipped_item_data.has("underTop") and default_none.equipped_item_data.has("underBottom") and default_none.equipped_item_data.has("pants"), "An ordinary NPC with default none values should receive the procedural clothing backstop")
+
+	var stale_saved_none := CharacterState.new("stale_saved_none_test", "Previously Misclassified NPC", Vector2i.ZERO)
+	stale_saved_none.gender_presentation = "Feminine"
+	stale_saved_none.tags.append("clothing_loadout_authored")
+	_check(NpcGarmentAllocator.apply_to_state(stale_saved_none), "An empty save carrying PR #821's stale authored tag should migrate to the clothing backstop")
+	_check(not stale_saved_none.tags.has("clothing_loadout_authored") and stale_saved_none.equipped_item_data.has("underTop") and stale_saved_none.equipped_item_data.has("underBottom"), "Stale empty authored tags should be cleared and the NPC clothed")
 
 	var equipped_count := female.equipped_item_data.size()
 	NpcGarmentAllocator.apply_to_state(female)
@@ -162,7 +181,7 @@ func _run() -> void:
 	simulation.register_character(wren)
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Wren should have her black runtime bra equipped")
 	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Wren should have her black skirt equipped")
-	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#080808", "Wren bra should use authored near-black")
+	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#171717", "Wren bra should use authored near-black")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren bra should use a plain, standard fabric")
 	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 0.9), "Wren's black bra should have ten percent transparency")
 	var wren_fit: Dictionary = wren.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
@@ -292,10 +311,16 @@ func _test_all_female_profiles() -> void:
 		simulation.register_character(state)
 		_check(state.gender_presentation == "Feminine", "%s should retain female body presentation from its authored profile (got %s)" % [character_id, state.gender_presentation])
 		if character_id not in ["wren_talbot", "companion_wren_talbot"]:
-			_check(state.tags.has("clothing_loadout_authored"), "%s should record its authored clothing specification" % character_id)
-			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) not in ["bra", "lace_bra", "fishnet_bra", "bikini_top"], "%s must not receive an unrequested procedural bra" % character_id)
-			_check(String(state.equipped_item_data.get("underBottom", {}).get("id", "")) != "bikini_bottom", "%s must not receive unrequested procedural briefs" % character_id)
-			_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) != "skirt", "%s must not receive an unrequested procedural skirt" % character_id)
+			var has_authored_clothing := CampaignCharacterFactory.profile_declares_authored_clothing(profile)
+			if has_authored_clothing:
+				_check(state.tags.has("clothing_loadout_authored"), "%s should record its specified outfit" % character_id)
+				for entry in [{"key": "top", "slot": "shirt"}, {"key": "underTop", "slot": "underTop"}, {"key": "underBottom", "slot": "underBottom"}, {"key": "bottom", "slot": "pants"}, {"key": "shoes", "slot": "shoes"}]:
+					var specified_id := String(params.get(entry.key, "none"))
+					if specified_id != "none" and not specified_id.is_empty():
+						_check(String(state.equipped_item_data.get(entry.slot, {}).get("id", "")) == specified_id, "%s should preserve its authored %s" % [character_id, entry.key])
+			else:
+				_check(state.equipped_item_data.has("underTop") and state.equipped_item_data.has("underBottom") and state.equipped_item_data.has("pants"), "%s should receive backstop garments when its clothing fields are only defaults" % character_id)
+				_check(String(state.equipped_item_data.get("underTop", {}).get("garment_visual", "")) == "bra", "%s should receive the shared runtime bra visual" % character_id)
 		checked += 1
 	_check(checked >= 7, "All seven female Hollowmere/companion profiles should be covered by the allocator test")
 
@@ -307,9 +332,11 @@ func _test_all_female_profiles() -> void:
 		var dagna := CampaignCharacterFactory.create_npc_state("dagna", "Dagna Stoneward", Vector2i(20, 8), dagna_profile, {})
 		simulation.register_character(dagna)
 		_check(dagna.gender_presentation == "Feminine", "Dagna should be identified as a female companion")
-		_check(dagna.tags.has("clothing_loadout_authored"), "Dagna's supplied Ara clothing parameters should be treated as authored")
-		_check(String(dagna.equipped_item_data.get("underTop", {}).get("id", "")) not in ["bra", "lace_bra", "fishnet_bra", "bikini_top"], "Dagna must not receive an unrequested procedural bra")
-		_check(String(dagna.equipped_item_data.get("pants", {}).get("id", "")) != "skirt", "Dagna must not receive an unrequested procedural skirt")
+		if CampaignCharacterFactory.profile_declares_authored_clothing(dagna_profile):
+			_check(dagna.tags.has("clothing_loadout_authored"), "Dagna's specified clothing should be recorded as authored")
+		else:
+			_check(dagna.equipped_item_data.has("underTop") and dagna.equipped_item_data.has("underBottom") and dagna.equipped_item_data.has("pants"), "Dagna should receive backstop clothing when her Ara profile contains only default none values")
+			_check(String(dagna.equipped_item_data.get("underTop", {}).get("garment_visual", "")) == "bra", "Dagna should receive the shared runtime bra visual")
 
 	var named_file := FileAccess.open("res://data/characters/campaign2_named_npc_profiles.json", FileAccess.READ)
 	_check(named_file != null, "Supplemental named NPC profiles should be readable")
@@ -364,7 +391,7 @@ func _test_fabric_patterns() -> void:
 	var applied := mesh.get_surface_override_material(0) as StandardMaterial3D
 	_check(applied != null and applied.albedo_texture == GarmentFabricPatterns.get_texture("denim"), "Equipped denim should use its generated pattern texture")
 	var companion_appearances := [
-		{"name": "Wren", "material": "solid", "colour": "#080808", "opacity": 0.9},
+		{"name": "Wren", "material": "solid", "colour": "#171717", "opacity": 0.9},
 		{"name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0},
 		{"name": "Dagna", "material": "linen", "colour": "#737D6B", "opacity": 1.0},
 		{"name": "Reyna", "material": "lace", "colour": "#F2F0EA", "opacity": 0.8}
