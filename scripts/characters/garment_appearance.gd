@@ -6,6 +6,11 @@ static func apply_to(meshes: Array, appearance: Dictionary, apply_geometry_param
 	if apply_geometry_parameters:
 		_apply_skirt_length(meshes, appearance)
 	var regions: Dictionary = appearance.get("regions", {})
+	# Geometry-only appearance updates (for example skirt length) do not need
+	# to inspect or duplicate surface materials. Avoid renderer lookups when no
+	# material regions were supplied.
+	if regions.is_empty():
+		return 0
 	var changed := 0
 	for mesh_value in meshes:
 		if not mesh_value is MeshInstance3D:
