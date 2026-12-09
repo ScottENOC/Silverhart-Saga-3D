@@ -28,11 +28,11 @@ func _run() -> void:
 	_check(final_transform.is_equal_approx(target), "returns the exact target transform on completion")
 	_check(not bool(trajectory.advance(0.1).get("ok", true)), "rejects advancement after completion")
 
-	_check(bool(trajectory.begin(start, target, 2.0, Trajectory.EASING_SMOOTHSTEP).get("ok", false),
+	_check(bool(trajectory.begin(start, target, 2.0, Trajectory.EASING_SMOOTHSTEP).get("ok", false)),
 		"accepts smoothstep easing")
 	var eased: Dictionary = trajectory.advance(0.5)
 	var eased_transform: Transform3D = eased.get("transform", Transform3D.IDENTITY)
-	_check(eased_transform.origin.x < 1.0, "smoothstep eases movement before the midpoint")
+	_check(eased_transform.origin.x < 0.5, "smoothstep eases movement before the midpoint")
 	trajectory.cancel()
 	_check(not trajectory.is_active(), "cancellation stops an active trajectory")
 
