@@ -22,10 +22,14 @@ func _run() -> void:
 		var garment := GarmentCatalog.get_garment(style_id)
 		assert(not garment.is_empty(), "NPC allocator equipped an unknown catalogue garment in %s" % slot)
 		assert(float(garment.get("npc_weight", 0.0)) > 0.0, "NPC allocator must not equip a zero-weight catalogue garment in %s" % slot)
-	for slot in ["underBottom", "underTop", "shirt", "pants"]:
+	# The procedural allocator owns only these three fitted female slots.
+	# Shirts and shoes are intentionally left unequipped; the wider catalogue
+	# containing styles for a slot does not mean the allocator owns that slot.
+	for slot in ["underBottom", "underTop", "pants"]:
 		var available := GarmentCatalog.get_garments_for_slot(slot, "female", "female")
 		if not available.is_empty():
 			assert(state.equipped_item_data.has(slot), "Registered female NPC should receive an installed fitted garment in %s" % slot)
+	assert(not state.equipped_item_data.has("shirt") and not state.equipped_item_data.has("shoes"), "Procedural female loadout must not layer legacy shirts or shoes over the fitted set")
 
 	var npc := {
 		"id": state.id,
@@ -84,10 +88,9 @@ func _run() -> void:
 	male_state.gender_presentation = "Masculine"
 	male_state.progression_mode = "npc"
 	simulation.register_character(male_state)
-	for slot in ["underBottom", "shirt", "pants", "shoes"]:
-		var available := GarmentCatalog.get_garments_for_slot(slot, "male", "male")
-		if not available.is_empty():
-			assert(male_state.equipped_item_data.has(slot), "Registered male NPC should receive an installed fitted garment in %s" % slot)
+	# Male NPC garment allocation is deliberately not enabled yet; authored
+	# male loadouts remain owned by their existing campaign/loadout path.
+	assert(male_state.equipped_item_data.is_empty() and male_state.inventory.is_empty(), "NPC garment allocator must not invent a male starting loadout")
 	var male_npc := {
 		"id": male_state.id,
 		"name": male_state.display_name,
@@ -111,25 +114,24 @@ func _run() -> void:
 				assert(is_instance_valid(mesh) and mesh.visible, "Male settlement actor did not display equipped %s item" % slot)
 
 	# Unequipping and re-equipping must refresh the visible body through the
-	# CharacterState equipment_changed signal.
-	var briefs: Dictionary = state.equipped_item_data.get("underBottom", {})
-	# Runtime test environments may contain only the newly added bikini assets.
-	# Those styles have npc_weight=0 and must not be auto-assigned to villagers;
-	# only exercise the refresh cycle when a positively weighted briefs asset
-	# was actually installed and allocated.
-	if not briefs.is_empty():
-		var briefs_instance := String(briefs.get("instance_id", ""))
-		assert(not briefs_instance.is_empty(), "NPC briefs should have a persistent item instance ID")
-		assert(state.unequip_equipment_slot("underBottom"), "Could not unequip NPC briefs")
+	# CharacterState equipment_changed signal for whichever fitted bottom style
+	# the current catalogue allocated (currently bikini_bottom).
+	var fitted_bottom: Dictionary = state.equipped_item_data.get("underBottom", {})
+	if not fitted_bottom.is_empty():
+		var bottom_instance := String(fitted_bottom.get("instance_id", ""))
+		var bottom_visual := String(fitted_bottom.get("garment_visual", fitted_bottom.get("id", "")))
+		assert(not bottom_instance.is_empty(), "NPC fitted bottom should have a persistent item instance ID")
+		assert(state.unequip_equipment_slot("underBottom"), "Could not unequip NPC fitted bottom")
 		await process_frame
 		var refreshed: Dictionary = model.get("garment_attachments")
-		if refreshed.has("briefs"):
-			assert(not refreshed["briefs"][0].visible, "Unequipped briefs remained visible on the actor")
-		assert(state.equip_inventory_item(briefs_instance), "Could not re-equip NPC briefs")
+		if refreshed.has(bottom_visual):
+			assert(not refreshed[bottom_visual][0].visible, "Unequipped fitted bottom remained visible on the actor")
+		assert(state.equip_inventory_item(bottom_instance), "Could not re-equip NPC fitted bottom")
 		await process_frame
 		refreshed = model.get("garment_attachments")
-		if ResourceLoader.exists(GarmentCatalog.get_asset_path("briefs", "female")):
-			assert(refreshed.has("briefs") and refreshed["briefs"][0].visible, "Equipment-changed signal did not restore the equipped briefs")
+		var bottom_asset := GarmentCatalog.get_asset_path(bottom_visual, "female")
+		if not bottom_asset.is_empty() and ResourceLoader.exists(bottom_asset):
+			assert(refreshed.has(bottom_visual) and refreshed[bottom_visual][0].visible, "Equipment-changed signal did not restore the equipped fitted bottom")
 	print("CHARACTER_EQUIPMENT_RENDERING_TEST: PASS")
 	actor.queue_free()
 	male_actor.queue_free()
