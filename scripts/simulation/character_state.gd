@@ -173,6 +173,8 @@ static func _migrate_legacy_player_bra(state: CharacterState) -> void:
 		instance_id = "legacy_bra_migration_%s" % character_id
 		migrated["instance_id"] = instance_id
 	migrated["id"] = "bra"
+	migrated["name"] = "Basic Bra"
+	migrated["weight"] = 0.5
 	migrated["garment_visual"] = "bra"
 	migrated["garment_style_id"] = "standard_bra"
 	migrated["equipment_slot"] = "underTop"
