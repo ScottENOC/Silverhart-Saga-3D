@@ -16,7 +16,7 @@ static func create(faces: PackedVector3Array, cell_size: float = 0.012) -> Trian
 	grid._cell_size = cell_size
 	grid._inverse_cell = 1.0 / cell_size
 	grid._faces = faces
-	for triangle in range(faces.size() / 3):
+	for triangle in range(floori(float(faces.size()) / 3.0)):
 		var a := faces[triangle * 3]
 		var b := faces[triangle * 3 + 1]
 		var c := faces[triangle * 3 + 2]
