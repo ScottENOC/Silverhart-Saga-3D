@@ -136,13 +136,14 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top"]:
+	for garment_id in ["skirt", "bra"]:
 		var slot := "pants" if garment_id == "skirt" else "underTop"
+		var style_id := "standard_bra" if garment_id == "bra" else garment_id
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
 			if equipped.get("garment_appearance", {}) != appearance:
-				equipped["garment_style_id"] = garment_id
+				equipped["garment_style_id"] = style_id
 				equipped["garment_appearance"] = appearance
 				state.equipped_item_data[slot] = equipped
 				changed = true
@@ -152,7 +153,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		for index in range(state.inventory.size()):
 			if String(state.inventory[index].get("instance_id", "")) == instance_id:
 				item = state.inventory[index].duplicate(true)
-				item["garment_style_id"] = garment_id
+				item["garment_style_id"] = style_id
 				item["garment_appearance"] = appearance
 				state.inventory[index] = item.duplicate(true)
 				break
@@ -177,19 +178,19 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 
 
 static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
-	var opacity := 0.5 if garment_id == "bikini_top" else 1.0
+	var opacity := 0.9 if garment_id == "bra" else 1.0
 	var regions: Dictionary = {}
-	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body", "waistband"]):
+	for region_id in (["cups", "gore", "band", "straps", "clip"] if garment_id == "bra" else ["body", "waistband"]):
 		regions[region_id] = {
 			"material_id": "solid",
 			"colour_id": "black",
-			"colour": "#171717",
+			"colour": "#080808",
 			"opacity": opacity
 		}
 	var appearance := {
 		"material_id": "solid",
 		"colour_id": "black",
-		"colour": "#171717",
+		"colour": "#080808",
 		"opacity": opacity,
 		"regions": regions
 	}
