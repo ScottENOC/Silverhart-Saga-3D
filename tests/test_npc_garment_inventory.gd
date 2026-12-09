@@ -8,6 +8,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	_test_legacy_bra_save_migration()
 	_test_skirt_length_variation()
 	_test_fabric_patterns()
 	_test_all_female_profiles()
@@ -279,6 +280,47 @@ func _run() -> void:
 		return
 	print("NPC_GARMENT_INVENTORY_TEST: PASS")
 	quit(0)
+
+func _test_legacy_bra_save_migration() -> void:
+	var region := {"material_id": "solid", "colour_id": "black", "colour": "#171717", "opacity": 0.5}
+	var legacy_appearance := {
+		"material_id": "solid",
+		"colour_id": "black",
+		"colour": "#171717",
+		"opacity": 0.5,
+		"regions": {"cups": region.duplicate(true), "straps": region.duplicate(true)}
+	}
+	var legacy_item := {
+		"id": "bikini_top",
+		"instance_id": "start_player_bikini_top_00",
+		"equipment_slot": "underTop",
+		"garment_visual": "bikini_top",
+		"garment_style_id": "bikini_top",
+		"garment_appearance": legacy_appearance
+	}
+	for character_id in ["player", "wren_talbot"]:
+		var state := CharacterState.from_dict({
+			"id": character_id,
+			"equipment": {"underTop": "bikini_top"},
+			"equipped_item_data": {"underTop": legacy_item.duplicate(true)},
+			"inventory": [legacy_item.duplicate(true)]
+		})
+		var migrated: Dictionary = state.equipped_item_data.get("underTop", {})
+		var appearance: Dictionary = migrated.get("garment_appearance", {})
+		var regions: Dictionary = appearance.get("regions", {})
+		_check(String(migrated.get("id", "")) == "bra", "%s legacy save should migrate the equipped bikini top to the bra item" % character_id)
+		_check(String(migrated.get("garment_style_id", "")) == "standard_bra", "%s legacy save should use the canonical standard_bra style" % character_id)
+		_check(String(appearance.get("colour", "")) == "#171717" and is_equal_approx(float(appearance.get("opacity", 0.0)), 0.5), "%s bra migration should preserve colour and transparency" % character_id)
+		for region_id in ["cups", "gore", "band", "straps", "clip"]:
+			_check(regions.has(region_id), "%s migrated bra should have appearance settings for %s" % [character_id, region_id])
+		_check(String(state.equipment.get("underTop", "")) == "bra", "%s saved equipment slot should point to the bra item" % character_id)
+	var authored_npc := CharacterState.from_dict({
+		"id": "seraphine",
+		"equipment": {"underTop": "bikini_top"},
+		"equipped_item_data": {"underTop": legacy_item.duplicate(true)},
+		"inventory": [legacy_item.duplicate(true)]
+	})
+	_check(String(authored_npc.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Other NPC authored outfits should not be migrated")
 
 func _check(condition: bool, message: String) -> void:
 	if not condition:
