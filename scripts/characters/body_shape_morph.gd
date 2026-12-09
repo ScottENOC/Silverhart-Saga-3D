@@ -99,7 +99,7 @@ static func build_shaped_mesh(pristine: ArrayMesh, specs: Array, transform_to_re
 						update_normals_and_tangents(arrays, normals, indices, original, shaped, moved_flags)
 					arrays[Mesh.ARRAY_VERTEX] = shaped
 					changed_any = true
-		var flags := 0
+		var flags := pristine.surface_get_format(surface)
 		var verts: Variant = arrays[Mesh.ARRAY_VERTEX]
 		var bones: Variant = arrays[Mesh.ARRAY_BONES]
 		if bones is PackedInt32Array and verts is PackedVector3Array and not (verts as PackedVector3Array).is_empty() and (bones as PackedInt32Array).size() == (verts as PackedVector3Array).size() * 8:
@@ -145,7 +145,7 @@ static func rebuild(pristine: ArrayMesh, modify: Callable) -> ArrayMesh:
 		var blend_shapes := pristine.surface_get_blend_shape_arrays(surface)
 		if bool(modify.call(surface, arrays)):
 			changed_any = true
-		var flags := 0
+		var flags := pristine.surface_get_format(surface)
 		var vertices: Variant = arrays[Mesh.ARRAY_VERTEX]
 		var bones: Variant = arrays[Mesh.ARRAY_BONES]
 		if bones is PackedInt32Array and vertices is PackedVector3Array and not (vertices as PackedVector3Array).is_empty() and (bones as PackedInt32Array).size() == (vertices as PackedVector3Array).size() * 8:
