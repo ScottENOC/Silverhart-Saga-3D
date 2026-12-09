@@ -63,7 +63,7 @@ static func create_npc_state(
 	state.gender_presentation = "Feminine" if is_feminine else "Masculine"
 	_apply_starting_loadout(state, starting_loadouts)
 	_apply_npc_clothing_loadout(state, npc_profile)
-	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"] and not state.tags.has("clothing_intentionally_none"):
 		ensure_wren_skirt_loadout(state)
 
 	var progression: Dictionary = npc_profile.get("progression", {})
@@ -243,6 +243,10 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 	if profile_intentionally_unclothed(npc_profile):
 		if not state.tags.has("clothing_intentionally_none"):
 			state.tags.append("clothing_intentionally_none")
+		# The marker means no worn clothing, including any legacy starting gear.
+		# Keep removed pieces in inventory so the decision is reversible in-game.
+		for slot in ["shirt", "pants", "shoes", "underTop", "underBottom", "armour", "helmet"]:
+			state.unequip_equipment_slot(slot)
 		return
 	if profile_declares_authored_clothing(npc_profile) and not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
