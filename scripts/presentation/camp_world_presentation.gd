@@ -406,7 +406,11 @@ func place_meal_serving(actor: Node3D, recipient_id: String) -> bool:
 	serving.name = serving_name
 	_camp_root.add_child(serving)
 	var actor_world_position := actor.global_position if actor.is_inside_tree() else actor.position
-	serving.global_position = actor_world_position + Vector3(0.0, 0.12, 0.48)
+	var serving_world_position := actor_world_position + Vector3(0.0, 0.12, 0.48)
+	# The presentation root may be assembled before it enters the active world.
+	# Set the child-local transform directly in that case; global_position asks
+	# Godot for a global transform that a detached node cannot provide.
+	serving.position = _camp_root.to_local(serving_world_position) if _camp_root.is_inside_tree() else serving_world_position - _camp_root.position
 	var bowl := MeshInstance3D.new()
 	bowl.name = "WoodenBowl"
 	var bowl_mesh := CylinderMesh.new()
