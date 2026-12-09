@@ -177,7 +177,8 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 		"bodyVariant": body_variant,
 		"targetSkin": target_skin,
 		"targetParent": target_parent,
-		"targetTransform": reference_mesh.transform
+		"targetTransform": reference_mesh.transform,
+		"referenceMesh": reference_mesh
 	}
 
 
