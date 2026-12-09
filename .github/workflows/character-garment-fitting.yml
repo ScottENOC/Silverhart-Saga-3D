@@ -22,6 +22,7 @@ on:
       - "scripts/garments/ara_runtime_body_shaping.gd"
       - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/ui/dev_tailor_panel.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
       - "data/garments/garment_catalog.json"
       - "data/items/item_definitions.json"
