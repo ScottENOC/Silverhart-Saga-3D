@@ -183,7 +183,7 @@ func _dispatch_action(actor_id: String, actor: Dictionary, action: String, paylo
 		"step_foot":
 			if not payload.has("target"):
 				return _fail("step_foot action needs payload.target")
-			var direction := _vector3(payload.get("foot_forward", Vector3.ZERO))
+			var direction: Variant = _vector3(payload.get("foot_forward", Vector3.ZERO))
 			if direction == null:
 				return _fail("step_foot foot_forward must be a finite Vector3 or three-number Array")
 			var duration_value: Variant = payload.get("duration", 0.25)
@@ -213,7 +213,7 @@ func _dispatch_action(actor_id: String, actor: Dictionary, action: String, paylo
 			if not _root_leases.has(actor_id):
 				return _fail("actor '%s' must acquire_root before set_root" % actor_id)
 			var position_value: Variant = payload.get("position", presentation.global_position)
-			var position := _vector3(position_value)
+			var position: Variant = _vector3(position_value)
 			if position == null:
 				return _fail("set_root position must be a finite Vector3 or three-number Array")
 			var yaw_value: Variant = payload.get("yaw", presentation.global_rotation.y)
