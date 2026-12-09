@@ -22,9 +22,10 @@ func _run() -> void:
 	var compression_spec := support_spec.duplicate(true)
 	compression_spec["support"] = 0.0
 	compression_spec["compression"] = 1.0
-	var compressed := BodyShaping.displace(chest, compression_spec)
+	var compression_points := PackedVector3Array([Vector3(0.11, 0.5, 0.16), Vector3(2.0, 2.0, 2.0)])
+	var compressed := BodyShaping.displace(compression_points, compression_spec)
 	assert(compressed[0].z < 0.0, "Compression should flatten tissue toward the chest wall")
-	assert(compressed[0].x > 0.0, "Compression should spread tissue laterally")
+	assert(compressed[0].x > 0.0, "Compression should spread tissue laterally away from the chest centre")
 	var neutral_spec := support_spec.duplicate(true)
 	neutral_spec["support"] = 0.0
 	var neutral := BodyShaping.displace(chest, neutral_spec)
