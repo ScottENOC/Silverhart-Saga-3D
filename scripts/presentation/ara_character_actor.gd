@@ -23,6 +23,7 @@ var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
+var body_shape_signature: String = ""
 var _last_equipped_item_data: Dictionary = {}
 const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
@@ -280,6 +281,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 		"skirt":
 			geometry["skirt_length_cm"] = appearance.get("skirt_length_cm", 45.0)
 			geometry["skirt_hem_width"] = appearance.get("skirt_hem_width", 1.0)
+	geometry["body_shape_signature"] = body_shape_signature
 	return JSON.stringify(geometry)
 
 
@@ -446,6 +448,16 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				offhand_id = item_id
 			"helmet":
 				helmet_id = item_id
+
+	# Recompute the body from the currently equipped foundation garment before
+	# generating any clothing. Removing or changing the bra restores the pristine
+	# body first, so the displacement is never accumulated or applied twice.
+	if model_root != null and is_instance_valid(model_root):
+		var bra_value: Variant = garment_appearances.get("bra", {})
+		var bra_appearance: Dictionary = bra_value if bra_value is Dictionary else {}
+		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, bra_appearance)
+	else:
+		body_shape_signature = ""
 
 	# Reset previous attachments first. A failed/missing replacement must never
 	# hide the source garment and leave a character naked.
