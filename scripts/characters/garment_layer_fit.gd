@@ -234,11 +234,14 @@ static func _edges(work: Array[Dictionary]) -> PackedInt32Array:
 			var b := reps[list[triangle * 3 + 1]]
 			var c := reps[list[triangle * 3 + 2]]
 			if a >= 0 and b >= 0 and a != b:
-				edges.append(a); edges.append(b)
+				edges.append(a)
+				edges.append(b)
 			if b >= 0 and c >= 0 and b != c:
-				edges.append(b); edges.append(c)
+				edges.append(b)
+				edges.append(c)
 			if c >= 0 and a >= 0 and c != a:
-				edges.append(c); edges.append(a)
+				edges.append(c)
+				edges.append(a)
 	return edges
 
 
