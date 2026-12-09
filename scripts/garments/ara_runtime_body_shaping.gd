@@ -207,7 +207,7 @@ static func _shaped_normals(surface: Dictionary, original: PackedVector3Array, s
 
 static func _to_metres(coords: PackedFloat32Array) -> PackedVector3Array:
 	var points := PackedVector3Array()
-	points.resize(coords.size() / 3)
+	points.resize(floori(float(coords.size()) / 3.0))
 	for i in range(points.size()):
 		points[i] = Vector3(coords[i * 3], coords[i * 3 + 1], coords[i * 3 + 2]) * METRES_PER_ARA
 	return points
