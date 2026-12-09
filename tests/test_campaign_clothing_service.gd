@@ -19,6 +19,9 @@ func _run_tests() -> void:
 	simulation.register_character(player)
 
 	assert(CLOTHING.supported_garments().size() == 6, "Bra variants, briefs and skirts should be exposed to shops and tailoring.")
+	assert(GarmentCatalog.get_wear_slot("bra") == "underTop", "Runtime bra should occupy the foundation top slot")
+	assert(GarmentCatalog.get_fits_over_slots("tunic").has("underTop"), "Shirts should clear the equipped foundation top")
+	assert(GarmentCatalog.get_fits_over_slots("trousers").has("underBottom"), "Trousers should clear the equipped foundation bottom")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
 	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")
