@@ -1,64 +1,96 @@
-# Campaign 2 NPC identity and alias reconciliation — step 1
+# Campaign 2 NPC identity and alias reconciliation — source/runtime trace
 
 ## Purpose
 
-Resolve the mismatch between the legacy named-NPC roster and supplemental campaign profiles before creating authoritative household membership or NPC residence data. This is a source/data audit only. It does not rename runtime IDs, merge CharacterState records, or assign homes.
+Resolve the mismatch between the legacy named-NPC roster and supplemental campaign profiles before creating authoritative household membership or NPC residence data. This is a source/data audit. It does not rename runtime IDs, merge CharacterState records, or assign homes.
 
-## Inputs inspected on `dev` at merge commit `9e8fb41cfaba8bfb1267e7b26fd5411e61d99f34`
+## Inputs and counts
 
 - `data/characters/legacy_named_npcs.json`: 98 records.
 - `data/characters/campaign2_named_npc_profiles.json`: 62 records.
-- `data/characters/hollowmere_npcs.json`: opening cast; intentionally not added to either roster count.
-- `data/campaign/campaign2_named_npc_placements.json`: scene placements, not identity proof or residence assignments.
-- `data/world/campaign2_settlement_layouts.json`: settlement placement/building data, not a canonical identity register.
+- `data/characters/hollowmere_npcs.json`: opening cast; excluded from those counts.
+- `data/campaign/campaign2_named_npc_placements.json`: campaign-owned floor placements.
+- `data/world/campaign2_settlement_layouts.json`: settlement NPC placements and legacy character fallback data.
 
-The supplemental profile file's description says its records are outside a 120-person baseline. That statement is not supported by the current 98-record extracted legacy list and must not be treated as a reconciled population total.
+A punctuation/case-normalised display-name comparison gives 33 supplemental records with a display name also present in the legacy roster and 29 without an exact legacy display-name match. These are record-level counts, not unique-person counts. Duplicate display names exist in both sources.
 
-## Name-match results
+The supplemental file's claim that it is outside a 120-person baseline is not supported by the 98-record legacy list and must not be treated as a reconciled population total.
 
-A conservative comparison normalised display names by case and punctuation only:
+## Important runtime finding: these lists are not an alias registry
 
-- 33 supplemental records have a display name also present in the legacy roster.
-- 29 supplemental records have no exact display-name match in the legacy roster.
-- These are record-level matches, not a count of unique people. The supplemental list itself contains duplicate display names, and the legacy list contains multiple distinct people with the same role-name.
+The earlier inventory identified plausible name matches and described them as candidate aliases. Tracing the runtime loader shows that this interpretation is unsafe:
 
-**Do not deduplicate on display name alone.** For example, the legacy roster contains two Corvin Ashe records with different race/gender identity IDs. It also contains male and female Hall Guard entries; a role label is not a personal identity.
+- `Campaign2CharacterDefinitionRegistry` currently loads `data/world/campaign2_settlement_layouts.json` as its legacy character source when `data/characters/campaign2_characters.json` is absent. That catalogue file is not present on current `dev`.
+- It then loads `data/characters/campaign2_named_npc_profiles.json`.
+- Supplemental records merge into a pre-existing definition only when their **IDs are exactly equal**. A different ID is registered as a separate key; the loader does not resolve aliases.
+- `data/characters/legacy_named_npcs.json` is not read by this runtime registry.
 
-## Candidate stable-ID aliases with supporting source labels
+Therefore a matching display name or a likely source-identity match does not currently mean two IDs resolve to one CharacterState. Do not add alias metadata or merge records until the intended canonical-ID contract and all callers are deliberately migrated.
 
-These pairs have a single matching named person in the legacy roster and a source/profile label that identifies the same person. They are candidates for explicit alias metadata; they are not permission to rewrite IDs used by runtime systems.
+## Verified runtime references
 
-| Supplemental profile ID | Legacy roster ID | Display name | Evidence |
-|---|---|---|---|
-| `hendra_wells` | `hendra_wells_human_female` | Hendra Wells | Supplemental source label `campaign2BackgroundPatrons`; legacy record has same name. |
-| `tam_wells` | `tam_wells_human_male` | Tam Wells | Supplemental source label `campaign2Tam`; legacy record has same name. |
-| `healer_sylwen` | `healer_sylwen_elf_female` | Healer Sylwen | Supplemental source label `campaign2ElfHealer`; legacy record has same name. |
-| `renn_ashby` | `renn_ashby_human_female` | Renn Ashby | Supplemental source label `campaign2GuildInvestigator`; legacy record has same name. |
-| `dwarf_king` | `king_balrik_deepholm_dwarf_male` | King Balrik Deepholm | Supplemental source label `campaign2DwarfKing`; legacy record has same name. |
-| `deepholds_trader` | `ingra_silvertongue_dwarf_female` | Ingra Silvertongue | Supplemental source label `campaign2DwarfTrader`; legacy record has same name. |
-| `deepholds_runesmith` | `thrain_emberhand_dwarf_male` | Thrain Emberhand | Supplemental source label `campaign2DwarfRunesmith`; legacy record has same name. |
-| `deepholds_foreman` | `foreman_dornik_coalbeard_dwarf_male` | Foreman Dornik Coalbeard | Supplemental source label `campaign2DwarfForeman`; legacy record has same name. |
-| `northwatch_commander` | `commander_ysolde_hart_human_female` | Commander Ysolde Hart | Supplemental source label `campaign2NorthwatchCommander`; legacy record has same name. |
-| `elder_nessa_wren` | `elder_nessa_wren_elf_female` | Elder Nessa Wren | Supplemental source label `campaign2DruidElder`; legacy record has same name. |
-| `sylvan_bowmaster` | `bowmaster_ellandrie_elf_female` | Bowmaster Ellandrie | Supplemental source explicitly records the legacy key `bowmaster_ellandrie_elf_female`. |
-| `queen_seraphine_corrin` | `queen_seraphine_corrin_human_female` | Queen Seraphine Corrin | Supplemental source label `campaign2SilverhartQueen`; legacy record has same name. |
+### Kragmoor
 
-The supplemental IDs `the_bone_trader_human_male` and `bone_trader` both name The Bone Trader and both cite `campaign2BoneTrader`. The legacy roster has `the_bone_trader_human_male`. Treat `bone_trader` as a likely alias of that legacy identity, but trace every runtime reference before adding it to an alias registry; do not create a second person or discard the old key.
+`data/world/campaign2_multistory_locations.json` places these supplemental IDs:
 
-## Ambiguous role-name records — no alias assigned
+- `dwarf_king` — King Balrik Deepholm.
+- `hall_guard_01` — dwarf male.
+- `hall_guard_02` — dwarf female.
+- `deepholds_trader` — Ingra Silvertongue.
+- `deepholds_runesmith` — Thrain Emberhand.
+- `deepholds_foreman` — Foreman Dornik Coalbeard.
 
-- Supplemental `hall_guard_01` and `hall_guard_02` both display as “Hall Guard”.
-- The legacy roster has `hall_guard_dwarf_male` and `hall_guard_dwarf_female`.
-- The source arrays identify two guard records, but name-only matching cannot establish which supplemental record corresponds to which legacy race/gender record. Keep all four IDs distinct until source record order and profile attributes are verified. Do not use “Hall Guard” as a canonical person name.
+The registry test explicitly checks that `dwarf_king` resolves as a dwarf and `hall_guard_02` remains female. The quest service recognises both `dwarf_king` and the legacy-style Balrik key/name forms; it also recognises the foreman's supplemental ID and name-derived forms. This is explicit call-site compatibility, not proof that the registry has unified the records.
 
-The same rule applies to any generic role label, including “Tavern Patron” or “Guild Assassin”, if future source extracts reveal multiple distinct people with that label.
+Do not map the Hall Guards by display name. The supplemental source attributes do establish the two records' genders (male/female), but their runtime IDs are already used by the floor placement manifest and should remain stable unless a full migration is implemented.
 
-## Supplemental profiles without a legacy display-name match
+### Northwatch and Silverhart Palace
 
-These 29 records must remain separate from the legacy roster until their identity and runtime status are checked. A missing name match does not mean they are invalid or should be dropped.
+- `northwatch_commander` is present in the settlement layout and is checked by the registry test for its authored position, character profile, equipment and dialogue route.
+- `queen_seraphine_corrin` appears in both settlement layout and multi-story palace placement data. The registry test checks the palace floor, dialogue ID and authored hex.
+
+These are live IDs, not merely roster candidates.
+
+### Bone Trader
+
+The supplemental profile file contains both `bone_trader` and `the_bone_trader_human_male`, both named The Bone Trader and both carrying the `bone_trader` dialogue route. The multi-story barrow placement uses `bone_trader`; the registry test separately checks that both profile keys resolve and checks the legacy-key dialogue mapping.
+
+This is the clearest duplicate-identity candidate, but it is not safe to collapse now: the current runtime registry exposes both keys independently, and at least one world placement uses the shorter key. A future migration must preserve save compatibility and redirect every placement, dialogue and interaction caller before removing either key.
+
+### Quest-spawned profiles
+
+The registry test checks that `hendra_wells`, `tam_wells` and `renn_ashby` resolve from supplemental profiles without world positions. This confirms that they are character-owned quest profiles, not missing settlement placements. Their same-name entries in the legacy roster are not automatically aliases because the loader does not match by name.
+
+### Bowmaster Ellandrie
+
+The supplemental profile `sylvan_bowmaster` explicitly documents the source legacy key `bowmaster_ellandrie_elf_female`. The registry test checks the supplemental key and its live dialogue ID, equipment, faction and appearance. This is source evidence for a relationship between the keys, but current registry lookup still treats the supplemental ID as its own key.
+
+## Candidate identity relationships — not runtime aliases
+
+These source pairs are useful migration evidence only. They must not be treated as aliases until callers, saves and actor state are migrated:
+
+| Supplemental ID | Legacy roster ID | Display name |
+|---|---|---|
+| `hendra_wells` | `hendra_wells_human_female` | Hendra Wells |
+| `tam_wells` | `tam_wells_human_male` | Tam Wells |
+| `healer_sylwen` | `healer_sylwen_elf_female` | Healer Sylwen |
+| `renn_ashby` | `renn_ashby_human_female` | Renn Ashby |
+| `dwarf_king` | `king_balrik_deepholm_dwarf_male` | King Balrik Deepholm |
+| `deepholds_trader` | `ingra_silvertongue_dwarf_female` | Ingra Silvertongue |
+| `deepholds_runesmith` | `thrain_emberhand_dwarf_male` | Thrain Emberhand |
+| `deepholds_foreman` | `foreman_dornik_coalbeard_dwarf_male` | Foreman Dornik Coalbeard |
+| `northwatch_commander` | `commander_ysolde_hart_human_female` | Commander Ysolde Hart |
+| `elder_nessa_wren` | `elder_nessa_wren_elf_female` | Elder Nessa Wren |
+| `sylvan_bowmaster` | `bowmaster_ellandrie_elf_female` | Bowmaster Ellandrie |
+| `queen_seraphine_corrin` | `queen_seraphine_corrin_human_female` | Queen Seraphine Corrin |
+
+The two Hall Guard supplemental IDs are not in this table because they are role-labelled distinct actors, not a safe same-person match. Likewise, the two Bone Trader keys require a separate explicit migration decision.
+
+## Unmatched supplemental profiles
+
+The 29 supplemental records without exact legacy display-name matches remain valid source content pending identity/runtime review; a missing roster match is not grounds to drop them.
 
 ### Millbrook
-
 - Edda Crowl (`millbrook_edda_crowl`)
 - Bran Tallow (`millbrook_bran_tallow`)
 - Brother Cale (`millbrook_brother_cale`)
@@ -73,7 +105,6 @@ These 29 records must remain separate from the legacy roster until their identit
 - Nim Orrel (`millbrook_nim_orrel`)
 
 ### Emberlode
-
 - Mara Quill (`emberlode_mara_quill`)
 - Hobb Fen (`emberlode_hobb_fen`)
 - Dorrin Slate (`emberlode_dorrin_slate`)
@@ -86,7 +117,6 @@ These 29 records must remain separate from the legacy roster until their identit
 - Cal Wren (`emberlode_cal_wren`)
 
 ### Other source content
-
 - Preceptor Garran Vey (`preceptor_garran_vey`)
 - Queen Aelwen Sil'thandriel (`queen_aelwen_silthandriel`)
 - Inquisitor Halden Voss (`inquisitor_halden_voss`)
@@ -95,18 +125,19 @@ These 29 records must remain separate from the legacy roster until their identit
 - Crown Archivist Merra Vale (`crown_archivist_merra_vale`)
 - Elspeth Vane (`elspeth_vane`)
 
-## Next verification before runtime alias data
+## Next implementation sequence
 
-1. Search all current runtime, save, quest, placement and asset references for each candidate supplemental and legacy ID.
-2. Check source-builder record order and race/gender fields for the two Hall Guards; do not infer correspondence from array position unless the source data makes that mapping stable.
-3. Verify the two Bone Trader IDs are alternate keys for one source actor in all relevant call sites.
-4. Only then add explicit aliases to a data-driven identity registry, with tests proving alias resolution returns one canonical CharacterState and never merges distinct people.
-5. Keep residence/household assignment as a separate later step. Identity equivalence does not prove kinship, co-residence or home location.
+1. Establish the canonical identity contract for `CharacterState`, streamed actors and save records. Decide whether aliases are lookup-only or whether all world/quest/save references must be migrated to one canonical ID.
+2. Build a complete reference ledger for every proposed pair across placements, dialogue, quests, assets, relationship state and saves. The source/runtime trace above is a focused first pass, not proof that every call site has been enumerated.
+3. If a migration is approved, implement explicit alias resolution at a single registry boundary, with collision validation and tests proving both IDs resolve to one identity while distinct same-name characters remain separate.
+4. Add save/load compatibility coverage before changing any persisted IDs.
+5. Only after identity reconciliation, audit residences and household/family relationships independently. An identity alias does not prove kinship, co-residence or home location.
 
 ## Acceptance criteria
 
-- Every alias has source-backed evidence and a canonical target ID.
-- Ambiguous role names remain unresolved rather than being merged.
-- Distinct same-name people remain distinct.
-- Every alias is tested against actual runtime references and save/load compatibility.
-- No household or family relationship is inferred from an identity alias.
+- Every canonical identity decision has source-backed evidence.
+- Existing placement, dialogue and quest IDs remain functional during migration.
+- Distinct same-name people and role-labelled guards remain distinct.
+- Alias resolution cannot create duplicate CharacterState instances.
+- Save/load round-trips preserve identity.
+- No family, household or residence assignment is inferred from display-name matches.
