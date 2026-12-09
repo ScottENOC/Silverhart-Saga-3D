@@ -30,18 +30,50 @@ static func attach_equipped_garments(
 ) -> Dictionary:
 	if model_root == null or not is_instance_valid(model_root):
 		return _failure("Equipped garments have no live character model root.")
-	if garment_appearances.is_empty():
-		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
 		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "skirt"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
-	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
+	var extractor := AraRuntimeGarmentSurfaceExtractor.new()
+	var extracted := extractor.extract(model_root, body_variant)
 	if not extracted.get("ok", false):
 		return _failure(String(extracted.get("error", "Could not extract the wearer's live body GLB.")))
+	var reference_mesh: MeshInstance3D = extracted.get("referenceMesh")
+	# Always return to the pristine wearer mesh before measuring the next outfit.
+	# This makes support/compression reversible and prevents cumulative deformation.
+	if reference_mesh != null:
+		BodyShapeMorph.apply(reference_mesh, [])
+	if garment_appearances.is_empty():
+		return {"ok": true, "attachments": {}, "errors": {}, "shaping_specs": {}, "diagnostics": {"body_shape_reset": reference_mesh != null}}
+	extracted = extractor.extract(model_root, body_variant)
+	if not extracted.get("ok", false):
+		return _failure(String(extracted.get("error", "Could not re-extract the wearer's pristine body GLB.")))
 	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
 	if not assembled.get("ok", false):
 		return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
+	var shaping_specs: Dictionary = {}
+	for garment_variant in garment_appearances.keys():
+		var garment_id := String(garment_variant)
+		var appearance_value: Variant = garment_appearances[garment_variant]
+		var appearance: Dictionary = appearance_value if appearance_value is Dictionary else {}
+		var sliders: Dictionary = appearance.get("fit_sliders", {})
+		var catalogue_entry := GarmentCatalog.get_garment_for_visual(garment_id)
+		var fit_profile: Dictionary = catalogue_entry.get("fit_profile", {})
+		var body_morph: Dictionary = fit_profile.get("body_morph", {})
+		var support := clampf(float(sliders.get("support", body_morph.get("support", 0.0))), 0.0, 1.0)
+		var compression := clampf(float(sliders.get("compression", body_morph.get("compression", 0.0))), 0.0, 1.0)
+		var firmness := clampf(float(sliders.get("firmness", body_morph.get("firmness", 0.5))), 0.0, 1.0)
+		if support <= 0.0 and compression <= 0.0:
+			continue
+		var spec_result := AraRuntimeBodyShaping.make_spec(assembled.surface, support, compression, firmness)
+		if not spec_result.get("ok", false):
+			return _failure(String(spec_result.get("error", "Could not derive the equipped garment body-shaping spec.")))
+		var spec: Dictionary = spec_result.spec
+		var shaped_result := AraRuntimeBodyShaping.shape_surface(assembled.surface, spec)
+		if not shaped_result.get("ok", false):
+			return _failure(String(shaped_result.get("error", "Could not shape the live Ara fitting surface.")))
+		assembled.surface = shaped_result.surface
+		shaping_specs[garment_id] = spec
 	var body_result := AraRuntimeBody.create(assembled.surface)
 	if not body_result.get("ok", false):
 		return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
@@ -91,6 +123,9 @@ static func attach_equipped_garments(
 
 	for failed_garment in errors.keys():
 		final_by_garment.erase(String(failed_garment))
+	for shaped_garment in shaping_specs.keys():
+		if errors.has(shaped_garment):
+			return {"ok": false, "error": "Body-shaping garment '%s' failed generation; the wearer was left unchanged." % String(shaped_garment), "errors": errors}
 	if final_by_garment.is_empty():
 		return {"ok": false, "error": "No complete equipped garments could be assembled.", "errors": errors}
 
@@ -122,10 +157,16 @@ static func attach_equipped_garments(
 			meshes[index].set_meta("ara_runtime_generated_garment", true)
 		attachments[garment_id] = meshes
 
+	if reference_mesh != null:
+		var applied_specs: Array = []
+		for spec_value in shaping_specs.values():
+			applied_specs.append(spec_value)
+		BodyShapeMorph.apply(reference_mesh, applied_specs)
 	return {
 		"ok": not attachments.is_empty(),
 		"attachments": attachments,
 		"errors": errors,
+		"shaping_specs": shaping_specs,
 		"diagnostics": {
 			"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
 			"generated_garments": attachments.size(),
