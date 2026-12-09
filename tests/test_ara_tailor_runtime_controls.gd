@@ -27,7 +27,7 @@ func _initialize() -> void:
 			"Changing %s must invalidate the cached skirt mesh" % String(key)
 		)
 	var colour := Color("#6F8298")
-	assert(colour.to_html(false) == "6f8298", "The visual colour picker must serialise to the existing hex appearance format")
+	assert("#" + colour.to_html(false) == "#6f8298", "The visual colour picker must serialise to the existing hex appearance format")
 	print("ARA_TAILOR_RUNTIME_CONTROLS_OK")
 	actor.free()
 	quit(0)
