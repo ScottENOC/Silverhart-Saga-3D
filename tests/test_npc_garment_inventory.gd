@@ -114,6 +114,10 @@ func _run() -> void:
 	_check(authored_none.tags.has("clothing_intentionally_none"), "An explicitly unclothed NPC should retain its deliberate-empty marker")
 	_check(authored_none.equipped_item_data.is_empty() and authored_none.inventory.is_empty(), "An explicitly unclothed NPC should remain without garments")
 
+	var unclothed_wren_profile := {"clothing_intentionally_none": true, "params": {"gender": 0, "top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none"}}
+	var unclothed_wren := CampaignCharacterFactory.create_npc_state("wren_talbot", "Wren Talbot", Vector2i.ZERO, unclothed_wren_profile, {})
+	_check(unclothed_wren.equipped_item_data.is_empty(), "An explicit no-clothing marker should override Wren's normal starting outfit")
+
 	var default_none_profile := {"params": {"gender": 0, "top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none", "outfit": "none"}}
 	var default_none := CampaignCharacterFactory.create_npc_state("default_none_test", "Ordinary NPC", Vector2i.ZERO, default_none_profile, {})
 	NpcGarmentAllocator.apply_to_state(default_none, default_none_profile)
