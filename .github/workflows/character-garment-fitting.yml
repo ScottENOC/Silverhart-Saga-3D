@@ -5,6 +5,7 @@ on:
   pull_request:
     branches: [dev]
     paths:
+      - ".github/workflows/character-garment-fitting.yml"
       - "tools/ara_native/**"
       - "tools/garment_poc/**"
       - "tools/blender/export_ara_character_body_surface.py"
@@ -188,7 +189,7 @@ jobs:
           PY
 
   runtime-clothing-regression:
-    if: always() && github.event_name == 'pull_request'
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
     needs: incremental-npc-fit-batch
     name: Female clothing allocator and player-start tests
     runs-on: ubuntu-24.04
