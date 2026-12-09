@@ -80,11 +80,11 @@ func start(sequence: Dictionary, fail_fast: bool = true) -> Dictionary:
 
 
 func advance(delta: float) -> Dictionary:
-	var result: Dictionary = _timeline.advance(delta)
-	if not bool(result.get("ok", false)):
-		return result
+	# Advance already-running visual tracks before the timeline. The timeline may
+	# complete during this delta and synchronously clean up its leases; advancing
+	# first ensures a track receives its final delta before completion cleanup.
 	_advance_root_tracks(delta)
-	return result
+	return _timeline.advance(delta)
 
 
 func pause() -> bool:
