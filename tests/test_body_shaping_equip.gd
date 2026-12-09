@@ -26,7 +26,7 @@ func _run() -> void:
 			"firmness": 0.5
 		}
 	}
-	var signature := AraRuntimeBodyShaping.refresh_model(actor.model_root, "female", appearance)
+	var signature := AraRuntimeBodyShaping.refresh_model(actor.model_root, "female", {"bra": appearance})
 	assert(not signature.is_empty(), "A non-neutral bra should produce a body-shape signature")
 	var shaped := _surface(actor.model_root)
 	assert(shaped.get("ok", false), "Could not extract shaped Ara body")
