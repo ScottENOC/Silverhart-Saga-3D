@@ -314,6 +314,7 @@ func _test_legacy_bra_save_migration() -> void:
 		for region_id in ["cups", "gore", "band", "straps", "clip"]:
 			_check(regions.has(region_id), "%s migrated bra should have appearance settings for %s" % [character_id, region_id])
 		_check(String(state.equipment.get("underTop", "")) == "bra", "%s saved equipment slot should point to the bra item" % character_id)
+		_check(not state.inventory.is_empty() and String(state.inventory[0].get("id", "")) == "bra", "%s inventory item should be migrated with its equipped bra" % character_id)
 	var authored_npc := CharacterState.from_dict({
 		"id": "seraphine",
 		"equipment": {"underTop": "bikini_top"},
