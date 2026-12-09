@@ -79,6 +79,8 @@ static func is_dev_hidden_npc_equipment_slot(
 
 
 func configure(glb_path: String) -> bool:
+	if has_meta("ara_runtime_garment_fitting_cache"):
+		remove_meta("ara_runtime_garment_fitting_cache")
 	_clear_camp_fire_props()
 	_clear_camp_carry_props()
 	if model_root != null and is_instance_valid(model_root):
@@ -273,8 +275,31 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
 			geometry["bottom_cut"] = appearance.get("bottom_cut", "string")
 		"skirt":
-			geometry["skirt_length_cm"] = appearance.get("skirt_length_cm", 45.0)
-			geometry["skirt_hem_width"] = appearance.get("skirt_hem_width", 1.0)
+			# These are the exact keys consumed by AraRuntimeParametricSkirtGeometry.
+			# Include every geometry-affecting parameter so changing any tailor
+			# control requests a rebuild rather than reusing stale mesh geometry.
+			for key in [
+				"skirt_top", "skirt_length_ratio", "skirt_length_cm",
+				"skirt_hem_width_ratio", "skirt_hem_depth_ratio",
+				"skirt_flare_start", "skirt_flare_curve", "skirt_looseness",
+				"skirt_ease_ratio", "skirt_top_ease_ratio", "skirt_profile",
+				"skirt_slits"
+			]:
+				if appearance.has(key):
+					geometry[key] = appearance[key]
+			# Preserve generator defaults when a setting is absent, but make
+			# the default values explicit in the signature for deterministic rebuilds.
+			geometry["skirt_top"] = appearance.get("skirt_top", 0.5)
+			geometry["skirt_length_ratio"] = appearance.get("skirt_length_ratio", 0.46)
+			geometry["skirt_hem_width_ratio"] = appearance.get("skirt_hem_width_ratio", 1.75)
+			geometry["skirt_hem_depth_ratio"] = appearance.get("skirt_hem_depth_ratio", 0.9)
+			geometry["skirt_flare_start"] = appearance.get("skirt_flare_start", 0.25)
+			geometry["skirt_flare_curve"] = appearance.get("skirt_flare_curve", 1.2)
+			geometry["skirt_looseness"] = appearance.get("skirt_looseness", 0.7)
+			geometry["skirt_ease_ratio"] = appearance.get("skirt_ease_ratio", 0.012)
+			geometry["skirt_top_ease_ratio"] = appearance.get("skirt_top_ease_ratio", 0.006)
+			geometry["skirt_profile"] = appearance.get("skirt_profile", [])
+			geometry["skirt_slits"] = appearance.get("skirt_slits", [])
 	return JSON.stringify(geometry)
 
 
@@ -456,7 +481,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
 	if not runtime_requests.is_empty():
-		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(model_root, body_variant, runtime_requests)
+		var fitting_cache: Dictionary = get_meta("ara_runtime_garment_fitting_cache", {})
+		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
+			model_root, body_variant, runtime_requests, fitting_cache
+		)
+		set_meta("ara_runtime_garment_fitting_cache", fitting_cache)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
@@ -1406,6 +1435,10 @@ func _apply_pending_body_parameters() -> void:
 
 
 func apply_body_parameters(profile: Dictionary) -> void:
+	# Body morphs alter the fitting surface; cached extraction and BVH data
+	# must never survive a body-shape change.
+	if has_meta("ara_runtime_garment_fitting_cache"):
+		remove_meta("ara_runtime_garment_fitting_cache")
 	if model_root == null:
 		return
 	if not is_inside_tree():
