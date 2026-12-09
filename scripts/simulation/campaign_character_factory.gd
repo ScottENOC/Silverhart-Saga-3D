@@ -225,12 +225,12 @@ static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
 			return true
 	var appearance: Dictionary = npc_profile.get("appearance", {})
 	for field in ["clothing", "clothing_loadout"]:
-		var value: Variant = appearance.get(field, null)
-		if value is Dictionary and not value.is_empty():
+		var appearance_value: Variant = appearance.get(field, null)
+		if appearance_value is Dictionary and not appearance_value.is_empty():
 			return true
-		if value != null and not value is Dictionary:
-			var text_value := String(value).strip_edges().to_lower()
-			if not text_value.is_empty() and text_value != "none":
+		if appearance_value != null and not appearance_value is Dictionary:
+			var appearance_text_value := String(appearance_value).strip_edges().to_lower()
+			if not appearance_text_value.is_empty() and appearance_text_value != "none":
 				return true
 	return false
 
