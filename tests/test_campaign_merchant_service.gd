@@ -7,6 +7,7 @@ func _initialize() -> void:
 	_test_bone_trader_source_stock()
 	_test_del_ashworth_source_stock()
 	_test_food_stock_and_stacking()
+	_test_standard_bra_store_stock()
 	_test_purchase_validation_and_transaction()
 	print("Campaign merchant service tests passed.")
 	quit(0)
@@ -104,6 +105,25 @@ func _test_del_ashworth_source_stock() -> void:
 		push_error("Every trusted-member fence item must resolve through ItemCatalog.")
 		quit(1)
 		return
+
+
+
+func _test_standard_bra_store_stock() -> void:
+	for merchant_id in ["wick_hallow", "silverhart_general_goods"]:
+		var found := false
+		for item in MERCHANTS.stock_for(merchant_id):
+			if String(item.get("item_id", "")) == "bra":
+				found = true
+				assert(int(item.get("price", -1)) == 8, "Standard bra should have its catalogue purchase price")
+				break
+		assert(found, "%s should stock the standard bra" % merchant_id)
+	var buyer := CharacterState.new("bra_buyer", "Bra Buyer", Vector2i.ZERO)
+	buyer.gold = 8
+	var purchase := MERCHANTS.purchase("wick_hallow", buyer, "bra", "bra_purchase_001")
+	assert(purchase.get("ok", false), "A buyer should be able to purchase the standard bra")
+	assert(buyer.gold == 0 and buyer.inventory.size() == 1, "Bra purchase should debit gold and add one equipped-item-compatible inventory item")
+	assert(String(buyer.inventory[0].get("garment_visual", "")) == "bra", "Purchased bra should use its runtime visual")
+	assert(String(buyer.inventory[0].get("garment_style_id", "")) == "standard_bra", "Purchased bra should retain its catalogue style")
 
 
 func _test_food_stock_and_stacking() -> void:
