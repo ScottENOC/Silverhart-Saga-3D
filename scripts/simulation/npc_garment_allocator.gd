@@ -201,7 +201,7 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
 			}]
 	elif String(garment.get("garment_type", "")) == "bra" or String(garment.get("id", "")) in ["standard_bra", "lace_bra", "fishnet_bra"]:
-		appearance["fit_sliders"] = {"coverage": 0.7, "cup_thickness_cm": 0.6, "back_strap_cm": 3.5, "shoulder_strap_cm": 1.2, "support": 0.0, "compression": 0.0, "strapless": false}
+		appearance["fit_sliders"] = {"coverage": 0.7, "cup_thickness_cm": 0.6, "back_strap_cm": 3.5, "shoulder_strap_cm": 1.2, "support": 0.0, "compression": 0.0, "firmness": 0.5, "strapless": false}
 	elif String(garment.get("id", "")) == "bikini_bottom":
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
