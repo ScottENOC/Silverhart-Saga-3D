@@ -59,10 +59,10 @@ func _run_tests() -> void:
 	var restore_result := SNAPSHOT_RESTORER.restore(restored_simulation, saved)
 	assert(bool(restore_result.get("ok", false)), "Campaign snapshot restoration should accept saved clothing state.")
 	assert(restored_simulation.clothing_orders.size() == 1, "Pending tailor orders must survive campaign restoration.")
-	CLOTHING.restore_sold_stock(saved.get("clothing_sold_stock", {}))
-	assert(CLOTHING.stock_for("wick_hallow", "village", 0.0).is_empty(), "Restored sold stock should remain unavailable.")
+	var repurchase_attempt := CLOTHING.purchase_stock(direct_buyer, village_stock[0])
+	assert(not bool(repurchase_attempt.get("ok", false)) and String(repurchase_attempt.get("reason", "")) == "out_of_stock", "A previously purchased stock entry must remain unavailable after campaign restoration.")
 	restored_simulation.free()
-	assert(CLOTHING.stock_for("wick_hallow", "village", 0.0).is_empty(), "Restoring a campaign must preserve sold-out shop stock.")
+	assert(CLOTHING.stock_for("wick_hallow", "village", 0.0).size() == 1, "Restoring a campaign must preserve the remaining unsold stock.")
 
 	simulation.clock.skip_world_seconds(9.0 * WorldClock.SECONDS_PER_HOUR)
 	var collected := CLOTHING.collect_ready(simulation, player)
