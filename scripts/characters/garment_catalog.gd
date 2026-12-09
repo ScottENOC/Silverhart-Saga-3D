@@ -55,6 +55,32 @@ static func get_garment_for_visual(visual_id: String) -> Dictionary:
 	return {}
 
 
+## Default outer layers clear the corresponding foundation slot.
+const DEFAULT_FITS_OVER := {"shirt": ["underTop"], "pants": ["underBottom"]}
+
+
+static func get_garment_entry(garment_id: String) -> Dictionary:
+	var entry := get_garment_for_visual(garment_id)
+	return entry if not entry.is_empty() else get_garment(garment_id)
+
+
+static func get_wear_slot(garment_id: String) -> String:
+	return String(get_garment_entry(garment_id).get("slot", ""))
+
+
+static func get_fits_over_slots(garment_id: String) -> Array[String]:
+	var entry := get_garment_entry(garment_id)
+	var profile: Dictionary = entry.get("fit_profile", {})
+	var result: Array[String] = []
+	if profile.has("fits_over_slots"):
+		for slot in profile["fits_over_slots"]:
+			result.append(String(slot))
+	elif String(profile.get("layer_role", "")) != "foundation":
+		for slot in DEFAULT_FITS_OVER.get(String(entry.get("slot", "")), []):
+			result.append(String(slot))
+	return result
+
+
 static func get_recipe(recipe_id: String) -> Dictionary:
 	var recipes: Dictionary = _data().get("recipes", {})
 	var recipe: Variant = recipes.get(recipe_id, {})
