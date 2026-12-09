@@ -600,6 +600,30 @@ static func from_dict(data: Dictionary) -> CharacterState:
 		if item is Dictionary:
 			state.inventory.append(item.duplicate(true))
 	state.equipped_item_data = data.get("equipped_item_data", {}).duplicate(true)
+	# Save migration: the player's former bikini-style underTop item becomes
+	# the new standard bra item. Preserve the saved material, colour and opacity.
+	if state.id == "player":
+		var legacy_top: Dictionary = state.equipped_item_data.get("underTop", {})
+		var legacy_top_style := String(legacy_top.get("garment_style_id", legacy_top.get("id", "")))
+		if legacy_top_style == "bikini_top":
+			var bra_appearance: Dictionary = legacy_top.get("garment_appearance", {}).duplicate(true)
+			var bra_regions: Dictionary = bra_appearance.get("regions", {}).duplicate(true)
+			var cup_region: Dictionary = bra_regions.get("cups", bra_appearance).duplicate(true)
+			if not bra_regions.has("cups"):
+				bra_regions["cups"] = cup_region.duplicate(true)
+			if not bra_regions.has("band"):
+				bra_regions["band"] = cup_region.duplicate(true)
+			if not bra_regions.has("straps"):
+				bra_regions["straps"] = cup_region.duplicate(true)
+			bra_appearance["regions"] = bra_regions
+			legacy_top["id"] = "bra"
+			legacy_top["name"] = "Basic Bra"
+			legacy_top["garment_visual"] = "bra"
+			legacy_top["garment_style_id"] = "standard_bra"
+			legacy_top["equipment_slot"] = "underTop"
+			legacy_top["garment_appearance"] = bra_appearance
+			state.equipped_item_data["underTop"] = legacy_top
+			state.equipment["underTop"] = "bra"
 	# Save migration: older builds stored skirts in the pants slot. Move the
 	# item, not just its visual, so skirts can now coexist with trousers/tights.
 	var legacy_skirt: Dictionary = state.equipped_item_data.get("pants", {})
