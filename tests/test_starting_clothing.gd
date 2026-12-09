@@ -25,6 +25,7 @@ func _test_player_starting_clothing() -> void:
 	}
 	var female := CREATION_RULES.create_player_state(female_profile, "test_female", Vector2i.ZERO)
 	assert(female.equipped_item_data.has("underTop"), "Female player should start with a bra equipped")
+	assert(String(female.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "standard_bra", "Female player should use the native standard bra style")
 	assert(String(female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs")
 	assert(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	assert(not female.equipped_item_data.has("shirt"), "Female player should start without an outer shirt over the bikini top")
@@ -54,7 +55,7 @@ func _test_player_starting_clothing() -> void:
 	assert(female_companion.gender_presentation == "Feminine", "Female companion body presentation should come from its Ara profile")
 	var simulation := WorldSimulation.new()
 	simulation.register_character(female_companion)
-	assert(String(female_companion.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female companion should receive the completed bikini top in the bra slot")
+	assert(String(female_companion.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Female companion should receive the standard bra in the bra slot")
 	assert(String(female_companion.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female companion should receive the completed skirt in its own slot")
 	assert(String(female_companion.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female companion should receive fitted briefs")
 	assert(not female_companion.equipped_item_data.has("shirt") and not female_companion.equipped_item_data.has("shoes"), "Female companion should not layer old Ara clothing over the fitted set")
