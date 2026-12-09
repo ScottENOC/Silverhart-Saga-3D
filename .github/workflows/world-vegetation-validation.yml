@@ -6,6 +6,10 @@ on:
     paths:
       - "art/environment/trees/cosmo_generated/**"
       - "scripts/world/world_vegetation_generator.gd"
+      - "data/settlements/hollowmere/presentation.gd"
+      - "data/settlements/hollowmere/terrain.gd"
+      - "data/world/regions/silverhart_heartland/biomes.gd"
+      - "tools/ci/bake_hollowmere_vegetation.gd"
       - "scripts/world/hollowmere_village.gd"
       - "scripts/world/hollow_tankard.gd"
       - "tests/test_world_vegetation.gd"
@@ -47,3 +51,11 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_vegetation.gd
       - name: Test Hollowmere vegetation integration
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_hollowmere_village.gd
+      - name: Export deterministic Hollowmere vegetation bake
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tools/ci/bake_hollowmere_vegetation.gd
+      - name: Upload Hollowmere vegetation bake for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: hollowmere-vegetation-bake
+          path: build_artifacts/hollowmere_vegetation_placements.json
+          if-no-files-found: error
