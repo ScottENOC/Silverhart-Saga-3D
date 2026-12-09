@@ -245,26 +245,36 @@ static func _build_band(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, le
 	var gap_half := 0.07
 	var column_count := 200
 	var row_count := maxi(4, roundi(width / (0.7 * CM)))
-	var rows: Array = []
+	var thetas: Array[float] = []
+	for column in range(column_count):
+		thetas.append(-PI + gap_half + ((TAU - 2.0 * gap_half) * float(column) / float(column_count - 1)))
+	var grid: Array = []
+	var directions: Array = []
 	for row_index in range(row_count):
-		var row: Array[Vector3] = []
+		var row: Array = []
+		var direction_row: Array[Vector3] = []
 		var vertical := float(row_index) / float(row_count - 1)
-		for column in range(column_count):
-			var theta := -PI + gap_half + ((TAU - 2.0 * gap_half) * float(column) / float(column_count - 1))
+		for theta in thetas:
 			var y := lerpf(y_bottom, _band_top_at(theta, y_top_front, depth, theta_outer), vertical)
 			var direction := Vector3(sin(theta), 0.0, cos(theta))
 			var hit := radial.hit(Vector3(0.0, y, torso_z), direction)
-			if hit.is_empty():
-				var fallback := radial.nearest(Vector3(direction.x * 13.0 * CM, y, torso_z + direction.z * 11.0 * CM))
-				if fallback.is_empty():
-					row.append(Vector3(0.0, y, torso_z))
-				else:
-					row.append(fallback.p + fallback.n.normalized() * (0.3 * CM))
-			else:
-				row.append(hit.p + direction * (0.3 * CM))
-		rows.append(row)
-	return AraRuntimeProjection.grid_mesh(rows, 0.12)
-
+			row.append(hit.get("p", null) if not hit.is_empty() else null)
+			direction_row.append(direction)
+		grid.append(row)
+		directions.append(direction_row)
+	var filled := _fill_grid(grid, func(_row: int, column: int) -> Vector3:
+		var theta: float = thetas[column]
+		return Vector3(sin(theta) * 13.0 * CM, y_bottom, torso_z + cos(theta) * 11.0 * CM)
+	)
+	var band_points: Array = []
+	for row_index in range(filled.size()):
+		var row: Array[Vector3] = []
+		for column in range(filled[row_index].size()):
+			var point: Vector3 = filled[row_index][column]
+			var direction: Vector3 = directions[row_index][column]
+			row.append(point + direction * (0.3 * CM))
+		band_points.append(row)
+	return AraRuntimeProjection.grid_mesh(band_points, 0.12)
 
 static func _band_top_at(theta: float, y_top_front: float, depth: float, theta_outer: float) -> float:
 	var angle := absf(theta)
