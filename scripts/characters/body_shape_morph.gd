@@ -8,6 +8,8 @@ const CACHE_META := "ara_body_shape_mesh_cache"
 const SIGNATURE_META := "ara_body_shape_signature"
 const INSTALLED_META := "ara_body_shape_installed_mesh"
 const MAX_CACHED_SHAPES := 8
+const METRES_PER_ARA := 0.1
+const ARA_PER_METRE := 10.0
 
 
 static func apply(instance: MeshInstance3D, specs: Array, transform_to_reference: Transform3D = Transform3D.IDENTITY, selected_surfaces: Array[int] = []) -> bool:
@@ -77,17 +79,21 @@ static func build_shaped_mesh(pristine: ArrayMesh, specs: Array, transform_to_re
 			if vertices is PackedVector3Array and not (vertices as PackedVector3Array).is_empty():
 				var original: PackedVector3Array = vertices
 				var in_reference := PackedVector3Array()
+				var points_metres := PackedVector3Array()
 				in_reference.resize(original.size())
+				points_metres.resize(original.size())
 				for vertex in range(original.size()):
 					in_reference[vertex] = transform_to_reference * original[vertex]
-				var deltas := BodyShaping.displace_all(in_reference, specs)
+					points_metres[vertex] = in_reference[vertex] * METRES_PER_ARA
+				var deltas_metres := BodyShaping.displace_all(points_metres, specs)
 				var shaped := PackedVector3Array()
 				shaped.resize(original.size())
 				var moved := false
 				for vertex in range(original.size()):
-					if deltas[vertex].length_squared() > 1.0e-14:
+					if deltas_metres[vertex].length_squared() > 1.0e-14:
 						moved = true
-					shaped[vertex] = reference_to_local * (in_reference[vertex] + deltas[vertex])
+					var delta_ara := deltas_metres[vertex] * ARA_PER_METRE
+					shaped[vertex] = reference_to_local * (in_reference[vertex] + delta_ara)
 				if moved:
 					var indices: Variant = arrays[Mesh.ARRAY_INDEX]
 					var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
@@ -165,7 +171,7 @@ static func update_normals_and_tangents(arrays: Array, normals: PackedVector3Arr
 	var sum_new := PackedVector3Array()
 	sum_old.resize(old_vertices.size())
 	sum_new.resize(old_vertices.size())
-	for triangle in range(indices.size() / 3):
+	for triangle in range(floori(float(indices.size()) / 3.0)):
 		var a := indices[triangle * 3]
 		var b := indices[triangle * 3 + 1]
 		var c := indices[triangle * 3 + 2]
@@ -174,10 +180,9 @@ static func update_normals_and_tangents(arrays: Array, normals: PackedVector3Arr
 		var cross_old := (old_vertices[c] - old_vertices[a]).cross(old_vertices[b] - old_vertices[a])
 		var cross_new := (new_vertices[c] - new_vertices[a]).cross(new_vertices[b] - new_vertices[a])
 		for vertex in [a, b, c]:
-			if moved[vertex] != 0:
-				touched[vertex] = 1
-				sum_old[vertex] += cross_old
-				sum_new[vertex] += cross_new
+			touched[vertex] = 1
+			sum_old[vertex] += cross_old
+			sum_new[vertex] += cross_new
 	for vertex in range(normals.size()):
 		if touched[vertex] == 0:
 			continue
