@@ -45,9 +45,9 @@ func _initialize() -> void:
 
 
 func _different_value(key: String, original: Variant) -> Variant:
-	if key == "skirt_profile":
+	if key in ["skirt_profile", "profile"]:
 		return [{"u": 0.0, "width": 0.1}, {"u": 1.0, "width": 0.8}]
-	if key == "skirt_slits":
+	if key in ["skirt_slits", "slits"]:
 		return [{"angle_deg": 90.0, "height_ratio": 0.4, "width_ratio": 0.1}]
 	if original is float:
 		return float(original) + 0.1
