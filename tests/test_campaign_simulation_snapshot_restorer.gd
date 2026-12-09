@@ -37,6 +37,7 @@ func _run() -> void:
 	_check(simulation.building_registry.set_door_open("restore_test_door", false), "The test door should close before saving.")
 	_check(simulation.building_registry.lock_door("restore_test_door"), "The closed test door should lock before saving.")
 	_check(simulation.world_loot.add_ground_item({"id": "game_meat", "instance_id": "restore_test_meat", "quantity": 3}, Vector2i(2, 2)).get("ok", false), "Ground loot should be seeded before saving.")
+	_check(simulation.world_objects.register_object("restore_site", "restore_chest", "storage_chest", {"container_items": [{"id": "gem_blue", "instance_id": "restore_gem", "quantity": 1}], "opened": true}), "Mutable world object should be seeded before saving.")
 
 	var snapshot := {
 		"character_diffs": {"player": {"__full_record": saved_player}},
@@ -47,7 +48,8 @@ func _run() -> void:
 		"persistent_character_relationships": relationship_state.to_dict(),
 		"wilderness_resources": simulation.wilderness_resources.to_dict(),
 		"buildings": simulation.building_registry.to_dict(),
-		"world_loot": simulation.world_loot.to_dict()
+		"world_loot": simulation.world_loot.to_dict(),
+		"world_objects": simulation.world_objects.to_dict()
 	}
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
@@ -61,6 +63,8 @@ func _run() -> void:
 	var restored_door := simulation.building_registry.get_door("restore_test_door")
 	_check(restored_door != null and not restored_door.is_open() and restored_door.locked, "Mutable door open/locked state should restore over its authored definition.")
 	_check(simulation.world_loot.ground_items.has("ground_loot_00000001"), "Ground loot should restore from the campaign snapshot.")
+	var restored_chest := simulation.world_objects.get_object("restore_site", "restore_chest")
+	_check(bool(restored_chest.get("opened", false)) and restored_chest.get("container_items", []).size() == 1 and String(restored_chest.get("container_items", [])[0].get("instance_id", "")) == "restore_gem", "Container contents and open state should restore from the campaign snapshot.")
 	if simulation.world_loot.ground_items.has("ground_loot_00000001"):
 		var restored_loot: Dictionary = simulation.world_loot.ground_items["ground_loot_00000001"]
 		_check(String(restored_loot.get("item", {}).get("instance_id", "")) == "restore_test_meat" and int(restored_loot.get("item", {}).get("quantity", 0)) == 3, "Ground-loot item identity and quantity should restore.")
