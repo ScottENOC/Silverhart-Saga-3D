@@ -10,6 +10,9 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		return false
 	if not _has_supported_fitting_body(state, npc_profile):
 		return false
+	# An explicit no-clothing decision takes precedence over all special outfits.
+	if state.tags.has("clothing_intentionally_none") or CAMPAIGN_CHARACTER_FACTORY.profile_intentionally_unclothed(npc_profile):
+		return false
 	# Wren's explicitly requested canonical outfit is a deliberate migration/
 	# override path, not procedural clothing generation.
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
@@ -18,9 +21,14 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
 		return _apply_companion_overrides(state) or wren_changed
-	# Authored clothing is authoritative, including explicitly empty slots. The
-	# procedural allocator must never fill gaps or replace a specified outfit.
-	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or _profile_declares_clothing(npc_profile):
+	# PR #821 could persist clothing_loadout_authored on every legacy Ara profile,
+	# including NPCs whose only clothing data was default "none". Migrate those
+	# empty saved states unless they carry the new explicit-unclothed marker.
+	if state.tags.has("clothing_loadout_authored") and not state.tags.has("clothing_loadout_locked") and not state.tags.has("clothing_intentionally_none") and not _has_equipped_clothing(state):
+		state.tags.erase("clothing_loadout_authored")
+	# Authored clothing is authoritative. A deliberately empty outfit requires
+	# an explicit marker; legacy default "none" fields are treated as unspecified.
+	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or state.tags.has("clothing_intentionally_none") or CAMPAIGN_CHARACTER_FACTORY.profile_declares_authored_clothing(npc_profile):
 		return false
 	var body_variant := _body_variant_for(state, npc_profile)
 	# This allocator currently owns only the three authored female garments:
@@ -40,17 +48,11 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
 
-static func _profile_declares_clothing(npc_profile: Dictionary) -> bool:
-	# A present field is an authored decision even when its value is "none".
-	# This is how content authors intentionally leave an NPC without a garment.
-	if npc_profile.has("clothing_loadout") or npc_profile.has("clothing"):
-		return true
-	var params: Dictionary = npc_profile.get("params", {})
-	for key in ["outfit", "top", "underTop", "underBottom", "jacket", "bottom", "underwear", "shoes", "hat", "garmentStyles"]:
-		if params.has(key):
+static func _has_equipped_clothing(state: CharacterState) -> bool:
+	for slot in ["shirt", "pants", "shoes", "underTop", "underBottom", "armour", "helmet"]:
+		if state.equipped_item_data.has(slot):
 			return true
-	var appearance: Dictionary = npc_profile.get("appearance", {})
-	return appearance.has("clothing") or appearance.has("clothing_loadout")
+	return false
 
 
 static func _has_supported_fitting_body(state: CharacterState, npc_profile: Dictionary) -> bool:
@@ -76,7 +78,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		var preferred_style := ""
-		elif body_variant == "female" and slot == "underBottom":
+		if body_variant == "female" and slot == "underBottom":
 			preferred_style = "bikini_bottom"
 		elif body_variant == "female" and slot == "pants":
 			preferred_style = "skirt"
@@ -215,7 +217,7 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 static func _companion_garment_override(wearer_id: String) -> Dictionary:
 	match _canonical_garment_wearer_id(wearer_id):
 		"companion_wren_talbot":
-			return {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9, "slider": 0.4}
+			return {"material_id": "solid", "colour_id": "black", "colour": "#171717", "opacity": 0.5, "slider": 0.4}
 		"companion_mirabel_quill":
 			return {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1}
 		"companion_dagna":
