@@ -10,14 +10,15 @@ var garment_picker: OptionButton
 var material_picker: OptionButton
 var colour_edit: LineEdit
 var opacity_slider: HSlider
+var strapless_check: CheckBox
 var sliders: Dictionary = {}
 var dev_free: bool = false
 var order_status: Label
 
 func _ready() -> void:
 	title = "Developer Tailor — Free / Instant" if dev_free else "Silverhart Tailor"
-	size = Vector2i(520, 650)
-	min_size = Vector2i(460, 520)
+	size = Vector2i(520, 760)
+	min_size = Vector2i(460, 600)
 	close_requested.connect(hide)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -48,11 +49,28 @@ func _ready() -> void:
 	colour_edit.text = "#6F8298"
 	_field(layout, "Colour (hex)", colour_edit)
 	opacity_slider = _add_slider(layout, "Transparency / opacity", "opacity", 0.0, 1.0, 1.0)
-	for key in ["rise", "front_coverage", "back_coverage", "leg_cut", "skirt_length_ratio", "skirt_hem_width_ratio", "skirt_top", "skirt_hem_depth_ratio", "skirt_flare_start", "skirt_flare_curve", "skirt_looseness", "skirt_ease_ratio"]:
+	for key in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "firmness", "rise", "front_coverage", "back_coverage", "leg_cut", "skirt_length_ratio", "skirt_hem_width_ratio", "skirt_top", "skirt_hem_depth_ratio", "skirt_flare_start", "skirt_flare_curve", "skirt_looseness", "skirt_ease_ratio"]:
 		var maximum := 1.0
 		var minimum := 0.0
 		var initial := 0.5
-		if key == "skirt_length_ratio":
+		if key == "coverage":
+			initial = 0.7
+		elif key == "cup_thickness_cm":
+			maximum = 4.0
+			initial = 0.6
+		elif key == "back_strap_cm":
+			minimum = 1.0
+			maximum = 8.0
+			initial = 3.5
+		elif key == "shoulder_strap_cm":
+			minimum = 0.3
+			maximum = 4.0
+			initial = 1.2
+		elif key == "support" or key == "compression":
+			initial = 0.0
+		elif key == "firmness":
+			initial = 0.5
+		elif key == "skirt_length_ratio":
 			minimum = 0.18
 			maximum = 1.4
 			initial = 0.62
@@ -67,6 +85,9 @@ func _ready() -> void:
 			maximum = 0.04
 			initial = 0.015
 		sliders[key] = _add_slider(layout, key.replace("_", " ").capitalize(), key, minimum, maximum, initial)
+	strapless_check = CheckBox.new()
+	strapless_check.text = "Strapless"
+	_field(layout, "Bra straps", strapless_check)
 	order_status = Label.new()
 	order_status.name = "TailorOrderStatus"
 	order_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -121,9 +142,11 @@ func _refresh_control_visibility(_index: int) -> void:
 	var id := String(garment_picker.get_item_metadata(garment_picker.selected))
 	var bottom := id == "bikini_bottom"
 	var skirt := id == "skirt"
+	var bra := id in ["standard_bra", "lace_bra", "fishnet_bra"]
+	strapless_check.get_parent().visible = bra
 	for key in sliders:
 		var row: Control = sliders[key].get_parent()
-		row.visible = (bottom and String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]) or (skirt and String(key).begins_with("skirt_"))
+		row.visible = (bra and String(key) in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "firmness"]) or (bottom and String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]) or (skirt and String(key).begins_with("skirt_"))
 
 func _commission() -> void:
 	var id := String(garment_picker.get_item_metadata(garment_picker.selected))
@@ -134,8 +157,10 @@ func _commission() -> void:
 		"opacity": opacity_slider.value,
 		"fit_sliders": {},
 	}
+	if id in ["standard_bra", "lace_bra", "fishnet_bra"]:
+		appearance.fit_sliders["strapless"] = strapless_check.button_pressed
 	for key in sliders:
-		if String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+		if String(key) in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "firmness", "rise", "front_coverage", "back_coverage", "leg_cut"]:
 			appearance.fit_sliders[key] = sliders[key].value
 		elif String(key).begins_with("skirt_"):
 			appearance[key] = sliders[key].value
