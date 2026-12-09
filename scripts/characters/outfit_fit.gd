@@ -65,8 +65,8 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 			needs_regeneration.append(String(entry.id))
 			final_signature[entry.id] = "stale"
 			continue
-		var prefitted := has_spec or (fitted_signature != null and fitted_signature == specs_signature and not specs.is_empty())
-		var needs_fit := primary != null and (generated or (not prefitted and (not specs.is_empty() or not lower.is_empty())))
+		var prefitted: bool = has_spec or (fitted_signature != null and fitted_signature == specs_signature and not specs.is_empty())
+		var needs_fit: bool = primary != null and (generated or (not prefitted and (not specs.is_empty() or not lower.is_empty())))
 		var geometry_signature := String(entry.get("geometry_signature", ""))
 		var signature := ""
 		var layers: Array = []
@@ -84,7 +84,7 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 			if not is_instance_valid(instance) or not instance.mesh is ArrayMesh:
 				continue
 			var to_spec := model_to_body * _relative_transform(instance, model_root)
-			var follow_body := not specs.is_empty() and not prefitted
+			var follow_body: bool = not specs.is_empty() and not prefitted
 			BodyShapeMorph.apply_built(instance, signature, func(pristine: ArrayMesh) -> ArrayMesh:
 				return GarmentLayerFit.build(pristine, to_spec, specs, follow_body, layers, generated))
 	return needs_regeneration
