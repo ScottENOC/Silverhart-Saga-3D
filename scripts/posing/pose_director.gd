@@ -27,6 +27,8 @@ const ArmReachLayer := preload("res://scripts/posing/arm_reach_layer.gd")
 const FingerGripLayer := preload("res://scripts/posing/finger_grip_layer.gd")
 const LegFootPlantLayer := preload("res://scripts/posing/leg_foot_plant_layer.gd")
 const FootSupportPatchBuilder := preload("res://scripts/posing/foot_support_patch_builder.gd")
+const SkeletonComProxy := preload("res://scripts/posing/skeleton_com_proxy.gd")
+const SupportPolygonSolver := preload("res://scripts/posing/support_polygon_solver.gd")
 const PoseScript := preload("res://scripts/posing/pose_script.gd")
 const PoseTargetRegistry := preload("res://scripts/posing/pose_target_registry.gd")
 const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
@@ -227,7 +229,7 @@ func release_grip(side: StringName) -> Dictionary:
 
 ## Build explicit world-space support patches from currently planted feet.
 ## A caller must provide a measured/authored sole profile; no foot dimensions are guessed here.
-func support_geometry(profile: Dictionary) -> Dictionary:
+func support_geometry(profile: Dictionary, up_axis: Vector3 = Vector3.UP) -> Dictionary:
 	if foot_layer == null or not foot_layer.is_ready():
 		return {"valid": false, "reason": "this character has no usable bilateral foot rig", "support_vertices_world": [], "feet": {}}
 	var vertices: Array = []
@@ -239,7 +241,7 @@ func support_geometry(profile: Dictionary) -> Dictionary:
 		if not bool(state.get("active", false)):
 			continue
 		var patch: Dictionary = FootSupportPatchBuilder.build(
-			state["anchor_world"], state["forward_world"], Vector3.UP, profile
+			state["anchor_world"], state["forward_world"], up_axis, profile
 		)
 		if not bool(patch.get("valid", false)):
 			return {"valid": false, "reason": "%s foot: %s" % [side, patch.get("reason", "invalid support patch")], "support_vertices_world": [], "feet": {}}
@@ -248,6 +250,55 @@ func support_geometry(profile: Dictionary) -> Dictionary:
 	if vertices.size() < 3:
 		return {"valid": false, "reason": "no planted feet provide a support area", "support_vertices_world": [], "feet": feet}
 	return {"valid": true, "reason": "", "support_vertices_world": vertices, "feet": feet}
+
+
+## Assess the current planted stance using explicit authored COM and footwear profiles.
+## This is read-only: it reports measured clearance and a suggested COM projection correction;
+## it does not move the skeleton, pelvis, actor root, or logical simulation.
+func balance_assessment(
+	com_profile: Array,
+	sole_profile: Dictionary,
+	minimum_margin: float = 0.0,
+	up_axis: Vector3 = Vector3.UP
+) -> Dictionary:
+	if not is_finite(minimum_margin) or minimum_margin < 0.0:
+		return {"valid": false, "status": "invalid_input", "reason": "minimum_margin must be finite and non-negative"}
+	if up_axis.length_squared() <= 1e-8:
+		return {"valid": false, "status": "invalid_input", "reason": "up_axis must be non-zero"}
+	if skeleton == null or not is_instance_valid(skeleton):
+		return {"valid": false, "status": "invalid_input", "reason": "PoseDirector has no live skeleton"}
+	var com: Dictionary = SkeletonComProxy.estimate(skeleton, com_profile)
+	if not bool(com.get("valid", false)):
+		return {
+			"valid": false,
+			"status": "invalid_com_profile",
+			"reason": String(com.get("reason", "COM estimate failed")),
+			"com": com,
+		}
+	var support: Dictionary = support_geometry(sole_profile, up_axis)
+	if not bool(support.get("valid", false)):
+		return {
+			"valid": false,
+			"status": "insufficient_support",
+			"reason": String(support.get("reason", "support geometry unavailable")),
+			"com": com,
+			"support": support,
+		}
+	var evaluation: Dictionary = SupportPolygonSolver.evaluate(
+		com["centre_of_mass_world"],
+		support["support_vertices_world"],
+		up_axis,
+		minimum_margin
+	)
+	var result := evaluation.duplicate(true)
+	result["com"] = com
+	result["support"] = support
+	result["centre_of_mass_world"] = com["centre_of_mass_world"]
+	result["samples"] = com.get("samples", [])
+	result["sample_count"] = com.get("sample_count", 0)
+	result["feet"] = support.get("feet", {})
+	result["suggested_com_world"] = evaluation.get("corrected_com_world", com["centre_of_mass_world"])
+	return result
 
 
 ## Capture a foot's current position as a world-space plant constraint.
