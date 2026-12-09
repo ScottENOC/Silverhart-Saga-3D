@@ -76,8 +76,6 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		var preferred_style := ""
-		if body_variant == "female" and slot == "underTop":
-			preferred_style = "bikini_top"
 		elif body_variant == "female" and slot == "underBottom":
 			preferred_style = "bikini_bottom"
 		elif body_variant == "female" and slot == "pants":
@@ -94,8 +92,6 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	# Reuse an existing unequipped item only if its catalogue visual is supported.
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
-			continue
-		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_top":
 			continue
 		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_bottom":
 			continue
@@ -204,6 +200,8 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 				"height_ratio": snappedf(rng.randf_range(0.2, 0.55), 0.01),
 				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
 			}]
+	elif String(garment.get("garment_type", "")) == "bra" or String(garment.get("id", "")) in ["standard_bra", "lace_bra", "fishnet_bra"]:
+		appearance["fit_sliders"] = {"coverage": 0.7, "cup_thickness_cm": 0.6, "back_strap_cm": 3.5, "shoulder_strap_cm": 1.2, "support": 0.0, "compression": 0.0, "strapless": false}
 	elif String(garment.get("id", "")) == "bikini_bottom":
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
@@ -239,7 +237,7 @@ static func _apply_companion_overrides(state: CharacterState) -> bool:
 		if not item is Dictionary:
 			continue
 		var style_id := String(item.get("garment_style_id", item.get("id", "")))
-		if style_id not in ["bikini_top", "bikini_bottom"]:
+		if style_id not in ["standard_bra", "lace_bra", "fishnet_bra", "bikini_top", "bikini_bottom"]:
 			continue
 		var appearance: Dictionary = item.get("garment_appearance", {}).duplicate(true)
 		appearance["material_id"] = String(override["material_id"])
