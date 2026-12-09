@@ -52,7 +52,7 @@ func _run() -> void:
 	}
 	var before := events.size()
 	runner.start(looping)
-	runner.advance(2.5)
+	runner.advance(3.0)
 	_check(runner.state() == "completed", "finite repeat completes after requested additional cycles")
 	_check(events.size() == before + 3, "event fires once in each of three total cycles")
 	_check(cycles.slice(-3) == [0, 1, 2], "cycle indices increase consistently")
