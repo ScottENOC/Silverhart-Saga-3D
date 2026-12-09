@@ -85,8 +85,6 @@ static func get_garments_for_slot(slot: String, wearer_category: String, body_va
 		if not entry is Dictionary or String(entry.get("slot", "")) != slot:
 			continue
 		var garment_id := String(entry.get("id", ""))
-		if wearer_category == "female" and slot == "underTop" and garment_id != "bikini_top":
-			continue
 		if wearer_category == "female" and slot == "underBottom" and garment_id != "bikini_bottom":
 			continue
 		if wearer_category == "female" and slot == "pants" and garment_id != "skirt":

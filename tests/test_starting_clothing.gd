@@ -53,7 +53,7 @@ func _test_player_starting_clothing() -> void:
 	assert(female_companion.gender_presentation == "Feminine", "Female companion body presentation should come from its Ara profile")
 	var simulation := WorldSimulation.new()
 	simulation.register_character(female_companion)
-	assert(String(female_companion.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female companion should receive the completed bikini top in the bra slot")
+	assert(String(female_companion.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Authored female companion should keep the specified bra equipped")
 	assert(String(female_companion.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female companion should receive the completed skirt in the pants slot")
 	assert(String(female_companion.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female companion should receive fitted briefs")
 	assert(not female_companion.equipped_item_data.has("shirt") and not female_companion.equipped_item_data.has("shoes"), "Female companion should not layer old Ara clothing over the fitted set")
@@ -64,7 +64,7 @@ func _test_npc_clothing_inventory() -> void:
 	npc.gender_presentation = "Feminine"
 	var profile := {"race": "human", "params": {"gender": 0}}
 	assert(NpcGarmentAllocator.apply_to_state(npc, profile), "NPC garment allocator should equip a supported female loadout")
-	assert(String(npc.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "bikini_top", "NPC fitted top should be equipped from the garment catalogue")
+	assert(String(npc.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) in ["standard_bra", "lace_bra", "fishnet_bra"], "NPC fitted bra should be equipped from the garment catalogue")
 	assert(String(npc.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "bikini_bottom", "NPC fitted briefs should be equipped from the garment catalogue")
 	assert(String(npc.equipped_item_data.get("pants", {}).get("garment_style_id", "")) == "skirt", "NPC skirt should be equipped from its garment catalogue")
 	assert(not npc.equipped_item_data.has("shirt") and not npc.equipped_item_data.has("shoes"), "Female NPCs should not retain generic Ara outer clothing")
