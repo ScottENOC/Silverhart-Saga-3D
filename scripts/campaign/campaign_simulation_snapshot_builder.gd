@@ -6,6 +6,7 @@ extends RefCounted
 
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const CLOTHING_SERVICE := preload("res://scripts/simulation/campaign_clothing_service.gd")
 
 
 static func build(
@@ -39,5 +40,7 @@ static func build(
 		"world_loot": simulation.world_loot.to_dict(),
 		"companion_bonds": simulation.companion_bonds.to_dict(),
 		"campaign_dwellings": simulation.campaign_dwellings.to_dict(),
+		"clothing_orders": simulation.clothing_orders.duplicate(true),
+		"clothing_sold_stock": CLOTHING_SERVICE.sold_stock_to_dict(),
 		"dynamic_campaign_characters": dynamic_campaign_characters.duplicate(true)
 	}
