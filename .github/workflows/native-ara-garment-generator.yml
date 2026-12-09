@@ -7,6 +7,11 @@ on:
     branches: [dev]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/characters/body_shaping.gd"
+      - "scripts/characters/body_shape_morph.gd"
+      - "scripts/characters/triangle_grid.gd"
+      - "scripts/characters/garment_layer_fit.gd"
+      - "scripts/characters/outfit_fit.gd"
       - "tests/test_ara_runtime_skinning.gd"
       - "tests/test_ara_runtime_body_surface.gd"
       - "tests/test_ara_runtime_body.gd"
@@ -22,6 +27,7 @@ on:
       - "tests/test_ara_runtime_mesh_adapter.gd"
       - "tests/test_ara_runtime_skin_bind_names.gd"
       - "tests/test_ara_runtime_equipment.gd"
+      - "tests/test_ara_runtime_body_shaping.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -80,3 +86,5 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skin_bind_names.gd
       - name: Test equipped runtime bra and clothing attachments on female and male Ara bodies
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
+      - name: Test reversible runtime body shaping and equipment-aware clothing layers
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_body_shaping.gd
