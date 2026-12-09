@@ -23,14 +23,14 @@ func _run() -> void:
 	var body = BODY.new()
 	body.landmarks = {"hip_y": 0.0, "neck_y": 3.0, "torso_z": 0.0}
 	body._joint_positions = {
-		"foot.L____head": Vector3(-0.2, -2.0, 0.0),
-		"foot.R____head": Vector3(0.2, -2.0, 0.0)
+		"foot.L____head": Vector3(-0.2, -7.0, 0.0),
+		"foot.R____head": Vector3(0.2, -7.0, 0.0)
 	}
 	var coords := PackedFloat32Array()
 	var normals := PackedFloat32Array()
 	var regions := PackedByteArray()
-	for layer in range(14):
-		var y := -1.4 + float(layer) * 0.2
+	for layer in range(42):
+		var y := -7.0 + float(layer) * 0.2
 		var radius := 0.62 if y < 0.0 else 0.5
 		var region := AraRuntimeBody.REGION_UPPERLEG if y < -0.2 else AraRuntimeBody.REGION_HIPS if y < 0.2 else AraRuntimeBody.REGION_TORSO
 		for sample in range(32):
