@@ -36,6 +36,7 @@ static func attach_equipped_garments(
 	var skin_transfer_ms := 0.0
 	var mesh_assembly_ms := 0.0
 	var attachment_ms := 0.0
+	var stage_started := 0
 	if model_root == null or not is_instance_valid(model_root):
 		return _failure("Equipped garments have no live character model root.")
 	if garment_appearances.is_empty():
@@ -55,9 +56,9 @@ static func attach_equipped_garments(
 	if cache_matches:
 		extracted = cache.extracted
 		assembled = cache.assembled
-		body = cache.body
+		body = cache.body as AraRuntimeBody
 	else:
-		var stage_started := Time.get_ticks_usec()
+		stage_started = Time.get_ticks_usec()
 		extracted = AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
 		extraction_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 		if not extracted.get("ok", false):
@@ -72,7 +73,7 @@ static func attach_equipped_garments(
 		body_model_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 		if not body_result.get("ok", false):
 			return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
-		body = body_result.body
+		body = body_result.body as AraRuntimeBody
 		cache["model_root_id"] = model_root.get_instance_id()
 		cache["body_variant"] = body_variant
 		cache["extracted"] = extracted
@@ -98,7 +99,7 @@ static func attach_equipped_garments(
 
 	var skin_source: Dictionary = assembled.surface.get("skin_source", {})
 	var spatial_cache: Dictionary = cache.get("skinning_spatial", {})
-	var stage_started := Time.get_ticks_usec()
+	stage_started = Time.get_ticks_usec()
 	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source, spatial_cache)
 	skin_transfer_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 	cache["skinning_spatial"] = spatial_cache
