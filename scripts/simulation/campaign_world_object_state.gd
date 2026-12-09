@@ -31,7 +31,7 @@ func register_object(location_id: String, object_id: String, object_type: String
 		state[String(field)] = initial_state[field].duplicate(true) if initial_state[field] is Array or initial_state[field] is Dictionary else initial_state[field]
 	if not _valid_container_items(state.get("container_items", [])):
 		return false
-	if int(state.get("max_health", 0)) < 0 or int(state.get("health", 0)) < 0:
+	if int(state.get("max_health", 0)) < 0 or int(state.get("health", 0)) < 0 or int(state.get("health", 0)) > int(state.get("max_health", 0)):
 		return false
 	location_objects[object_key] = state
 	objects[location] = location_objects
