@@ -86,7 +86,8 @@
         "torch",
         "potion_health",
         "pickaxe",
-        "provisions"
+        "provisions",
+        "bra"
       ],
       "source": "Hex-crpg/campaign2Content.js:hollowmereStoreItems"
     },
@@ -117,7 +118,8 @@
         "nasal_helm",
         "torch",
         "potion_health",
-        "provisions"
+        "provisions",
+        "bra"
       ],
       "source": "Hex-crpg/campaign2Content.js:campaign2SilverhartGeneralGoodsItems"
     },
