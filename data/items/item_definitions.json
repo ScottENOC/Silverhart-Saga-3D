@@ -801,7 +801,10 @@
       "type": "clothing",
       "equipment_slot": "underTop",
       "garment_visual": "bra",
-      "weight": 0.5
+      "weight": 0.5,
+      "buyPrice": 8,
+      "description": "A plain, supportive undergarment.",
+      "garment_style_id": "standard_bra"
     },
     "briefs": {
       "id": "briefs",
