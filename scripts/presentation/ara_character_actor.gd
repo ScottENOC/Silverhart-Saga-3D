@@ -169,39 +169,7 @@ func configure(glb_path: String) -> bool:
 		animation_player.animation_finished.connect(_on_camp_animation_finished)
 	_camp_sleep_transition_pending = false
 	call_deferred("_play_idle_if_available")
-	call_deferred("_dump_garment_surface_report")
 	return true
-func _dump_garment_surface_report() -> void:
-	if has_meta("ara_garment_surface_reported"):
-		return
-	if model_root == null or not is_instance_valid(model_root):
-		print("[Ara garment report] SKIPPED: character model is not configured")
-		return
-	set_meta("ara_garment_surface_reported", true)
-
-	var actor_path: String = str(get_path()) if is_inside_tree() else String(name)
-	print("[Ara garment report] BEGIN actor=%s asset=%s" % [actor_path, loaded_asset_path])
-	var meshes: Array[MeshInstance3D] = []
-	_collect_meshes(model_root, meshes)
-	for mesh_instance in meshes:
-		if not is_instance_valid(mesh_instance) or mesh_instance.mesh == null:
-			continue
-		print("[Ara garment report] MESH path=%s mesh=%s surfaces=%d" % [
-			str(model_root.get_path_to(mesh_instance)),
-			mesh_instance.mesh.resource_name,
-			mesh_instance.mesh.get_surface_count()
-		])
-		for surface in range(mesh_instance.mesh.get_surface_count()):
-			var material := mesh_instance.get_active_material(surface)
-			var material_name := material.resource_name if material != null else "<none>"
-			print("[Ara garment report] SURFACE mesh=%s index=%d name=%s material=%s" % [
-				mesh_instance.name,
-				surface,
-				_mesh_surface_name(mesh_instance.mesh, surface),
-				material_name
-			])
-	print("[Ara garment report] END")
-
 func _character_garment_asset_path(garment_id: String) -> String:
 	if loaded_asset_path.is_empty() or character_id.is_empty():
 		return ""
