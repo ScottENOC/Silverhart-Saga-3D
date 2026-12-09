@@ -55,6 +55,43 @@ static func get_garment_for_visual(visual_id: String) -> Dictionary:
 	return {}
 
 
+static func get_garment_entry(garment_id: String) -> Dictionary:
+	var entry := get_garment(garment_id)
+	if not entry.is_empty():
+		return entry
+	entry = get_garment_for_visual(garment_id)
+	if not entry.is_empty():
+		return entry
+	return get_garment_for_item(garment_id)
+
+
+## The catalogue owns the presentation slot metadata; inventory/equipment remains
+## authoritative for whether and where an item is actually equipped.
+static func get_wear_slot(garment_id: String) -> String:
+	return String(get_garment_entry(garment_id).get("slot", ""))
+
+
+static func get_fits_over_slots(garment_id: String) -> Array:
+	var entry := get_garment_entry(garment_id)
+	var profile: Dictionary = entry.get("fit_profile", {})
+	var value: Variant = profile.get("fits_over_slots", entry.get("fits_over_slots", []))
+	if value is Array:
+		return value.duplicate(true)
+	return []
+
+
+static func get_layer_order(garment_id: String) -> int:
+	var entry := get_garment_entry(garment_id)
+	var profile: Dictionary = entry.get("fit_profile", {})
+	if profile.has("layer_order"):
+		return int(profile.layer_order)
+	match String(profile.get("layer_role", "")):
+		"foundation": return 0
+		"outer": return 10
+		"footwear": return 30
+	return 20
+
+
 static func get_recipe(recipe_id: String) -> Dictionary:
 	var recipes: Dictionary = _data().get("recipes", {})
 	var recipe: Variant = recipes.get(recipe_id, {})
