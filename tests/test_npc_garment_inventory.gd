@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_all_female_profiles()
 	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
 	_test_garment_slot_coverage_and_layers()
+	_test_wren_legacy_top_migrates_to_bra()
 	var material_ids := GarmentCatalog.get_material_ids()
 	_check(material_ids.size() == 33, "Catalogue should expose 31 fabric patterns plus two openwork materials")
 	var npc_material_candidates := NpcGarmentAllocator._npc_material_candidates()
@@ -471,6 +472,29 @@ func _test_fabric_patterns() -> void:
 			var expected_transparency := BaseMaterial3D.TRANSPARENCY_ALPHA if opacity < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
 			_check(runtime_material.transparency == expected_transparency, "%s should use the correct transparency mode" % appearance["name"])
 	mesh.free()
+
+
+func _test_wren_legacy_top_migrates_to_bra() -> void:
+	var wren := CharacterState.new("wren_talbot", "Wren", Vector2i.ZERO)
+	var old_top := ItemCatalog.create_instance("bikini_top", "wren_legacy_bikini_top")
+	old_top["garment_appearance"] = {
+		"material_id": "solid",
+		"colour": "#123456",
+		"opacity": 0.37,
+		"regions": {"cups": {"colour": "#123456", "opacity": 0.37}, "straps": {"colour": "#654321", "opacity": 0.6}}
+	}
+	_check(wren.add_inventory_item(old_top), "Legacy Wren bikini top should enter inventory")
+	_check(wren.equip_inventory_item("wren_legacy_bikini_top"), "Legacy Wren bikini top should equip")
+	CampaignCharacterFactory.ensure_wren_skirt_loadout(wren)
+	var migrated: Dictionary = wren.equipped_item_data.get("underTop", {})
+	_check(String(migrated.get("id", "")) == "bra", "Wren's legacy bikini top should migrate to the native bra item")
+	_check(String(migrated.get("garment_style_id", "")) == "standard_bra", "Wren's migrated top should use the standard_bra style")
+	var appearance: Dictionary = migrated.get("garment_appearance", {})
+	_check(String(appearance.get("colour", "")) == "#123456", "Wren migration should preserve the previous top colour")
+	_check(is_equal_approx(float(appearance.get("opacity", 0.0)), 0.37), "Wren migration should preserve the previous top opacity")
+	_check(appearance.get("regions", {}).has("band"), "Wren's migrated bra appearance should provide a band region")
+	_check(appearance.get("regions", {}).has("straps"), "Wren's migrated bra appearance should retain strap styling")
+	_check(_has_inventory_instance(wren, "wren_legacy_bikini_top"), "Wren's replaced legacy top should remain in inventory")
 
 
 func _test_skirt_length_variation() -> void:
