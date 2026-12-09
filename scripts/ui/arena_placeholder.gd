@@ -1,5 +1,6 @@
 extends Control
 func _ready() -> void:
+    SaveManager.configure_run(true, true)
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var bg := ColorRect.new()
     bg.color = Color("#111923")
