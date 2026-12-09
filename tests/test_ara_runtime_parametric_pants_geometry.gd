@@ -1,0 +1,71 @@
+extends SceneTree
+
+const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
+const PANTS = preload("res://scripts/garments/ara_runtime_parametric_pants_geometry.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var body = BODY.new()
+	body.landmarks = {"hip_y": 0.0, "neck_y": 3.0, "torso_z": 0.0}
+	body._joint_positions = {
+		"foot.L____head": Vector3(-0.2, -2.0, 0.0),
+		"foot.R____head": Vector3(0.2, -2.0, 0.0)
+	}
+	var coords := PackedFloat32Array()
+	var normals := PackedFloat32Array()
+	var regions := PackedByteArray()
+	for side in [-1, 1]:
+		for layer in range(25):
+			var y := -2.0 + float(layer) * 0.1
+			var radius := 0.20 if y < -0.9 else (0.29 if y < -0.15 else 0.43)
+			var region := AraRuntimeBody.REGION_LOWERLEG if y < -0.9 else (AraRuntimeBody.REGION_UPPERLEG if y < -0.15 else AraRuntimeBody.REGION_HIPS)
+			for sample in range(48):
+				var angle := TAU * float(sample) / 48.0
+				var point := Vector3(float(side) * 0.2 + sin(angle) * radius, y, cos(angle) * radius)
+				coords.append_array(PackedFloat32Array([point.x, point.y, point.z]))
+				var normal := Vector3(sin(angle), 0.0, cos(angle)).normalized()
+				normals.append_array(PackedFloat32Array([normal.x, normal.y, normal.z]))
+				regions.append(region)
+				body.info.append({"region": region, "side": side, "t": 0.5, "theta": angle, "tt": 0.5, "tth": angle, "ax": absf(point.x)})
+	body.coords = coords
+	body.normals = normals
+	body.regions = regions
+
+	var full := PANTS.build(body, {
+		"fit_sliders": {"top": 0.55, "length": 1.0, "seat_fit": 0.8, "thigh_fit": 0.7, "calf_fit": 0.6, "hem_fit": 0.5},
+		"elasticity": 0.9,
+		"back_ruching": 0.0
+	})
+	assert(bool(full.get("ok", false)), String(full.get("error", "full-length pants build failed")))
+	assert(full.parts.size() == 2, "Pants should produce separate left and right leg meshes.")
+	for part in full.parts:
+		var mesh: Dictionary = part.mesh
+		assert(mesh.positions.size() > 300, "Each leg should have a substantial generated mesh.")
+		assert(part.skin_at.size() == mesh.positions.size(), "Each leg vertex should retain a body-skinning coordinate.")
+		for coordinate in mesh.positions:
+			assert(is_finite(coordinate), "Pants geometry must not contain NaN or infinite coordinates.")
+
+	var shorts := PANTS.build(body, {"fit_sliders": {"length": 0.22}, "elasticity": 0.5})
+	assert(bool(shorts.get("ok", false)), String(shorts.get("error", "shorts build failed")))
+	assert(int(shorts.diagnostics.rows) < int(full.diagnostics.rows), "Shorts should use fewer vertical rows than full-length trousers.")
+
+	var ruched := PANTS.build(body, {
+		"fit_sliders": {"length": 1.0},
+		"elasticity": 1.0,
+		"back_ruching": 1.0
+	})
+	assert(bool(ruched.get("ok", false)), String(ruched.get("error", "ruched tights build failed")))
+	assert(float(ruched.diagnostics.back_ruching) == 1.0)
+	var smooth_positions: PackedFloat32Array = full.parts[0].mesh.positions
+	var ruched_positions: PackedFloat32Array = ruched.parts[0].mesh.positions
+	assert(smooth_positions.size() == ruched_positions.size())
+	var changed := false
+	for index in range(smooth_positions.size()):
+		if not is_equal_approx(float(smooth_positions[index]), float(ruched_positions[index])):
+			changed = true
+			break
+	assert(changed, "Rear ruching must change generated vertex positions.")
+	print("ARA_RUNTIME_PARAMETRIC_PANTS_GEOMETRY_OK")
+	quit(0)
