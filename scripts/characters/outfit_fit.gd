@@ -77,7 +77,7 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 					if is_instance_valid(other_instance) and other_instance.mesh != null:
 						layers.append(GarmentLayerFit.layer(other_instance.mesh, [], model_to_body * _relative_transform(other_instance, model_root), true))
 				lower_parts.append("%s:%s" % [other.id, final_signature[other.id]])
-			signature = str([specs_signature, lower_parts, generated, prefitted].hash())
+			signature = str([specs_signature, lower_parts, generated, prefitted, String(entry.get("geometry_signature", ""))].hash())
 		final_signature[entry.id] = signature if not signature.is_empty() else ("prefitted" if prefitted else "")
 		for instance in entry.instances:
 			if not is_instance_valid(instance) or not instance.mesh is ArrayMesh:
