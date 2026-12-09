@@ -279,6 +279,8 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 				"bra_back_strap_cm": 3.5,
 				"bra_shoulder_strap_cm": 1.2,
 				"bra_support": 0.0,
+				"bra_compression": 0.0,
+				"bra_firmness": 0.5,
 				"bra_strapless": false
 			}
 			for key in bra_defaults:
@@ -460,8 +462,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			"helmet":
 				helmet_id = item_id
 
-	# Reset previous attachments first. A failed/missing replacement must never
-	# hide the source garment and leave a character naked.
+	# Reset previous attachments first. Body GLBs are anatomical-only; an
+	# equipped item must provide its own separate garment attachment.
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(_safe_text(garment_id), false)
 	var runtime_requests: Dictionary = {}
@@ -473,8 +475,16 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
+	var body_shape_appearance: Dictionary = garment_appearances.get("bra", {}) if visible_garments.has("bra") else {}
 	if not runtime_requests.is_empty():
-		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(model_root, body_variant, runtime_requests)
+		# Always extract from the pristine anatomical mesh. The previous outfit's
+		# body morph is restored first, then the newly equipped shape is applied
+		# once to both the fitting surface and the visible skinned body.
+		AraRuntimeBodyShaping.apply_to_model(model_root, {})
+		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
+			model_root, body_variant, runtime_requests, body_shape_appearance
+		)
+		AraRuntimeBodyShaping.apply_to_model(model_root, generated_batch.get("body_shape_spec", {}))
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
@@ -488,6 +498,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
 		if generated_batch.has("diagnostics"):
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
+	elif body_shape_appearance.is_empty():
+		# Removing/hiding the bra restores the untouched anatomical mesh.
+		AraRuntimeBodyShaping.apply_to_model(model_root, {})
 
 	for garment_id in visible_garments:
 		var appearance: Variant = garment_appearances.get(garment_id, {})
