@@ -18,16 +18,20 @@ func _run_tests() -> void:
 	simulation.player_character_id = player.id
 	simulation.register_character(player)
 
-	assert(CLOTHING.supported_garments().size() == 3, "Only the three fitted runtime garments are currently exposed.")
+	var bra_catalog_entry := GarmentCatalog.get_garment_for_visual("bra")
+	var expected_supported_count := 3 + int(not bra_catalog_entry.is_empty())
+	assert(CLOTHING.SUPPORTED_VISUALS.has("bra"), "The parametric bra visual should be eligible for clothing stock and tailoring.")
+	assert(CLOTHING.supported_garments().size() == expected_supported_count, "Supported garment count should follow the currently installed catalogue entries.")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
 	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")
 	assert(capital_stock.size() >= village_stock.size(), "Capital stores should have broader stock.")
-	assert(capital_stock.size() == 3, "Capital stores should carry all three currently supported garment types.")
+	assert(capital_stock.size() == 3, "Capital stores should carry three distinct offers from the supported catalogue.")
 	var refreshed_stock := CLOTHING.stock_for("wick_hallow", "village", 3.0 * WorldClock.SECONDS_PER_DAY)
 	assert(refreshed_stock.size() == 2 and int(refreshed_stock[0].get("refresh_index", -1)) == 1, "Village stock should refresh after three in-game days.")
 	for entry in village_stock + capital_stock:
-		assert(CLOTHING.SUPPORTED_VISUALS.has(String(entry.get("garment_id", ""))))
+		var stock_garment := GarmentCatalog.get_garment(String(entry.get("garment_id", "")))
+		assert(CLOTHING.SUPPORTED_VISUALS.has(String(stock_garment.get("garment_visual", ""))))
 		assert(entry.get("appearance", {}) is Dictionary and not entry.get("appearance", {}).is_empty())
 
 	var direct_buyer := CharacterState.new("clothing_direct_buyer", "Direct Buyer", Vector2i.ZERO)
@@ -82,6 +86,41 @@ func _run_tests() -> void:
 	assert(int(free_order.get("price", -1)) == 0)
 	assert(float(free_order.get("completed_at", -1.0)) == simulation.clock.world_seconds)
 	assert(CLOTHING.collect_ready(simulation, player).size() == 1, "Dev commissions should be instant.")
+
+	if not bra_catalog_entry.is_empty():
+		var bra_appearance := CLOTHING.default_tailor_appearance("standard_bra")
+		for parameter in ["bra_coverage", "bra_cup_thickness_cm", "bra_back_strap_cm", "bra_shoulder_strap_cm", "bra_support", "bra_compression", "bra_firmness", "bra_strapless"]:
+			assert(bra_appearance.has(parameter), "Tailor defaults should include bra parameter %s." % parameter)
+		var bra_validation := CLOTHING.validate_appearance("standard_bra", {
+			"material_id": "solid",
+			"colour": "#123456",
+			"bra_coverage": 1.5,
+			"bra_cup_thickness_cm": 4.0,
+			"bra_back_strap_cm": 20.0,
+			"bra_shoulder_strap_cm": 0.0,
+			"bra_support": 1.5,
+			"bra_compression": -0.5,
+			"bra_firmness": 0.3,
+			"bra_strapless": true
+		})
+		assert(bool(bra_validation.get("ok", false)), "Valid bra appearance should pass tailor validation.")
+		var canonical_bra: Dictionary = bra_validation.get("appearance", {})
+		assert(is_equal_approx(float(canonical_bra.get("bra_coverage", 0.0)), 1.0))
+		assert(is_equal_approx(float(canonical_bra.get("bra_cup_thickness_cm", 0.0)), 2.0))
+		assert(is_equal_approx(float(canonical_bra.get("bra_back_strap_cm", 0.0)), 8.0))
+		assert(is_equal_approx(float(canonical_bra.get("bra_shoulder_strap_cm", 0.0)), 0.5))
+		assert(is_equal_approx(float(canonical_bra.get("bra_support", 0.0)), 1.0))
+		assert(is_equal_approx(float(canonical_bra.get("bra_compression", -1.0)), 0.0))
+		assert(is_equal_approx(float(canonical_bra.get("bra_firmness", 0.0)), 0.3))
+		assert(bool(canonical_bra.get("bra_strapless", false)))
+		var bra_order := CLOTHING.commission(simulation, player, "standard_bra", bra_appearance, true)
+		assert(bool(bra_order.get("ok", false)), "Bra commissions should use the same instant/free developer path.")
+		var collected_bra := CLOTHING.collect_ready(simulation, player)
+		assert(collected_bra.size() == 1, "A completed bra commission should be collectable.")
+		var bra_item: Dictionary = collected_bra[0].get("item", {})
+		assert(String(bra_item.get("garment_visual", "")) == "bra")
+		assert(String(bra_item.get("garment_style_id", "")) == "standard_bra")
+		assert(bra_item.get("garment_appearance", {}).has("bra_support"), "Bra shaping parameters should persist on the equipped item appearance." )
 
 	var invalid := CLOTHING.validate_appearance("skirt", {"material_id": "not_a_fabric", "colour": "#123456"})
 	assert(not bool(invalid.get("ok", false)), "Unknown fabrics must be rejected.")
