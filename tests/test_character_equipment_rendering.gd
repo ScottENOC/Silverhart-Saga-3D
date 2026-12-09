@@ -53,35 +53,16 @@ func _run() -> void:
 			for mesh in attachments[visual]:
 				assert(is_instance_valid(mesh) and mesh.visible, "Settlement actor did not display equipped %s item" % slot)
 
+	# The procedural NPC allocator currently owns only the fitted female
+	# underwear/skirt set. Male NPC clothing remains authored gameplay equipment;
+	# the broader male catalogue is not an instruction to auto-equip it.
 	var male_state := CharacterState.new("equipment_render_male", "Equipment Render Male", Vector2i(2, 1))
 	male_state.gender_presentation = "Masculine"
 	male_state.progression_mode = "npc"
 	simulation.register_character(male_state)
+	NpcGarmentAllocator.apply_to_state(male_state)
 	for slot in ["underBottom", "shirt", "pants", "shoes"]:
-		var available := GarmentCatalog.get_garments_for_slot(slot, "male", "male")
-		if not available.is_empty():
-			assert(male_state.equipped_item_data.has(slot), "Registered male NPC should receive an installed fitted garment in %s" % slot)
-	var male_npc := {
-		"id": male_state.id,
-		"name": male_state.display_name,
-		"body_variant": "male",
-		"appearance": {"gender_presentation": "Masculine", "pronouns": "he/him"}
-	}
-	var male_actor := FACTORY_SCRIPT.create_settlement_actor(male_npc, Vector3(2.0, 0.0, 0.0), male_state)
-	assert(male_actor != null, "Settlement factory should create a male actor from persistent character state")
-	root.add_child(male_actor)
-	await process_frame
-	var male_model := male_actor.get_node_or_null("CharacterModel") as AraCharacterActor
-	assert(male_model != null, "Male settlement NPC should use the shared Ara renderer")
-	var male_attachments: Dictionary = male_model.get("garment_attachments")
-	for slot in ["underBottom", "shirt", "pants", "shoes"]:
-		var item: Dictionary = male_state.equipped_item_data.get(slot, {})
-		var visual := String(item.get("garment_visual", ""))
-		var asset_path := GarmentCatalog.get_asset_path(visual, "male")
-		if not asset_path.is_empty() and ResourceLoader.exists(asset_path):
-			assert(male_attachments.has(visual), "Male settlement actor ignored the equipped %s item" % slot)
-			for mesh in male_attachments[visual]:
-				assert(is_instance_valid(mesh) and mesh.visible, "Male settlement actor did not display equipped %s item" % slot)
+		assert(not male_state.equipped_item_data.has(slot), "Male NPC allocator must leave authored %s equipment untouched" % slot)
 
 	# Unequipping and re-equipping must refresh the visible body through the
 	# CharacterState equipment_changed signal.
