@@ -132,12 +132,12 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		changed = true
 	# Wren's authored bra-and-skirt outfit is her visible outfit. Keep replaced garments
 	# and armour in inventory rather than rendering them over her chosen clothing.
-	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
+	for slot in ["armour", "helmet", "shirt", "pants", "skirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
 	for garment_id in ["skirt", "bra"]:
-		var slot := "pants" if garment_id == "skirt" else "underTop"
+		var slot := "skirt" if garment_id == "skirt" else "underTop"
 		var style_id := "standard_bra" if garment_id == "bra" else garment_id
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
@@ -151,12 +151,18 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var instance_id := "wren_start_%s" % garment_id
 		var item: Dictionary = {}
 		for index in range(state.inventory.size()):
-			if String(state.inventory[index].get("instance_id", "")) == instance_id:
-				item = state.inventory[index].duplicate(true)
-				item["garment_style_id"] = style_id
-				item["garment_appearance"] = appearance
-				state.inventory[index] = item.duplicate(true)
-				break
+			var carried: Dictionary = state.inventory[index]
+			var matches_instance := String(carried.get("instance_id", "")) == instance_id
+			var matches_legacy_skirt := garment_id == "skirt" and String(carried.get("id", "")) == "skirt"
+			if not matches_instance and not matches_legacy_skirt:
+				continue
+			item = carried.duplicate(true)
+			item["equipment_slot"] = slot
+			item["garment_style_id"] = style_id
+			item["garment_appearance"] = appearance
+			state.inventory[index] = item.duplicate(true)
+			instance_id = String(item.get("instance_id", instance_id))
+			break
 		if item.is_empty():
 			item = ItemCatalog.create_instance(garment_id, instance_id)
 			if item.is_empty():
