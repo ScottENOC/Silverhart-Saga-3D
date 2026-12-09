@@ -485,10 +485,7 @@
         "chest"
       ],
       "layer_role": "foundation",
-      "layer_order": 10,
-      "assets": {
-        "female": "female_bra.glb"
-      }
+      "layer_order": 10
     },
     {
       "id": "tunic",
