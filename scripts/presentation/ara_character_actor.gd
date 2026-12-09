@@ -388,6 +388,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var visible_garments: Array[String] = []
 	var garment_appearances: Dictionary = {}
 	var garment_slots: Dictionary = {}
+	var garment_layer_rules: Dictionary = {}
 	var weapon_id := ""
 	var offhand_id := ""
 	var helmet_id := ""
@@ -406,6 +407,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				visible_garments.append(garment_id)
 			garment_appearances[garment_id] = item.get("garment_appearance", {})
 			garment_slots[garment_id] = slot
+			garment_layer_rules[garment_id] = {
+				"fits_over": item.get("fits_over_slots", GarmentCatalog.get_fits_over_slots(garment_id)),
+				"layer_order": int(item.get("layer_order", GarmentCatalog.get_layer_order(garment_id)))
+			}
 		match slot:
 			"armour":
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
@@ -458,7 +463,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
 
-	_refresh_body_shaping(visible_garments, garment_slots, generated_shape_specs)
+	_refresh_body_shaping(visible_garments, garment_slots, garment_layer_rules, generated_shape_specs)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
@@ -505,6 +510,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 func _refresh_body_shaping(
 	visible_garments: Array[String],
 	garment_slots: Dictionary,
+	garment_layer_rules: Dictionary,
 	generated_shape_specs: Dictionary
 ) -> void:
 	if model_root == null or not is_instance_valid(model_root):
@@ -530,12 +536,15 @@ func _refresh_body_shaping(
 			continue
 		var generated := bool(first.get_meta(OutfitFit.GENERATED_META, false))
 		var slot := String(garment_slots.get(garment_id, first.get_meta(OutfitFit.SLOT_META, GarmentCatalog.get_wear_slot(garment_id))))
-		var fits_over: Array = first.get_meta(OutfitFit.FITS_OVER_META, GarmentCatalog.get_fits_over_slots(garment_id))
+		var layer_rule: Dictionary = garment_layer_rules.get(garment_id, {})
+		var fits_over: Array = layer_rule.get("fits_over", first.get_meta(OutfitFit.FITS_OVER_META, GarmentCatalog.get_fits_over_slots(garment_id)))
+		var layer_order := int(layer_rule.get("layer_order", GarmentCatalog.get_layer_order(garment_id)))
 		var spec: Dictionary = generated_shape_specs.get(garment_id, {})
 		worn.append({
 			"id": garment_id,
 			"slot": slot,
 			"fits_over": fits_over,
+			"layer_order": layer_order,
 			"spec": spec,
 			"instances": instances,
 			"fitted_signature": String(first.get_meta(OutfitFit.FITTED_SIGNATURE_META, "")),
