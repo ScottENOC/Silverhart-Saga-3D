@@ -162,7 +162,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 			if item.is_empty():
 				push_error("Wren starting garment item definition is missing: %s" % garment_id)
 				continue
-			item["garment_style_id"] = garment_id
+			item["garment_style_id"] = style_id
 			item["garment_appearance"] = appearance
 			if not state.add_inventory_item(item):
 				push_error("Could not add Wren's %s to inventory." % garment_id)
