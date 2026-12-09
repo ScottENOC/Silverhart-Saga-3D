@@ -41,13 +41,9 @@ static func build(pristine: ArrayMesh, to_spec: Transform3D, specs: Array, follo
 			points[i] = to_spec * local[i]
 		var shaped := points.duplicate()
 		if follow_body and not specs.is_empty():
-			var points_metres := PackedVector3Array()
-			points_metres.resize(points.size())
+			var delta := BodyShaping.displace_all(points, specs)
 			for i in range(points.size()):
-				points_metres[i] = points[i] * 0.1
-			var delta_metres := BodyShaping.displace_all(points_metres, specs)
-			for i in range(points.size()):
-				shaped[i] += delta_metres[i] * 10.0
+				shaped[i] += delta[i]
 		var reps := PackedInt32Array()
 		reps.resize(points.size())
 		reps.fill(-1)
