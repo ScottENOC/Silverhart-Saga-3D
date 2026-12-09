@@ -195,7 +195,7 @@ func list_slots() -> Array[Dictionary]:
         var slot_id := "slot_%02d" % index
         var metadata := get_slot_metadata(slot_id)
         result.append({"slot_id": slot_id, "metadata": metadata, "occupied": not metadata.is_empty()})
-    for slot_id in [QUICK_SLOT] + AUTOSAVE_SLOTS:
+    for slot_id in [QUICK_SLOT] + AUTOSAVE_SLOTS + [IRONMAN_SLOT]:
         var metadata := get_slot_metadata(slot_id)
         result.append({"slot_id": slot_id, "metadata": metadata, "occupied": not metadata.is_empty()})
     return result
