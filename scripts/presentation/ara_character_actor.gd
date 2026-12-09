@@ -24,7 +24,7 @@ var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var _last_equipped_item_data: Dictionary = {}
-const RUNTIME_GENERATED_GARMENTS := ["bikini_top", "bikini_bottom", "skirt"]
+const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -268,6 +268,11 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
+		"bra":
+			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
+			for key in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "strapless"]:
+				if appearance.has(key):
+					geometry[key] = appearance[key]
 		"bikini_bottom":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
@@ -502,16 +507,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				# garment must come from an equipped item and its separate fitted
 				# runtime mesh; unequipping therefore cannot leave baked clothing
 				# behind on companion or generated NPC GLBs.
+				# Character GLBs are body/skeleton sources, never outfit sources.
+				# Every garment must be supplied by an equipped item attachment; a
+				# missing item mesh is a visible error, not a reason to reveal baked clothing.
 				var hide_source_garment := _is_known_garment_surface(label)
-				# A fitted attachment replaces its matching baked surface only after
-				# the attachment has loaded successfully. If one wearer's generated
-				# GLB is missing or invalid, keep that equipped source surface visible
-				# rather than leaving a hole in the outfit. Unequipped baked layers
-				# remain hidden.
-				for garment_id in visible_garments:
-					if _garment_label_matches(label, garment_id):
-						hide_source_garment = active_replacements.has(garment_id)
-						break
 				if hide_source_garment:
 					_set_modular_surface_visible(mesh_instance, surface, false)
 					mesh_instance.set_meta(hidden_key, true)
