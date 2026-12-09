@@ -25,11 +25,11 @@ signal nearby_location_selected(site_id: String)
 signal reaction_choice_selected(choice_id: String, request_id: int)
 signal merchant_purchase_requested(item_id: String)
 signal merchant_closed
-signal dev_teleport_reyna_requested
-signal dev_level_up_requested(class_id: String)
 signal dev_tailor_requested(garment_id: String, appearance: Dictionary)
 signal tailor_commission_requested(garment_id: String, appearance: Dictionary)
 signal tailor_open_requested
+signal dev_teleport_reyna_requested
+signal dev_level_up_requested(class_id: String)
 signal narrative_cutscene_choice_selected(choice: Dictionary)
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
@@ -37,8 +37,8 @@ const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map
 const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
 const MERCHANT_PANEL_SCRIPT = preload("res://scripts/ui/campaign_merchant_panel.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
-const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 const DEV_TAILOR_SCRIPT = preload("res://scripts/ui/dev_tailor_panel.gd")
+const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 
 var location_label: Label
 var world_clock_label: Label
@@ -63,8 +63,6 @@ var dev_hide_outer_clothing_toggle: CheckButton
 var dev_hide_underwear_toggle: CheckButton
 var dev_level_up_dialog: Window
 var dev_level_class_selector: OptionButton
-var dev_tailor_panel: CampaignTailorPanel
-var campaign_tailor_panel: CampaignTailorPanel
 
 var save_load_menu: CanvasLayer
 var reaction_prompt: CanvasLayer
@@ -75,6 +73,8 @@ var combat_hud: CampaignCombatHud
 var dialogue_panel: CampaignDialoguePanel
 var nearby_interaction_panel: NearbyInteractionPanel
 var merchant_panel: CampaignMerchantPanel
+var dev_tailor_panel: CampaignTailorPanel
+var campaign_tailor_panel: CampaignTailorPanel
 
 var _configured: bool = false
 var _simulation: WorldSimulation
@@ -142,7 +142,6 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	game_menu.add_item("Developer options…", 1)
 	game_menu.add_item("Save game…", 2)
 	game_menu.add_item("Load game…", 3)
-	game_menu.add_item("Tailor / collect orders…", 7)
 	game_menu.add_separator()
 	game_menu.add_item("Quick save  [F5]", 5)
 	game_menu.add_item("Quick load  [F9]", 6)
@@ -152,8 +151,6 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	game_menu.id_pressed.connect(func(item_id: int):
 		if item_id == 1:
 			_open_settings_dialog()
-		elif item_id == 7:
-			tailor_open_requested.emit()
 		else:
 			menu_item_selected.emit(item_id)
 	)
@@ -593,7 +590,6 @@ func _update_world_clock_display() -> void:
 	]
 	if world_clock_label.text != display_text:
 		world_clock_label.text = display_text
-
 
 
 
