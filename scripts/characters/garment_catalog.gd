@@ -134,7 +134,7 @@ static func get_garments_for_slot(slot: String, wearer_category: String, body_va
 		var garment_id := String(entry.get("id", ""))
 		if wearer_category == "female" and slot == "underTop" and garment_id not in ["standard_bra", "lace_bra", "fishnet_bra"]:
 			continue
-		if wearer_category == "female" and slot == "underBottom" and garment_id not in ["classic_briefs", "lace_briefs", "fishnet_briefs"]:
+		if wearer_category == "female" and slot == "underBottom" and garment_id != "bikini_bottom":
 			continue
 		if wearer_category == "female" and slot == "skirt" and garment_id != "skirt":
 			continue
