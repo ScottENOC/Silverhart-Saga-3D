@@ -89,6 +89,14 @@ static func build_shaped_mesh(pristine: ArrayMesh, specs: Array, transform_to_re
 						moved = true
 					shaped[vertex] = reference_to_local * (in_reference[vertex] + deltas[vertex])
 				if moved:
+					var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+					var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+					var moved_flags := PackedByteArray()
+					moved_flags.resize(original.size())
+					for vertex in range(original.size()):
+						moved_flags[vertex] = 1 if original[vertex].distance_squared_to(shaped[vertex]) > 1.0e-14 else 0
+					if indices is PackedInt32Array and normals is PackedVector3Array and (indices as PackedInt32Array).size() >= 3:
+						update_normals_and_tangents(arrays, normals, indices, original, shaped, moved_flags)
 					arrays[Mesh.ARRAY_VERTEX] = shaped
 					changed_any = true
 		var flags := 0
