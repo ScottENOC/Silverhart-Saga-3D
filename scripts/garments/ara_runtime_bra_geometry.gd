@@ -70,7 +70,7 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 	if not band.get("ok", false):
 		return band
 	parts.append({"mesh": band.mesh, "region": "band"})
-	var clasp := _build_clasp(body, band_cm)
+	var clasp := _build_clasp(body, fitted_grids, band_cm)
 	if clasp.get("ok", false):
 		parts.append({"mesh": clasp.mesh, "region": "clip"})
 	if not strapless:
@@ -114,9 +114,9 @@ static func _build_band(body: AraRuntimeBody, grids: Array, band_cm: float) -> D
 	var radial: AraRuntimeRadialCaster = radial_result.caster
 	var left: Array = grids[0].outer
 	var right: Array = grids[1].outer
-	var left_anchor: Vector3 = left[left.size() - 1][floori(float(left[0].size()) * 0.6)]
-	var right_anchor: Vector3 = right[right.size() - 1][floori(float(right[0].size()) * 0.6)]
-	var y_top := minf(left_anchor.y, right_anchor.y) - 0.045
+	var left_anchor: Vector3 = left[0][floori(float(left[0].size()) * 0.6)]
+	var right_anchor: Vector3 = right[0][floori(float(right[0].size()) * 0.6)]
+	var y_top := minf(left_anchor.y, right_anchor.y) - 0.015
 	var y_bottom := y_top - band_cm * CM
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
 	var rows: Array = []
@@ -142,11 +142,14 @@ static func _build_band(body: AraRuntimeBody, grids: Array, band_cm: float) -> D
 	return AraRuntimeProjection.grid_mesh(rows, 0.12)
 
 
-static func _build_clasp(body: AraRuntimeBody, band_cm: float) -> Dictionary:
+static func _build_clasp(body: AraRuntimeBody, grids: Array, band_cm: float) -> Dictionary:
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
-	var hip_y := float(body.landmarks.get("hip_y", 0.0))
-	var neck_y := float(body.landmarks.get("neck_y", 0.0))
-	var y_mid := clampf(hip_y + (neck_y - hip_y) * 0.57 - band_cm * CM, hip_y, neck_y)
+	var left: Array = grids[0].outer
+	var right: Array = grids[1].outer
+	var left_anchor: Vector3 = left[0][floori(float(left[0].size()) * 0.6)]
+	var right_anchor: Vector3 = right[0][floori(float(right[0].size()) * 0.6)]
+	var y_top := minf(left_anchor.y, right_anchor.y) - 0.015
+	var y_mid := y_top - band_cm * CM * 0.5
 	var z := torso_z - 1.15
 	var half_width := 0.13
 	var half_height := minf(0.08, band_cm * CM * 0.2)
