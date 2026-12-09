@@ -83,7 +83,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 			preferred_style = "bikini_bottom"
 		elif body_variant == "female" and slot == "pants":
 			preferred_style = "skirt"
-		var is_preferred_top := slot != "underTop" or equipped_style in ["standard_bra", "lace_bra", "fishnet_bra"]
+		var is_preferred_top := slot != "underTop" or equipped_style in ["standard_bra", "lace_bra", "fishnet_bra", "bra"]
 		if _has_catalog_visual(equipped) and is_preferred_top and (preferred_style.is_empty() or equipped_style == preferred_style):
 			return false
 		# Old Ara random outfits may occupy a slot without a supported catalogue visual.
