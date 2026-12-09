@@ -78,6 +78,38 @@ func _run() -> void:
 	assert(instance.mesh == pristine, "Unequipping the bra should restore the original anatomical mesh")
 	assert(pristine.surface_get_arrays(0)[Mesh.ARRAY_BONES] == arrays[Mesh.ARRAY_BONES], "Skin weights on the pristine body mesh must remain unchanged")
 
+	var outer_instance := MeshInstance3D.new()
+	outer_instance.name = "RuntimeShirtLayer"
+	var outer_material := StandardMaterial3D.new()
+	outer_material.resource_name = "Linen"
+	var outer_mesh := ArrayMesh.new()
+	var outer_arrays: Array = []
+	outer_arrays.resize(Mesh.ARRAY_MAX)
+	outer_arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([
+		Vector3(0.07, -0.009, 0.09),
+		Vector3(0.08, -0.009, 0.09),
+		Vector3(0.07, 0.001, 0.09)
+	])
+	outer_arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	outer_arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1])
+	outer_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, outer_arrays)
+	outer_mesh.surface_set_name(0, "Shirt")
+	outer_mesh.surface_set_material(0, outer_material)
+	outer_instance.mesh = outer_mesh
+	root.add_child(outer_instance)
+	assert(SHAPING.apply_to_garment_instance(outer_instance, instance, mesh_spec, 0.7), "An outer garment fitted over the bra should follow the body shape and clear the cup thickness")
+	var fitted_outer := outer_instance.mesh as ArrayMesh
+	var fitted_vertices: PackedVector3Array = fitted_outer.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var pristine_outer_vertices: PackedVector3Array = outer_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	assert(fitted_vertices[0] != pristine_outer_vertices[0], "Outer garment vertices should move with the equipped bra")
+	assert(SHAPING.apply_to_garment_instance(outer_instance, instance, mesh_spec, 0.7) == false, "Repeated outer-layer fitting must not compound its clearance")
+	assert(SHAPING.apply_to_garment_instance(outer_instance, instance, {}, 0.0), "Removing the bra should restore the outer garment's original fit")
+	assert(outer_instance.mesh == outer_mesh, "Outer garment should return to its pristine fitted mesh")
+
+	assert(GarmentCatalog.get_fits_over_slots({"id": "tunic", "garment_style_id": "tunic", "equipment_slot": "shirt"}).has("underTop"), "Tunic should declare that it fits over the underTop slot")
+	assert(GarmentCatalog.get_fits_over_slots({"id": "skirt", "garment_style_id": "skirt", "equipment_slot": "skirt"}).has("underBottom"), "Skirt should declare that it fits over the underBottom slot")
+	assert(GarmentCatalog.get_fits_over_slots({"id": "bra", "garment_style_id": "standard_bra", "equipment_slot": "underTop"}).is_empty(), "Foundation bra should not be declared as fitting over another layer")
+
 	root.queue_free()
 	print("ARA_RUNTIME_BODY_SHAPING_OK")
 	quit(0)
