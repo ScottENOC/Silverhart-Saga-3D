@@ -2,9 +2,9 @@ name: Native Ara garment generator
 
 on:
   push:
-    branches: [feature/native-garment-engine-adapter]
+    branches: [feature/native-garment-engine-adapter, feature/native-runtime-bra-20261209]
   pull_request:
-    branches: [dev]
+    branches: [dev, feat/garment-slots-coverage-layers-20261209]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
       - "tests/test_ara_runtime_skinning.gd"
