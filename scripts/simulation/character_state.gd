@@ -194,6 +194,46 @@ func _weapon_requires_both_hands(item: Dictionary) -> bool:
 	return String(item.get("type", "")).to_lower() == "weapon" and int(item.get("hands", 1)) >= 2
 
 
+static func _migrate_legacy_player_bra(state: CharacterState) -> void:
+	if state == null or state.id.to_lower() not in ["player", "player_character", "main_character"]:
+		return
+	var legacy_item: Dictionary = state.equipped_item_data.get("underTop", {})
+	if legacy_item.is_empty():
+		return
+	var legacy_style := String(legacy_item.get("garment_style_id", legacy_item.get("id", "")))
+	var legacy_visual := String(legacy_item.get("garment_visual", ""))
+	if legacy_style != "bikini_top" and legacy_visual != "bikini_top":
+		return
+	var instance_id := String(legacy_item.get("instance_id", "legacy_%s_bra" % state.id))
+	var replacement := ItemCatalog.create_instance("bra", instance_id)
+	if replacement.is_empty():
+		push_warning("Could not migrate legacy player bikini top: runtime bra item definition is missing.")
+		return
+	replacement["garment_style_id"] = "standard_bra"
+	var appearance_value: Variant = legacy_item.get("garment_appearance", {})
+	if appearance_value is Dictionary:
+		var appearance: Dictionary = appearance_value.duplicate(true)
+		var regions_value: Variant = appearance.get("regions", {})
+		var regions: Dictionary = regions_value.duplicate(true) if regions_value is Dictionary else {}
+		var fallback_region: Dictionary = {
+			"material_id": String(appearance.get("material_id", "solid")),
+			"colour_id": String(appearance.get("colour_id", "")),
+			"colour": String(appearance.get("colour", "#E9E5D9")),
+			"opacity": float(appearance.get("opacity", 1.0))
+		}
+		var cup_region: Dictionary = regions.get("cups", fallback_region).duplicate(true)
+		var strap_region: Dictionary = regions.get("straps", fallback_region).duplicate(true)
+		for region_id in ["cups", "gore", "band", "clip"]:
+			if not regions.has(region_id):
+				regions[region_id] = cup_region.duplicate(true)
+		if not regions.has("straps"):
+			regions["straps"] = strap_region.duplicate(true)
+		appearance["regions"] = regions
+		replacement["garment_appearance"] = appearance
+	state.equipped_item_data["underTop"] = replacement
+	state.equipment["underTop"] = "bra"
+
+
 func equip_inventory_item(instance_id: String) -> bool:
 	for index in range(inventory.size()):
 		var item: Dictionary = inventory[index]
@@ -619,4 +659,7 @@ static func from_dict(data: Dictionary) -> CharacterState:
 		if inventory_style == "skirt" and String(inventory_item.get("equipment_slot", "")) == "pants":
 			inventory_item["equipment_slot"] = "skirt"
 			state.inventory[inventory_index] = inventory_item
+	# Only migrate the main player's legacy top. Authored NPC outfits remain
+	# untouched; Wren has her own companion-specific migration in the factory.
+	_migrate_legacy_player_bra(state)
 	return state
