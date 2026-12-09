@@ -31,10 +31,10 @@ func _test_player_starting_clothing() -> void:
 	assert(new_bra_appearance.get("material_id") == old_top_appearance.get("material_id"), "Migrating the player to a bra should preserve the original material")
 	assert(female.equipped_item_data.has("underTop"), "Female player should start with a bra equipped")
 	assert(String(female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs")
-	assert(String(female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
+	assert(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	assert(not female.equipped_item_data.has("shirt"), "Female player should start without an outer shirt over the bikini top")
-	assert(female.equipped_item_data.has("pants"), "Female player should start with the skirt equipped in the pants slot")
-	assert(String(female.equipped_item_data["pants"].get("id", "")) == "skirt")
+	assert(female.equipped_item_data.has("skirt"), "Female player should start with the skirt equipped in the pants slot")
+	assert(String(female.equipped_item_data["skirt"].get("id", "")) == "skirt")
 
 	var male_profile := female_profile.duplicate(true)
 	male_profile["name"] = "Test Male Adventurer"
@@ -59,7 +59,7 @@ func _test_player_starting_clothing() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.register_character(female_companion)
 	assert(String(female_companion.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Authored female companion should keep the specified bra equipped")
-	assert(String(female_companion.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female companion should receive the completed skirt in the pants slot")
+	assert(String(female_companion.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female companion should receive the completed skirt in the pants slot")
 	assert(String(female_companion.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female companion should receive fitted briefs")
 	assert(not female_companion.equipped_item_data.has("shirt") and not female_companion.equipped_item_data.has("shoes"), "Female companion should not layer old Ara clothing over the fitted set")
 
@@ -71,6 +71,6 @@ func _test_npc_clothing_inventory() -> void:
 	assert(NpcGarmentAllocator.apply_to_state(npc, profile), "NPC garment allocator should equip a supported female loadout")
 	assert(String(npc.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) in ["standard_bra", "lace_bra", "fishnet_bra"], "NPC fitted bra should be equipped from the garment catalogue")
 	assert(String(npc.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "bikini_bottom", "NPC fitted briefs should be equipped from the garment catalogue")
-	assert(String(npc.equipped_item_data.get("pants", {}).get("garment_style_id", "")) == "skirt", "NPC skirt should be equipped from its garment catalogue")
+	assert(String(npc.equipped_item_data.get("skirt", {}).get("garment_style_id", "")) == "skirt", "NPC skirt should be equipped from its garment catalogue")
 	assert(not npc.equipped_item_data.has("shirt") and not npc.equipped_item_data.has("shoes"), "Female NPCs should not retain generic Ara outer clothing")
 	assert(npc.inventory.is_empty(), "Equipped NPC clothing should no longer remain in carried inventory")
