@@ -578,13 +578,15 @@ func _refresh_outfit_fit(visible_garments: Array[String], garment_appearances: D
 		var spec: Dictionary = body_shape_specs_by_garment.get(garment_id, {})
 		if instances.is_empty() and spec.is_empty():
 			continue
+		var geometry_signature := JSON.stringify({"style": catalogue_id, "geometry": _runtime_garment_geometry_signature(garment_id, appearance), "fit_sliders": appearance.get("fit_sliders", {})}, "", true)
 		worn.append({
 			"id": garment_id,
 			"slot": slot,
 			"fits_over": GarmentCatalog.get_fits_over_slots(catalogue_id),
 			"spec": spec,
 			"instances": instances,
-			"generated": RUNTIME_GENERATED_GARMENTS.has(garment_id)
+			"generated": RUNTIME_GENERATED_GARMENTS.has(garment_id),
+			"geometry_signature": geometry_signature
 		})
 	var stale := OutfitFit.refresh(model_root, bodies, worn)
 	for garment_id in stale:
