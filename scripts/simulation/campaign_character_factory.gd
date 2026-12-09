@@ -130,20 +130,24 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
 		changed = true
-	# Wren's requested swimwear is her visible outfit. Keep replaced garments
-	# and armour in inventory rather than rendering them over the bikini.
+	# Wren's outfit is ordinary equipped inventory. Migrate her current top's
+	# appearance onto the new native bra item instead of regenerating its colour
+	# or opacity; the old item remains in inventory after the slot replacement.
 	for slot in ["armour", "helmet", "shirt", "pants", "skirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top"]:
+	var old_top: Dictionary = state.equipped_item_data.get("underTop", {})
+	var bra_appearance := _wren_bra_appearance(old_top)
+	for garment_id in ["skirt", "bra"]:
 		var slot := "skirt" if garment_id == "skirt" else "underTop"
-		var appearance := _wren_bikini_appearance(garment_id)
+		var style_id := "standard_bra" if garment_id == "bra" else garment_id
+		var appearance := _wren_bikini_appearance("skirt") if garment_id == "skirt" else bra_appearance
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
-			if equipped.get("garment_appearance", {}) != appearance:
-				equipped["garment_style_id"] = garment_id
-				equipped["garment_appearance"] = appearance
+			if String(equipped.get("garment_style_id", "")) != style_id or not equipped.has("garment_appearance"):
+				equipped["garment_style_id"] = style_id
+				equipped["garment_appearance"] = appearance.duplicate(true)
 				state.equipped_item_data[slot] = equipped
 				changed = true
 			continue
@@ -156,8 +160,9 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 			if matches_instance or matches_legacy_skirt:
 				item = carried.duplicate(true)
 				item["equipment_slot"] = slot
-				item["garment_style_id"] = garment_id
-				item["garment_appearance"] = appearance
+				item["garment_style_id"] = style_id
+				item["garment_visual"] = "bra" if garment_id == "bra" else "skirt"
+				item["garment_appearance"] = appearance.duplicate(true)
 				instance_id = String(item.get("instance_id", instance_id))
 				state.inventory[index] = item.duplicate(true)
 				break
@@ -166,8 +171,8 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 			if item.is_empty():
 				push_error("Wren starting garment item definition is missing: %s" % garment_id)
 				continue
-			item["garment_style_id"] = garment_id
-			item["garment_appearance"] = appearance
+			item["garment_style_id"] = style_id
+			item["garment_appearance"] = appearance.duplicate(true)
 			if not state.add_inventory_item(item):
 				push_error("Could not add Wren's %s to inventory." % garment_id)
 				continue
@@ -179,6 +184,21 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if changed and not signal_emitted:
 		state.equipment_changed.emit()
 	return changed
+
+
+static func _wren_bra_appearance(previous_top: Dictionary) -> Dictionary:
+	var existing: Variant = previous_top.get("garment_appearance", {})
+	var appearance: Dictionary = existing.duplicate(true) if existing is Dictionary and not existing.is_empty() else _wren_bikini_appearance("bikini_top")
+	var regions: Dictionary = appearance.get("regions", {}).duplicate(true)
+	var cup_region: Dictionary = regions.get("cups", appearance).duplicate(true)
+	if not regions.has("cups"):
+		regions["cups"] = cup_region.duplicate(true)
+	if not regions.has("band"):
+		regions["band"] = cup_region.duplicate(true)
+	if not regions.has("straps"):
+		regions["straps"] = cup_region.duplicate(true)
+	appearance["regions"] = regions
+	return appearance
 
 
 static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
