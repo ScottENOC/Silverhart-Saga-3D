@@ -30,10 +30,14 @@ func configure_run(requested_ironman: bool, requested_arena: bool = false) -> vo
 func begin_ironman_run() -> Dictionary:
 	if not is_ironman_run_ended() and not get_slot_metadata(IRONMAN_SLOT).is_empty():
 		return {"ok": false, "reason": "active_ironman_run_exists"}
+	var cleanup_result: Dictionary = delete_slot(IRONMAN_SLOT, true)
+	if not bool(cleanup_result.get("ok", false)) and String(cleanup_result.get("reason", "")) != "empty_slot":
+		return cleanup_result
 	var marker := ProjectSettings.globalize_path(IRONMAN_END_MARKER)
 	if FileAccess.file_exists(IRONMAN_END_MARKER):
-		DirAccess.remove_absolute(marker)
-	delete_slot(IRONMAN_SLOT, true)
+		var marker_error := DirAccess.remove_absolute(marker)
+		if marker_error != OK:
+			return {"ok": false, "reason": "ended_marker_cleanup_failed", "error": marker_error}
 	ironman_mode = true
 	return {"ok": true}
 
