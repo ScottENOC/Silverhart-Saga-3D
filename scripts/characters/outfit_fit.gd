@@ -44,8 +44,7 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 		if spec is Dictionary and not spec.is_empty():
 			specs.append(spec)
 	var signature := BodyShapeMorph.signature_of(specs)
-	for body in bodies:
-		BodyShapeMorph.apply(body, specs)
+	BodyShapeMorph.apply(reference, specs)
 	var ordered: Array = worn.duplicate(true)
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var order_a := GarmentCatalog.get_layer_order(String(a.get("id", "")))
