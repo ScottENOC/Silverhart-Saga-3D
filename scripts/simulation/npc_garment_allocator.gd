@@ -78,7 +78,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		var preferred_style := ""
 		if body_variant == "female" and slot == "underTop":
-			preferred_style = "bikini_top"
+			preferred_style = "standard_bra"
 		elif body_variant == "female" and slot == "underBottom":
 			preferred_style = "bikini_bottom"
 		elif body_variant == "female" and slot == "skirt":
@@ -96,7 +96,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
 			continue
-		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_top":
+		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "standard_bra":
 			continue
 		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_bottom":
 			continue
@@ -239,7 +239,11 @@ static func _apply_companion_overrides(state: CharacterState) -> bool:
 		if not item is Dictionary:
 			continue
 		var style_id := String(item.get("garment_style_id", item.get("id", "")))
-		if style_id not in ["bikini_top", "bikini_bottom"]:
+		if style_id not in ["standard_bra", "bikini_bottom"]:
+			continue
+		# Wren's authored bra appearance is migrated by CampaignCharacterFactory.
+		# Preserve its exact colour and opacity rather than applying the generic companion palette.
+		if wearer_id == "companion_wren_talbot" and style_id == "standard_bra":
 			continue
 		var appearance: Dictionary = item.get("garment_appearance", {}).duplicate(true)
 		appearance["material_id"] = String(override["material_id"])
