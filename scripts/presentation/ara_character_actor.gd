@@ -420,15 +420,16 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(_safe_text(garment_id), false)
 	var runtime_requests: Dictionary = {}
+	# Regenerate the runtime garments as one outfit batch. The body-shaping
+	# signature belongs to the whole outfit: removing a supportive bra must
+	# also rebuild the remaining garments against the restored body.
 	for garment_id in visible_garments:
 		if not RUNTIME_GENERATED_GARMENTS.has(garment_id):
 			continue
 		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
 		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
-		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
-		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
-			runtime_requests[garment_id] = appearance_data
-	if not runtime_requests.is_empty():
+		runtime_requests[garment_id] = appearance_data
+	if model_root != null:
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(model_root, body_variant, runtime_requests)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
