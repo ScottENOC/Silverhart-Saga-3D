@@ -149,7 +149,7 @@ func _refresh_control_visibility(_index: int) -> void:
 	for key in sliders:
 		var row: Control = sliders[key].get_parent()
 		row.visible = (bottom and String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]) or (skirt and String(key).begins_with("skirt_")) or (bra and String(key) in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "firmness"])
-	strapless_check.get_parent().visible = bra
+	strapless_check.visible = bra
 
 func _commission() -> void:
 	var id := String(garment_picker.get_item_metadata(garment_picker.selected))
