@@ -70,6 +70,18 @@ func _run() -> void:
 	_assert_runtime_attachment(actor, "skirt")
 	assert(_has_body_shape(actor), "Equipped bra support/compression should deform the live skinned body underneath")
 	assert(_runtime_piercing_count(socket) == 1, "Equipping generated garments must not remove or duplicate Wren's runtime piercing")
+	var original_bottom_signature := String(actor.garment_attachment_signatures.get("bikini_bottom", ""))
+	var original_skirt_signature := String(actor.garment_attachment_signatures.get("skirt", ""))
+	var equipped_bra: Dictionary = clothing_state.equipped_item_data.get("underTop", {})
+	var equipped_bra_appearance: Dictionary = equipped_bra.get("garment_appearance", {})
+	equipped_bra_appearance["bra_support"] = 0.45
+	equipped_bra_appearance["bra_compression"] = 0.35
+	equipped_bra["garment_appearance"] = equipped_bra_appearance
+	clothing_state.equipped_item_data["underTop"] = equipped_bra
+	actor.apply_equipment_visuals(clothing_state.equipped_item_data)
+	await process_frame
+	assert(String(actor.garment_attachment_signatures.get("bikini_bottom", "")) != original_bottom_signature, "Changing bra body shaping must regenerate the equipped briefs against the new body")
+	assert(String(actor.garment_attachment_signatures.get("skirt", "")) != original_skirt_signature, "Changing bra body shaping must regenerate the equipped skirt against the new body")
 
 	# Change the underTop item while the actor is alive. The new item must be
 	# generated and shown, while the previous bra attachment is hidden.
