@@ -142,7 +142,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
-			if equipped.get("garment_appearance", {}) != appearance:
+			if equipped.get("garment_appearance", {}) != appearance or String(equipped.get("garment_style_id", "")) != style_id:
 				equipped["garment_style_id"] = style_id
 				equipped["garment_appearance"] = appearance
 				state.equipped_item_data[slot] = equipped
