@@ -15,7 +15,9 @@ func _run() -> void:
 		assert(String(state.equipped_item_data.get("underBottom", {}).get("garment_visual", "")) == "bikini_bottom", "Supported female NPCs should receive the fitted bikini-brief runtime garment")
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("bikini_top", "female")):
 		assert(String(state.equipped_item_data.get("underTop", {}).get("garment_visual", "")) != "bikini_top", "NPC allocator must not auto-equip the zero-weight bikini top")
-	for slot in ["underBottom", "underTop", "shirt", "pants", "skirt"]:
+	# The NPC allocator deliberately replaces legacy shirts/pants/shoes with
+	# the runtime underwear + skirt set; only assert the slots it owns here.
+	for slot in ["underBottom", "underTop", "skirt"]:
 		var available := GarmentCatalog.get_garments_for_slot(slot, "female", "female")
 		if not available.is_empty():
 			assert(state.equipped_item_data.has(slot), "Registered female NPC should receive an installed fitted garment in %s" % slot)
