@@ -60,9 +60,10 @@ func _test_player_starting_clothing() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.register_character(female_companion)
 	assert(String(female_companion.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Authored female companion should keep the specified bra equipped")
-	assert(String(female_companion.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female companion should receive the completed skirt in the pants slot")
-	assert(String(female_companion.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female companion should receive fitted briefs")
-	assert(not female_companion.equipped_item_data.has("shirt") and not female_companion.equipped_item_data.has("shoes"), "Female companion should not layer old Ara clothing over the fitted set")
+	assert(String(female_companion.equipped_item_data.get("underBottom", {}).get("id", "")) == "briefs", "Authored female companion should keep the specified briefs equipped")
+	assert(String(female_companion.equipped_item_data.get("shirt", {}).get("id", "")) == "fatigue_shirt", "Procedural distribution must not replace the companion's authored shirt")
+	assert(String(female_companion.equipped_item_data.get("pants", {}).get("id", "")) == "fatigue_pants", "Procedural distribution must not replace the companion's authored trousers")
+	assert(not female_companion.equipped_item_data.has("skirt"), "Do not add an unrequested skirt over an authored trouser outfit")
 
 
 func _test_legacy_player_bra_migration() -> void:
