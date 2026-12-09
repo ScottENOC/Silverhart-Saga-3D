@@ -26,13 +26,25 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 		if not spec.is_empty():
 			specs.append(spec)
 	var specs_signature := BodyShapeMorph.signature_of(specs)
-	var primary: MeshInstance3D = null
+	var primary := model_root.get_meta("ara_body_reference_mesh", null) as MeshInstance3D
+	var primary_surfaces: Array[int] = []
+	var stored_surfaces: Variant = model_root.get_meta("ara_body_reference_surface_indices", [])
+	if stored_surfaces is Array:
+		for surface_index in stored_surfaces:
+			primary_surfaces.append(int(surface_index))
+	if primary == null or not is_instance_valid(primary) or not body_instances.has(primary) or not primary.mesh is ArrayMesh:
+		primary = null
 	for body in body_instances:
 		if not is_instance_valid(body) or not body is MeshInstance3D:
 			continue
 		BodyShapeMorph.apply(body, specs)
-		if primary == null and body.mesh is ArrayMesh and not BodyShapeMorph.body_surface_indices(body.mesh).is_empty():
-			primary = body
+		if primary == null and body.mesh is ArrayMesh:
+			var candidates := BodyShapeMorph.body_surface_indices(body.mesh)
+			if not candidates.is_empty():
+				primary = body
+				primary_surfaces = candidates
+	if primary != null and primary_surfaces.is_empty():
+		primary_surfaces = BodyShapeMorph.body_surface_indices(primary.mesh)
 	var model_to_body := Transform3D.IDENTITY
 	if primary != null:
 		model_to_body = _relative_transform(primary, model_root).affine_inverse()
@@ -58,7 +70,7 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 		var signature := ""
 		var layers: Array = []
 		if needs_fit:
-			layers.append(GarmentLayerFit.layer(primary.mesh, BodyShapeMorph.body_surface_indices(primary.mesh), Transform3D.IDENTITY, false))
+			layers.append(GarmentLayerFit.layer(primary.mesh, primary_surfaces, Transform3D.IDENTITY, false))
 			var lower_parts: Array[String] = []
 			for other in lower:
 				for other_instance in other.instances:
