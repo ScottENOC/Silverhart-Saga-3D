@@ -188,7 +188,7 @@ static func _fill_grid(grid: Array, fallback: Callable) -> Array:
 	var rows := grid.size()
 	if rows == 0:
 		return grid
-	var columns := (grid[0] as Array).size()
+	var columns := grid[0].size()
 	for _pass in range(14):
 		var missing := 0
 		for row_index in range(rows):
@@ -318,7 +318,8 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 			shoulder = Vector3(float(side) * 0.45, float(body.landmarks.get("neck_y", top.y)) - 0.4, torso_z)
 		var theta_back := PI - 0.4 if side > 0 else -(PI - 0.4)
 		var direction := Vector3(sin(theta_back), 0.0, cos(theta_back))
-		var band_y := float(cup_build.centre_y) - 0.55 * float(cup_build.depth) + 0.2 * CM
+		var theta_outer := atan2(float(left_build.x_outer), float(left_build.anchor_z) - torso_z)
+		var band_y := _band_top_at(theta_back, float(cup_build.centre_y) - 0.55 * float(cup_build.depth), float(cup_build.depth), theta_outer) + 0.2 * CM
 		var hit := radial.hit(Vector3(0.0, band_y, torso_z), direction)
 		if hit.is_empty():
 			return _failure("Bra shoulder strap could not reach the rear underband.")
