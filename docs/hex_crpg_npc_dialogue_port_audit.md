@@ -162,3 +162,62 @@ A new `campaign2_dialogue_callsite_ledger.md` records all 376 source call-sites 
 The merged work above closes the following individual companion/campaign integrations: Alden's *The Uncounted*, Fenn's *The Living Boundary*, Aldric's *The Broken Vigil*, and the Bowmaster's teaching interaction. These are distinct from the nine later companion chapter definitions already present in the shared chain data. The latter still require chapter-by-chapter checks for prerequisites, dialogue routing, world triggers, relationship deltas, party outcomes and save/load behaviour.
 
 The audit remains intentionally conservative: authored text or a passing isolated content test does not prove the actor is spawned at the right place or that every branch is reachable in the running world.
+
+
+## 9. Refresh — 2026-12-06 (after PR #752)
+
+The source-file-level inventory is now maintained separately in [Hex-crpg dialogue source-file ledger](hex_crpg_dialogue_source_file_ledger.md). That ledger identifies the main conversation registry, keyed dialogue, companion/evergreen systems, ambient pools, persistent-character hooks and character/quest-specific modules. It deliberately distinguishes authored dialogue from supporting selection/state logic and marks uncertain files for a secondary content scan.
+
+**PR #752 is merged** at target commit `60eb23b9308819aac2809720bf88cde578612718`. Its Wren *The Crown's Quiet Hand* and Mirabel *Unquiet Concordance* chapters have focused content/branch regression coverage. Update the chapter rows in the file-level ledger accordingly, but do not treat either source file as wholly complete: Wren's evergreen and other personal dialogue, and Mirabel's separate Disguise Self conversation, remain distinct audit items. Thessaly and Corvin's chapter-specific clue routes are evidence for those chapter paths, not proof that all their original NPC conversations have been ported.
+
+The existing [376-call-site ledger](campaign2_dialogue_callsite_ledger.md) remains scoped to direct `showDialogue(...)` calls in `campaign2Dialogue.js`. It is not a complete inventory of the other dialogue-bearing source modules. The next pass must extend call-site/branch-level tracking to keyed `dialogue.js` entries, ambient chatter, evergreen/personality conversations, contextual banter, and quest-specific modules.
+
+**No dialogue completion percentage is reported.** Until each source tree has a target mapping and branch/effect evidence, the correct state is partial or unreconciled.
+
+
+### Verified source-file scan update — 2026-12-06
+
+A direct fetch-and-scan of the pinned Hex-crpg tree has now confirmed additional dialogue-bearing modules that were missing from the initial index: `adelramCathedralShepherd.js`, `emberlodeExpansion.js`, and `millbrookContent.js`. It also confirms that `partyConversationDynamics.js`, `partyConversationRollout.js`, and `persistentCharacterCrossReactivity.js` contain authored conversation/reaction material and must be included in the active audit, not left as generic secondary candidates. The 16 keyed entries in `dialogue.js` are real ambient/arena dialogue despite that file also containing image diagnostics.
+
+The source ledger now records the full root-level scan: all 212 root-level JavaScript files were fetched and marker-scanned. This remains a partial content scan of the repository as a whole because 278 JavaScript files sit in subdirectories, and the scan is not an AST census. No aggregate completion percentage is justified.
+
+
+The source scan also found **34 additional direct `showDialogue(...)` call-sites in `campaign2World.js`** (5,687 lines, with 22 `label:` declarations). These include journal/prop interactions, Corvin's phylactery choices, Thessaly's notes, necromancer evidence, bribe responses, the Ironbond endgame scene and the Silverhart bounty board. They are now tracked separately in [the Campaign 2 world call-site ledger](campaign2_world_dialogue_callsite_ledger.md). The deeper target comparison now confirms one fully mapped/tested interaction: Chief Skarnub's gift response. The Thieves' Guild tunnel junction's body/choices are mapped and its route is tested, but the exact body text is not asserted by the current test. The phylactery-core text/options/effects and several other routes have partial mapping but need focused branch tests or source-text reconciliation; the goblin scout-note world route currently presents a summary rather than the full source note. The vampire grave has physical presentation but not its read/fang interaction. The updated ledger records two fully mapped/tested rows, nine partial rows and 23 rows with no target mapping established. The two large Campaign 2 files therefore have 410 direct call-sites combined (376 + 34), before keyed dialogue and ambient/companion pools are counted.
+
+
+### Campaign 2 world dialogue mapping update — 2026-12-06
+
+The follow-up target trace found:
+- Chief Skarnub's post-gift response is an exact text match in `GoblinThreatCampaignContent.GIFT_RESPONSE`; the one-time gift and alliance unlock are covered by a target unit test.
+- The Thieves' Guild tunnel junction body and dynamic travel/return choices are represented by `Campaign2TunnelInteractionContent`; dedicated content, network and runtime tests cover the route.
+- Corvin's phylactery-core text, spent state, destroy/bind/leave choices and consequence descriptors are present in `NecromancerHuntQuestContent`; a focused target test for those dialogue branches/effects is still missing.
+- The goblin scout-note full source text exists in a follow-up content constant, but the active world-object route uses a shorter summary through the Reddale Watch service.
+- The vampire grave's physical dressing is present and tested; the source journal text and fang pickup interaction are not mapped.
+- The abandoned-house journal action and disciple evidence-item route exist, but their original source note text/variants are not reproduced.
+
+See the [34-row Campaign 2 world ledger](campaign2_world_dialogue_callsite_ledger.md) for the row-by-row status.
+
+
+### Wilderness dialogue gap found — 2026-12-06
+
+The continued source scan found two further dialogue-bearing modules: `wildernessIncidents.js` and `wildernessConsequences.js`. Together they add two direct `showDialogue(...)` presenter call-sites, but their content pools contain multiple selectable incident and factional encounter branches. `wildernessFactionBeliefs.js` supplies the gating/choice logic and is tracked as a dependency rather than separate dialogue content.
+
+The current Silverhart `dev` tree contains wilderness harvesting/spawning and several scripted encounter resolvers, but the targeted audit did not find a general roadside/ruin/camp incident content service or a factional traveller/merchant conversation service. This is a likely unported content area and is now called out in the source ledger. It still needs an explicit port decision and a dedicated implementation/validation plan; no target parity is claimed.
+
+The inspected direct-call count is now 412 across four files: `campaign2Dialogue.js` (376), `campaign2World.js` (34), `wildernessIncidents.js` (1) and `wildernessConsequences.js` (1). This is not a unique-line or total-dialogue count.
+
+
+### Focused follow-up: two further confirmed companion/vendor gaps — 2026-12-06
+
+A direct re-open of the source and target implementations confirms that Wren's romance dialogue remains missing even though the target relationship state supports attraction, romantic bonds and agreements. The source has six direct dialogue call-sites and meaningful accept/end/defer branches; no corresponding target romance conversation service or branch test was found.
+
+The Silverhart fashion-market source also remains unported as a feature. Its four named vendor NPCs and five dialogue-tree keys are absent from the target merchant catalogue. The target merchant service supports static stock and purchases, but not the source's daily colour/opacity/metal variants, bespoke garment/armour design or delayed commissions. The source-to-target detail is recorded in the [secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md).
+
+
+### Queen Seraphine governance arc gap — 2026-12-06
+
+The optional-chain audit found 16 `showDialogue?.(...)` invocations in `seraphineArc.js` plus 45 labelled options. This module contains three sequential governance chapters: The Crown and the Company, The Border Decree, and What the Crown May Hide. Each requires two named counsellor consultations before the Queen resolves one of three policy outcomes; the arc also applies faction/region/companion consequences, offers companion decision review, and ends with a player-alignment conversation.
+
+The target `PersistentCharacterDialogueContent` does contain Queen Seraphine's baseline topics, personal-burden conversation, manor request/follow-up, wizard-evidence route and Chancellor-tunnel report. It does **not** contain the source's three-chapter governance chain, six-counsellor flow, nine policy outcomes, companion decision-review surface or post-arc alignment branch. The Queen is therefore partly ported, but this governance arc remains a concrete content gap. See the [optional-call ledger](hex_crpg_optional_dialogue_callsite_ledger.md) and [secondary port ledger](hex_crpg_secondary_dialogue_port_ledger.md).
+
+The optional-call pass also found 18 missed presenter invocations in Wren Crown, 11 in Aldric Measure of Oath, and additional optional calls in Alden, Mirabel, Wren Price of Silence and companion/reaction modules. Counts based only on the ordinary `showDialogue(` spelling are incomplete; the new ledger records 70 optional-chain invocations across 11 inspected modules.

@@ -390,3 +390,25 @@ Pinned source files: [campaign2Content.js](https://github.com/ScottENOC/Hex-crpg
 ---
 
 **Audit limitation:** this is a source-to-target static inventory at the pinned commits above. It does not claim that every source function, runtime actor, ambient conversation, generated dialogue branch or dynamically created quest has been exhaustively enumerated. As migrations land, update the individual checklist items with target file/test evidence and retain unresolved semantic mappings as unresolved.
+
+
+## Dialogue source-file ledger — 2026-12-06
+
+The full source inventory is tracked in [hex_crpg_dialogue_source_file_ledger.md](hex_crpg_dialogue_source_file_ledger.md), with detailed secondary source-to-target comparisons in [hex_crpg_secondary_dialogue_port_ledger.md](hex_crpg_secondary_dialogue_port_ledger.md). Use these alongside the two direct call-site ledgers:
+- [376-call-site `campaign2Dialogue.js` ledger](campaign2_dialogue_callsite_ledger.md)
+- [34-call-site `campaign2World.js` ledger](campaign2_world_dialogue_callsite_ledger.md)
+
+The two large Campaign 2 files contain 410 direct `showDialogue(...)` call-sites combined. The full root-level source scan covered all 212 root JavaScript files. The wider source tree contains 278 nested JavaScript files; utility scripts were checked and dialogue-relevant source tests inventoried, but the nested test suite has not been exhaustively audited.
+
+The deeper `campaign2World.js` comparison has two fully mapped/tested interactions (Chief Skarnub's gift response and the Thieves' Guild tunnel junction), nine rows with partial target content/route/presentation evidence, and 23 rows with no target mapping established. Corvin's phylactery-core content/effects are present but need focused branch tests; the active goblin scout-note route currently presents a summary rather than the full source note.
+
+PR #752 is merged. Wren *Crown's Quiet Hand* and Mirabel *Unquiet Concordance* remain chapter-level branch-tested, not whole-source-file completion. The nine companion quest-chain chapter IDs and 63 checked authored text strings match the target JSON, but the target state test exercises Aldric only and four generic source stage labels are replaced by simplified target prompts.
+
+The secondary ledger identifies further unproven/missing dialogue surfaces including Wren romance scenes, physical-affection topics, ordinary/party reaction pools, triad conversations, fashion-vendor dialogue and persistent roadside incidents. Target state models and presentation services are not counted as authored dialogue parity without source-to-target branch evidence. No aggregate dialogue completion percentage should be inferred.
+
+
+The latest audit also identifies a distinct Queen Seraphine governance arc gap: the target persistent-character service covers baseline Queen topics and selected manor/evidence interactions, but not the source's three sequential policy chapters, six counsellor consultations, nine policy outcomes or final alignment conversation. See [the optional dialogue call-site ledger](hex_crpg_optional_dialogue_callsite_ledger.md) and [the secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md).
+
+### Party conversation and campaign reaction rollout
+
+A further source-to-target audit confirms a separate shared-system gap. Hex-crpg's party conversation layer tracks player behavioural evidence, adapts dialogue options to party expertise and history, routes companion reactions through public/whisper/deferred channels, and rolls authored reactions across 20 quest IDs / 80 outcomes with ten cross-companion routes. Silverhart has a tested Vessel-Seeker completion-reaction slice and six-companion counsel content, but this is not the general rollout or privacy-aware conversation system. See [the party conversation dynamics and reaction audit](hex_crpg_party_conversation_reactivity_audit.md).
