@@ -77,7 +77,9 @@ func _test_parametric_skirt(body: AraRuntimeBody) -> void:
 	assert(default_result.skin_at.size() == default_result.mesh.positions.size(), "Parametric skirt skin-follow coordinates must match its mesh")
 	assert(default_result.waistband.positions.size() >= 100, "Parametric skirt should generate its waistband")
 
-	var base_positions: PackedFloat32Array = default_result.mesh.positions
+	var geometry_baseline: Dictionary = PARAMETRIC_SKIRT.build(body, {})
+	assert(geometry_baseline.ok, String(geometry_baseline.get("error", "baseline skirt build failed")))
+	var base_positions: PackedFloat32Array = geometry_baseline.mesh.positions
 	var geometry_variants := [
 		{"skirt_top": 0.9},
 		{"skirt_length_ratio": 0.82},
