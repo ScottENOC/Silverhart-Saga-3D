@@ -73,7 +73,7 @@ func _run() -> void:
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
 	var female_skirt: Dictionary = female.equipped_item_data.get("pants", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
-	_check(String(female_top.get("id", "")) == "bra", "Female NPC top should use the shared runtime bra geometry")
+	_check(String(female_top.get("garment_visual", "")) == "bra", "Female NPC top should use the shared runtime bra geometry")
 	_check(String(female_bottom.get("id", "")) == "bikini_bottom", "Female NPC bottom garment should be fitted bikini briefs")
 	var fit_sliders: Dictionary = female_bottom.get("garment_appearance", {}).get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
@@ -293,7 +293,7 @@ func _test_all_female_profiles() -> void:
 		_check(state.gender_presentation == "Feminine", "%s should retain female body presentation from its authored profile (got %s)" % [character_id, state.gender_presentation])
 		if character_id not in ["wren_talbot", "companion_wren_talbot"]:
 			_check(state.tags.has("clothing_loadout_authored"), "%s should record its authored clothing specification" % character_id)
-			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) != "bikini_top", "%s must not receive an unrequested procedural bra" % character_id)
+			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) not in ["bra", "lace_bra", "fishnet_bra", "bikini_top"], "%s must not receive an unrequested procedural bra" % character_id)
 			_check(String(state.equipped_item_data.get("underBottom", {}).get("id", "")) != "bikini_bottom", "%s must not receive unrequested procedural briefs" % character_id)
 			_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) != "skirt", "%s must not receive an unrequested procedural skirt" % character_id)
 		checked += 1
@@ -308,7 +308,7 @@ func _test_all_female_profiles() -> void:
 		simulation.register_character(dagna)
 		_check(dagna.gender_presentation == "Feminine", "Dagna should be identified as a female companion")
 		_check(dagna.tags.has("clothing_loadout_authored"), "Dagna's supplied Ara clothing parameters should be treated as authored")
-		_check(String(dagna.equipped_item_data.get("underTop", {}).get("id", "")) != "bikini_top", "Dagna must not receive an unrequested procedural bra")
+		_check(String(dagna.equipped_item_data.get("underTop", {}).get("id", "")) not in ["bra", "lace_bra", "fishnet_bra", "bikini_top"], "Dagna must not receive an unrequested procedural bra")
 		_check(String(dagna.equipped_item_data.get("pants", {}).get("id", "")) != "skirt", "Dagna must not receive an unrequested procedural skirt")
 
 	var named_file := FileAccess.open("res://data/characters/campaign2_named_npc_profiles.json", FileAccess.READ)
