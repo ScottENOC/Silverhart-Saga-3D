@@ -121,7 +121,7 @@ static func update_normals_and_tangents(arrays: Array, normals: PackedVector3Arr
 	new_faces.resize(old_vertices.size())
 	var touched := PackedByteArray()
 	touched.resize(old_vertices.size())
-	for triangle in range(indices.size() / 3):
+	for triangle in range(floori(float(indices.size()) / 3.0)):
 		var a := indices[triangle * 3]
 		var b := indices[triangle * 3 + 1]
 		var c := indices[triangle * 3 + 2]
