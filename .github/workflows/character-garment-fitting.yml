@@ -12,10 +12,14 @@ on:
       - "tools/blender/render_ara_character_garment_review.py"
       - "scripts/characters/garment_catalog.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
+      - "scripts/simulation/campaign_clothing_service.gd"
+      - "scripts/simulation/character_creation_rules.gd"
       - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
       - "data/garments/garment_catalog.json"
+      - "data/items/item_definitions.json"
+      - "tests/test_campaign_clothing_service.gd"
       - "tests/test_npc_garment_inventory.gd"
       - "tests/test_female_garment_fits.gd"
       - "tests/test_wren_bikini_runtime.gd"
@@ -208,4 +212,6 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
       - name: Test player starting clothing
         run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_starting_clothing.gd
+      - name: Test bra shop stock, purchases and tailoring
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_campaign_clothing_service.gd
 
