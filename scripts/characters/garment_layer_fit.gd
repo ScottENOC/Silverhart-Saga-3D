@@ -6,8 +6,10 @@ extends RefCounted
 const PRISTINE_META := "ara_garment_layer_pristine_mesh"
 const INSTALLED_META := "ara_garment_layer_installed_mesh"
 const SIGNATURE_META := "ara_garment_layer_signature"
-const MAX_QUERY_DISTANCE := 0.055
-const MAX_PUSH_DISTANCE := 0.03
+const MAX_QUERY_DISTANCE := 0.55
+const MAX_PUSH_DISTANCE := 0.3
+const METRES_PER_ARA := 0.1
+const ARA_PER_METRE := 10.0
 
 
 static func fit(
@@ -17,7 +19,7 @@ static func fit(
 	body_instances: Array,
 	specs: Array,
 	follow_body: bool,
-	clearance: float = 0.0025
+	clearance: float = 0.025
 ) -> bool:
 	if garments.is_empty() or layers.is_empty() or reference == null:
 		return false
@@ -85,10 +87,15 @@ static func _fit_arrays(
 	moved.resize(original.size())
 	var any := false
 	if follow_body and not specs.is_empty():
-		var body_delta := BodyShaping.displace_all(reference_points, specs)
+		var points_metres := PackedVector3Array()
+		points_metres.resize(reference_points.size())
 		for index in range(reference_points.size()):
-			fitted_reference[index] += body_delta[index]
-			if body_delta[index].length_squared() > 1.0e-12:
+			points_metres[index] = reference_points[index] * METRES_PER_ARA
+		var body_delta_metres := BodyShaping.displace_all(points_metres, specs)
+		for index in range(reference_points.size()):
+			var body_delta := body_delta_metres[index] * ARA_PER_METRE
+			fitted_reference[index] += body_delta
+			if body_delta_metres[index].length_squared() > 1.0e-12:
 				moved[index] = 1
 				any = true
 	for index in range(reference_points.size()):
