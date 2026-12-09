@@ -497,7 +497,11 @@ func refresh_character_panel() -> void:
 
 func set_zoom_value(value: float) -> void:
 	if is_instance_valid(zoom_slider):
-		zoom_slider.set_value_no_signal(value)
+		# Keep the displayed control in sync with camera changes. The slider's
+		# value_changed callback feeds the same value back to the camera rig;
+		# OrbitCameraRig clamps and suppresses unchanged values, so this settles
+		# without a feedback loop.
+		zoom_slider.value = clampf(value, zoom_slider.min_value, zoom_slider.max_value)
 
 func _process(_delta: float) -> void:
 	_update_world_clock_display()
