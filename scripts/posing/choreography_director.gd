@@ -1,5 +1,5 @@
-extends Node
 class_name ChoreographyDirector
+extends Node
 ## Connects the generic choreography timeline to character presentation adapters.
 ## This layer only controls visual presentation and pose APIs; it never writes simulation state.
 
@@ -304,8 +304,8 @@ func _vector3(value: Variant) -> Variant:
 		for component in value:
 			if not (component is int or component is float) or not is_finite(float(component)):
 				return null
-		var vector := Vector3(float(value[0]), float(value[1]), float(value[2]))
-		return vector if is_finite(vector.x) and is_finite(vector.y) and is_finite(vector.z) else null
+		var array_vector := Vector3(float(value[0]), float(value[1]), float(value[2]))
+		return array_vector if is_finite(array_vector.x) and is_finite(array_vector.y) and is_finite(array_vector.z) else null
 	return null
 
 
