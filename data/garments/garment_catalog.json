@@ -454,7 +454,12 @@
         "waistband",
         "gusset"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "foundation",
+        "layer_order": 0,
+        "fits_over_slots": []
+      }
     },
     {
       "id": "standard_bra",
@@ -483,7 +488,9 @@
           "support": 0,
           "compression": 0,
           "firmness": 0.5
-        }
+        },
+        "layer_order": 0,
+        "fits_over_slots": []
       }
     },
     {
@@ -509,7 +516,8 @@
         "fits_over_slots": [
           "underTop"
         ],
-        "body_morph_deltas": {}
+        "body_morph_deltas": {},
+        "layer_order": 10
       }
     },
     {
@@ -531,7 +539,12 @@
         "gusset"
       ],
       "recipe_id": "open_lace_jersey_gusset",
-      "material_selection": "fixed"
+      "material_selection": "fixed",
+      "fit_profile": {
+        "layer_role": "foundation",
+        "layer_order": 0,
+        "fits_over_slots": []
+      }
     },
     {
       "id": "fishnet_briefs",
@@ -551,7 +564,12 @@
         "waistband",
         "gusset"
       ],
-      "material_selection": "fixed"
+      "material_selection": "fixed",
+      "fit_profile": {
+        "layer_role": "foundation",
+        "layer_order": 0,
+        "fits_over_slots": []
+      }
     },
     {
       "id": "lace_bra",
@@ -573,7 +591,17 @@
         "straps",
         "clip"
       ],
-      "material_selection": "fixed"
+      "material_selection": "fixed",
+      "fit_profile": {
+        "layer_role": "foundation",
+        "layer_order": 0,
+        "fits_over_slots": [],
+        "body_morph": {
+          "support": 0,
+          "compression": 0,
+          "firmness": 0.5
+        }
+      }
     },
     {
       "id": "fishnet_bra",
@@ -595,7 +623,17 @@
         "straps",
         "clip"
       ],
-      "material_selection": "fixed"
+      "material_selection": "fixed",
+      "fit_profile": {
+        "layer_role": "foundation",
+        "layer_order": 0,
+        "fits_over_slots": [],
+        "body_morph": {
+          "support": 0,
+          "compression": 0,
+          "firmness": 0.5
+        }
+      }
     },
     {
       "id": "trousers",
@@ -614,7 +652,14 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "layer_order": 10,
+        "fits_over_slots": [
+          "underBottom"
+        ]
+      }
     },
     {
       "id": "bikini_top",
@@ -633,7 +678,12 @@
         "cups",
         "straps"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "foundation",
+        "layer_order": 0,
+        "fits_over_slots": []
+      }
     },
     {
       "id": "bikini_bottom",
@@ -651,7 +701,12 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "foundation",
+        "layer_order": 0,
+        "fits_over_slots": []
+      }
     },
     {
       "id": "long_tunic",
@@ -670,7 +725,14 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "layer_order": 10,
+        "fits_over_slots": [
+          "underTop"
+        ]
+      }
     },
     {
       "id": "fatigue_shirt",
@@ -689,7 +751,14 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "layer_order": 10,
+        "fits_over_slots": [
+          "underTop"
+        ]
+      }
     },
     {
       "id": "uniform_shirt",
@@ -707,7 +776,14 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "layer_order": 10,
+        "fits_over_slots": [
+          "underTop"
+        ]
+      }
     },
     {
       "id": "tattered_shirt",
@@ -725,7 +801,14 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "layer_order": 10,
+        "fits_over_slots": [
+          "underTop"
+        ]
+      }
     },
     {
       "id": "fatigue_pants",
@@ -744,7 +827,14 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "layer_order": 10,
+        "fits_over_slots": [
+          "underBottom"
+        ]
+      }
     },
     {
       "id": "wrapper_long",
@@ -762,7 +852,14 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "layer_order": 10,
+        "fits_over_slots": [
+          "underBottom"
+        ]
+      }
     },
     {
       "id": "wrapper_knee",
@@ -780,7 +877,14 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "layer_order": 10,
+        "fits_over_slots": [
+          "underBottom"
+        ]
+      }
     },
     {
       "id": "combat_boots",
@@ -799,7 +903,12 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "footwear",
+        "layer_order": 30,
+        "fits_over_slots": []
+      }
     },
     {
       "id": "sandals",
@@ -818,7 +927,12 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "footwear",
+        "layer_order": 30,
+        "fits_over_slots": []
+      }
     },
     {
       "id": "skirt",
@@ -837,7 +951,14 @@
         "body",
         "waistband"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "layer_order": 10,
+        "fits_over_slots": [
+          "underBottom"
+        ]
+      }
     }
   ],
   "recipes": {
