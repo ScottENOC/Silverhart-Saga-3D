@@ -14,6 +14,8 @@ var choreography_director: Node
 var status_label: Label
 var _demo_ready := false
 var _demo_error := ""
+var animation_clip_name := ""
+var _demo_sequence: Dictionary = {}
 
 func _ready() -> void:
 	_create_stage()
@@ -26,10 +28,13 @@ func _process(_delta: float) -> void:
 		status_label.text = "WREN CHOREOGRAPHY TEST\n" + (_demo_error if not _demo_error.is_empty() else "Loading Ara character…")
 		return
 	var owners: Dictionary = pose_director.call("limb_owners")
+	var owner_names := PackedStringArray()
+	for owner in owners.keys():
+		owner_names.append(String(owner))
 	status_label.text = "WREN — REACH & GRASP\nR: replay    Timeline: %s  %.2fs\nActive controls: %s" % [
 		String(choreography_director.call("state")),
 		float(choreography_director.call("sequence_time")),
-		", ".join(owners.keys())
+		", ".join(owner_names)
 	]
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -48,7 +53,7 @@ func replay() -> void:
 	pose_director.call("stop_script")
 	pose_director.call("relax")
 	character_actor.call("play_idle")
-	var result: Dictionary = choreography_director.call("start", _sequence_data())
+	var result: Dictionary = choreography_director.call("start", _demo_sequence)
 	if not bool(result.get("ok", false)):
 		_demo_error = "Could not start choreography: " + str(result)
 		push_error(_demo_error)
@@ -87,6 +92,10 @@ func _setup_character() -> void:
 	if not bool(registered.get("ok", false)):
 		_fail("Could not register Wren with choreography: " + str(registered))
 		return
+	_demo_sequence = _sequence_data()
+	if _demo_sequence.is_empty():
+		_fail(_demo_error if not _demo_error.is_empty() else "Could not build the Wren demo sequence.")
+		return
 	_demo_ready = true
 	replay()
 
@@ -104,6 +113,7 @@ func _sequence_data() -> Dictionary:
 	if idle_clip.is_empty():
 		_demo_error = "Ara's animation carrier has no usable animation clips."
 		return {}
+	animation_clip_name = idle_clip
 	var pose_script := {
 		"name": "Wren reach and grasp",
 		"duration": 2.55,
