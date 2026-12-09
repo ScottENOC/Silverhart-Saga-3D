@@ -38,12 +38,10 @@ static func build(body: AraRuntimeBody, body_variant: String = "female", options
 			max_y = maxf(max_y, positions[vertex * 3 + 1])
 		var anchor_y := (min_y + max_y) * 0.5
 		var coverage_scale := lerpf(0.45, 1.25, coverage)
-		var side := 1.0 if cup_index == 0 else -1.0
 		for vertex in range(positions.size() / 3):
 			var offset := vertex * 3
-			positions[offset + 1] = anchor_y + (positions[offset + 1] - anchor_y) * coverage_scale + support * 0.025
-			positions[offset] -= side * support * 0.008
-			positions[offset + 2] += cup_thickness_cm * CM * 0.25
+			positions[offset + 1] = anchor_y + (positions[offset + 1] - anchor_y) * coverage_scale
+			positions[offset + 2] += cup_thickness_cm * CM
 		mesh["positions"] = positions
 		cups[cup_index] = mesh
 
@@ -121,7 +119,6 @@ static func _build_shoulder_straps(body: AraRuntimeBody, top: Dictionary, width_
 		return _failure(String(radial_result.get("error", "Could not build the bra strap body caster.")))
 	var radial: AraRuntimeRadialCaster = radial_result.caster
 	var straps: Array[Dictionary] = []
-	var neck := body.joint("neck01____head")
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
 	for cup_index in range(2):
 		var side := 1 if cup_index == 0 else -1
