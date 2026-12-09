@@ -48,7 +48,7 @@ func _run() -> void:
 	if animation_player == null or skeleton == null:
 		_finish()
 		return
-	_check(not animation_player.current_animation.is_empty() and animation_player.is_playing(), "choreography starts an authored idle animation clip")
+	_check(not animation_player.current_animation.is_empty() and animation_player.is_playing(), "choreography starts an authored Ara animation clip")
 	for frame in range(12):
 		await process_frame
 	var registry: RefCounted = pose.get("registry")
@@ -61,7 +61,9 @@ func _run() -> void:
 	var owners: Dictionary = pose.call("limb_owners")
 	_check(owners.get(&"arm_right", "") == "reach", "choreography dispatches right-arm reach on the live rig")
 	if hand_before is Vector3 and hand_reaching is Vector3:
-		_check((hand_reaching as Vector3).distance_to(hand_before as Vector3) > 0.04, "procedural reach visibly changes the live fingertip position")
+		var before_position: Vector3 = hand_before
+		var reaching_position: Vector3 = hand_reaching
+		_check(reaching_position.distance_to(before_position) > 0.04, "procedural reach visibly changes the live fingertip position")
 	_capture("02-reaching")
 	for frame in range(28):
 		await process_frame
@@ -71,7 +73,8 @@ func _run() -> void:
 	for frame in range(100):
 		await process_frame
 	_check(String(director.call("state")) == "completed", "the choreography timeline completes")
-	_check((pose.call("limb_owners") as Dictionary).is_empty(), "pose script releases limb ownership and returns control to idle")
+	var final_owners: Dictionary = pose.call("limb_owners")
+	_check(final_owners.is_empty(), "pose script releases limb ownership and returns control to idle")
 	_capture("04-returned")
 	demo.queue_free()
 	await process_frame
