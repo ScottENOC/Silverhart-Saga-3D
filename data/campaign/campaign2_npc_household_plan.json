@@ -228,7 +228,7 @@
           "kind": "shared_household",
           "status": "proposed_missing_building",
           "occupants": [
-            "bettina_marrow_dwarf_female",
+            "bettina_marrow",
             "emberlode_elka_marrow"
           ],
           "sleeping_capacity": 2,
