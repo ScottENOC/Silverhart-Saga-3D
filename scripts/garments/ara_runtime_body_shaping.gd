@@ -1,366 +1,239 @@
 class_name AraRuntimeBodyShaping
 extends RefCounted
-## Deterministic runtime body displacement for foundation garments.
-## Shape specs use metres in the live anatomy mesh's local frame; AraRuntimeBody
-## fitting coordinates are decimetres and are converted at this boundary.
+## Applies the same deterministic support/compression field to the live Ara body
+## and supplies a reversible body signature for outfit regeneration.
 
-const ARA_UNITS_PER_METRE := 10.0
-const PRISTINE_META := "ara_body_shape_pristine_mesh"
-const CACHE_META := "ara_body_shape_mesh_cache"
-const INSTALLED_META := "ara_body_shape_installed_mesh"
-const SIGNATURE_META := "ara_body_shape_signature"
-const APPLIED_META := "ara_body_shape_applied"
+const METRES_PER_ARA := 0.1
+const ARA_PER_METRE := 10.0
+const LEFT_CHEST := "chest.L____tail"
+const RIGHT_CHEST := "chest.R____tail"
 
-
-static func make_bra_spec(body: AraRuntimeBody, support: float, compression: float, firmness: float = 0.5, cup_thickness_cm: float = 0.6) -> Dictionary:
-	var push := clampf(support, 0.0, 1.0)
-	var squeeze := clampf(compression, 0.0, 1.0)
-	var firm := clampf(firmness, 0.0, 1.0)
-	if body == null or body.info.is_empty():
-		return {}
-	var sides: Array[Dictionary] = []
-	for joint_name in ["chest.L____tail", "chest.R____tail"]:
-		var nipple := body.joint(joint_name) / ARA_UNITS_PER_METRE
-		if nipple.length_squared() < 0.000001:
-			return {}
-		var radius := clampf(absf(nipple.x) - 0.01, 0.055, 0.095)
-		var wall_samples: Array[float] = []
-		for vertex in range(body.info.size()):
-			var region := int(body.info[vertex].get("region", 255))
-			if region not in [AraRuntimeBody.REGION_TORSO, AraRuntimeBody.REGION_HIPS]:
-				continue
-			var point := body.p(vertex) / ARA_UNITS_PER_METRE
-			var normal_offset := vertex * 3
-			if normal_offset + 2 >= body.normals.size():
-				continue
-			var normal_z := body.normals[normal_offset + 2]
-			var distance := Vector2(point.x - nipple.x, point.y - nipple.y).length()
-			if distance > 1.25 * radius and distance < 1.6 * radius and normal_z > 0.3 and absf(point.y - nipple.y) < radius:
-				wall_samples.append(point.z)
-		wall_samples.sort()
-		var wall_z := nipple.z - 0.6 * radius
-		if wall_samples.size() > 10:
-			wall_z = wall_samples[floori(float(wall_samples.size()) * 0.5)]
-		sides.append({
-			"nipple": [nipple.x, nipple.y, nipple.z],
-			"R": radius,
-			"zw": wall_z
-		})
-	return {"sides": sides, "support": push, "compression": squeeze, "firmness": firm, "cup_thickness_cm": clampf(cup_thickness_cm, 0.0, 4.0)}
-
-
-static func shape_body(body: AraRuntimeBody, spec: Dictionary) -> bool:
-	if body == null or spec.is_empty():
-		return false
-	var coords := body.coords.duplicate()
-	var moved := false
-	for vertex in range(body.info.size()):
-		var offset := vertex * 3
-		var point := Vector3(coords[offset], coords[offset + 1], coords[offset + 2]) / ARA_UNITS_PER_METRE
-		var delta := displacement(point, spec)
-		if delta.length_squared() <= 1.0e-14:
-			continue
-		var shaped := point + delta
-		coords[offset] = shaped.x * ARA_UNITS_PER_METRE
-		coords[offset + 1] = shaped.y * ARA_UNITS_PER_METRE
-		coords[offset + 2] = shaped.z * ARA_UNITS_PER_METRE
-		moved = true
-	if not moved:
-		return false
-	body.coords = coords
-	body.normals = _body_normals(body)
-	for joint_name in ["chest.L____tail", "chest.R____tail"]:
-		var original := body.joint(joint_name) / ARA_UNITS_PER_METRE
-		body._joint_positions[joint_name] = (original + displacement(original, spec)) * ARA_UNITS_PER_METRE
-	return true
-
-
-static func _clearance_weight(point: Vector3, spec: Dictionary) -> float:
-	var strongest := 0.0
-	for side_value in spec.get("sides", []):
-		if not side_value is Dictionary:
-			continue
-		var side: Dictionary = side_value
-		var nipple_values: Array = side.get("nipple", [])
-		if nipple_values.size() < 3:
-			continue
-		var nipple := Vector3(float(nipple_values[0]), float(nipple_values[1]), float(nipple_values[2]))
-		var radius := maxf(0.001, float(side.get("R", 0.075)))
-		var wall_z := float(side.get("zw", nipple.z - 0.6 * radius))
-		var dx := (point.x - nipple.x) / (1.15 * radius)
-		var dy := (point.y - (nipple.y - 0.15 * radius)) / (1.25 * radius)
-		var weight := _smooth(1.0 - (dx * dx + dy * dy))
-		weight *= _smooth((point.z - (wall_z - 0.4 * radius)) / (0.3 * radius))
-		strongest = maxf(strongest, weight)
-	return strongest
-
-
-static func displacement(point: Vector3, spec: Dictionary) -> Vector3:
-	var result := Vector3.ZERO
-	var support := clampf(float(spec.get("support", 0.0)), 0.0, 1.0)
-	var compression := clampf(float(spec.get("compression", 0.0)), 0.0, 1.0)
-	var firmness := clampf(float(spec.get("firmness", 0.5)), 0.0, 1.0)
-	var softness := 0.6 + 0.8 * (1.0 - firmness)
-	for side_value in spec.get("sides", []):
-		if not side_value is Dictionary:
-			continue
-		var side: Dictionary = side_value
-		var nipple_values: Array = side.get("nipple", [])
-		if nipple_values.size() < 3:
-			continue
-		var nipple := Vector3(float(nipple_values[0]), float(nipple_values[1]), float(nipple_values[2]))
-		var radius := maxf(0.001, float(side.get("R", 0.075)))
-		var wall_z := float(side.get("zw", nipple.z - 0.6 * radius))
-		var sign := 1.0 if nipple.x > 0.0 else -1.0
-		var centre_x := nipple.x
-		var centre_y := nipple.y - 0.15 * radius
-		var dx := (point.x - centre_x) / (1.15 * radius)
-		var dy := (point.y - centre_y) / (1.25 * radius)
-		var weight := _smooth(1.0 - (dx * dx + dy * dy))
-		weight *= _smooth((point.z - (wall_z - 0.4 * radius)) / (0.3 * radius))
-		if weight <= 0.0:
-			continue
-		var lower_pole := _smooth((centre_y + 0.4 * radius - point.y) / (0.8 * radius))
-		result.y += weight * support * 0.30 * radius * softness * (1.0 + 0.5 * lower_pole)
-		result.x += -sign * weight * support * 0.14 * radius * softness
-		result.z += weight * support * 0.12 * radius * softness
-		var protrusion := maxf(point.z - wall_z, 0.0)
-		result.z += -weight * compression * 0.5 * softness * protrusion
-		result.x += weight * compression * 0.15 * (point.x - centre_x)
-		result.y += weight * compression * 0.08 * (point.y - centre_y)
-	return result
-
-
-static func apply_equipped_layer_fit(model_root: Node3D, equipped_item_data: Dictionary, attachments: Dictionary, body_shape_spec: Dictionary) -> void:
+static func refresh_model(model_root: Node3D, body_variant: String, garment_appearances: Dictionary) -> String:
 	if model_root == null or not is_instance_valid(model_root):
-		return
+		return ""
+	model_root.set_meta("ara_body_shape_specs", [])
+	model_root.set_meta("ara_body_shape_specs_by_garment", {})
+	model_root.set_meta("ara_body_shape_joint_positions", {})
+	model_root.set_meta("ara_body_reference_mesh", null)
+	model_root.set_meta("ara_body_reference_surface_indices", [])
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
-	var reference_mesh := _find_anatomy_mesh(meshes)
-	if reference_mesh == null:
-		return
-	for slot_value in equipped_item_data:
-		var slot := String(slot_value)
-		var item_value: Variant = equipped_item_data[slot_value]
-		if not item_value is Dictionary:
+	for mesh in meshes:
+		BodyShapeMorph.restore(mesh)
+	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
+	if not extracted.get("ok", false):
+		return ""
+	var reference_mesh := extracted.get("referenceMesh") as MeshInstance3D
+	model_root.set_meta("ara_body_reference_mesh", reference_mesh)
+	var reference_indices: Array[int] = []
+	for surface_value in extracted.get("surfaces", []):
+		if not surface_value is Dictionary:
 			continue
-		var item: Dictionary = item_value
-		var visual_id := String(item.get("garment_visual", item.get("id", "")))
-		if slot == "armour" and item.get("garment_visual", "") == "":
-			visual_id = "leather_armor"
-		var fits_over := GarmentCatalog.get_fits_over_slots(item, slot)
-		var follows_bra := not body_shape_spec.is_empty() and fits_over.has("underTop")
-		var clearance_cm := float(body_shape_spec.get("cup_thickness_cm", 0.6)) + 0.1 if follows_bra else 0.0
-		var fit_spec := body_shape_spec if follows_bra else {}
-		for instance in attachments.get(visual_id, []):
-			if not is_instance_valid(instance) or bool(instance.get_meta("ara_runtime_generated_garment", false)):
+		var surface: Dictionary = surface_value
+		if surface.get("mesh_instance") == reference_mesh and bool(surface.get("is_anatomy", false)):
+			reference_indices.append(int(surface.get("surface_index", -1)))
+	model_root.set_meta("ara_body_reference_surface_indices", reference_indices)
+	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
+	if not assembled.get("ok", false):
+		return ""
+	var specs: Array = []
+	var specs_by_garment: Dictionary = {}
+	if body_variant in ["female", "male"]:
+		var garment_ids: Array = garment_appearances.keys()
+		garment_ids.sort()
+		for garment_value in garment_ids:
+			var garment_id := String(garment_value)
+			var appearance_value: Variant = garment_appearances.get(garment_id, {})
+			if not appearance_value is Dictionary:
 				continue
-			apply_to_garment_instance(instance, reference_mesh, fit_spec, clearance_cm)
-
-
-static func apply_to_garment_instance(instance: MeshInstance3D, reference_mesh: MeshInstance3D, spec: Dictionary, clearance_cm: float = 0.0) -> bool:
-	if instance == null or not is_instance_valid(instance) or not instance.mesh is ArrayMesh or reference_mesh == null:
-		return false
-	var clearance := maxf(0.0, clearance_cm) * 0.01
-	var signature := "" if spec.is_empty() and clearance <= 0.0 else str(JSON.stringify(spec).hash()) + "|clearance=%.5f" % clearance
-	return _apply_instance(instance, reference_mesh, signature, spec, false, clearance)
-
-
-static func apply_to_model(model_root: Node3D, spec: Dictionary) -> bool:
-	if model_root == null or not is_instance_valid(model_root):
-		return false
-	var meshes: Array[MeshInstance3D] = []
-	_collect_meshes(model_root, meshes)
-	var reference_mesh := _find_anatomy_mesh(meshes)
-	if reference_mesh == null:
-		return false
-	var signature := "" if spec.is_empty() else str(JSON.stringify(spec).hash())
-	var changed := false
-	for instance in meshes:
-		if not is_instance_valid(instance) or not instance.mesh is ArrayMesh:
+			var appearance: Dictionary = appearance_value
+			var style_id := String(appearance.get("garment_style_id", ""))
+			var entry := GarmentCatalog.get_garment(style_id) if not style_id.is_empty() else {}
+			if entry.is_empty():
+				entry = GarmentCatalog.get_garment_for_visual(garment_id)
+			var profile: Dictionary = entry.get("fit_profile", {})
+			var morph: Dictionary = profile.get("body_morph", {}).duplicate(true)
+			var appearance_morph: Dictionary = appearance.get("body_morph", {})
+			for key in appearance_morph:
+				morph[key] = appearance_morph[key]
+			var fit: Dictionary = appearance.get("fit_sliders", {})
+			for key in ["support", "compression", "firmness"]:
+				if fit.has(key):
+					morph[key] = fit[key]
+			var support := clampf(float(morph.get("support", 0.0)), 0.0, 1.0)
+			var compression := clampf(float(morph.get("compression", 0.0)), 0.0, 1.0)
+			var firmness := clampf(float(morph.get("firmness", 0.5)), 0.0, 1.0)
+			if support <= 0.0001 and compression <= 0.0001:
+				continue
+			var made := make_spec(assembled.surface, support, compression, firmness)
+			if bool(made.get("ok", false)):
+				var spec: Dictionary = made.get("spec", {})
+				specs.append(spec)
+				specs_by_garment[garment_id] = spec
+			else:
+				push_warning("Could not derive runtime body shape for %s: %s" % [garment_id, String(made.get("error", "unknown error"))])
+	if specs.is_empty():
+		return ""
+	var grouped: Dictionary = {}
+	for surface_value in extracted.get("surfaces", []):
+		if not surface_value is Dictionary:
 			continue
-		if not _has_anatomy_surface(instance):
+		var surface: Dictionary = surface_value
+		if not bool(surface.get("is_anatomy", false)) and not bool(surface.get("is_detail", false)):
 			continue
-		changed = _apply_instance(instance, reference_mesh, signature, spec, true, 0.0) or changed
-	return changed
-
-
-static func _apply_instance(instance: MeshInstance3D, reference_mesh: MeshInstance3D, signature: String, spec: Dictionary, anatomy_only: bool, clearance_m: float) -> bool:
-	_forget_if_replaced(instance)
-	if String(instance.get_meta(SIGNATURE_META, "")) == signature:
-		return false
-	if not instance.has_meta(PRISTINE_META):
-		instance.set_meta(PRISTINE_META, instance.mesh)
-	var pristine := instance.get_meta(PRISTINE_META) as ArrayMesh
-	if pristine == null:
-		return false
-	var target: ArrayMesh = pristine
-	if not signature.is_empty():
-		var cache: Dictionary = instance.get_meta(CACHE_META, {})
-		if cache.has(signature):
-			target = cache[signature]
-		else:
-			var built := _build_shaped_mesh(pristine, instance, reference_mesh, spec, anatomy_only, clearance_m)
-			target = built if built != null else pristine
-			if cache.size() >= 4:
-				cache.erase(cache.keys()[0])
-			cache[signature] = target
-			instance.set_meta(CACHE_META, cache)
-	var changed := instance.mesh != target
-	if changed:
-		instance.mesh = target
-	instance.set_meta(INSTALLED_META, target)
-	instance.set_meta(SIGNATURE_META, signature)
-	instance.set_meta(APPLIED_META, target != pristine)
-	return changed
-
-
-static func _build_shaped_mesh(pristine: ArrayMesh, instance: MeshInstance3D, reference_mesh: MeshInstance3D, spec: Dictionary, anatomy_only: bool = true, clearance_m: float = 0.0) -> ArrayMesh:
-	var transform_to_reference := reference_mesh.global_transform.affine_inverse() * instance.global_transform
-	var rebuilt := ArrayMesh.new()
-	rebuilt.resource_name = pristine.resource_name
-	rebuilt.custom_aabb = pristine.custom_aabb
-	rebuilt.blend_shape_mode = pristine.blend_shape_mode
-	for index in range(pristine.get_blend_shape_count()):
-		rebuilt.add_blend_shape(pristine.get_blend_shape_name(index))
-	var changed_any := false
-	for surface in range(pristine.get_surface_count()):
-		var arrays: Array = pristine.surface_get_arrays(surface).duplicate(true)
-		var blend_shapes: Array = pristine.surface_get_blend_shape_arrays(surface).duplicate(true)
-		if not anatomy_only or _is_anatomy_surface(instance, pristine, surface):
-			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
-			if indices.is_empty() and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
-				indices.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-				for index in range(indices.size()):
-					indices[index] = index
-			changed_any = _shape_arrays(arrays, transform_to_reference, spec, indices, clearance_m) or changed_any
-			for blend_index in range(blend_shapes.size()):
-				var blend_arrays: Array = blend_shapes[blend_index]
-				_shape_arrays(blend_arrays, transform_to_reference, spec, indices, clearance_m)
-				blend_shapes[blend_index] = blend_arrays
-		var flags := 0
-		var vertices: Variant = arrays[Mesh.ARRAY_VERTEX]
-		var bones: Variant = arrays[Mesh.ARRAY_BONES]
-		if vertices is PackedVector3Array and bones is PackedInt32Array and (bones as PackedInt32Array).size() == (vertices as PackedVector3Array).size() * 8:
-			flags |= Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		rebuilt.add_surface_from_arrays(pristine.surface_get_primitive_type(surface), arrays, blend_shapes, {}, flags)
-		rebuilt.surface_set_name(surface, pristine.surface_get_name(surface))
-		rebuilt.surface_set_material(surface, pristine.surface_get_material(surface))
-	return rebuilt if changed_any else null
-
-
-static func _shape_arrays(arrays: Array, transform_to_reference: Transform3D, spec: Dictionary, indices: PackedInt32Array, clearance_m: float = 0.0) -> bool:
-	if arrays.size() <= Mesh.ARRAY_VERTEX or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
-		return false
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
-	if vertices.is_empty():
-		return false
-	var from_reference := transform_to_reference.affine_inverse()
-	var normal_to_reference := transform_to_reference.basis.inverse().transposed()
-	var source_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays.size() > Mesh.ARRAY_NORMAL and arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
-	var original_vertices := vertices.duplicate()
-	var moved_mask := PackedByteArray()
-	moved_mask.resize(vertices.size())
-	moved_mask.fill(0)
-	var moved := false
-	for index in range(vertices.size()):
-		var point := transform_to_reference * vertices[index]
-		var delta := displacement(point, spec)
-		var clearance_weight := _clearance_weight(point, spec)
-		var clearance_delta := Vector3.ZERO
-		if clearance_m > 0.0 and clearance_weight > 0.0 and source_normals.size() == vertices.size():
-			var outward := (normal_to_reference * source_normals[index]).normalized()
-			clearance_delta = outward * clearance_m * clearance_weight
-		if delta.length_squared() > 1.0e-14 or clearance_delta.length_squared() > 1.0e-14:
-			moved = true
-			moved_mask[index] = 1
-		var reference_point := point + delta + clearance_delta
-		vertices[index] = from_reference * reference_point
-	if not moved:
-		return false
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	if indices.size() >= 3 and arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
-		var old_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		if old_normals.size() == vertices.size():
-			update_normals_and_tangents(arrays, old_normals, indices, original_vertices, vertices, moved_mask)
-	return true
-
-
-static func _body_normals(body: AraRuntimeBody) -> PackedFloat32Array:
-	var sums := PackedVector3Array()
-	sums.resize(body.info.size())
-	sums.fill(Vector3.ZERO)
-	var cursor := 0
-	for face_size_value in body.face_sizes:
-		var face_size := int(face_size_value)
-		if face_size >= 3:
-			for corner in range(1, face_size - 1):
-				var a := int(body.face_verts[cursor])
-				var b := int(body.face_verts[cursor + corner])
-				var c := int(body.face_verts[cursor + corner + 1])
-				var pa := body.p(a)
-				var pb := body.p(b)
-				var pc := body.p(c)
-				var normal := (pc - pa).cross(pb - pa)
-				if normal.length_squared() > 1.0e-16:
-					sums[a] += normal
-					sums[b] += normal
-					sums[c] += normal
-		cursor += face_size
-	var output := body.normals.duplicate()
-	for vertex in range(sums.size()):
-		if sums[vertex].length_squared() <= 1.0e-16:
+		var mesh := surface.get("mesh_instance") as MeshInstance3D
+		if mesh == null or not is_instance_valid(mesh):
 			continue
-		var normal := sums[vertex].normalized()
-		var old_offset := vertex * 3
-		var old_normal := Vector3(body.normals[old_offset], body.normals[old_offset + 1], body.normals[old_offset + 2])
-		if normal.dot(old_normal) < 0.0:
-			normal = -normal
-		var offset := vertex * 3
-		output[offset] = normal.x
-		output[offset + 1] = normal.y
-		output[offset + 2] = normal.z
+		var key := str(mesh.get_instance_id())
+		if not grouped.has(key):
+			grouped[key] = {
+				"mesh": mesh,
+				"transform": surface.get("transform_to_reference", Transform3D.IDENTITY),
+				"indices": []
+			}
+		grouped[key]["indices"].append(int(surface.get("surface_index", -1)))
+	if grouped.is_empty():
+		return ""
+	var signature := BodyShaping.signature(specs)
+	model_root.set_meta("ara_body_shape_specs", specs.duplicate(true))
+	model_root.set_meta("ara_body_shape_specs_by_garment", specs_by_garment.duplicate(true))
+	var shaped_joints: Dictionary = assembled.surface.get("joint_positions", {}).duplicate(true)
+	for key in ["chest.L____tail", "chest.R____tail"]:
+		if not shaped_joints.has(key):
+			continue
+		var point := _as_vector3(shaped_joints[key]) * 0.1
+		var delta := BodyShaping.displace_all(PackedVector3Array([point]), specs)[0]
+		var shaped_point := (point + delta) * 10.0
+		shaped_joints[key] = [shaped_point.x, shaped_point.y, shaped_point.z]
+	model_root.set_meta("ara_body_shape_joint_positions", shaped_joints)
+	for key in grouped:
+		var entry: Dictionary = grouped[key]
+		var mesh: MeshInstance3D = entry.mesh
+		var indices: Array[int] = []
+		for value in entry.indices:
+			if int(value) >= 0 and not indices.has(int(value)):
+				indices.append(int(value))
+		BodyShapeMorph.apply(mesh, specs, entry.transform, indices)
+	return signature
+
+
+static func make_spec(surface: Dictionary, support: float, compression: float, firmness: float = 0.5) -> Dictionary:
+	var coords: PackedFloat32Array = surface.get("coords", PackedFloat32Array())
+	var normals: PackedFloat32Array = surface.get("normals", PackedFloat32Array())
+	var joints: Dictionary = surface.get("joint_positions", {})
+	if coords.is_empty() or normals.size() != coords.size():
+		return {"ok": false, "error": "Body shaping needs a surface with matching coords and normals."}
+	for key in [LEFT_CHEST, RIGHT_CHEST]:
+		if not joints.has(key):
+			return {"ok": false, "error": "Body shaping needs the %s landmark on the live surface." % key}
+	var spec := BodyShaping.make_spec(surface, support, compression, firmness)
+	var problems := BodyShaping.validate_spec(spec)
+	if not problems.is_empty():
+		return {"ok": false, "error": "Could not derive a valid body-shaping spec: %s" % ", ".join(problems)}
+	return {"ok": true, "spec": spec}
+
+
+static func shape_surface(surface: Dictionary, spec: Dictionary) -> Dictionary:
+	var problems := BodyShaping.validate_spec(spec)
+	if not problems.is_empty():
+		return {"ok": false, "error": "Invalid body shaping spec: %s" % ", ".join(problems)}
+	var coords: PackedFloat32Array = surface.get("coords", PackedFloat32Array())
+	if coords.is_empty() or coords.size() % 3 != 0:
+		return {"ok": false, "error": "Body shaping needs surface coordinates."}
+	var original := _to_metres(coords)
+	var delta := BodyShaping.displace(original, spec)
+	var shaped := original.duplicate()
+	var moved := PackedByteArray()
+	moved.resize(original.size())
+	var biggest := 0.0
+	for i in range(original.size()):
+		shaped[i] = original[i] + delta[i]
+		var distance := delta[i].length()
+		biggest = maxf(biggest, distance)
+		if distance * distance > 1.0e-12:
+			moved[i] = 1
+	var result := surface.duplicate()
+	result["coords"] = _to_ara(shaped)
+	result["normals"] = _shaped_normals(surface, original, shaped, moved)
+	var joints: Dictionary = surface.get("joint_positions", {}).duplicate(true)
+	for key in [LEFT_CHEST, RIGHT_CHEST]:
+		if joints.has(key):
+			var landmark: Array = joints[key]
+			var point := Vector3(float(landmark[0]), float(landmark[1]), float(landmark[2])) * METRES_PER_ARA
+			var moved_point := (point + BodyShaping.displace(PackedVector3Array([point]), spec)[0]) * ARA_PER_METRE
+			joints[key] = [moved_point.x, moved_point.y, moved_point.z]
+	result["joint_positions"] = joints
+	var source_value: Variant = surface.get("skin_source", {})
+	if source_value is Dictionary:
+		var source: Dictionary = source_value
+		if source.has("coords") and source["coords"] is PackedFloat32Array:
+			var source_metres := _to_metres(source["coords"])
+			var source_delta := BodyShaping.displace(source_metres, spec)
+			for i in range(source_metres.size()):
+				source_metres[i] += source_delta[i]
+			var shaped_source := source.duplicate()
+			shaped_source["coords"] = _to_ara(source_metres)
+			result["skin_source"] = shaped_source
+	return {"ok": true, "surface": result, "max_displacement_m": biggest}
+
+
+static func _shaped_normals(surface: Dictionary, original: PackedVector3Array, shaped: PackedVector3Array, moved: PackedByteArray) -> PackedFloat32Array:
+	var source: PackedFloat32Array = surface.get("normals", PackedFloat32Array())
+	var sizes: PackedByteArray = surface.get("face_sizes", PackedByteArray())
+	var face_verts: PackedInt32Array = surface.get("face_verts", PackedInt32Array())
+	if source.size() != original.size() * 3 or face_verts.size() != sizes.size() * 3:
+		return source
+	for size in sizes:
+		if size != 3:
+			return source
+	var normals := PackedVector3Array()
+	normals.resize(original.size())
+	for i in range(original.size()):
+		normals[i] = Vector3(source[i * 3], source[i * 3 + 1], source[i * 3 + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	BodyShapeMorph.update_normals_and_tangents(arrays, normals, face_verts, original, shaped, moved)
+	var updated: Variant = arrays[Mesh.ARRAY_NORMAL]
+	if not updated is PackedVector3Array:
+		return source
+	var output := PackedFloat32Array()
+	output.resize(source.size())
+	for i in range((updated as PackedVector3Array).size()):
+		output[i * 3] = updated[i].x
+		output[i * 3 + 1] = updated[i].y
+		output[i * 3 + 2] = updated[i].z
 	return output
 
 
-static func _smooth(value: float) -> float:
-	var amount := clampf(value, 0.0, 1.0)
-	return amount * amount * (3.0 - 2.0 * amount)
+static func _to_metres(coords: PackedFloat32Array) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	points.resize(floori(float(coords.size()) / 3.0))
+	for i in range(points.size()):
+		points[i] = Vector3(coords[i * 3], coords[i * 3 + 1], coords[i * 3 + 2]) * METRES_PER_ARA
+	return points
 
 
-static func _forget_if_replaced(instance: MeshInstance3D) -> void:
-	if not instance.has_meta(INSTALLED_META) or instance.mesh == instance.get_meta(INSTALLED_META):
-		return
-	for key in [PRISTINE_META, CACHE_META, INSTALLED_META, SIGNATURE_META, APPLIED_META]:
-		if instance.has_meta(key):
-			instance.remove_meta(key)
-
-
-static func _find_anatomy_mesh(meshes: Array[MeshInstance3D]) -> MeshInstance3D:
-	for instance in meshes:
-		if _has_anatomy_surface(instance):
-			return instance
-	return null
-
-
-static func _has_anatomy_surface(instance: MeshInstance3D) -> bool:
-	if instance == null or not instance.mesh is ArrayMesh:
-		return false
-	for surface in range(instance.mesh.get_surface_count()):
-		if _is_anatomy_surface(instance, instance.mesh as ArrayMesh, surface):
-			return true
-	return false
-
-
-static func _is_anatomy_surface(instance: MeshInstance3D, mesh: ArrayMesh, surface: int) -> bool:
-	var material := mesh.surface_get_material(surface)
-	var material_name := material.resource_name.to_lower().replace("_", " ").replace("-", " ") if material != null else ""
-	var surface_name := mesh.surface_get_name(surface).to_lower().replace("_", " ").replace("-", " ")
-	return material_name.contains("skin anatomy") or surface_name.contains("skin anatomy") or material_name == "skin" or surface_name in ["skin", "anatomy"]
+static func _to_ara(points: PackedVector3Array) -> PackedFloat32Array:
+	var coords := PackedFloat32Array()
+	coords.resize(points.size() * 3)
+	for i in range(points.size()):
+		coords[i * 3] = points[i].x * ARA_PER_METRE
+		coords[i * 3 + 1] = points[i].y * ARA_PER_METRE
+		coords[i * 3 + 2] = points[i].z * ARA_PER_METRE
+	return coords
 
 
 static func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
 	if node is MeshInstance3D:
-		output.append(node as MeshInstance3D)
+		output.append(node)
 	for child in node.get_children():
 		_collect_meshes(child, output)
+
+
+static func _as_vector3(value: Variant) -> Vector3:
+	if value is Vector3:
+		return value
+	if value is Array or value is PackedFloat32Array or value is PackedFloat64Array:
+		if value.size() >= 3:
+			return Vector3(float(value[0]), float(value[1]), float(value[2]))
+	return Vector3.ZERO
