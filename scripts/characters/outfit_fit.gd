@@ -1,0 +1,99 @@
+class_name OutfitFit
+extends RefCounted
+## Fits the body and worn garments as one outfit, lowest layer first.
+
+const FITTED_SIGNATURE_META := "ara_fitted_shaping_signature"
+const SLOT_META := "ara_garment_slot"
+const FITS_OVER_META := "ara_garment_fits_over_slots"
+
+
+static func mark_fitted(instances: Array, specs: Array, slot: String, fits_over: Array) -> void:
+	for instance in instances:
+		if not is_instance_valid(instance):
+			continue
+		instance.set_meta(FITTED_SIGNATURE_META, BodyShapeMorph.signature_of(specs))
+		instance.set_meta(SLOT_META, slot)
+		instance.set_meta(FITS_OVER_META, fits_over)
+
+
+## Returns generated garment ids whose recorded shaping signature is stale.
+static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> Array[String]:
+	var specs: Array = []
+	for entry in worn:
+		var spec: Dictionary = entry.get("spec", {})
+		if not spec.is_empty():
+			specs.append(spec)
+	var specs_signature := BodyShapeMorph.signature_of(specs)
+	var primary: MeshInstance3D = null
+	for body in body_instances:
+		if not is_instance_valid(body) or not body is MeshInstance3D:
+			continue
+		BodyShapeMorph.apply(body, specs)
+		if primary == null and body.mesh is ArrayMesh and not BodyShapeMorph.body_surface_indices(body.mesh).is_empty():
+			primary = body
+	var model_to_body := Transform3D.IDENTITY
+	if primary != null:
+		model_to_body = _relative_transform(primary, model_root).affine_inverse()
+	var final_signature: Dictionary = {}
+	var needs_regeneration: Array[String] = []
+	for entry in _layer_order(worn):
+		var lower: Array = []
+		for other in worn:
+			if other.id != entry.id and final_signature.has(other.id) and (entry.fits_over as Array).has(other.slot):
+				lower.append(other)
+		var fitted_signature: Variant = null
+		var generated := bool(entry.get("generated", false))
+		if not entry.instances.is_empty():
+			var first: MeshInstance3D = entry.instances[0]
+			fitted_signature = first.get_meta(FITTED_SIGNATURE_META, null) if is_instance_valid(first) else null
+		var has_spec := not (entry.get("spec", {}) as Dictionary).is_empty()
+		if fitted_signature != null and fitted_signature != "" and fitted_signature != specs_signature:
+			needs_regeneration.append(String(entry.id))
+			final_signature[entry.id] = "stale"
+			continue
+		var prefitted := has_spec or (fitted_signature != null and fitted_signature == specs_signature and not specs.is_empty())
+		var needs_fit := primary != null and (generated or (not prefitted and (not specs.is_empty() or not lower.is_empty())))
+		var signature := ""
+		var layers: Array = []
+		if needs_fit:
+			layers.append(GarmentLayerFit.layer(primary.mesh, BodyShapeMorph.body_surface_indices(primary.mesh), Transform3D.IDENTITY, false))
+			var lower_parts: Array[String] = []
+			for other in lower:
+				for other_instance in other.instances:
+					if is_instance_valid(other_instance) and other_instance.mesh != null:
+						layers.append(GarmentLayerFit.layer(other_instance.mesh, [], model_to_body * _relative_transform(other_instance, model_root), true))
+				lower_parts.append("%s:%s" % [other.id, final_signature[other.id]])
+			signature = str([specs_signature, lower_parts, generated, prefitted].hash())
+		final_signature[entry.id] = signature if not signature.is_empty() else ("prefitted" if prefitted else "")
+		for instance in entry.instances:
+			if not is_instance_valid(instance) or not instance.mesh is ArrayMesh:
+				continue
+			var to_spec := model_to_body * _relative_transform(instance, model_root)
+			var follow_body := not specs.is_empty() and not prefitted
+			BodyShapeMorph.apply_built(instance, signature, func(pristine: ArrayMesh) -> ArrayMesh:
+				return GarmentLayerFit.build(pristine, to_spec, specs, follow_body, layers, generated))
+	return needs_regeneration
+
+
+static func _layer_order(worn: Array) -> Array:
+	var rank: Dictionary = {}
+	for _pass in range(worn.size() + 1):
+		for entry in worn:
+			var value := 0
+			for other in worn:
+				if other != entry and (entry.fits_over as Array).has(other.slot):
+					value = maxi(value, int(rank.get(other.id, 0)) + 1)
+			rank[entry.id] = value
+	var ordered := worn.duplicate()
+	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank[a.id] < rank[b.id])
+	return ordered
+
+
+static func _relative_transform(node: Node3D, ancestor: Node3D) -> Transform3D:
+	var result := Transform3D.IDENTITY
+	var cursor: Node = node
+	while cursor != null and cursor != ancestor:
+		if cursor is Node3D:
+			result = (cursor as Node3D).transform * result
+		cursor = cursor.get_parent()
+	return result
