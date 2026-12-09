@@ -33,7 +33,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt"]:
+		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "skirt"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
@@ -143,6 +143,26 @@ static func _build_garment_parts(
 	output: Array[Dictionary]
 ) -> Dictionary:
 	match garment_id:
+		"bra":
+			var bra_part_start := output.size()
+			var bra_options := {
+				"coverage": float(appearance.get("bra_coverage", 0.7)),
+				"cup_thickness_cm": float(appearance.get("bra_cup_thickness_cm", 0.6)),
+				"back_strap_cm": float(appearance.get("bra_back_strap_cm", 3.5)),
+				"shoulder_strap_cm": float(appearance.get("bra_shoulder_strap_cm", 1.2)),
+				"support": float(appearance.get("bra_support", 0.0)),
+				"strapless": bool(appearance.get("bra_strapless", false))
+			}
+			var bra := AraRuntimeBraGeometry.build(body, body_variant, bra_options)
+			if not bra.get("ok", false):
+				return bra
+			_append_meshes(output, bra.get("cups", []), "cups", garment_id, appearance)
+			_append_meshes(output, bra.get("piping", []), "cups", garment_id, appearance)
+			_append_mesh(output, bra.get("band", {}), "band", garment_id, PackedFloat32Array(), appearance)
+			_append_meshes(output, bra.get("straps", []), "straps", garment_id, appearance)
+			var expected_bra_parts := 3 + bra.get("piping", []).size() + bra.get("straps", []).size()
+			if output.size() - bra_part_start != expected_bra_parts:
+				return _failure("Traditional bra assembly omitted cups, piping, underband or straps.")
 		"bikini_top":
 			var top_part_start := output.size()
 			var top := AraRuntimeBikiniTopGeometry.build(body, body_variant)
