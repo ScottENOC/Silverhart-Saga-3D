@@ -26,8 +26,16 @@ static func attach_equipped_garment(
 static func attach_equipped_garments(
 	model_root: Node3D,
 	body_variant: String,
-	garment_appearances: Dictionary
+	garment_appearances: Dictionary,
+	cache: Dictionary = {}
 ) -> Dictionary:
+	var total_started := Time.get_ticks_usec()
+	var extraction_ms := 0.0
+	var assembly_ms := 0.0
+	var body_model_ms := 0.0
+	var skin_transfer_ms := 0.0
+	var mesh_assembly_ms := 0.0
+	var attachment_ms := 0.0
 	if model_root == null or not is_instance_valid(model_root):
 		return _failure("Equipped garments have no live character model root.")
 	if garment_appearances.is_empty():
@@ -36,16 +44,41 @@ static func attach_equipped_garments(
 		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
-	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
-	if not extracted.get("ok", false):
-		return _failure(String(extracted.get("error", "Could not extract the wearer's live body GLB.")))
-	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
-	if not assembled.get("ok", false):
-		return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
-	var body_result := AraRuntimeBody.create(assembled.surface)
-	if not body_result.get("ok", false):
-		return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
-	var body: AraRuntimeBody = body_result.body
+	var cache_matches := (
+		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
+		and String(cache.get("body_variant", "")) == body_variant
+		and cache.has("extracted") and cache.has("assembled") and cache.has("body")
+	)
+	var extracted: Dictionary
+	var assembled: Dictionary
+	var body: AraRuntimeBody
+	if cache_matches:
+		extracted = cache.extracted
+		assembled = cache.assembled
+		body = cache.body
+	else:
+		var stage_started := Time.get_ticks_usec()
+		extracted = AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
+		extraction_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+		if not extracted.get("ok", false):
+			return _failure(String(extracted.get("error", "Could not extract the wearer's live body GLB.")))
+		stage_started = Time.get_ticks_usec()
+		assembled = AraRuntimeBodySurfaceAssembler.assemble(extracted)
+		assembly_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+		if not assembled.get("ok", false):
+			return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
+		stage_started = Time.get_ticks_usec()
+		var body_result := AraRuntimeBody.create(assembled.surface)
+		body_model_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+		if not body_result.get("ok", false):
+			return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
+		body = body_result.body
+		cache["model_root_id"] = model_root.get_instance_id()
+		cache["body_variant"] = body_variant
+		cache["extracted"] = extracted
+		cache["assembled"] = assembled
+		cache["body"] = body
+		cache["skinning_spatial"] = {}
 
 	var raw_parts: Array[Dictionary] = []
 	var part_garments: Array[String] = []
@@ -64,11 +97,16 @@ static func attach_equipped_garments(
 		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
 
 	var skin_source: Dictionary = assembled.surface.get("skin_source", {})
-	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source)
+	var spatial_cache: Dictionary = cache.get("skinning_spatial", {})
+	var stage_started := Time.get_ticks_usec()
+	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source, spatial_cache)
+	skin_transfer_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	cache["skinning_spatial"] = spatial_cache
 	if not transferred.get("ok", false):
 		return _failure(String(transferred.get("error", "Could not transfer garment skin weights to the wearer.")))
 
 	var final_by_garment: Dictionary = {}
+	stage_started = Time.get_ticks_usec()
 	for part_index in range(raw_parts.size()):
 		var raw_part: Dictionary = raw_parts[part_index]
 		var garment_id := part_garments[part_index]
@@ -102,7 +140,9 @@ static func attach_equipped_garments(
 	if target_skin == null or target_parent == null:
 		return _failure("Wearer's body GLB has no usable target Skin or attachment parent.")
 
+	mesh_assembly_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 	var attachments: Dictionary = {}
+	stage_started = Time.get_ticks_usec()
 	var adapter := AraRuntimeGarmentMeshAdapter.new()
 	for garment_variant in final_by_garment.keys():
 		var garment_id := String(garment_variant)
@@ -122,6 +162,7 @@ static func attach_equipped_garments(
 			meshes[index].set_meta("ara_runtime_generated_garment", true)
 		attachments[garment_id] = meshes
 
+	attachment_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 	return {
 		"ok": not attachments.is_empty(),
 		"attachments": attachments,
@@ -130,6 +171,17 @@ static func attach_equipped_garments(
 			"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
 			"generated_garments": attachments.size(),
 			"garment_parts": raw_parts.size(),
+			"body_cache_hit": cache_matches,
+			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
+			"timings_ms": {
+				"body_extraction": extraction_ms,
+				"body_assembly": assembly_ms,
+				"body_model": body_model_ms,
+				"skin_transfer": skin_transfer_ms,
+				"mesh_assembly": mesh_assembly_ms,
+				"attachment": attachment_ms,
+				"total": float(Time.get_ticks_usec() - total_started) / 1000.0
+			},
 			"skin_transfer": transferred
 		}
 	}
