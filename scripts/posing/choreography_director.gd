@@ -70,6 +70,8 @@ func start(sequence: Dictionary, fail_fast: bool = true) -> Dictionary:
 	var result: Dictionary = _timeline.start(sequence)
 	if not bool(result.get("ok", false)):
 		return result
+	if _timeline.state() == "cancelled":
+		return _fail("sequence was cancelled by a failed time-zero action")
 	return _ok()
 
 
@@ -159,7 +161,10 @@ func _dispatch_action(actor_id: String, actor: Dictionary, action: String, paylo
 				if not (token is String) or String(token).strip_edges().is_empty():
 					return _fail("play_clip tokens must be non-empty strings")
 				tokens.append(String(token))
-			var fade := float(payload.get("fade", 0.12))
+			var fade_value: Variant = payload.get("fade", 0.12)
+			if not (fade_value is int or fade_value is float):
+				return _fail("play_clip fade must be a number")
+			var fade := float(fade_value)
 			if not is_finite(fade) or fade < 0.0:
 				return _fail("play_clip fade must be finite and non-negative")
 			var clip_result: Dictionary = animation.call("start_interaction_animation", tokens, fade)
@@ -180,11 +185,14 @@ func _dispatch_action(actor_id: String, actor: Dictionary, action: String, paylo
 				return _fail("step_foot action needs payload.target")
 			var direction := _vector3(payload.get("foot_forward", Vector3.ZERO))
 			if direction == null:
-				return _fail("step_foot foot_forward must be a Vector3 or three-number Array")
+				return _fail("step_foot foot_forward must be a finite Vector3 or three-number Array")
+			var duration_value: Variant = payload.get("duration", 0.25)
+			if not (duration_value is int or duration_value is float) or not is_finite(float(duration_value)) or float(duration_value) < 0.0:
+				return _fail("step_foot duration must be finite and non-negative")
 			return _pose_call(pose, "step_foot", [
 				StringName(payload.get("side", "")),
 				payload["target"],
-				float(payload.get("duration", 0.25)),
+				float(duration_value),
 				direction,
 			], actor_id)
 		"release_foot":
@@ -207,10 +215,11 @@ func _dispatch_action(actor_id: String, actor: Dictionary, action: String, paylo
 			var position_value: Variant = payload.get("position", presentation.global_position)
 			var position := _vector3(position_value)
 			if position == null:
-				return _fail("set_root position must be a Vector3 or three-number Array")
-			var yaw := float(payload.get("yaw", presentation.global_rotation.y))
-			if not is_finite(yaw):
-				return _fail("set_root yaw must be finite")
+				return _fail("set_root position must be a finite Vector3 or three-number Array")
+			var yaw_value: Variant = payload.get("yaw", presentation.global_rotation.y)
+			if not (yaw_value is int or yaw_value is float) or not is_finite(float(yaw_value)):
+				return _fail("set_root yaw must be a finite number")
+			var yaw := float(yaw_value)
 			var transform := presentation.global_transform
 			transform.origin = position
 			transform.basis = Basis(Vector3.UP, yaw)
@@ -289,12 +298,14 @@ func _has_method(target: Object, method: String) -> bool:
 
 func _vector3(value: Variant) -> Variant:
 	if value is Vector3:
-		return value
+		var vector: Vector3 = value
+		return vector if is_finite(vector.x) and is_finite(vector.y) and is_finite(vector.z) else null
 	if value is Array and value.size() == 3:
 		for component in value:
 			if not (component is int or component is float) or not is_finite(float(component)):
 				return null
-		return Vector3(float(value[0]), float(value[1]), float(value[2]))
+		var vector := Vector3(float(value[0]), float(value[1]), float(value[2]))
+		return vector if is_finite(vector.x) and is_finite(vector.y) and is_finite(vector.z) else null
 	return null
 
 

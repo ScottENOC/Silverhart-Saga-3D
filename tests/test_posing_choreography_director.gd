@@ -121,6 +121,16 @@ func _run() -> void:
 	_check(presentation.lease_owner == &"", "cancellation releases root lease")
 	_check(failures.size() == 1, "action failure is reported with its reason")
 
+	var time_zero_failure := {
+		"name": "bad-immediate-action",
+		"duration": 1.0,
+		"events": [{"at": 0.0, "actor": "aldric", "action": "unknown_action"}],
+	}
+	var rejected_start := director.start(time_zero_failure)
+	_check(not bool(rejected_start.get("ok", false)), "a failed time-zero action makes start report failure")
+	_check(director.state() == "cancelled", "time-zero fail-fast action leaves sequence cancelled")
+	_check(failures.size() == 2, "time-zero action failure is observable")
+
 	director.queue_free()
 	presentation.queue_free()
 	pose.queue_free()
