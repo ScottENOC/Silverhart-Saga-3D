@@ -41,7 +41,7 @@ func _run() -> void:
 	var low_coverage := AraRuntimeBraGeometry.build(live_body, "female", {"fit_sliders": {"coverage": 0.0}})
 	var high_coverage := AraRuntimeBraGeometry.build(live_body, "female", {"fit_sliders": {"coverage": 1.0}})
 	assert(low_coverage.get("ok", false) and high_coverage.get("ok", false), "Bra coverage variants should both generate")
-	assert(_max_delta(default_bra.parts[0].mesh.positions, high_coverage.parts[0].mesh.positions) > 0.001, "Bra coverage should alter cup geometry")
+	assert(_max_delta(low_coverage.parts[0].mesh.positions, high_coverage.parts[0].mesh.positions) > 0.001, "Bra coverage should alter cup geometry")
 	var strapless_bra := AraRuntimeBraGeometry.build(live_body, "female", {"fit_sliders": {"strapless": true}})
 	assert(strapless_bra.get("ok", false), "Strapless bra geometry should generate")
 	assert(strapless_bra.parts.size() == default_bra.parts.size() - 1, "Strapless bra should omit shoulder straps")
