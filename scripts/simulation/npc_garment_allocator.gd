@@ -24,10 +24,8 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or _profile_declares_clothing(npc_profile):
 		return false
 	var body_variant := _body_variant_for(state, npc_profile)
-	# This allocator currently owns only the three authored female garments:
-	# underwear top, underwear bottom and skirt. Do not invent a male clothing
-	# loadout from the broader catalogue; male starting equipment remains authored
-	# by its existing gameplay/loadout path until those garment types are ported.
+	# Lower-body trousers/shorts are unisex. Female underwear and skirt allocation
+	# remains separate and only runs for female fitting bodies.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
 	var changed := false
