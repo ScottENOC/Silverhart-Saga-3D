@@ -18,6 +18,7 @@ on:
       - "tests/test_ara_runtime_skirt_geometry.gd"
       - "tests/test_ara_runtime_bikini_bottom_geometry.gd"
       - "tests/test_ara_runtime_bikini_top_geometry.gd"
+      - "tests/test_ara_runtime_bra_geometry.gd"
       - "tests/test_ara_runtime_cord_geometry.gd"
       - "tests/test_ara_runtime_mesh_adapter.gd"
       - "tests/test_ara_runtime_skin_bind_names.gd"
@@ -73,6 +74,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_cord_geometry.gd
       - name: Test native wearer-fitted bikini top cups
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bikini_top_geometry.gd
+      - name: Test native wearer-fitted parametric bra geometry
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bra_geometry.gd
       - name: Test Godot mesh winding at the native garment adapter
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_adapter.gd
       - name: Test named skin binds on Wren's imported model
