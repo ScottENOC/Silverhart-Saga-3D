@@ -152,7 +152,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		for index in range(state.inventory.size()):
 			var carried: Dictionary = state.inventory[index]
 			var matches_instance := String(carried.get("instance_id", "")) == instance_id
-			var matches_legacy_skirt := garment_id == "skirt" and String(carried.get("id", "")) == "skirt"
+			var matches_legacy_skirt: bool = garment_id == "skirt" and String(carried.get("id", "")) == "skirt"
 			if matches_instance or matches_legacy_skirt:
 				item = carried.duplicate(true)
 				item["equipment_slot"] = slot
