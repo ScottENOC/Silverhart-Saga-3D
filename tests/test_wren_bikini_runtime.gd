@@ -2,89 +2,119 @@ extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const WREN_BODY := "res://art/characters/companions/wren.glb"
-const WREN_BIKINI_TOP := "res://art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_top.glb"
-const WREN_SKIRT := "res://art/characters/ara_runtime/garments/characters/companion_wren_talbot/skirt.glb"
-const WREN_BIKINI_BOTTOM := "res://art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_bottom.glb"
-const COMPANION_GARMENT_IDENTITIES := {
-	"companion_wren_talbot": "companion_wren_talbot",
-	"companion_dagna": "companion_dagna",
-	"companion_reyna_fletcher": "companion_reyna_fletcher",
-	"companion_mirabel_quill": "companion_mirabel_quill",
-}
-const LEGACY_COMPANION_GARMENT_DIRS := ["wren", "dagna", "reyna_fletcher", "mirabel_quill"]
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	for path in [WREN_BODY, WREN_BIKINI_TOP, WREN_BIKINI_BOTTOM, WREN_SKIRT]:
-		assert(ResourceLoader.exists(path), "Required Wren fitted clothing runtime asset is missing: %s" % path)
+	assert(ResourceLoader.exists(WREN_BODY), "Accepted Wren anatomical body GLB is missing")
+	_test_wren_bra_migration()
 
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(actor)
-	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion GLB")
+	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion body GLB")
 	actor.character_id = "companion_wren_talbot"
-	for legacy_dir in LEGACY_COMPANION_GARMENT_DIRS:
-		assert(
-			not ResourceLoader.exists("res://art/characters/ara_runtime/garments/characters/%s/skirt.glb" % legacy_dir),
-			"Legacy companion garment directory must not remain deployable: %s" % legacy_dir
-		)
-	for companion_id in COMPANION_GARMENT_IDENTITIES:
-		actor.character_id = companion_id
-		var canonical_skirt := "res://art/characters/ara_runtime/garments/characters/%s/skirt.glb" % companion_id
-		assert(
-			actor._character_garment_asset_path("skirt") == canonical_skirt,
-			"Companion skirt resolution must use canonical identity only: %s" % companion_id
-		)
-		assert(
-			actor._is_verified_fitted_garment(canonical_skirt, "skirt"),
-			"Canonical companion skirt must have a successful matching fit manifest: %s" % companion_id
-		)
-	actor.character_id = "companion_wren_talbot"
-	assert(
-		actor._is_verified_fitted_garment(WREN_SKIRT, "skirt"),
-		"Wren skirt must have a successful fit manifest whose output hash matches the installed GLB"
-	)
-
-	# Piercing and all three fitted garments must coexist on the same accepted body/rig.
 	actor.apply_character_details({"piercings": ["nipple_left"]})
 	await process_frame
 	var socket := actor.model_root.find_child("SOCKET_Nipple_L", true, false) as Node3D
 	assert(socket != null, "Accepted Wren rig is missing its left nipple socket")
 	assert(_runtime_piercing_count(socket) == 1, "Wren should have exactly one runtime nipple barbell before dressing")
 
-	var clothing_state := CharacterState.new("wren_bikini_test", "Wren Clothing Test", Vector2i.ZERO)
-	var bikini_top := ItemCatalog.create_instance("bikini_top", "wren_bikini_top")
-	var bikini_bottom := ItemCatalog.create_instance("bikini_bottom", "wren_bikini_bottom")
-	var skirt := ItemCatalog.create_instance("skirt", "wren_skirt")
-	assert(not bikini_top.is_empty() and not bikini_bottom.is_empty() and not skirt.is_empty(), "Bikini and skirt inventory item definitions should exist")
-	assert(clothing_state.add_inventory_item(bikini_top), "Bikini top should be carried as an inventory item")
-	assert(clothing_state.add_inventory_item(bikini_bottom), "Bikini briefs should be carried as an inventory item")
-	assert(clothing_state.add_inventory_item(skirt), "Skirt should be carried as an inventory item")
-	assert(clothing_state.equip_inventory_item("wren_bikini_top"), "Bikini top should equip to underTop")
-	assert(clothing_state.equip_inventory_item("wren_bikini_bottom"), "Bikini briefs should equip to underBottom")
-	assert(clothing_state.equip_inventory_item("wren_skirt"), "Skirt should equip to pants")
+	var clothing_state := CharacterState.new("wren_runtime_clothing_test", "Wren Clothing Test", Vector2i.ZERO)
+	var bra := ItemCatalog.create_instance("bra", "wren_runtime_bra")
+	var bikini_top := ItemCatalog.create_instance("bikini_top", "wren_runtime_bikini_top")
+	var bikini_bottom := ItemCatalog.create_instance("bikini_bottom", "wren_runtime_bikini_bottom")
+	var skirt := ItemCatalog.create_instance("skirt", "wren_runtime_skirt")
+	assert(not bra.is_empty() and not bikini_top.is_empty() and not bikini_bottom.is_empty() and not skirt.is_empty(), "Runtime clothing item definitions should exist")
+	bra["garment_style_id"] = "standard_bra"
+	bra["garment_appearance"] = _black_bra_appearance()
+	bikini_top["garment_style_id"] = "bikini_top"
+	bikini_bottom["garment_style_id"] = "bikini_bottom"
+	bikini_bottom["garment_appearance"] = {"material_id": "solid", "colour_id": "black", "colour": "#171717", "opacity": 1.0}
+	skirt["garment_style_id"] = "skirt"
+	skirt["garment_appearance"] = {"material_id": "solid", "colour_id": "black", "colour": "#171717", "opacity": 1.0, "skirt_length_cm": 45.0}
+	for item in [bra, bikini_top, bikini_bottom, skirt]:
+		assert(clothing_state.add_inventory_item(item), "Could not add equipped clothing item: %s" % String(item.get("id", "")))
+	assert(clothing_state.equip_inventory_item("wren_runtime_bra"), "Standard bra should equip to underTop")
+	assert(clothing_state.equip_inventory_item("wren_runtime_bikini_bottom"), "Briefs should equip to underBottom")
+	assert(clothing_state.equip_inventory_item("wren_runtime_skirt"), "Skirt should equip to its independent slot")
 
 	actor.apply_equipment_visuals(clothing_state.equipped_item_data)
 	await process_frame
+	_assert_runtime_attachment(actor, "bra")
+	_assert_runtime_attachment(actor, "bikini_bottom")
+	_assert_runtime_attachment(actor, "skirt")
+	assert(_runtime_piercing_count(socket) == 1, "Equipping generated garments must not remove or duplicate Wren's runtime piercing")
 
-	var attachments: Dictionary = actor.get("garment_attachments")
-	for garment_id in ["bikini_top", "bikini_bottom", "skirt"]:
-		assert(attachments.has(garment_id), "Wren garment was not attached: %s" % garment_id)
-		var meshes: Array = attachments[garment_id]
-		assert(not meshes.is_empty(), "Wren garment has no skinned mesh: %s" % garment_id)
-		for mesh in meshes:
-			assert(is_instance_valid(mesh) and mesh.visible, "Wren garment is not visible: %s" % garment_id)
-			assert(mesh.skin != null, "Wren garment mesh lost its skin binding: %s" % garment_id)
+	# Change the underTop item while the actor is alive. The new item must be
+	# generated and shown, while the previous bra attachment is hidden.
+	assert(clothing_state.equip_inventory_item("wren_runtime_bikini_top"), "Bikini top should replace the equipped bra")
+	actor.apply_equipment_visuals(clothing_state.equipped_item_data)
+	await process_frame
+	_assert_runtime_attachment(actor, "bikini_top")
+	assert(not _first_attachment_visible(actor, "bra"), "Replaced bra remained visible after changing the equipped item")
+	assert(clothing_state.equip_inventory_item("wren_runtime_bra"), "Bra should be re-equipable from inventory")
+	actor.apply_equipment_visuals(clothing_state.equipped_item_data)
+	await process_frame
+	_assert_runtime_attachment(actor, "bra")
+	assert(not _first_attachment_visible(actor, "bikini_top"), "Replaced bikini top remained visible after changing the equipped item")
+	assert(_runtime_piercing_count(socket) == 1, "Changing clothing must not remove or duplicate Wren's runtime piercing")
 
-	assert(_runtime_piercing_count(socket) == 1, "Equipping the skirt and top must not remove or duplicate Wren's runtime piercing")
-	for child in socket.get_children():
-		if String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
-			assert(child.visible, "Wren's runtime nipple piercing became hidden when the skirt and top were equipped")
-
-	print("WREN_BIKINI_RUNTIME_TEST: PASS (fitted bikini top, briefs and skirt coexist with one runtime nipple barbell)")
+	print("WREN_RUNTIME_GARMENT_TEST: PASS (bra, briefs and skirt generated on live body; underTop can change at runtime)")
 	actor.queue_free()
 	quit(0)
+
+
+func _test_wren_bra_migration() -> void:
+	var state := CharacterState.new("companion_wren_talbot", "Wren", Vector2i.ZERO)
+	var old_top := ItemCatalog.create_instance("bikini_top", "wren_legacy_top")
+	old_top["garment_style_id"] = "bikini_top"
+	old_top["garment_appearance"] = _black_bra_appearance()
+	old_top["garment_appearance"]["opacity"] = 0.5
+	assert(state.add_inventory_item(old_top), "Could not add Wren's previous top")
+	assert(state.equip_inventory_item("wren_legacy_top"), "Could not equip Wren's previous top")
+	assert(CampaignCharacterFactory.ensure_wren_skirt_loadout(state), "Wren's canonical outfit should migrate to the standard bra")
+	var equipped: Dictionary = state.equipped_item_data.get("underTop", {})
+	assert(String(equipped.get("id", "")) == "bra", "Wren should now equip the bra item")
+	assert(String(equipped.get("garment_style_id", "")) == "standard_bra", "Wren should use the standard bra catalogue style")
+	var appearance: Dictionary = equipped.get("garment_appearance", {})
+	assert(String(appearance.get("colour", "")) == "#171717", "Wren's existing black colour should be preserved")
+	assert(is_equal_approx(float(appearance.get("opacity", -1.0)), 0.5), "Wren's existing 50% opacity should be preserved")
+	for region in ["cups", "band", "straps"]:
+		assert(appearance.get("regions", {}).has(region), "Migrated Wren bra appearance is missing region: %s" % region)
+	assert(_has_inventory_item(state, "wren_legacy_top"), "The replaced top should remain in Wren's inventory")
+
+
+func _black_bra_appearance() -> Dictionary:
+	var regions := {}
+	for region in ["cups", "band", "straps"]:
+		regions[region] = {"material_id": "solid", "colour_id": "black", "colour": "#171717", "opacity": 0.5}
+	return {"material_id": "solid", "colour_id": "black", "colour": "#171717", "opacity": 0.5, "regions": regions}
+
+
+func _assert_runtime_attachment(actor: AraCharacterActor, garment_id: String) -> void:
+	var attachments: Dictionary = actor.get("garment_attachments")
+	assert(attachments.has(garment_id), "Equipped garment was not generated on the live body: %s" % garment_id)
+	var meshes: Array = attachments[garment_id]
+	assert(not meshes.is_empty(), "Runtime garment has no skinned mesh: %s" % garment_id)
+	for mesh in meshes:
+		assert(is_instance_valid(mesh) and mesh.visible, "Runtime garment is not visible: %s" % garment_id)
+		assert(mesh.skin != null, "Runtime garment lost its live skeleton binding: %s" % garment_id)
+
+
+func _first_attachment_visible(actor: AraCharacterActor, garment_id: String) -> bool:
+	var attachments: Dictionary = actor.get("garment_attachments")
+	if not attachments.has(garment_id) or attachments[garment_id].is_empty():
+		return false
+	return bool(attachments[garment_id][0].visible)
+
+
+func _has_inventory_item(state: CharacterState, instance_id: String) -> bool:
+	for item in state.inventory:
+		if String(item.get("instance_id", "")) == instance_id:
+			return true
+	return false
+
 
 func _runtime_piercing_count(socket: Node3D) -> int:
 	var count := 0
