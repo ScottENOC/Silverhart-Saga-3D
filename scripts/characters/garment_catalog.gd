@@ -49,6 +49,10 @@ static func get_garment_for_item(item_id: String) -> Dictionary:
 
 
 static func get_garment_for_visual(visual_id: String) -> Dictionary:
+	if visual_id == "halter_bra_lace":
+		return get_garment("lace_bra")
+	if visual_id == "halter_bra_fishnet":
+		return get_garment("fishnet_bra")
 	for entry in _data().get("garments", []):
 		if entry is Dictionary and String(entry.get("garment_visual", "")) == visual_id:
 			return entry.duplicate(true)
