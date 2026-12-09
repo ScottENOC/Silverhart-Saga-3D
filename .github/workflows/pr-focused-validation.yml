@@ -218,7 +218,7 @@ jobs:
     if: github.event_name == 'pull_request'
     name: Persistent world-object and snapshot tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
