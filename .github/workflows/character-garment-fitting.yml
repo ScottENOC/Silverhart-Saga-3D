@@ -1,5 +1,5 @@
 # Preserve PR validation when a maintainer updates a branch after bot-generated asset commits.
-name: Female NPC skirt, bikini-top and brief fitting
+name: Runtime bra, clothing-slot and layer fitting
 
 on:
   pull_request:
@@ -12,10 +12,32 @@ on:
       - "tools/blender/render_ara_character_garment_review.py"
       - "scripts/characters/garment_catalog.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
+      - "scripts/simulation/campaign_clothing_service.gd"
+      - "scripts/simulation/character_creation_rules.gd"
+      - "scripts/characters/body_shape_morph.gd"
+      - "scripts/characters/triangle_grid.gd"
+      - "scripts/characters/garment_layer_fit.gd"
+      - "scripts/characters/outfit_fit.gd"
+      - "scripts/garments/body_shaping.gd"
+      - "scripts/garments/ara_runtime_body_shaping.gd"
       - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/ui/dev_tailor_panel.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
       - "data/garments/garment_catalog.json"
+      - "data/items/item_definitions.json"
+      - "tests/test_campaign_clothing_service.gd"
+      - "tests/test_body_shaping.gd"
+      - "tests/test_body_shaping_equip.gd"
+      - "tests/test_garment_layer_fit.gd"
+      - "tests/test_garment_layering_metadata.gd"
+      - "tests/test_character_equipment_rendering.gd"
+      - "tests/test_ara_runtime_equipment.gd"
+      - "tests/test_campaign_merchant_service.gd"
+      - "tests/test_ara_runtime_body_shaping.gd"
+      - "tests/test_outfit_fit_generated.gd"
+      - "tests/test_ara_runtime_mesh_adapter.gd"
+      - "tests/test_ara_runtime_ring_geometry.gd"
       - "tests/test_npc_garment_inventory.gd"
       - "tests/test_female_garment_fits.gd"
       - "tests/test_wren_bikini_runtime.gd"
@@ -190,7 +212,7 @@ jobs:
   runtime-clothing-regression:
     if: always() && github.event_name == 'pull_request'
     needs: incremental-npc-fit-batch
-    name: Female clothing allocator and player-start tests
+    name: Runtime clothing allocator, merchant stock and player-start tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -208,4 +230,28 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
       - name: Test player starting clothing
         run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_starting_clothing.gd
+      - name: Test bra shop stock, purchases and tailoring
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_campaign_clothing_service.gd
+      - name: Test body shaping and garment layer clearance
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_body_shaping.gd
+      - name: Test live body-shape equip and removal
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_body_shaping_equip.gd
+      - name: Test runtime clothing layer clearance
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_garment_layer_fit.gd
+      - name: Test independent clothing slots, coverage and layer modes
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_garment_layering_metadata.gd
+      - name: Test character equipment rendering and layer priorities
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
+      - name: Test native Ara runtime garment generation and fit
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
+      - name: Test live Wren body shaping and skin-transfer surface
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_ara_runtime_body_shaping.gd
+      - name: Test generated outfit fit, stale signatures and body clearance
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_outfit_fit_generated.gd
+      - name: Test runtime garment mesh skin adapter
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_ara_runtime_mesh_adapter.gd
+      - name: Test runtime ring geometry used by bra construction
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_ara_runtime_ring_geometry.gd
+      - name: Test runtime bra availability and merchant purchase
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_campaign_merchant_service.gd
 
