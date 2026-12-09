@@ -131,5 +131,5 @@ static func _to_ara(points: PackedVector3Array) -> PackedFloat32Array:
 static func _median(values: Array[float]) -> float:
 	var sorted := values.duplicate()
 	sorted.sort()
-	var middle := sorted.size() / 2
+	var middle := floori(float(sorted.size()) / 2.0)
 	return sorted[middle] if sorted.size() % 2 == 1 else (sorted[middle - 1] + sorted[middle]) * 0.5
