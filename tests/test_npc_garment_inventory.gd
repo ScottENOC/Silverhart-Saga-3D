@@ -120,6 +120,12 @@ func _run() -> void:
 	_check(not default_none.tags.has("clothing_loadout_authored"), "Default Ara none values must not be mistaken for an authored outfit")
 	_check(default_none.equipped_item_data.has("underTop") and default_none.equipped_item_data.has("underBottom") and default_none.equipped_item_data.has("pants"), "An ordinary NPC with default none values should receive the procedural clothing backstop")
 
+	var stale_saved_none := CharacterState.new("stale_saved_none_test", "Previously Misclassified NPC", Vector2i.ZERO)
+	stale_saved_none.gender_presentation = "Feminine"
+	stale_saved_none.tags.append("clothing_loadout_authored")
+	_check(NpcGarmentAllocator.apply_to_state(stale_saved_none), "An empty save carrying PR #821's stale authored tag should migrate to the clothing backstop")
+	_check(not stale_saved_none.tags.has("clothing_loadout_authored") and stale_saved_none.equipped_item_data.has("underTop") and stale_saved_none.equipped_item_data.has("underBottom"), "Stale empty authored tags should be cleared and the NPC clothed")
+
 	var equipped_count := female.equipped_item_data.size()
 	NpcGarmentAllocator.apply_to_state(female)
 	_check(female.equipped_item_data.size() == equipped_count, "Repeated allocation must be idempotent")
