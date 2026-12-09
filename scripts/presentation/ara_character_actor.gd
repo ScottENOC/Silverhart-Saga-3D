@@ -81,6 +81,8 @@ static func is_dev_hidden_npc_equipment_slot(
 
 
 func configure(glb_path: String) -> bool:
+	_runtime_body_shape_active = false
+	garments_needing_regeneration.clear()
 	_clear_camp_fire_props()
 	_clear_camp_carry_props()
 	if model_root != null and is_instance_valid(model_root):
