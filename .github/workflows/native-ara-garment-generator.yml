@@ -5,11 +5,14 @@ on:
     branches: [dev, "feat/**"]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "tests/test_character_equipment_rendering.gd"
       - "scripts/characters/body_shape_morph.gd"
       - "scripts/characters/garment_layer_fit.gd"
       - "scripts/characters/outfit_fit.gd"
       - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
+
       - "tests/test_ara_runtime_*.gd"
       - "tests/test_body_shaping*.gd"
       - "tests/test_outfit_fit_generated.gd"
@@ -19,6 +22,8 @@ on:
     branches: [dev]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "tests/test_character_equipment_rendering.gd"
       - "tests/test_ara_runtime_skinning.gd"
       - "tests/test_ara_runtime_body_surface.gd"
       - "tests/test_ara_runtime_body.gd"
