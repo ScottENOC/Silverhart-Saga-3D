@@ -441,7 +441,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			var garment_id := _garment_asset_id(garment_visual)
 			if not visible_garments.has(garment_id):
 				visible_garments.append(garment_id)
-			garment_appearances[garment_id] = item.get("garment_appearance", {})
+			var appearance_value: Variant = item.get("garment_appearance", {})
+			var appearance: Dictionary = appearance_value.duplicate(true) if appearance_value is Dictionary else {}
+			appearance["garment_style_id"] = _safe_text(item.get("garment_style_id", item_id))
+			garment_appearances[garment_id] = appearance
 		match slot:
 			"armour":
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
