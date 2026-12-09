@@ -307,6 +307,22 @@
       },
       "default_equipment": [],
       "creature_size": 2
+    },
+    "troll": {
+      "base_hp": 10,
+      "exp_value": 500,
+      "tags": [
+        "giant"
+      ],
+      "skills": {
+        "health": 5,
+        "meleeDamage": 3,
+        "club_hit": 1,
+        "regeneration": 1
+      },
+      "default_equipment": [
+        "club"
+      ]
     }
   }
 }
