@@ -161,10 +161,12 @@ func _commission() -> void:
 		"fit_sliders": {},
 	}
 	for key in sliders:
-		if String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut", "coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "firmness"]:
+		if id == "bikini_bottom" and String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 			appearance.fit_sliders[key] = sliders[key].value
-		elif String(key).begins_with("skirt_"):
+		elif id == "skirt" and String(key).begins_with("skirt_"):
 			appearance[key] = sliders[key].value
+		elif id in ["standard_bra", "lace_bra", "fishnet_bra"] and String(key) in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "firmness"]:
+			appearance.fit_sliders[key] = sliders[key].value
 	if id in ["standard_bra", "lace_bra", "fishnet_bra"]:
 		appearance.fit_sliders["strapless"] = strapless_check.button_pressed
 	var validated := SERVICE.validate_appearance(id, appearance)
