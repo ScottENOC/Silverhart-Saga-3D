@@ -130,6 +130,14 @@ func _run() -> void:
 	_check(NpcGarmentAllocator.apply_to_state(stale_saved_none), "An empty save carrying PR #821's stale authored tag should migrate to the clothing backstop")
 	_check(not stale_saved_none.tags.has("clothing_loadout_authored") and stale_saved_none.equipped_item_data.has("underTop") and stale_saved_none.equipped_item_data.has("underBottom"), "Stale empty authored tags should be cleared and the NPC clothed")
 
+	var authored_starting_loadouts := {"authored_loadout_npc": ["long_tunic", "trousers"]}
+	var authored_loadout_profile := {"params": {"gender": 0}}
+	var authored_loadout_npc := CampaignCharacterFactory.create_npc_state("authored_loadout_npc", "Authored Loadout NPC", Vector2i.ZERO, authored_loadout_profile, authored_starting_loadouts)
+	_check(authored_loadout_npc.tags.has("clothing_loadout_authored"), "Clothing supplied by an authored starting-loadout file must be marked as authored")
+	_check(not NpcGarmentAllocator.apply_to_state(authored_loadout_npc, authored_loadout_profile), "Procedural distribution must not replace an authored starting loadout")
+	_check(String(authored_loadout_npc.equipped_item_data.get("shirt", {}).get("id", "")) == "long_tunic" and String(authored_loadout_npc.equipped_item_data.get("pants", {}).get("id", "")) == "trousers", "Authored starting-loadout garments must remain equipped")
+	_check(not authored_loadout_npc.equipped_item_data.has("underTop") and not authored_loadout_npc.equipped_item_data.has("skirt"), "Do not add random bras or skirts over an authored starting loadout")
+
 	var equipped_count := female.equipped_item_data.size()
 	NpcGarmentAllocator.apply_to_state(female)
 	_check(female.equipped_item_data.size() == equipped_count, "Repeated allocation must be idempotent")
