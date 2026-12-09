@@ -563,12 +563,12 @@ func _refresh_outfit_fit(visible_garments: Array[String]) -> void:
 	var worn: Array = []
 	for garment_id in visible_garments:
 		var instances: Array = garment_attachments.get(garment_id, [])
-		if instances.is_empty():
-			continue
 		var slot := GarmentCatalog.get_wear_slot(garment_id)
 		if slot.is_empty():
 			continue
 		var spec: Dictionary = body_shape_specs_by_garment.get(garment_id, {})
+		if instances.is_empty() and spec.is_empty():
+			continue
 		worn.append({
 			"id": garment_id,
 			"slot": slot,
