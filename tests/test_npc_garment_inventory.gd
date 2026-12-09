@@ -66,7 +66,7 @@ func _run() -> void:
 	female.progression_mode = "npc"
 	simulation.register_character(female)
 	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped briefs on registration")
-	_check(String(female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female NPC should receive the bikini top in the bra slot")
+	_check(String(female.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Female NPC should receive the standard bra in the bra slot")
 	_check(not female.equipped_item_data.has("shirt") and not female.equipped_item_data.has("shoes"), "Female NPC should not layer generic outer Ara clothing over the fitted set")
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("skirt", "female")):
 		_check(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female NPC should receive a fitted skirt in its independent slot")
@@ -74,7 +74,7 @@ func _run() -> void:
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
 	var female_skirt: Dictionary = female.equipped_item_data.get("skirt", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
-	_check(String(female_top.get("id", "")) == "bikini_top", "Female NPC top garment should be the completed bikini top")
+	_check(String(female_top.get("id", "")) == "bra", "Female NPC top garment should be the completed standard bra")
 	_check(String(female_bottom.get("id", "")) == "bikini_bottom", "Female NPC bottom garment should be fitted bikini briefs")
 	var fit_sliders: Dictionary = female_bottom.get("garment_appearance", {}).get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
