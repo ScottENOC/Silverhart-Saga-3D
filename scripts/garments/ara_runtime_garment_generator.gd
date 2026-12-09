@@ -42,6 +42,11 @@ static func attach_equipped_garments(
 	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
 	if not assembled.get("ok", false):
 		return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
+	var shaped_joints: Variant = model_root.get_meta("ara_body_shape_joint_positions", {})
+	if shaped_joints is Dictionary and not shaped_joints.is_empty():
+		var shaped_surface: Dictionary = assembled.surface.duplicate(true)
+		shaped_surface["joint_positions"] = shaped_joints.duplicate(true)
+		assembled["surface"] = shaped_surface
 	var body_result := AraRuntimeBody.create(assembled.surface)
 	if not body_result.get("ok", false):
 		return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
