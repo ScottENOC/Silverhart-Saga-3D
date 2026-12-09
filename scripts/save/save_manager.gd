@@ -146,6 +146,8 @@ func _valid_envelope(value: Variant) -> bool:
 	return metadata is Dictionary and snapshot is Dictionary
 
 func load_snapshot(slot_id: String) -> Dictionary:
+	if slot_id == IRONMAN_SLOT and is_ironman_run_ended():
+		return {"ok": false, "reason": "ironman_run_ended"}
 	if ironman_mode:
 		if is_ironman_run_ended():
 			return {"ok": false, "reason": "ironman_run_ended"}
