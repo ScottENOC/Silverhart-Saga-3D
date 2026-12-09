@@ -1042,11 +1042,6 @@ func _detach_character_lifecycle(state: CharacterState) -> void:
         state.lifecycle_changed.disconnect(_on_character_lifecycle_changed)
 
 func _on_character_lifecycle_changed(character_id: String, transition: String) -> void:
-    if character_id == player_character_id and transition in ["died", "died_from_poison"]:
-        var save_manager := get_node_or_null("/root/SaveManager")
-        if save_manager != null and bool(save_manager.get("ironman_mode")) and not bool(save_manager.call("is_ironman_run_ended")):
-            save_manager.call("end_ironman_run")
-            get_tree().call_deferred("change_scene_to_file", "res://scenes/main_menu.tscn")
     var state := get_character(character_id)
     if state == null:
         return
@@ -1058,6 +1053,11 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
             "status_message": String(necromancer_result.get("status_message", ""))
         }))
         return
+    if character_id == player_character_id and transition in ["died", "died_from_poison"]:
+        var save_manager := get_node_or_null("/root/SaveManager")
+        if save_manager != null and bool(save_manager.get("ironman_mode")) and not bool(save_manager.call("is_ironman_run_ended")):
+            save_manager.call("end_ironman_run")
+            get_tree().call_deferred("change_scene_to_file", "res://scenes/main_menu.tscn")
     if transition in ["died", "died_from_poison"] and not state.tags.has("world_loot_claimed"):
         state.tags.append("world_loot_claimed")
         var dropped := world_loot.drop_character_possessions(state)
