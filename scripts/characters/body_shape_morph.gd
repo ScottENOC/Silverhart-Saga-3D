@@ -130,10 +130,9 @@ static func update_normals_and_tangents(arrays: Array, normals: PackedVector3Arr
 		var old_normal := (old_vertices[c] - old_vertices[a]).cross(old_vertices[b] - old_vertices[a])
 		var new_normal := (new_vertices[c] - new_vertices[a]).cross(new_vertices[b] - new_vertices[a])
 		for vertex in [a, b, c]:
-			if moved[vertex]:
-				old_faces[vertex] += old_normal
-				new_faces[vertex] += new_normal
-				touched[vertex] = 1
+			old_faces[vertex] += old_normal
+			new_faces[vertex] += new_normal
+			touched[vertex] = 1
 	for index in range(normals.size()):
 		if not touched[index]:
 			continue
