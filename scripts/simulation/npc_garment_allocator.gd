@@ -78,12 +78,13 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		var preferred_style := ""
+		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
 		if body_variant == "female" and slot == "underBottom":
 			preferred_style = "bikini_bottom"
 		elif body_variant == "female" and slot == "pants":
 			preferred_style = "skirt"
-		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
-		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
+		var is_preferred_top := slot != "underTop" or equipped_style in ["standard_bra", "lace_bra", "fishnet_bra"]
+		if _has_catalog_visual(equipped) and is_preferred_top and (preferred_style.is_empty() or equipped_style == preferred_style):
 			return false
 		# Old Ara random outfits may occupy a slot without a supported catalogue visual.
 		# Keep that item in inventory, but equip a catalogue item handled by the
@@ -94,6 +95,8 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	# Reuse an existing unequipped item only if its catalogue visual is supported.
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
+			continue
+		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) not in ["standard_bra", "lace_bra", "fishnet_bra"]:
 			continue
 		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_bottom":
 			continue
