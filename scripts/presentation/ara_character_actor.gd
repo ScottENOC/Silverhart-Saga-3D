@@ -24,6 +24,7 @@ var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var _last_equipped_item_data: Dictionary = {}
+var _active_body_shape_spec: Dictionary = {}
 const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
@@ -485,7 +486,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
 			model_root, body_variant, runtime_requests, body_shape_appearance
 		)
-		AraRuntimeBodyShaping.apply_to_model(model_root, generated_batch.get("body_shape_spec", {}))
+		_active_body_shape_spec = generated_batch.get("body_shape_spec", {})
+		AraRuntimeBodyShaping.apply_to_model(model_root, _active_body_shape_spec)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
@@ -501,6 +503,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 	elif body_shape_appearance.is_empty():
 		# Removing/hiding the bra restores the untouched anatomical mesh.
+		_active_body_shape_spec = {}
 		AraRuntimeBodyShaping.apply_to_model(model_root, {})
 
 	for garment_id in visible_garments:
@@ -509,6 +512,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if garment_attachments.has(garment_id) and appearance is Dictionary and not appearance.is_empty():
 			var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
 			GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+
+	AraRuntimeBodyShaping.apply_equipped_layer_fit(model_root, equipped_item_data, garment_attachments, _active_body_shape_spec)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
