@@ -22,6 +22,11 @@ on:
       - "tests/test_ara_runtime_mesh_adapter.gd"
       - "tests/test_ara_runtime_skin_bind_names.gd"
       - "tests/test_ara_runtime_equipment.gd"
+      - "scripts/characters/body_shape_morph.gd"
+      - "scripts/garments/body_shaping.gd"
+      - "scripts/garments/ara_runtime_body_shaping.gd"
+      - "tests/test_body_shaping.gd"
+      - "tests/test_body_shaping_equip.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -80,3 +85,7 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skin_bind_names.gd
       - name: Test equipped runtime bra and clothing attachments on female and male Ara bodies
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
+      - name: Test deterministic support and compression displacement
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_body_shaping.gd
+      - name: Test live Ara body shaping and exact outfit-removal restoration
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_body_shaping_equip.gd
