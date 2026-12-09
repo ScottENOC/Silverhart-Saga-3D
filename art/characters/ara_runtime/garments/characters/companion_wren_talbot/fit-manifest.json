@@ -5,7 +5,7 @@
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
       "cache_key": "d57f555d814ed34636a6e1a43ca26eef147d4fdf1bfcff5d61e27ea724dc139d",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
-      "output_sha256": "10b8008c75a2053882da134c7b4668230eaff50c001cfbb90792c8cc26a5ee31",
+      "output_sha256": "8c6739079a53f59cec6bb6a53877c34ebed1618018c77a0f766c6dcdee444b95",
       "review_dir": "build/all-npc-garments/companion-wren-talbot/bikini_bottom/review",
       "settings": {
         "fabric_tension": 0.6,
@@ -144,9 +144,9 @@
     },
     "skirt": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-      "cache_key": "f410770b319852c65841c8fcb3f03fac851e3cce16c408da9915bdbfb55876bb",
+      "cache_key": "d1a826b6112582eb81d41266a7936eaf7a621eebb2f80ef1fc7b36d950731db2",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
-      "output_sha256": "2f82377ce8574f65d366c8e02bdae18b19cdfab9b8de80824708dd1eec06435d",
+      "output_sha256": "691dd33ea0ae24aa939245c6dbc7ba80ccd8776345948ff01722270343591fd3",
       "review_dir": "build/all-npc-garments/companion-wren-talbot/skirt/review",
       "settings": {
         "fabric_tension": null,
@@ -205,7 +205,7 @@
           "weight": 0.35
         },
         "skirt_length_cm": "45",
-        "under_garment_sha256": "10b8008c75a2053882da134c7b4668230eaff50c001cfbb90792c8cc26a5ee31",
+        "under_garment_sha256": "8c6739079a53f59cec6bb6a53877c34ebed1618018c77a0f766c6dcdee444b95",
         "wearer_id": "companion_wren_talbot"
       },
       "status": "built"
