@@ -49,6 +49,8 @@ var camp_simulation: CampSimulation = CampSimulation.new()
 var world_loot: WorldLootSystem = WorldLootSystem.new()
 var companion_bonds: CompanionBondState = CompanionBondState.new()
 var campaign_dwellings: CampaignDwellingState = CampaignDwellingState.new()
+## Pending and completed tailor orders are campaign state, not UI state.
+var clothing_orders: Array[Dictionary] = []
 ## One-time migration for campaigns created before the shared camp axe was part of starting gear.
 var camp_shared_axe_provisioned: bool = false
 
@@ -2566,6 +2568,8 @@ func to_dict() -> Dictionary:
         "companion_bonds": companion_bonds.to_dict(),
         "campaign_dwellings": campaign_dwellings.to_dict(),
         "camp_shared_axe_provisioned": camp_shared_axe_provisioned,
+        "clothing_orders": clothing_orders.duplicate(true),
+        "clothing_sold_stock": load("res://scripts/simulation/campaign_clothing_service.gd").sold_stock_to_dict(),
     }
 
 func load_dict(data: Dictionary) -> void:
@@ -2579,6 +2583,16 @@ func load_dict(data: Dictionary) -> void:
     party_member_ids.clear()
     player_character_id = String(data.get("player_character_id", "player"))
     camp_shared_axe_provisioned = bool(data.get("camp_shared_axe_provisioned", false))
+    clothing_orders.clear()
+    var saved_clothing_orders: Variant = data.get("clothing_orders", [])
+    if saved_clothing_orders is Array:
+        for order_variant in saved_clothing_orders:
+            if order_variant is Dictionary:
+                clothing_orders.append(order_variant.duplicate(true))
+    var clothing_service = load("res://scripts/simulation/campaign_clothing_service.gd")
+    var saved_sold_stock: Variant = data.get("clothing_sold_stock", {})
+    if saved_sold_stock is Dictionary:
+        clothing_service.restore_sold_stock(saved_sold_stock)
     clock.load_dict(data.get("world_clock", {}))
     weather_state = WorldWeatherState.new()
     var saved_weather: Variant = data.get("world_weather", {})
