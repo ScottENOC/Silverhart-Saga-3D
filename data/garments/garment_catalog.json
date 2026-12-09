@@ -517,7 +517,10 @@
         "hips"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underTop"
+      ]
     },
     {
       "id": "lace_briefs",
@@ -642,7 +645,10 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underBottom"
+      ]
     },
     {
       "id": "bikini_top",
@@ -715,7 +721,10 @@
         "upper_legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underTop"
+      ]
     },
     {
       "id": "fatigue_shirt",
@@ -739,7 +748,10 @@
         "torso"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underTop"
+      ]
     },
     {
       "id": "uniform_shirt",
@@ -762,7 +774,10 @@
         "torso"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underTop"
+      ]
     },
     {
       "id": "tattered_shirt",
@@ -785,7 +800,10 @@
         "torso"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underTop"
+      ]
     },
     {
       "id": "fatigue_pants",
@@ -810,7 +828,10 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underBottom"
+      ]
     },
     {
       "id": "wrapper_long",
@@ -834,7 +855,10 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underBottom"
+      ]
     },
     {
       "id": "wrapper_knee",
@@ -858,7 +882,10 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underBottom"
+      ]
     },
     {
       "id": "combat_boots",
@@ -932,7 +959,10 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "fits_over_slots": [
+        "underBottom"
+      ]
     }
   ],
   "recipes": {
