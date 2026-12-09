@@ -23,6 +23,8 @@ on:
       - "tests/test_ara_runtime_skin_bind_names.gd"
       - "tests/test_ara_tailor_runtime_controls.gd"
       - "tests/test_ara_female_anatomy_pigmentation.gd"
+      - "tests/test_npc_wardrobe_save_persistence.gd"
+      - "scripts/simulation/world_simulation.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -83,3 +85,5 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_adapter.gd
       - name: Test named skin binds on Wren's imported model
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skin_bind_names.gd
+      - name: Test NPC wardrobe save and load persistence
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_wardrobe_save_persistence.gd
