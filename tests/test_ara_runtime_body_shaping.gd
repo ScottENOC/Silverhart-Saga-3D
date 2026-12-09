@@ -95,7 +95,8 @@ func _test_shaped_surface(surface: Dictionary, spec: Dictionary, scene: Node3D) 
 	var body := scene.find_child("Wren", true, false) as MeshInstance3D
 	_check(body != null and body.mesh is ArrayMesh, "Wren's live skinned body mesh is available")
 	if body != null and body.mesh is ArrayMesh:
-		var morphed := BodyShapeMorph.build_shaped_mesh(body.mesh as ArrayMesh, [spec])
+		var selected_surfaces := BodyShapeMorph.body_surface_indices(body.mesh as ArrayMesh)
+		var morphed := BodyShapeMorph.build_shaped_mesh(body.mesh as ArrayMesh, [spec], Transform3D.IDENTITY, selected_surfaces)
 		_check(morphed != null, "the visible Wren body morph builds")
 		if morphed != null:
 			var skin_surfaces := BodyShapeMorph.body_surface_indices(morphed)
