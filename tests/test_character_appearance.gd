@@ -328,6 +328,7 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 		assert(is_equal_approx(float(aldric_size.get("girth_scale", 0.0)), 1.10))
 		aldric_actor.free()
 
+		var settlement_state := CharacterState.new("rurik_test", "Rurik", Vector2i.ZERO)
 		var settlement_actor := CampaignCharacterActorFactory.create_settlement_actor({
 			"id": "rurik_test",
 			"name": "Rurik",
@@ -337,7 +338,7 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 				"build_scale": 1.045,
 				"hair_style": "short02"
 			}
-		}, Vector3.ZERO)
+		}, Vector3.ZERO, settlement_state)
 		assert(settlement_actor != null)
 		var settlement_model := settlement_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 		assert(settlement_model != null)
