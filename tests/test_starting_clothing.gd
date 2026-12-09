@@ -24,6 +24,11 @@ func _test_player_starting_clothing() -> void:
 		"gender_presentation": "Feminine"
 	}
 	var female := CREATION_RULES.create_player_state(female_profile, "test_female", Vector2i.ZERO)
+	var old_top_appearance := NpcGarmentAllocator.make_starting_appearance(GarmentCatalog.get_garment("bikini_top"), "test_female")
+	var new_bra_appearance: Dictionary = female.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
+	assert(new_bra_appearance.get("colour") == old_top_appearance.get("colour"), "Migrating the player to a bra should preserve the deterministic original colour")
+	assert(new_bra_appearance.get("opacity") == old_top_appearance.get("opacity"), "Migrating the player to a bra should preserve the original transparency")
+	assert(new_bra_appearance.get("material_id") == old_top_appearance.get("material_id"), "Migrating the player to a bra should preserve the original material")
 	assert(female.equipped_item_data.has("underTop"), "Female player should start with a bra equipped")
 	assert(String(female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs")
 	assert(String(female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
