@@ -47,8 +47,8 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 	BodyShapeMorph.apply(reference, specs)
 	var ordered: Array = worn.duplicate(true)
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var order_a := GarmentCatalog.get_layer_order(String(a.get("id", "")))
-		var order_b := GarmentCatalog.get_layer_order(String(b.get("id", "")))
+		var order_a := int(a.get("layer_order", GarmentCatalog.get_layer_order(String(a.get("id", "")))))
+		var order_b := int(b.get("layer_order", GarmentCatalog.get_layer_order(String(b.get("id", "")))))
 		if order_a == order_b:
 			return String(a.get("id", "")) < String(b.get("id", ""))
 		return order_a < order_b
