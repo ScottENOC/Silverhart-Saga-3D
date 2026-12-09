@@ -481,15 +481,12 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if generated_batch.has("diagnostics"):
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 
-	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		var appearance: Variant = garment_appearances.get(garment_id, {})
 		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {}, int(garment_render_priorities.get(garment_id, -1)))
-		if garment_attachments.has(garment_id):
-			active_replacements.append(garment_id)
-			if appearance is Dictionary and not appearance.is_empty():
-				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
-				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+		if garment_attachments.has(garment_id) and appearance is Dictionary and not appearance.is_empty():
+			var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
+			GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
@@ -513,15 +510,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				# runtime mesh; unequipping therefore cannot leave baked clothing
 				# behind on companion or generated NPC GLBs.
 				var hide_source_garment := _is_known_garment_surface(label)
-				# A fitted attachment replaces its matching baked surface only after
-				# the attachment has loaded successfully. If one wearer's generated
-				# GLB is missing or invalid, keep that equipped source surface visible
-				# rather than leaving a hole in the outfit. Unequipped baked layers
-				# remain hidden.
-				for garment_id in visible_garments:
-					if _garment_label_matches(label, garment_id):
-						hide_source_garment = active_replacements.has(garment_id)
-						break
+				# Character GLBs are anatomical body assets, never outfit assets.
+				# A garment is visible only when an equipped item produced/loaded its
+				# separate skinned attachment; never fall back to a baked body surface.
 				if hide_source_garment:
 					_set_modular_surface_visible(mesh_instance, surface, false)
 					mesh_instance.set_meta(hidden_key, true)
