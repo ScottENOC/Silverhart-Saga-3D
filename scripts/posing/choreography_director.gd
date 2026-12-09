@@ -10,6 +10,7 @@ signal sequence_cancelled(sequence_name: String)
 
 const Sequence := preload("res://scripts/posing/choreography_sequence.gd")
 const RootMotionTrack := preload("res://scripts/posing/choreography_root_motion_track.gd")
+const RootTrajectory := preload("res://scripts/posing/choreography_root_trajectory.gd")
 
 var _timeline = Sequence.new()
 var _actors: Dictionary = {}
@@ -220,7 +221,7 @@ func _dispatch_action(actor_id: String, actor: Dictionary, action: String, paylo
 			var duration_value: Variant = payload.get("duration", 0.25)
 			if not (duration_value is int or duration_value is float) or not is_finite(float(duration_value)) or float(duration_value) <= 0.0:
 				return _fail("set_root duration must be finite and greater than zero")
-			var easing := String(payload.get("easing", RootMotionTrack.RootTrajectory.EASING_LINEAR))
+			var easing := String(payload.get("easing", RootTrajectory.EASING_LINEAR))
 			var target := presentation.global_transform
 			target.origin = position
 			target.basis = Basis(Vector3.UP, float(yaw_value))
