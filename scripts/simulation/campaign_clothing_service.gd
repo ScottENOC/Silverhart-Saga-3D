@@ -4,7 +4,7 @@ extends RefCounted
 ## Catalogue-driven so additional garment definitions can be enabled without changing
 ## the shop/order transaction model or UI routing.
 
-const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt"]
+const SUPPORTED_GARMENT_IDS := ["standard_bra", "lace_bra", "fishnet_bra", "bikini_top", "bikini_bottom", "skirt"]
 const ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
 const SHOP_REFRESH_SECONDS := 3.0 * WorldClock.SECONDS_PER_DAY
 const TAILOR_BASE_HOURS := 8.0
@@ -18,8 +18,8 @@ static func restore_sold_stock(data: Dictionary) -> void:
 
 static func supported_garments() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for visual in SUPPORTED_VISUALS:
-		var garment := GarmentCatalog.get_garment(visual)
+	for garment_id in SUPPORTED_GARMENT_IDS:
+		var garment := GarmentCatalog.get_garment(garment_id)
 		if not garment.is_empty():
 			result.append(garment)
 	return result
@@ -78,7 +78,7 @@ static func commission(simulation: WorldSimulation, buyer: CharacterState, garme
 	if simulation == null or buyer == null:
 		return {"ok": false, "reason": "missing_simulation_or_buyer"}
 	var garment := GarmentCatalog.get_garment(garment_id)
-	if garment.is_empty() or not SUPPORTED_VISUALS.has(String(garment.get("garment_visual", ""))):
+	if garment.is_empty() or not SUPPORTED_GARMENT_IDS.has(garment_id):
 		return {"ok": false, "reason": "unsupported_garment"}
 	var validated := validate_appearance(garment_id, appearance)
 	if not validated.get("ok", false):
@@ -146,7 +146,17 @@ static func validate_appearance(garment_id: String, appearance: Dictionary) -> D
 	canonical["colour_id"] = String(canonical.get("colour_id", "custom"))
 	canonical["opacity"] = clampf(float(canonical.get("opacity", 1.0)), 0.0, 1.0)
 	canonical["regions"] = _regions_for(garment, canonical)
-	if garment_id == "bikini_bottom":
+	if String(garment.get("garment_type", "")) == "bra":
+		var bra_fit: Dictionary = canonical.get("fit_sliders", {})
+		bra_fit["coverage"] = clampf(float(bra_fit.get("coverage", 0.7)), 0.0, 1.0)
+		bra_fit["cup_thickness_cm"] = clampf(float(bra_fit.get("cup_thickness_cm", 0.6)), 0.0, 4.0)
+		bra_fit["back_strap_cm"] = clampf(float(bra_fit.get("back_strap_cm", 3.5)), 1.0, 8.0)
+		bra_fit["shoulder_strap_cm"] = clampf(float(bra_fit.get("shoulder_strap_cm", 1.2)), 0.3, 4.0)
+		bra_fit["support"] = clampf(float(bra_fit.get("support", 0.0)), 0.0, 1.0)
+		bra_fit["compression"] = clampf(float(bra_fit.get("compression", 0.0)), 0.0, 1.0)
+		bra_fit["strapless"] = bool(bra_fit.get("strapless", false))
+		canonical["fit_sliders"] = bra_fit
+	elif garment_id == "bikini_bottom":
 		var fit: Dictionary = canonical.get("fit_sliders", {})
 		for key in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 			fit[key] = clampf(float(fit.get(key, 0.5)), 0.0, 1.0)
