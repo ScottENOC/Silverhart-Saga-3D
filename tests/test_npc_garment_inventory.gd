@@ -61,6 +61,15 @@ func _run() -> void:
 		_check(String(legacy_clothed.equipped_item_data.get("pants", {}).get("garment_visual", "")) == "trousers", "Legacy unfitted pants should be replaced by fitted trousers")
 		_check(_has_inventory_instance(legacy_clothed, "legacy_random_shirt") and _has_inventory_instance(legacy_clothed, "legacy_random_pants"), "Replaced legacy clothing should remain in inventory")
 
+	var specified_top := CharacterState.new("npc_specified_top", "NPC With Specified Top", Vector2i(2, 2))
+	specified_top.gender_presentation = "Feminine"
+	specified_top.progression_mode = "npc"
+	var specified_top_item := ItemCatalog.create_instance("bikini_top", "npc_specified_bikini_top")
+	_check(specified_top.add_inventory_item(specified_top_item), "Specified catalogue top should enter inventory")
+	_check(specified_top.equip_inventory_item("npc_specified_bikini_top"), "Specified catalogue top should equip")
+	NpcGarmentAllocator.apply_to_state(specified_top)
+	_check(String(specified_top.equipped_item_data.get("underTop", {}).get("instance_id", "")) == "npc_specified_bikini_top", "Procedural allocation must preserve an already-equipped valid top even when the default style is standard_bra")
+
 	var female := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
 	female.gender_presentation = "Feminine"
 	female.progression_mode = "npc"
