@@ -235,6 +235,43 @@ static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
 	return false
 
 
+static func profile_intentionally_unclothed(npc_profile: Dictionary) -> bool:
+	if bool(npc_profile.get("clothing_intentionally_none", false)):
+		return true
+	var loadout: Variant = npc_profile.get("clothing_loadout", null)
+	if loadout is Dictionary:
+		return bool(loadout.get("intentionally_unclothed", false)) or String(loadout.get("mode", "")).to_lower() in ["none", "unclothed"]
+	return false
+
+
+static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
+	if profile_intentionally_unclothed(npc_profile):
+		return true
+	for field in ["clothing_loadout", "clothing"]:
+		var value: Variant = npc_profile.get(field, null)
+		if value is Dictionary and not value.is_empty():
+			return true
+		if value != null and not value is Dictionary:
+			var text_value := String(value).strip_edges().to_lower()
+			if not text_value.is_empty() and text_value != "none":
+				return true
+	var params: Dictionary = npc_profile.get("params", {})
+	for key in ["outfit", "top", "underTop", "underBottom", "jacket", "bottom", "shoes", "hat"]:
+		var garment_id := String(params.get(key, "")).strip_edges().to_lower()
+		if not garment_id.is_empty() and garment_id != "none":
+			return true
+	var appearance: Dictionary = npc_profile.get("appearance", {})
+	for field in ["clothing", "clothing_loadout"]:
+		var appearance_value: Variant = appearance.get(field, null)
+		if appearance_value is Dictionary and not appearance_value.is_empty():
+			return true
+		if appearance_value != null and not appearance_value is Dictionary:
+			var appearance_text_value := String(appearance_value).strip_edges().to_lower()
+			if not appearance_text_value.is_empty() and appearance_text_value != "none":
+				return true
+	return false
+
+
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
 	var params: Dictionary = npc_profile.get("params", {})
 	# An intentionally unclothed NPC must opt in explicitly. Legacy Ara profiles
