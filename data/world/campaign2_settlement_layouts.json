@@ -4167,12 +4167,10 @@
             "health",
             "spear_hit",
             "spear_dmg",
-            "heavy_armor_training",
-            "shield_proficiency"
+            "heavy_armor_training"
           ],
           "equipment": [
             "spear",
-            "wooden_shield",
             "heavy_armor"
           ],
           "side": "neutral",
