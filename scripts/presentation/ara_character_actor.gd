@@ -475,7 +475,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
-	var body_shape_appearance: Dictionary = garment_appearances.get("bra", {}) if visible_garments.has("bra") else {}
+	var body_shape_value: Variant = garment_appearances.get("bra", {}) if visible_garments.has("bra") else {}
+	var body_shape_appearance: Dictionary = body_shape_value if body_shape_value is Dictionary else {}
 	if not runtime_requests.is_empty():
 		# Always extract from the pristine anatomical mesh. The previous outfit's
 		# body morph is restored first, then the newly equipped shape is applied
