@@ -283,7 +283,9 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 				"skirt_hem_width_ratio", "skirt_hem_depth_ratio",
 				"skirt_flare_start", "skirt_flare_curve", "skirt_looseness",
 				"skirt_ease_ratio", "skirt_top_ease_ratio", "skirt_profile",
-				"skirt_slits"
+				"skirt_slits", "top", "length_ratio", "hem_width_ratio",
+				"hem_depth_ratio", "flare_start", "flare_curve", "looseness",
+				"ease_ratio", "top_ease_ratio", "profile", "slits"
 			]:
 				if appearance.has(key):
 					geometry[key] = appearance[key]
