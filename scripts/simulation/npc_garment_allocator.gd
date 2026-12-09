@@ -205,6 +205,15 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 				"height_ratio": snappedf(rng.randf_range(0.2, 0.55), 0.01),
 				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
 			}]
+	elif String(garment.get("id", "")) == "standard_bra":
+		appearance["bra_coverage"] = 0.7
+		appearance["bra_cup_thickness_cm"] = 0.6
+		appearance["bra_back_strap_cm"] = 3.5
+		appearance["bra_shoulder_strap_cm"] = 1.2
+		appearance["bra_strapless"] = false
+		appearance["bra_support"] = 0.0
+		appearance["bra_compression"] = 0.0
+		appearance["bra_firmness"] = 0.5
 	elif String(garment.get("id", "")) == "bikini_bottom":
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
