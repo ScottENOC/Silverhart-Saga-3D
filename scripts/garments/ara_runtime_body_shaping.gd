@@ -130,6 +130,33 @@ static func displacement(point: Vector3, spec: Dictionary) -> Vector3:
 	return result
 
 
+static func apply_equipped_layer_fit(model_root: Node3D, equipped_item_data: Dictionary, attachments: Dictionary, body_shape_spec: Dictionary) -> void:
+	if model_root == null or not is_instance_valid(model_root):
+		return
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(model_root, meshes)
+	var reference_mesh := _find_anatomy_mesh(meshes)
+	if reference_mesh == null:
+		return
+	for slot_value in equipped_item_data:
+		var slot := String(slot_value)
+		var item_value: Variant = equipped_item_data[slot_value]
+		if not item_value is Dictionary:
+			continue
+		var item: Dictionary = item_value
+		var visual_id := String(item.get("garment_visual", item.get("id", "")))
+		if slot == "armour" and item.get("garment_visual", "") == "":
+			visual_id = "leather_armor"
+		var fits_over := GarmentCatalog.get_fits_over_slots(item, slot)
+		var follows_bra := not body_shape_spec.is_empty() and fits_over.has("underTop")
+		var clearance_cm := float(body_shape_spec.get("cup_thickness_cm", 0.6)) + 0.1 if follows_bra else 0.0
+		var fit_spec := body_shape_spec if follows_bra else {}
+		for instance in attachments.get(visual_id, []):
+			if not is_instance_valid(instance) or bool(instance.get_meta("ara_runtime_generated_garment", false)):
+				continue
+			apply_to_garment_instance(instance, reference_mesh, fit_spec, clearance_cm)
+
+
 static func apply_to_garment_instance(instance: MeshInstance3D, reference_mesh: MeshInstance3D, spec: Dictionary, clearance_cm: float = 0.0) -> bool:
 	if instance == null or not is_instance_valid(instance) or not instance.mesh is ArrayMesh or reference_mesh == null:
 		return false
