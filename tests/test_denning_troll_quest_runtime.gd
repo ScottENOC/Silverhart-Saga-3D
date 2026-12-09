@@ -108,4 +108,4 @@ func _test_grukk_dialogue_when_troll_was_killed_first() -> void:
 	assert(player.gold == 40 and player.experience == 150)
 	assert(simulation.campaign_journal.world_flags.get(TROLL_QUEST.REWARD_CLAIMED_FLAG, false) == true)
 	(setup["runtime"] as Node).queue_free()
-	(setup["stream"] as Node).queue_free()
+	(setup["stream"] as Node).free()
