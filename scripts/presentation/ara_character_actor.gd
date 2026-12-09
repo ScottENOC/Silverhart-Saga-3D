@@ -273,8 +273,16 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 	var geometry := {"garment": garment_id}
 	match garment_id:
 		"bra":
-			for key in ["bra_coverage", "bra_cup_thickness_cm", "bra_back_strap_cm", "bra_shoulder_strap_cm", "bra_support", "bra_strapless"]:
-				geometry[key] = appearance.get(key, false if key == "bra_strapless" else 0.0)
+			var bra_defaults := {
+				"bra_coverage": 0.7,
+				"bra_cup_thickness_cm": 0.6,
+				"bra_back_strap_cm": 3.5,
+				"bra_shoulder_strap_cm": 1.2,
+				"bra_support": 0.0,
+				"bra_strapless": false
+			}
+			for key in bra_defaults:
+				geometry[key] = appearance.get(key, bra_defaults[key])
 		"bikini_bottom":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
