@@ -18,6 +18,17 @@ func _run() -> void:
 		minimum_z = minf(minimum_z, vertex.z)
 	assert(minimum_z > 0.0005, "Garment vertices should be pushed outside the underlying body surface")
 
+	var lower_garment := _plane(0.002, "Bra")
+	var outer_garment := _plane(0.001, "Shirt")
+	var lower_layer := GarmentLayerFit.layer(lower_garment, [], Transform3D.IDENTITY, true)
+	var layered := GarmentLayerFit.build(outer_garment, Transform3D.IDENTITY, [], false, [body_layer, lower_layer], false)
+	assert(layered != null, "Outer garment should be rebuilt when an equipped lower layer is present")
+	var layered_vertices: PackedVector3Array = layered.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var outer_minimum_z := INF
+	for vertex in layered_vertices:
+		outer_minimum_z = minf(outer_minimum_z, vertex.z)
+	assert(outer_minimum_z > 0.0025, "Outer garment should clear the equipped lower garment, not only the body")
+
 	var grid := TriangleGrid.create(PackedVector3Array([
 		Vector3(-0.5, -0.5, 0.0), Vector3(0.5, 0.5, 0.0), Vector3(0.5, -0.5, 0.0),
 		Vector3(-0.5, -0.5, 0.0), Vector3(-0.5, 0.5, 0.0), Vector3(0.5, 0.5, 0.0)
