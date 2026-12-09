@@ -77,6 +77,27 @@ func _test_parametric_skirt(body: AraRuntimeBody) -> void:
 	assert(default_result.skin_at.size() == default_result.mesh.positions.size(), "Parametric skirt skin-follow coordinates must match its mesh")
 	assert(default_result.waistband.positions.size() >= 100, "Parametric skirt should generate its waistband")
 
+	var base_positions: PackedFloat32Array = default_result.mesh.positions
+	var geometry_variants := [
+		{"skirt_top": 0.9},
+		{"skirt_length_ratio": 0.82},
+		{"skirt_hem_width_ratio": 2.6},
+		{"skirt_hem_depth_ratio": 1.35},
+		{"skirt_flare_start": 0.72},
+		{"skirt_flare_curve": 2.2},
+		{"skirt_looseness": 0.0},
+		{"skirt_ease_ratio": 0.035},
+		{"skirt_top_ease_ratio": 0.03},
+		{"skirt_profile": [{"u": 0.0, "width": 0.0}, {"u": 1.0, "width": 0.35}]}
+	]
+	for variant in geometry_variants:
+		var changed: Dictionary = PARAMETRIC_SKIRT.build(body, variant)
+		assert(changed.ok, String(changed.get("error", "changed skirt parameter build failed")))
+		assert(
+			changed.mesh.positions != base_positions,
+			"Changing %s must alter generated skirt geometry" % String(variant.keys()[0])
+		)
+
 	var mini: Dictionary = PARAMETRIC_SKIRT.build(body, {"skirt_length_cm": 18.0, "skirt_top": 0.2})
 	assert(mini.ok, String(mini.get("error", "tailor mini skirt build failed")))
 	assert(is_equal_approx(float(mini.diagnostics.length_cm), 18.0), "Tailor orders must support an 18 cm skirt")
