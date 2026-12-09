@@ -2,7 +2,19 @@ name: Native Ara garment generator
 
 on:
   push:
-    branches: [feature/native-garment-engine-adapter]
+    branches: [dev, "feat/**"]
+    paths:
+      - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/characters/body_shape_morph.gd"
+      - "scripts/characters/garment_layer_fit.gd"
+      - "scripts/characters/outfit_fit.gd"
+      - "scripts/simulation/campaign_character_factory.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "tests/test_ara_runtime_*.gd"
+      - "tests/test_body_shaping*.gd"
+      - "tests/test_outfit_fit_generated.gd"
+      - "tests/test_garment_layer_fit.gd"
+      - ".github/workflows/native-ara-garment-generator.yml"
   pull_request:
     branches: [dev]
     paths:
