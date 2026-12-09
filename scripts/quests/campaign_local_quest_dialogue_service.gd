@@ -50,6 +50,7 @@ const DEL_ASHWORTH_DIALOGUE = preload("res://scripts/simulation/del_ashworth_dia
 const TOMAS_WREN_DIALOGUE = preload("res://scripts/simulation/tomas_wren_builder_dialogue_content.gd")
 const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const ORC_STRONGHOLD_TROLL_CONTENT = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const EVERGREEN_DIALOGUE = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 
@@ -133,6 +134,8 @@ static func resolve_tavern_brawl(simulation: WorldSimulation, session: Dictionar
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id == ORC_STRONGHOLD_TROLL_CONTENT.GIVER_ID:
+		return ORC_STRONGHOLD_TROLL_CONTENT.dialogue_for_grukk(simulation)
 	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
 		return DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
 	if npc_id == DRUID_GROVE_CONTENT.UNICORN_ID:
@@ -543,6 +546,8 @@ static func resolve_choice(
 		}
 	if choice_id == "conversation_end":
 		return {"handled": true, "ok": true, "close": true}
+	if choice_id.begins_with("orc_stronghold_troll_"):
+		return ORC_STRONGHOLD_TROLL_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("druid_grove_") or choice_id.begins_with("unicorn_tracking_"):
 		return DRUID_GROVE_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("del_ashworth_") or choice_id.begins_with("tessa_sunken_cache_") or choice_id == "tessa_fence_open_shop":

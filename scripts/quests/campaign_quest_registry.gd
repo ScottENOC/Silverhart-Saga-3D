@@ -45,6 +45,7 @@ const GOBLIN_THREAT = preload("res://scripts/simulation/goblin_threat_campaign_c
 const NORTHWATCH_BORDER_WAR = preload("res://scripts/simulation/northwatch_border_war_content.gd")
 const THIEVES_GUILD = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 const DRUID_GROVE = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const ORC_STRONGHOLD_TROLL = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 const WIZARD_VENDETTA = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
@@ -98,6 +99,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "border_war", "register": Callable(NORTHWATCH_BORDER_WAR, "register_definition")},
 	{"id": "thieves_guild_chain", "register": Callable(THIEVES_GUILD, "register_definitions")},
 	{"id": "druid_grove", "register": Callable(DRUID_GROVE, "register_definitions")},
+	{"id": "orc_stronghold_trust", "register": Callable(ORC_STRONGHOLD_TROLL, "register_definition")},
 	{"id": "wizard_vendetta", "register": Callable(WIZARD_VENDETTA, "register_definition")},
 ]
 

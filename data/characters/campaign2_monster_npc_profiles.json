@@ -193,6 +193,24 @@
       ],
       "dialogue_id": "corvin_ashgrave_lich",
       "source": "Hex-crpg/campaign2World.js:buildLichBarrow"
+    },
+    {
+      "id": "denning_troll_skarnaks_hold",
+      "name": "Denning Troll",
+      "title": "Troll of Skarnak's Hold",
+      "monster_type": "troll",
+      "custom_skills": {},
+      "custom_equipment": [],
+      "dialogue_id": "",
+      "side": "neutral",
+      "faction_id": "",
+      "exp_value": 500,
+      "model_path": "res://art/characters/monsters/denning_troll_ara.glb",
+      "model_scale": 1.35,
+      "source": "Hex-crpg/campaign2World.js:buildOrcStronghold",
+      "uses_template_skills": true,
+      "uses_template_equipment": true,
+      "base_hp": 10
     }
   ],
   "templates": {
@@ -288,6 +306,23 @@
         "firebolt_dmg": 1
       },
       "default_equipment": [],
+      "creature_size": 2
+    },
+    "troll": {
+      "base_hp": 10,
+      "exp_value": 500,
+      "tags": [
+        "giant"
+      ],
+      "skills": {
+        "health": 5,
+        "meleeDamage": 3,
+        "club_hit": 1,
+        "regeneration": 1
+      },
+      "default_equipment": [
+        "club"
+      ],
       "creature_size": 2
     }
   }
