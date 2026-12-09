@@ -27,6 +27,10 @@ on:
       - "scripts/garments/ara_runtime_body_shaping.gd"
       - "tests/test_body_shaping.gd"
       - "tests/test_body_shaping_equip.gd"
+      - "scripts/characters/triangle_grid.gd"
+      - "scripts/characters/garment_layer_fit.gd"
+      - "scripts/characters/outfit_fit.gd"
+      - "tests/test_garment_layer_fit.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -89,3 +93,5 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_body_shaping.gd
       - name: Test live Ara body shaping and exact outfit-removal restoration
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_body_shaping_equip.gd
+      - name: Test garment clearance over equipped lower layers
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_garment_layer_fit.gd
