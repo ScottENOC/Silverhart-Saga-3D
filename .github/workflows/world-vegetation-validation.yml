@@ -6,13 +6,14 @@ on:
     paths:
       - "art/environment/trees/cosmo_generated/**"
       - "scripts/world/world_vegetation_generator.gd"
+      - "scripts/world/authored_settlement_terrain_provider.gd"
       - "scripts/world/hollowmere_village.gd"
       - "scripts/world/hollow_tankard.gd"
       - "tests/test_world_vegetation.gd"
       - "tests/test_hollowmere_village.gd"
       - ".github/workflows/world-vegetation-validation.yml"
   push:
-    branches: ["feature/**"]
+    branches: ["feature/**", "perf/**"]
     paths:
       - "art/environment/trees/cosmo_generated/**"
       - "scripts/world/world_vegetation_generator.gd"
