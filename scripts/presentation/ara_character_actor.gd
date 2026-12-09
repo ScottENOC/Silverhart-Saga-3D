@@ -23,6 +23,7 @@ var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
+var garments_needing_regeneration: Array[String] = []
 var _last_equipped_item_data: Dictionary = {}
 const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
@@ -386,6 +387,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			hide_npc_underwear = bool(dev_settings.get("hide_npc_underwear"))
 	var visible_garments: Array[String] = []
 	var garment_appearances: Dictionary = {}
+	var garment_slots: Dictionary = {}
 	var weapon_id := ""
 	var offhand_id := ""
 	var helmet_id := ""
@@ -403,6 +405,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if not visible_garments.has(garment_id):
 				visible_garments.append(garment_id)
 			garment_appearances[garment_id] = item.get("garment_appearance", {})
+			garment_slots[garment_id] = slot
 		match slot:
 			"armour":
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
@@ -429,8 +432,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
 		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
 		runtime_requests[garment_id] = appearance_data
+	var generated_shape_specs: Dictionary = {}
 	if model_root != null:
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(model_root, body_variant, runtime_requests)
+		generated_shape_specs = generated_batch.get("shaping_specs", {})
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
@@ -452,6 +457,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if appearance is Dictionary and not appearance.is_empty():
 				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+
+	_refresh_body_shaping(visible_garments, garment_slots, generated_shape_specs)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
@@ -492,6 +499,51 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for slot in equipment_prop_ids:
 		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
 	refresh_portrait()
+
+
+
+func _refresh_body_shaping(
+	visible_garments: Array[String],
+	garment_slots: Dictionary,
+	generated_shape_specs: Dictionary
+) -> void:
+	if model_root == null or not is_instance_valid(model_root):
+		return
+	var body_instances: Array[MeshInstance3D] = []
+	var all_meshes: Array[MeshInstance3D] = []
+	_collect_meshes(model_root, all_meshes)
+	for mesh_instance in all_meshes:
+		if not is_instance_valid(mesh_instance) or mesh_instance.mesh == null:
+			continue
+		if hair_instances.has(mesh_instance) or bool(mesh_instance.get_meta("ara_external_garment", false)):
+			continue
+		if BodyShapeMorph.body_surface_indices(mesh_instance.mesh as ArrayMesh).is_empty():
+			continue
+		body_instances.append(mesh_instance)
+	var worn: Array[Dictionary] = []
+	for garment_id in visible_garments:
+		var instances: Array = garment_attachments.get(garment_id, [])
+		if instances.is_empty():
+			continue
+		var first := instances[0] as MeshInstance3D
+		if first == null or not is_instance_valid(first):
+			continue
+		var generated := bool(first.get_meta(OutfitFit.GENERATED_META, false))
+		var slot := String(garment_slots.get(garment_id, first.get_meta(OutfitFit.SLOT_META, GarmentCatalog.get_wear_slot(garment_id))))
+		var fits_over: Array = first.get_meta(OutfitFit.FITS_OVER_META, GarmentCatalog.get_fits_over_slots(garment_id))
+		var spec: Dictionary = generated_shape_specs.get(garment_id, {})
+		worn.append({
+			"id": garment_id,
+			"slot": slot,
+			"fits_over": fits_over,
+			"spec": spec,
+			"instances": instances,
+			"fitted_signature": String(first.get_meta(OutfitFit.FITTED_SIGNATURE_META, "")),
+			"generated": generated
+		})
+	garments_needing_regeneration = OutfitFit.refresh(model_root, body_instances, worn)
+	if not garments_needing_regeneration.is_empty():
+		push_warning("Equipped generated garments need regeneration after a body-shape change: %s" % ", ".join(garments_needing_regeneration))
 
 
 static func _safe_text(value: Variant, fallback: String = "") -> String:
