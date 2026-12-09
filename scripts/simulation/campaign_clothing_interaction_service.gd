@@ -14,7 +14,7 @@ static func greeting_for_character(character_id: String, display_name: String = 
 	return {
 		"ok": true,
 		"speaker": display_name,
-		"text": "Welcome. I am Mirelle Sondhe, clothier of Silverhart. I can make a garment to your chosen fabric, colour and fit. I currently work with tops, briefs and skirts; a commission takes time, and I will keep it ready for you here.",
+		"text": "Welcome. I am Mirelle Sondhe, clothier of Silverhart. I can make a garment to your chosen fabric, colour and fit. I currently work with bras, tops, briefs and skirts; a commission takes time, and I will keep it ready for you here.",
 		"choices": [
 			{
 				"id": OPEN_TAILOR_CHOICE,
