@@ -320,7 +320,7 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 		var theta_back := PI - 0.4 if side > 0 else -(PI - 0.4)
 		var direction := Vector3(sin(theta_back), 0.0, cos(theta_back))
 		var theta_outer := atan2(float(left_build.x_outer), float(left_build.anchor_z) - torso_z)
-		var band_y := _band_top_at(theta_back, float(cup_build.centre_y) - 0.55 * float(cup_build.depth), float(cup_build.depth), theta_outer) + 0.2 * CM
+		var band_y := _band_top_at(theta_back, float(left_build.centre_y) - 0.55 * float(left_build.depth), float(left_build.depth), theta_outer) + 0.2 * CM
 		var hit := radial.hit(Vector3(0.0, band_y, torso_z), direction)
 		if hit.is_empty():
 			return _failure("Bra shoulder strap could not reach the rear underband.")
