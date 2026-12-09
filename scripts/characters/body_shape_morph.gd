@@ -146,7 +146,7 @@ static func update_normals_and_tangents(arrays: Array, normals: PackedVector3Arr
 	if tangent_value is PackedFloat32Array and (tangent_value as PackedFloat32Array).size() == old_vertices.size() * 4:
 		var tangents: PackedFloat32Array = tangent_value
 		for index in range(old_vertices.size()):
-			if not moved[index]:
+			if not touched[index]:
 				continue
 			var tangent := Vector3(tangents[index * 4], tangents[index * 4 + 1], tangents[index * 4 + 2])
 			var normal: Vector3 = normals[index]
