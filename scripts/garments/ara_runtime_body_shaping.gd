@@ -74,12 +74,15 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 	var signature := BodyShaping.signature(specs)
 	model_root.set_meta("ara_body_shape_specs", specs.duplicate(true))
 	model_root.set_meta("ara_body_shape_specs_by_garment", specs_by_garment.duplicate(true))
-	var shaped_landmarks := assembled.surface.duplicate(true)
-	for spec in specs:
-		var landmark_result := shape_surface(shaped_landmarks, spec)
-		if landmark_result.get("ok", false):
-			shaped_landmarks = landmark_result.surface
-	model_root.set_meta("ara_body_shape_joint_positions", shaped_landmarks.get("joint_positions", {}).duplicate(true))
+	var shaped_joints: Dictionary = assembled.surface.get("joint_positions", {}).duplicate(true)
+	for key in ["chest.L____tail", "chest.R____tail"]:
+		if not shaped_joints.has(key):
+			continue
+		var point := _as_vector3(shaped_joints[key]) * 0.1
+		var delta := BodyShaping.displace_all(PackedVector3Array([point]), specs)[0]
+		var shaped_point := (point + delta) * 10.0
+		shaped_joints[key] = [shaped_point.x, shaped_point.y, shaped_point.z]
+	model_root.set_meta("ara_body_shape_joint_positions", shaped_joints)
 	for key in grouped:
 		var entry: Dictionary = grouped[key]
 		var mesh: MeshInstance3D = entry.mesh
