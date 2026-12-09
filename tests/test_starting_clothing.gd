@@ -31,6 +31,12 @@ func _test_player_starting_clothing() -> void:
 	assert(not female.equipped_item_data.has("pants"), "Female starting skirt should not occupy or require the pants slot")
 	assert(female.equipped_item_data.has("skirt"), "Female player should start with the skirt in its independent slot")
 	assert(String(female.equipped_item_data["skirt"].get("id", "")) == "skirt")
+	var skirt_appearance: Dictionary = female.equipped_item_data["skirt"].get("garment_appearance", {})
+	assert(skirt_appearance.has("skirt_length_ratio"), "Female starting skirt should retain its generated length variation")
+	assert(skirt_appearance.has("skirt_hem_width_ratio"), "Female starting skirt should retain its generated hem-width variation")
+	assert(float(skirt_appearance.get("skirt_length_ratio", 0.0)) > 0.0, "Starting skirt length variation should be positive")
+	assert(float(skirt_appearance.get("skirt_hem_width_ratio", 0.0)) > 0.0, "Starting skirt hem-width variation should be positive")
+	assert(not female.equipped_item_data.has("armour") and not female.equipped_item_data.has("helmet") and not female.equipped_item_data.has("shoes"), "Female starting outfit should not retain unequipped outer armour or accessories")
 
 	var male_profile := female_profile.duplicate(true)
 	male_profile["name"] = "Test Male Adventurer"
