@@ -82,6 +82,8 @@ func _run() -> void:
 	await process_frame
 	assert(String(actor.garment_attachment_signatures.get("bikini_bottom", "")) != original_bottom_signature, "Changing bra body shaping must regenerate the equipped briefs against the new body")
 	assert(String(actor.garment_attachment_signatures.get("skirt", "")) != original_skirt_signature, "Changing bra body shaping must regenerate the equipped skirt against the new body")
+	var shaped_bottom_signature := String(actor.garment_attachment_signatures.get("bikini_bottom", ""))
+	var shaped_skirt_signature := String(actor.garment_attachment_signatures.get("skirt", ""))
 
 	# Change the underTop item while the actor is alive. The new item must be
 	# generated and shown, while the previous bra attachment is hidden.
@@ -90,6 +92,8 @@ func _run() -> void:
 	await process_frame
 	_assert_runtime_attachment(actor, "bikini_top")
 	assert(not _has_body_shape(actor), "Removing the shaping bra should restore the pristine anatomical body")
+	assert(String(actor.garment_attachment_signatures.get("bikini_bottom", "")) != shaped_bottom_signature, "Removing the bra should refit briefs to the restored body")
+	assert(String(actor.garment_attachment_signatures.get("skirt", "")) != shaped_skirt_signature, "Removing the bra should refit the skirt to the restored body")
 	assert(not _first_attachment_visible(actor, "bra"), "Replaced bra remained visible after changing the equipped item")
 	assert(clothing_state.equip_inventory_item("wren_runtime_bra"), "Bra should be re-equipable from inventory")
 	actor.apply_equipment_visuals(clothing_state.equipped_item_data)
