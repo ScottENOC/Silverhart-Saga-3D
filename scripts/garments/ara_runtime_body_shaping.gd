@@ -33,7 +33,7 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 		return ""
 	var specs: Array = []
 	var specs_by_garment: Dictionary = {}
-	if body_variant == "female":
+	if body_variant in ["female", "male"]:
 		var garment_ids: Array = garment_appearances.keys()
 		garment_ids.sort()
 		for garment_value in garment_ids:
