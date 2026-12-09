@@ -35,11 +35,22 @@ static func stock_for(merchant_id: String, tier: String, world_seconds: float) -
 	rng.seed = _stable_seed(seed_text)
 	var count := 2 if tier == "village" else 3
 	var available := garments.duplicate(true)
-	for index in range(mini(count, garments.size())):
+	var selected: Array[Dictionary] = []
+	for _index in range(mini(count, garments.size())):
 		if available.is_empty():
 			available = garments.duplicate(true)
 		var chosen_index := rng.randi_range(0, available.size() - 1)
-		var garment: Dictionary = available.pop_at(chosen_index)
+		selected.append(available.pop_at(chosen_index))
+	var has_bra := selected.any(func(entry: Dictionary) -> bool: return String(entry.get("garment_type", "")) == "bra")
+	if not has_bra and not selected.is_empty():
+		var bra_candidates: Array[Dictionary] = []
+		for garment in garments:
+			if String(garment.get("garment_type", "")) == "bra":
+				bra_candidates.append(garment)
+		if not bra_candidates.is_empty():
+			selected[0] = bra_candidates[rng.randi_range(0, bra_candidates.size() - 1)]
+	for index in range(selected.size()):
+		var garment: Dictionary = selected[index]
 		var stock_id := "%s:%d:%s:%d" % [merchant_id, refresh_index, String(garment.get("id", "")), index]
 		if _sold_stock_ids.has(stock_id):
 			continue
