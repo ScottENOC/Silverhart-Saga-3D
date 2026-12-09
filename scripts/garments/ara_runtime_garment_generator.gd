@@ -220,7 +220,7 @@ static func _build_garment_parts(
 				"front_coverage": float(fit.get("front_coverage", 0.8)),
 				"back_coverage": float(fit.get("back_coverage", 0.5)),
 				"leg_cut": float(fit.get("leg_cut", 0.2)),
-				"fabric_tension": float(appearance.get("fabric_tension", 0.6)),
+				"fabric_tension": float(fit.get("fabric_tension", appearance.get("fabric_tension", 0.6))),
 				"bottom_cut": String(appearance.get("bottom_cut", "string"))
 			}
 			var bottom := AraRuntimeBikiniBottomGeometry.build(body, options)
