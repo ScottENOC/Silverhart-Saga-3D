@@ -98,7 +98,7 @@ func _refresh_slots() -> void:
 		button.disabled = mode == "load" and not occupied
 		button.pressed.connect(_on_slot_pressed.bind(slot_id, occupied))
 		row.add_child(button)
-		if mode == "load" and occupied and not ironman and slot_id.begins_with("slot_"):
+		if mode == "load" and occupied and not ironman and slot_id != "ironman_run":
 			var delete_button := Button.new()
 			delete_button.text = "Delete"
 			delete_button.tooltip_text = "Delete this saved game"
