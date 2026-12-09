@@ -24,6 +24,7 @@ var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var body_shape_signature: String = ""
+var body_shape_specs: Array = []
 var _last_equipped_item_data: Dictionary = {}
 const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
@@ -89,6 +90,8 @@ func configure(glb_path: String) -> bool:
 		remove_child(animation_source_root)
 		animation_source_root.queue_free()
 	model_root = null
+	body_shape_signature = ""
+	body_shape_specs.clear()
 	animation_source_root = null
 	skeleton_retargeter = null
 	animation_player = null
@@ -456,8 +459,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var bra_value: Variant = garment_appearances.get("bra", {})
 		var bra_appearance: Dictionary = bra_value if bra_value is Dictionary else {}
 		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, bra_appearance)
+		var stored_specs: Variant = model_root.get_meta("ara_body_shape_specs", [])
+		body_shape_specs = stored_specs.duplicate(true) if stored_specs is Array else []
 	else:
 		body_shape_signature = ""
+		body_shape_specs.clear()
 
 	# Reset previous attachments first. A failed/missing replacement must never
 	# hide the source garment and leave a character naked.
@@ -485,6 +491,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					old_instance.queue_free()
 			garment_attachments[garment_id] = new_attachments[garment_id]
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+			OutfitFit.mark_fitted(new_attachments[garment_id], body_shape_specs, GarmentCatalog.get_wear_slot(garment_id), GarmentCatalog.get_fits_over_slots(garment_id))
 		if generated_batch.has("diagnostics"):
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 
@@ -497,6 +504,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if appearance is Dictionary and not appearance.is_empty():
 				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+	_refresh_outfit_fit(visible_garments)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
@@ -537,6 +545,38 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for slot in equipment_prop_ids:
 		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
 	refresh_portrait()
+
+
+func _refresh_outfit_fit(visible_garments: Array[String]) -> void:
+	if model_root == null or not is_instance_valid(model_root):
+		return
+	var bodies: Array = []
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(model_root, meshes)
+	for mesh_instance in meshes:
+		if hair_instances.has(mesh_instance) or bool(mesh_instance.get_meta("ara_external_garment", false)):
+			continue
+		bodies.append(mesh_instance)
+	var worn: Array = []
+	for garment_id in visible_garments:
+		var instances: Array = garment_attachments.get(garment_id, [])
+		if instances.is_empty():
+			continue
+		var slot := GarmentCatalog.get_wear_slot(garment_id)
+		if slot.is_empty():
+			continue
+		var spec: Dictionary = body_shape_specs[0] if garment_id == "bra" and not body_shape_specs.is_empty() else {}
+		worn.append({
+			"id": garment_id,
+			"slot": slot,
+			"fits_over": GarmentCatalog.get_fits_over_slots(garment_id),
+			"spec": spec,
+			"instances": instances,
+			"generated": RUNTIME_GENERATED_GARMENTS.has(garment_id)
+		})
+	var stale := OutfitFit.refresh(model_root, bodies, worn)
+	for garment_id in stale:
+		push_warning("Generated garment %s was fitted for a different body shape and needs regeneration for %s." % [garment_id, character_id])
 
 
 static func _safe_text(value: Variant, fallback: String = "") -> String:
