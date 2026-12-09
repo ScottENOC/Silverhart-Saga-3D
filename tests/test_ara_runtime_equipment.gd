@@ -15,6 +15,8 @@ func _run() -> void:
 		assert(ResourceLoader.exists(GARMENT_ROOT + garment), "Missing generated runtime garment: %s" % garment)
 
 	var female := ACTOR_SCRIPT.new() as AraCharacterActor
+	assert(female._garment_asset_id("halter_bra_lace") == "bra", "Legacy lace-bra saves should migrate to the runtime bra generator")
+	assert(female._garment_asset_id("halter_bra_fishnet") == "bra", "Legacy fishnet-bra saves should migrate to the runtime bra generator")
 	root.add_child(female)
 	assert(female.configure(FEMALE_BODY), "Could not configure female Ara body")
 	female.apply_player_profile({"body_variant": "female"})
