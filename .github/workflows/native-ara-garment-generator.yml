@@ -84,6 +84,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_parametric_pants_geometry.gd
       - name: Test developer tailor and clothing service delivery
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_clothing_service.gd
+      - name: Test pants fit controls invalidate runtime meshes
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_tailor_runtime_controls.gd
       - name: Test Godot mesh winding at the native garment adapter
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_adapter.gd
       - name: Test named skin binds on Wren's imported model
