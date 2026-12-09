@@ -46,14 +46,12 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 static func _apply_wren_tights(state: CharacterState) -> bool:
 	if state == null:
 		return false
-	var changed := false
 	if not state.equipped_item_data.has("pants") or String(state.equipped_item_data.get("pants", {}).get("garment_visual", "")) != "trousers":
 		if state.equipped_item_data.has("pants"):
 			state.unequip_equipment_slot("pants")
 		var tights := ItemCatalog.create_instance("trousers", "wren_parametric_tights")
 		if tights.is_empty() or not state.add_inventory_item(tights) or not state.equip_inventory_item("wren_parametric_tights"):
 			return false
-		changed = true
 	var equipped: Dictionary = state.equipped_item_data.get("pants", {}).duplicate(true)
 	var appearance: Dictionary = {
 		"material_id": "solid",
@@ -71,6 +69,8 @@ static func _apply_wren_tights(state: CharacterState) -> bool:
 		"elasticity": 1.0,
 		"back_ruching": 1.0
 	}
+	if equipped.get("garment_appearance", {}) == appearance:
+		return false
 	equipped["garment_appearance"] = appearance
 	state.equipped_item_data["pants"] = equipped
 	var instance_id := String(equipped.get("instance_id", ""))
@@ -80,7 +80,7 @@ static func _apply_wren_tights(state: CharacterState) -> bool:
 			item["garment_appearance"] = appearance.duplicate(true)
 			state.inventory[index] = item
 			break
-	return true or changed
+	return true
 
 static func _profile_declares_clothing(npc_profile: Dictionary) -> bool:
 	# A present field is an authored decision even when its value is "none".
