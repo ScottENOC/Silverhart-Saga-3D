@@ -3,7 +3,7 @@ extends RefCounted
 ## Applies the same deterministic support/compression field to the live Ara body
 ## and supplies a reversible body signature for outfit regeneration.
 
-static func refresh_model(model_root: Node3D, body_variant: String, bra_appearance: Dictionary) -> String:
+static func refresh_model(model_root: Node3D, body_variant: String, garment_appearances: Dictionary) -> String:
 	if model_root == null or not is_instance_valid(model_root):
 		return ""
 	model_root.set_meta("ara_body_shape_specs", [])
@@ -19,15 +19,35 @@ static func refresh_model(model_root: Node3D, body_variant: String, bra_appearan
 	if not assembled.get("ok", false):
 		return ""
 	var specs: Array = []
-	if body_variant == "female" and not bra_appearance.is_empty():
-		var fit: Dictionary = bra_appearance.get("fit_sliders", {})
-		var support := clampf(float(fit.get("support", bra_appearance.get("support", 0.0))), 0.0, 1.0)
-		var compression := clampf(float(fit.get("compression", bra_appearance.get("compression", 0.0))), 0.0, 1.0)
-		var firmness := clampf(float(fit.get("firmness", bra_appearance.get("firmness", 0.5))), 0.0, 1.0)
-		if support > 0.0001 or compression > 0.0001:
+	var specs_by_garment: Dictionary = {}
+	if body_variant == "female":
+		var garment_ids: Array = garment_appearances.keys()
+		garment_ids.sort()
+		for garment_value in garment_ids:
+			var garment_id := String(garment_value)
+			var appearance_value: Variant = garment_appearances.get(garment_id, {})
+			if not appearance_value is Dictionary:
+				continue
+			var appearance: Dictionary = appearance_value
+			var entry := GarmentCatalog.get_garment_for_visual(garment_id)
+			var profile: Dictionary = entry.get("fit_profile", {})
+			var morph: Dictionary = profile.get("body_morph", {}).duplicate(true)
+			var appearance_morph: Dictionary = appearance.get("body_morph", {})
+			for key in appearance_morph:
+				morph[key] = appearance_morph[key]
+			var fit: Dictionary = appearance.get("fit_sliders", {})
+			for key in ["support", "compression", "firmness"]:
+				if fit.has(key):
+					morph[key] = fit[key]
+			var support := clampf(float(morph.get("support", 0.0)), 0.0, 1.0)
+			var compression := clampf(float(morph.get("compression", 0.0)), 0.0, 1.0)
+			var firmness := clampf(float(morph.get("firmness", 0.5)), 0.0, 1.0)
+			if support <= 0.0001 and compression <= 0.0001:
+				continue
 			var spec := BodyShaping.make_spec(assembled.surface, support, compression, firmness)
 			if not spec.is_empty() and BodyShaping.validate_spec(spec).is_empty():
 				specs.append(spec)
+				specs_by_garment[garment_id] = spec
 	if specs.is_empty():
 		return ""
 	var grouped: Dictionary = {}
@@ -52,6 +72,7 @@ static func refresh_model(model_root: Node3D, body_variant: String, bra_appearan
 		return ""
 	var signature := BodyShaping.signature(specs)
 	model_root.set_meta("ara_body_shape_specs", specs.duplicate(true))
+	model_root.set_meta("ara_body_shape_specs_by_garment", specs_by_garment.duplicate(true))
 	var shaped_landmarks := assembled.surface.duplicate(true)
 	for spec in specs:
 		var landmark_result := shape_surface(shaped_landmarks, spec)
