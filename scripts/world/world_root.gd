@@ -171,6 +171,10 @@ func _on_dev_tailor_requested(garment_id: String, appearance: Dictionary) -> voi
 		campaign_hud.show_social_notification("Developer tailor created %s." % String(collected[0].get("item", {}).get("name", garment_id)))
 
 func _on_character_created(profile: Dictionary) -> void:
+	var requested_ironman := bool(profile.get("ironman_mode", false))
+	SaveManager.configure_run(requested_ironman, false)
+	if requested_ironman and pending_save_data.is_empty():
+		SaveManager.begin_ironman_run()
 	loading_layer.visible = true
 	if pending_save_data.is_empty():
 		CampaignClothingService.restore_sold_stock({})
