@@ -457,6 +457,15 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_attachments[garment_id] = new_attachments[garment_id]
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
 
+	for existing_garment_variant in garment_attachments.keys():
+		var existing_garment_id := String(existing_garment_variant)
+		if visible_garments.has(existing_garment_id):
+			continue
+		for old_instance in garment_attachments.get(existing_garment_id, []):
+			if is_instance_valid(old_instance):
+				old_instance.queue_free()
+		garment_attachments.erase(existing_garment_id)
+		garment_attachment_signatures.erase(existing_garment_id)
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		var appearance: Variant = garment_appearances.get(garment_id, {})
