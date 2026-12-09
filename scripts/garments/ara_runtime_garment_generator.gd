@@ -52,7 +52,8 @@ static func attach_equipped_garments(
 		body,
 		float(body_shape_appearance.get("bra_support", 0.0)),
 		float(body_shape_appearance.get("bra_compression", 0.0)),
-		float(body_shape_appearance.get("bra_firmness", 0.5))
+		float(body_shape_appearance.get("bra_firmness", 0.5)),
+		float(body_shape_appearance.get("bra_cup_thickness_cm", 0.6))
 	)
 	if not body_shape_spec.is_empty():
 		AraRuntimeBodyShaping.shape_body(body, body_shape_spec)
