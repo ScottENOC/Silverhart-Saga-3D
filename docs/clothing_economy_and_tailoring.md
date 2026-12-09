@@ -1,11 +1,12 @@
 # Clothing economy and tailoring
 
-The live clothing economy currently targets only the three fitted Ara runtime visuals:
+The live clothing economy supports the fitted Ara runtime visuals:
+- `bra` (catalogue style `standard_bra`)
 - `bikini_top`
 - `bikini_bottom`
 - `skirt`
 
-The supported list lives in `CampaignClothingService.SUPPORTED_VISUALS`. The service resolves the item/style metadata through `GarmentCatalog`, so future garment types can be added by extending the catalogue and the supported visual list after their runtime geometry is implemented. Shop and tailor transactions do not assume a fixed number of garment types.
+The supported list lives in `CampaignClothingService.SUPPORTED_VISUALS`. The service resolves each visual through `GarmentCatalog.get_garment_for_visual`, so the catalogue style ID can differ from the equipped visual ID (as it does for `standard_bra`). Shop and tailor transactions do not assume a fixed number of garment types.
 
 ## General stores
 
@@ -24,8 +25,9 @@ The paid interface is available from the in-game Menu under **Tailor / collect o
 ## Appearance controls
 
 - All supported garments: fabric, custom hex colour and opacity/transparency.
+- Bra: coverage, cup thickness, back-band height, shoulder-strap width, strapless mode, support, compression and firmness. Support/compression/firmness drive the runtime body-shape field; outer garments fitted over `underTop` follow the resulting shape and clear the cup footprint.
 - Bikini bottom: rise, front coverage, back coverage and leg cut.
 - Skirt: length, hem width, waist/top position, hem depth, flare start, flare curve, looseness and ease.
 - Bikini top: material, colour and opacity; no unsupported shape sliders are exposed because its current runtime geometry does not consume any.
 
-Only settings consumed by the current runtime generator are exposed. When more garment geometry is implemented, its controls can be added to the catalogue-driven interface without changing the order persistence model.
+Only settings consumed by the current runtime generator are exposed. Bra parameters are saved on the equipped item's appearance dictionary, so changing garments or reloading a character does not rely on per-character GLB defaults. The current layer-fit pass handles bra-under-outerwear; arbitrary triangle-to-triangle clearance for every layer combination remains future work.
