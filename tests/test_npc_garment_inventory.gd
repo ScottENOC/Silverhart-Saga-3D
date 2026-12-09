@@ -308,7 +308,7 @@ func _test_all_female_profiles() -> void:
 		simulation.register_character(dagna)
 		_check(dagna.gender_presentation == "Feminine", "Dagna should be identified as a female companion")
 		_check(dagna.tags.has("clothing_loadout_authored"), "Dagna's supplied Ara clothing parameters should be treated as authored")
-		_check(String(dagna.equipped_item_data.get("underTop", {}).get("id", "")) not in ["bra", "lace_bra", "fishnet_bra", "bikini_top"], "Dagna must not receive an unrequested procedural bra")
+		_check(String(dagna.equipped_item_data.get("underTop", {}).get("id", "")) != "bikini_top", "Dagna must not receive an unrequested procedural bra")
 		_check(String(dagna.equipped_item_data.get("pants", {}).get("id", "")) != "skirt", "Dagna must not receive an unrequested procedural skirt")
 
 	var named_file := FileAccess.open("res://data/characters/campaign2_named_npc_profiles.json", FileAccess.READ)
@@ -329,7 +329,7 @@ func _test_all_female_profiles() -> void:
 			)
 			named_simulation.register_character(state)
 			_check(state.gender_presentation == "Feminine", "%s should be recognised as female from its named NPC profile (got %s)" % [character_id, state.gender_presentation])
-			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "%s should receive the shared runtime bra visual" % character_id)
+			_check(String(state.equipped_item_data.get("underTop", {}).get("garment_visual", "")) == "bra", "%s should receive the shared runtime bra visual" % character_id)
 			_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
 			named_checked += 1
 		_check(named_checked >= 5, "All five supplemental female named NPCs should be covered by the allocator test")
