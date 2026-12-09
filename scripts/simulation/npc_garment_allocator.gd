@@ -20,7 +20,8 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
-		return _apply_companion_overrides(state) or wren_changed
+		var wren_override_changed := _apply_companion_overrides(state)
+		return wren_changed or wren_override_changed
 	# PR #821 could persist clothing_loadout_authored on every legacy Ara profile,
 	# including NPCs whose only clothing data was default "none". Migrate those
 	# empty saved states unless they carry the new explicit-unclothed marker.
