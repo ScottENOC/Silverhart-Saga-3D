@@ -2,7 +2,7 @@ name: Native Ara garment generator
 
 on:
   push:
-    branches: [feature/native-garment-engine-adapter]
+    branches: [feature/native-garment-engine-adapter, feat/parametric-pants-20261209]
   pull_request:
     branches: [dev]
     paths:
