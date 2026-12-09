@@ -38,8 +38,8 @@ func _run() -> void:
 	outfit_root.add_child(bra_instance)
 	outfit_root.add_child(shirt_instance)
 	var worn: Array = [
-		{"id": "bra", "slot": "underTop", "fits_over": [], "spec": {}, "instances": [bra_instance], "generated": true, "geometry_signature": "bra-padding-0"},
-		{"id": "shirt", "slot": "shirt", "fits_over": ["underTop"], "spec": {}, "instances": [shirt_instance], "generated": false, "geometry_signature": "shirt-base"}
+		{"id": "bra", "slot": "underTop", "fits_over": [], "layer_order": 10, "coverage_regions": ["chest"], "spec": {}, "instances": [bra_instance], "generated": true, "geometry_signature": "bra-padding-0"},
+		{"id": "shirt", "slot": "shirt", "fits_over": [], "layer_order": 30, "coverage_regions": ["torso"], "spec": {}, "instances": [shirt_instance], "generated": false, "geometry_signature": "shirt-base"}
 	]
 	var stale := OutfitFit.refresh(outfit_root, [body_instance], worn)
 	assert(stale.is_empty(), "Current outfit geometry should not require regeneration")
