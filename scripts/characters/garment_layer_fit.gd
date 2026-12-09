@@ -41,9 +41,13 @@ static func build(pristine: ArrayMesh, to_spec: Transform3D, specs: Array, follo
 			points[i] = to_spec * local[i]
 		var shaped := points.duplicate()
 		if follow_body and not specs.is_empty():
-			var delta := BodyShaping.displace_all(points, specs)
+			var points_metres := PackedVector3Array()
+			points_metres.resize(points.size())
 			for i in range(points.size()):
-				shaped[i] += delta[i]
+				points_metres[i] = points[i] * 0.1
+			var delta_metres := BodyShaping.displace_all(points_metres, specs)
+			for i in range(points.size()):
+				shaped[i] += delta_metres[i] * 10.0
 		var reps := PackedInt32Array()
 		reps.resize(points.size())
 		reps.fill(-1)
@@ -189,7 +193,7 @@ static func _lower_surface(layers: Array, bounds: AABB) -> TriangleGrid:
 				if bounds.has_point(points[i]):
 					inside[i] = 1
 			var indices: Variant = arrays[Mesh.ARRAY_INDEX]
-			var triangle_count := (indices as PackedInt32Array).size() / 3 if indices is PackedInt32Array else vertices.size() / 3
+			var triangle_count := floori(float((indices as PackedInt32Array).size()) / 3.0) if indices is PackedInt32Array else floori(float(vertices.size()) / 3.0)
 			for triangle in range(triangle_count):
 				var a := int(indices[triangle * 3]) if indices is PackedInt32Array else triangle * 3
 				var b := int(indices[triangle * 3 + 1]) if indices is PackedInt32Array else triangle * 3 + 1
@@ -211,7 +215,7 @@ static func _accumulate_normals(work: Array[Dictionary], normals: PackedVector3A
 		if not indices is PackedInt32Array:
 			continue
 		var list: PackedInt32Array = indices
-		for triangle in range(list.size() / 3):
+		for triangle in range(floori(float(list.size()) / 3.0)):
 			var a := list[triangle * 3]
 			var b := list[triangle * 3 + 1]
 			var c := list[triangle * 3 + 2]
