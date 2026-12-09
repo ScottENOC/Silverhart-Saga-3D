@@ -27,7 +27,7 @@ var body_shape_signature: String = ""
 var body_shape_specs: Array = []
 var body_shape_specs_by_garment: Dictionary = {}
 var _last_equipped_item_data: Dictionary = {}
-const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
+const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "briefs", "lace_briefs", "fishnet_briefs", "skirt"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -238,9 +238,21 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
 			instance.visible = true
-			if instance is GeometryInstance3D and render_priority >= 0:
-				instance.render_priority = clampi(render_priority, 0, 127)
+			if instance is MeshInstance3D and render_priority >= 0:
+				_set_mesh_render_priority(instance, render_priority)
 
+
+func _set_mesh_render_priority(mesh_instance: MeshInstance3D, render_priority: int) -> void:
+	if mesh_instance.mesh == null:
+		return
+	var priority := clampi(render_priority, 0, 127)
+	for surface in range(mesh_instance.mesh.get_surface_count()):
+		var active_material := mesh_instance.get_active_material(surface)
+		if not active_material is BaseMaterial3D:
+			continue
+		var layered_material := active_material.duplicate() as BaseMaterial3D
+		layered_material.render_priority = priority
+		mesh_instance.set_surface_override_material(surface, layered_material)
 
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
@@ -250,7 +262,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			for key in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "strapless"]:
 				if appearance.has(key):
 					geometry[key] = appearance[key]
-		"bikini_bottom":
+		"bikini_bottom", "briefs", "lace_briefs", "fishnet_briefs":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
 			geometry["bottom_cut"] = appearance.get("bottom_cut", "string")
