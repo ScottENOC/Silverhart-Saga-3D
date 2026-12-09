@@ -96,6 +96,7 @@ func _test_legacy_player_bra_migration() -> void:
 	var bra: Dictionary = migrated.equipped_item_data.get("underTop", {})
 	assert(String(bra.get("id", "")) == "bra", "Loading an existing player save should migrate the bikini top item to the new bra item")
 	assert(String(bra.get("garment_style_id", "")) == "standard_bra", "Migrated player bra should use the standard bra catalogue style")
+	assert(String(bra.get("garment_visual", "")) == "bra" and String(bra.get("equipment_slot", "")) == "underTop", "Migrated player item should use the runtime bra visual and foundation slot")
 	assert(String(bra.get("instance_id", "")) == "player_old_bikini_top", "Bra migration should preserve the equipped item's stable instance ID")
 	assert(String(migrated.equipment.get("underTop", "")) == "bra", "The equipment index should match the migrated item")
 	var appearance: Dictionary = bra.get("garment_appearance", {})
