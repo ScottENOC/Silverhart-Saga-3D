@@ -273,6 +273,98 @@ static func _update_tangents(arrays: Array, transform_to_reference: Transform3D,
 	arrays[Mesh.ARRAY_TANGENT] = tangents
 
 
+static func displace_all(points: PackedVector3Array, specs: Array) -> PackedVector3Array:
+	var output := PackedVector3Array()
+	output.resize(points.size())
+	for index in range(points.size()):
+		var delta := Vector3.ZERO
+		for spec_value in specs:
+			if spec_value is Dictionary:
+				delta += displacement(points[index], spec_value)
+		output[index] = delta
+	return output
+
+
+## Generic ArrayMesh rebuild hook used by runtime garment-layer fitting.
+static func rebuild(pristine: ArrayMesh, modify: Callable) -> ArrayMesh:
+	if pristine == null:
+		return null
+	var rebuilt := ArrayMesh.new()
+	rebuilt.resource_name = pristine.resource_name
+	rebuilt.blend_shape_mode = pristine.blend_shape_mode
+	for index in range(pristine.get_blend_shape_count()):
+		rebuilt.add_blend_shape(pristine.get_blend_shape_name(index))
+	var changed_any := false
+	for surface in range(pristine.get_surface_count()):
+		var arrays: Array = pristine.surface_get_arrays(surface).duplicate(true)
+		var blend_shapes: Array = pristine.surface_get_blend_shape_arrays(surface).duplicate(true)
+		if bool(modify.call(surface, arrays)):
+			changed_any = true
+		for blend_index in range(blend_shapes.size()):
+			var blend_arrays: Array = blend_shapes[blend_index]
+			modify.call(surface, blend_arrays)
+			blend_shapes[blend_index] = blend_arrays
+		var flags := 0
+		var vertices: Variant = arrays[Mesh.ARRAY_VERTEX]
+		var bones: Variant = arrays[Mesh.ARRAY_BONES]
+		if vertices is PackedVector3Array and bones is PackedInt32Array and (bones as PackedInt32Array).size() == (vertices as PackedVector3Array).size() * 8:
+			flags |= Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		rebuilt.add_surface_from_arrays(pristine.surface_get_primitive_type(surface), arrays, blend_shapes, {}, flags)
+		rebuilt.surface_set_name(surface, pristine.surface_get_name(surface))
+		rebuilt.surface_set_material(surface, pristine.surface_get_material(surface))
+	return rebuilt if changed_any else null
+
+
+## Face-normal delta update preserving authored smoothing across UV seams.
+static func update_normals_and_tangents(arrays: Array, normals: PackedVector3Array, indices: PackedInt32Array, old_vertices: PackedVector3Array, new_vertices: PackedVector3Array, moved: PackedByteArray) -> void:
+	var sums_old := PackedVector3Array()
+	var sums_new := PackedVector3Array()
+	sums_old.resize(old_vertices.size())
+	sums_new.resize(old_vertices.size())
+	sums_old.fill(Vector3.ZERO)
+	sums_new.fill(Vector3.ZERO)
+	var touched := PackedByteArray()
+	touched.resize(old_vertices.size())
+	for offset in range(0, indices.size() - 2, 3):
+		var a := indices[offset]
+		var b := indices[offset + 1]
+		var c := indices[offset + 2]
+		if not (moved[a] != 0 or moved[b] != 0 or moved[c] != 0):
+			continue
+		var old_normal := (old_vertices[c] - old_vertices[a]).cross(old_vertices[b] - old_vertices[a])
+		var new_normal := (new_vertices[c] - new_vertices[a]).cross(new_vertices[b] - new_vertices[a])
+		for vertex in [a, b, c]:
+			if moved[vertex] != 0:
+				sums_old[vertex] += old_normal
+				sums_new[vertex] += new_normal
+				touched[vertex] = 1
+	var updated := normals.duplicate()
+	for vertex in range(normals.size()):
+		if touched[vertex] == 0:
+			continue
+		var old_face := sums_old[vertex].normalized()
+		var new_face := sums_new[vertex].normalized()
+		if old_face.length_squared() <= 1.0e-16 or new_face.length_squared() <= 1.0e-16:
+			continue
+		var source_normal := normals[vertex].normalized()
+		var shifted := source_normal + (new_face - old_face)
+		updated[vertex] = shifted.normalized() if shifted.length_squared() > 1.0e-16 else source_normal
+	arrays[Mesh.ARRAY_NORMAL] = updated
+	if arrays.size() > Mesh.ARRAY_TANGENT and arrays[Mesh.ARRAY_TANGENT] is PackedFloat32Array:
+		var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT].duplicate()
+		if tangents.size() == normals.size() * 4:
+			for vertex in range(normals.size()):
+				if touched[vertex] == 0:
+					continue
+				var offset := vertex * 4
+				var tangent := Vector3(tangents[offset], tangents[offset + 1], tangents[offset + 2])
+				tangent = (tangent - updated[vertex] * tangent.dot(updated[vertex])).normalized()
+				tangents[offset] = tangent.x
+				tangents[offset + 1] = tangent.y
+				tangents[offset + 2] = tangent.z
+			arrays[Mesh.ARRAY_TANGENT] = tangents
+
+
 static func _body_normals(body: AraRuntimeBody) -> PackedFloat32Array:
 	var sums := PackedVector3Array()
 	sums.resize(body.info.size())
