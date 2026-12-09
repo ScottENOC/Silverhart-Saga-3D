@@ -68,11 +68,17 @@ func nearest_signed(point: Vector3, maximum_distance: float = 0.05) -> Dictionar
 					var triangle: Dictionary = _triangles[int(triangle_id)]
 					var closest := _closest_point(point, triangle.a, triangle.b, triangle.c)
 					var normal: Vector3 = triangle.normal
-					var signed := (point - closest).dot(normal)
-					var distance := absf(signed)
-					if distance < best_distance:
-						best_distance = distance
-						best = {"valid": true, "distance": signed, "normal": normal, "point": closest}
+					var delta := point - closest
+					var euclidean := delta.length()
+					if euclidean >= best_distance:
+						continue
+					var signed := delta.dot(normal)
+					var push_normal := normal
+					if euclidean > absf(signed) + 0.00001 and euclidean > 0.000001:
+						push_normal = delta.normalized() if signed >= 0.0 else -delta.normalized()
+						signed = euclidean if signed >= 0.0 else -euclidean
+					best_distance = euclidean
+					best = {"valid": true, "distance": signed, "normal": push_normal, "point": closest}
 	return best if not best.is_empty() else {"valid": false}
 
 
