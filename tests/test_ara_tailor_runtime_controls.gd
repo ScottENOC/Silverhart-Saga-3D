@@ -16,7 +16,18 @@ func _initialize() -> void:
 		"skirt_ease_ratio": 0.012,
 		"skirt_top_ease_ratio": 0.006,
 		"skirt_profile": [],
-		"skirt_slits": []
+		"skirt_slits": [],
+		"top": 0.5,
+		"length_ratio": 0.46,
+		"hem_width_ratio": 1.75,
+		"hem_depth_ratio": 0.9,
+		"flare_start": 0.25,
+		"flare_curve": 1.2,
+		"looseness": 0.7,
+		"ease_ratio": 0.012,
+		"top_ease_ratio": 0.006,
+		"profile": [],
+		"slits": []
 	}
 	var signature := actor._runtime_garment_geometry_signature("skirt", baseline)
 	for key in baseline:
