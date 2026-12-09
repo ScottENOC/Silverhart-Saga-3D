@@ -108,11 +108,41 @@ func _test_legacy_player_bra_migration() -> void:
 		assert(String(regions.get(region_id, {}).get("colour", "")) == "#AABBCC", "New %s region should inherit the old cup colour" % region_id)
 		assert(is_equal_approx(float(regions.get(region_id, {}).get("opacity", 0.0)), 0.42), "New %s region should inherit the old cup opacity" % region_id)
 
+	var legacy_wren_appearance := {
+		"material_id": "solid",
+		"colour_id": "black",
+		"colour": "#080808",
+		"opacity": 0.9,
+		"regions": {
+			"cups": {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9},
+			"straps": {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9}
+		}
+	}
+	var legacy_wren_item := legacy_item.duplicate(true)
+	legacy_wren_item["instance_id"] = "wren_old_bikini_top"
+	legacy_wren_item["garment_appearance"] = legacy_wren_appearance
+	var wren_data := {
+		"id": "wren_talbot",
+		"display_name": "Wren",
+		"side": "player",
+		"equipment": {"underTop": "bikini_top"},
+		"equipped_item_data": {"underTop": legacy_wren_item},
+		"inventory": [legacy_wren_item.duplicate(true)]
+	}
+	var migrated_wren: CharacterState = CHARACTER_STATE.from_dict(wren_data)
+	var wren_bra: Dictionary = migrated_wren.equipped_item_data.get("underTop", {})
+	var wren_appearance: Dictionary = wren_bra.get("garment_appearance", {})
+	assert(String(wren_bra.get("id", "")) == "bra" and String(wren_bra.get("garment_style_id", "")) == "standard_bra", "Loading Wren's existing save should migrate her legacy top to standard_bra")
+	assert(String(wren_appearance.get("colour", "")) == "#080808" and is_equal_approx(float(wren_appearance.get("opacity", 0.0)), 0.9), "Wren save migration should preserve her existing black colour and opacity")
+	assert(String(migrated_wren.equipment.get("underTop", "")) == "bra", "Wren's equipment index should point to the migrated bra")
+	assert(not migrated_wren.inventory.is_empty() and String(migrated_wren.inventory[0].get("id", "")) == "bra", "Wren's migrated bra should remain in her inventory")
+	assert(String(wren_bra.get("instance_id", "")) == "wren_old_bikini_top", "Wren's bra migration should preserve its stable item instance ID")
+
 	var authored_npc_data := player_data.duplicate(true)
 	authored_npc_data["id"] = "authored_npc"
 	authored_npc_data["side"] = "neutral"
 	var authored_npc: CharacterState = CHARACTER_STATE.from_dict(authored_npc_data)
-	assert(String(authored_npc.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Explicitly authored NPC bikini tops must not be migrated by the player-only save migration")
+	assert(String(authored_npc.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Other NPC authored bikini tops must remain unchanged by the player/Wren save migration")
 
 
 func _test_npc_clothing_inventory() -> void:
