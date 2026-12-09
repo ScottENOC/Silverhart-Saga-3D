@@ -44,13 +44,20 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 static func _apply_wren_tights(state: CharacterState) -> bool:
 	if state == null:
 		return false
-	if not state.equipped_item_data.has("pants") or String(state.equipped_item_data.get("pants", {}).get("garment_visual", "")) != "trousers":
-		if state.equipped_item_data.has("pants"):
-			state.unequip_equipment_slot("pants")
+	# Ordinary trousers and Wren tights share a visual ID; use the stable item instance ID.
+	var equipped_before: Dictionary = state.equipped_item_data.get("pants", {})
+	if String(equipped_before.get("instance_id", "")) != "wren_parametric_tights":
+		if state.equipped_item_data.has("pants") and not state.unequip_equipment_slot("pants"):
+			return false
 		var tights := ItemCatalog.create_instance("trousers", "wren_parametric_tights")
-		if tights.is_empty() or not state.add_inventory_item(tights) or not state.equip_inventory_item("wren_parametric_tights"):
+		if tights.is_empty():
+			return false
+		tights["garment_style_id"] = "wren_ruched_tights"
+		tights["garment_visual"] = "trousers"
+		if not state.add_inventory_item(tights) or not state.equip_inventory_item("wren_parametric_tights"):
 			return false
 	var equipped: Dictionary = state.equipped_item_data.get("pants", {}).duplicate(true)
+	equipped["garment_style_id"] = "wren_ruched_tights"
 	var appearance: Dictionary = {
 		"material_id": "solid",
 		"colour_id": "black",
