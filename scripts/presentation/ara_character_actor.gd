@@ -454,9 +454,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			"helmet":
 				helmet_id = item_id
 
-	# Recompute the body from the currently equipped foundation garment before
+	# Recompute the body from all currently equipped body-shaping garments before
 	# generating any clothing. Removing or changing the bra restores the pristine
-	# body first, so the displacement is never accumulated or applied twice.
+	# body first, so displacements are never accumulated or applied twice.
 	if model_root != null and is_instance_valid(model_root):
 		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
 		var stored_specs: Variant = model_root.get_meta("ara_body_shape_specs", [])
