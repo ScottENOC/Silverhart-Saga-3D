@@ -9,6 +9,8 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 	model_root.set_meta("ara_body_shape_specs", [])
 	model_root.set_meta("ara_body_shape_specs_by_garment", {})
 	model_root.set_meta("ara_body_shape_joint_positions", {})
+	model_root.set_meta("ara_body_reference_mesh", null)
+	model_root.set_meta("ara_body_reference_surface_indices", [])
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh in meshes:
@@ -16,6 +18,16 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
 	if not extracted.get("ok", false):
 		return ""
+	var reference_mesh := extracted.get("referenceMesh") as MeshInstance3D
+	model_root.set_meta("ara_body_reference_mesh", reference_mesh)
+	var reference_indices: Array[int] = []
+	for surface_value in extracted.get("surfaces", []):
+		if not surface_value is Dictionary:
+			continue
+		var surface: Dictionary = surface_value
+		if surface.get("mesh_instance") == reference_mesh and bool(surface.get("is_anatomy", false)):
+			reference_indices.append(int(surface.get("surface_index", -1)))
+	model_root.set_meta("ara_body_reference_surface_indices", reference_indices)
 	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
 	if not assembled.get("ok", false):
 		return ""
