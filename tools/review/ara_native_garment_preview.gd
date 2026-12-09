@@ -127,6 +127,9 @@ func _run() -> void:
 				"pants": equipped_skirt.get("id", "")
 			},
 			"pants_visual": String(equipped_skirt.get("garment_visual", "")),
+			"pants_instance_id": String(equipped_skirt.get("instance_id", "")),
+			"pants_style_id": String(equipped_skirt.get("garment_style_id", "")),
+			"pants_appearance": equipped_skirt.get("garment_appearance", {}).duplicate(true),
 			"runtime_parts": {
 				"bikini_top": actor.garment_attachments.bikini_top.size(),
 				"bikini_bottom": actor.garment_attachments.bikini_bottom.size(),
@@ -134,7 +137,7 @@ func _run() -> void:
 			}
 		})
 		_create_camera(actor.model_root)
-		for view in ["front", "right"]:
+		for view in (["front", "right", "back"] if String(wearer_data.id) == "companion_wren_talbot" else ["front", "right"]):
 			_position_camera(view)
 			await process_frame
 			await process_frame
@@ -196,6 +199,22 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 	if not NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile):
 		_fail("NPC starting garment allocator did not change inventory for " + character_id)
 		return null
+	if character_id == "companion_wren_talbot":
+		var wren_pants: Dictionary = state.equipped_item_data.get("pants", {})
+		var wren_appearance: Dictionary = wren_pants.get("garment_appearance", {})
+		var fit: Dictionary = wren_appearance.get("fit_sliders", {})
+		if String(wren_pants.get("instance_id", "")) != "wren_parametric_tights":
+			_fail("Wren did not receive the dedicated authored ruched-tights item.")
+			return null
+		if not is_equal_approx(float(wren_appearance.get("opacity", -1.0)), 0.8):
+			_fail("Wren tights opacity is not 0.8 (20% transparency).")
+			return null
+		if not is_equal_approx(float(wren_appearance.get("back_ruching", -1.0)), 1.0):
+			_fail("Wren tights do not have full rear ruching enabled.")
+			return null
+		if float(fit.get("length", 0.0)) < 1.0 or float(wren_appearance.get("elasticity", 0.0)) < 0.95:
+			_fail("Wren tights are not configured as full-length high-elasticity tights.")
+			return null
 	return state
 
 func _has_starting_garment_items(state: CharacterState) -> bool:
@@ -269,6 +288,7 @@ func _position_camera(view: String) -> void:
 	match view:
 		"front": camera.position = centre + Vector3(0.0, 0.0, -distance)
 		"right": camera.position = centre + Vector3(distance, 0.0, 0.0)
+		"back": camera.position = centre + Vector3(0.0, 0.0, distance)
 	camera.look_at(centre, Vector3.UP)
 
 func _world_bounds(node: Node3D) -> AABB:
