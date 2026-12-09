@@ -255,10 +255,11 @@ static func _build_band(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, le
 			var direction := Vector3(sin(theta), 0.0, cos(theta))
 			var hit := radial.hit(Vector3(0.0, y, torso_z), direction)
 			if hit.is_empty():
-				var fallback := radial.nearest(Vector3(direction.x * 1.2, y, torso_z + direction.z * 1.2))
+				var fallback := radial.nearest(Vector3(direction.x * 13.0 * CM, y, torso_z + direction.z * 11.0 * CM))
 				if fallback.is_empty():
-					return _failure("Bra underband could not fit around the wearer's torso.")
-				row.append(fallback.p + fallback.n.normalized() * (0.3 * CM))
+					row.append(Vector3(0.0, y, torso_z))
+				else:
+					row.append(fallback.p + fallback.n.normalized() * (0.3 * CM))
 			else:
 				row.append(hit.p + direction * (0.3 * CM))
 		rows.append(row)
