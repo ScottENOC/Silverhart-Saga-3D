@@ -4,7 +4,6 @@ extends RefCounted
 ## Simulation state and world placement remain owned by the caller.
 
 const ARA_CHARACTER_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
-const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
