@@ -14,12 +14,21 @@ on:
       - "scripts/simulation/npc_garment_allocator.gd"
       - "scripts/simulation/campaign_clothing_service.gd"
       - "scripts/simulation/character_creation_rules.gd"
+      - "scripts/characters/body_shape_morph.gd"
+      - "scripts/characters/triangle_grid.gd"
+      - "scripts/characters/garment_layer_fit.gd"
+      - "scripts/characters/outfit_fit.gd"
+      - "scripts/garments/body_shaping.gd"
+      - "scripts/garments/ara_runtime_body_shaping.gd"
       - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
       - "data/garments/garment_catalog.json"
       - "data/items/item_definitions.json"
       - "tests/test_campaign_clothing_service.gd"
+      - "tests/test_body_shaping.gd"
+      - "tests/test_body_shaping_equip.gd"
+      - "tests/test_garment_layer_fit.gd"
       - "tests/test_npc_garment_inventory.gd"
       - "tests/test_female_garment_fits.gd"
       - "tests/test_wren_bikini_runtime.gd"
@@ -214,4 +223,10 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_starting_clothing.gd
       - name: Test bra shop stock, purchases and tailoring
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_campaign_clothing_service.gd
+      - name: Test body shaping and garment layer clearance
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_body_shaping.gd
+      - name: Test live body-shape equip and removal
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_body_shaping_equip.gd
+      - name: Test runtime clothing layer clearance
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_garment_layer_fit.gd
 
