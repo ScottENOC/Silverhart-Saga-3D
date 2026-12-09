@@ -34,6 +34,10 @@ on:
       - "tests/test_character_equipment_rendering.gd"
       - "tests/test_ara_runtime_equipment.gd"
       - "tests/test_campaign_merchant_service.gd"
+      - "tests/test_ara_runtime_body_shaping.gd"
+      - "tests/test_outfit_fit_generated.gd"
+      - "tests/test_ara_runtime_mesh_adapter.gd"
+      - "tests/test_ara_runtime_ring_geometry.gd"
       - "tests/test_npc_garment_inventory.gd"
       - "tests/test_female_garment_fits.gd"
       - "tests/test_wren_bikini_runtime.gd"
@@ -240,6 +244,14 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
       - name: Test native Ara runtime garment generation and fit
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
+      - name: Test live Wren body shaping and skin-transfer surface
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_ara_runtime_body_shaping.gd
+      - name: Test generated outfit fit, stale signatures and body clearance
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_outfit_fit_generated.gd
+      - name: Test runtime garment mesh skin adapter
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_ara_runtime_mesh_adapter.gd
+      - name: Test runtime ring geometry used by bra construction
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_ara_runtime_ring_geometry.gd
       - name: Test runtime bra availability and merchant purchase
         run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_campaign_merchant_service.gd
 
