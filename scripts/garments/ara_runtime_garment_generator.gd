@@ -9,7 +9,8 @@ static func attach_equipped_garment(
 	garment_id: String,
 	appearance: Dictionary
 ) -> Dictionary:
-	var batch := attach_equipped_garments(model_root, body_variant, {garment_id: appearance})
+	var shape_appearance: Dictionary = appearance if garment_id == "bra" else {}
+	var batch := attach_equipped_garments(model_root, body_variant, {garment_id: appearance}, shape_appearance)
 	var attachments: Dictionary = batch.get("attachments", {})
 	if not attachments.has(garment_id):
 		return _failure(String(batch.get("errors", {}).get(garment_id, batch.get("error", "Runtime garment generation failed."))))
@@ -26,7 +27,8 @@ static func attach_equipped_garment(
 static func attach_equipped_garments(
 	model_root: Node3D,
 	body_variant: String,
-	garment_appearances: Dictionary
+	garment_appearances: Dictionary,
+	body_shape_appearance: Dictionary = {}
 ) -> Dictionary:
 	if model_root == null or not is_instance_valid(model_root):
 		return _failure("Equipped garments have no live character model root.")
@@ -46,6 +48,14 @@ static func attach_equipped_garments(
 	if not body_result.get("ok", false):
 		return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
 	var body: AraRuntimeBody = body_result.body
+	var body_shape_spec := AraRuntimeBodyShaping.make_bra_spec(
+		body,
+		float(body_shape_appearance.get("bra_support", 0.0)),
+		float(body_shape_appearance.get("bra_compression", 0.0)),
+		float(body_shape_appearance.get("bra_firmness", 0.5))
+	)
+	if not body_shape_spec.is_empty():
+		AraRuntimeBodyShaping.shape_body(body, body_shape_spec)
 
 	var raw_parts: Array[Dictionary] = []
 	var part_garments: Array[String] = []
@@ -126,6 +136,7 @@ static func attach_equipped_garments(
 		"ok": not attachments.is_empty(),
 		"attachments": attachments,
 		"errors": errors,
+		"body_shape_spec": body_shape_spec,
 		"diagnostics": {
 			"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
 			"generated_garments": attachments.size(),
