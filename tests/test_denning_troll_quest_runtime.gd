@@ -78,10 +78,7 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	var restored_journal := CampaignJournal.new()
 	restored_journal.load_dict(saved_journal)
 	assert(bool(restored_journal.world_flags.get(TROLL_QUEST.DEFEATED_FLAG, false)), "The Denning Troll defeat flag must survive campaign save/load.")
-	var saved_journal := simulation.campaign_journal.to_dict()
-	var restored_journal := CampaignJournal.new()
-	restored_journal.load_dict(saved_journal)
-	assert(bool(restored_journal.world_flags.get(TROLL_QUEST.DEFEATED_FLAG, false)), "The Denning Troll defeat flag must survive campaign save/load.")
+
 	var quest_state: Dictionary = simulation.campaign_journal.quest_state(TROLL_QUEST.QUEST_ID)
 	var objectives: Dictionary = quest_state.get("objectives", {})
 	var kill_objective: Dictionary = objectives.get("kill_denning_troll", {})
