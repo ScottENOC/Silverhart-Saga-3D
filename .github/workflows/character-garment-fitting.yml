@@ -30,6 +30,8 @@ on:
       - "tests/test_body_shaping.gd"
       - "tests/test_body_shaping_equip.gd"
       - "tests/test_garment_layer_fit.gd"
+      - "tests/test_garment_layering_metadata.gd"
+      - "tests/test_character_equipment_rendering.gd"
       - "tests/test_npc_garment_inventory.gd"
       - "tests/test_female_garment_fits.gd"
       - "tests/test_wren_bikini_runtime.gd"
@@ -230,4 +232,8 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_body_shaping_equip.gd
       - name: Test runtime clothing layer clearance
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_garment_layer_fit.gd
+      - name: Test independent clothing slots, coverage and layer modes
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_garment_layering_metadata.gd
+      - name: Test character equipment rendering and layer priorities
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
 
