@@ -132,7 +132,7 @@ func _commission() -> void:
 	var appearance := {
 		"material_id": String(material_picker.get_item_metadata(material_picker.selected)),
 		"colour_id": "custom",
-		"colour": colour_picker.color.to_html(false),
+		"colour": "#" + colour_picker.color.to_html(false),
 		"opacity": opacity_slider.value,
 		"fit_sliders": {},
 	}
