@@ -188,7 +188,7 @@ static func _fill_grid(grid: Array, fallback: Callable) -> Array:
 	var rows := grid.size()
 	if rows == 0:
 		return grid
-	var columns := grid[0].size()
+	var columns: int = grid[0].size()
 	for _pass in range(14):
 		var missing := 0
 		for row_index in range(rows):
@@ -289,9 +289,9 @@ static func _build_clasp(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, l
 	var y_top_front := float(left_build.centre_y) - 0.55 * float(left_build.depth)
 	var y_mid := y_top_front - CM * band_cm * 0.5
 	var hit := radial.hit(Vector3(0.0, y_mid, torso_z), Vector3(0.0, 0.0, -1.0))
-	var centre := hit.p if not hit.is_empty() else Vector3(0.0, y_mid, torso_z - CM * 10.0)
-	var z_front := centre.z - CM * 0.35
-	var z_back := z_front - CM * 0.35
+	var centre: Vector3 = hit.get("p", Vector3(0.0, y_mid, torso_z - CM * 10.0))
+	var z_front: float = centre.z - CM * 0.35
+	var z_back: float = z_front - CM * 0.35
 	var front_rect: Array[Vector3] = [
 		Vector3(-half_width, centre.y - half_height, z_front),
 		Vector3(half_width, centre.y - half_height, z_front),
