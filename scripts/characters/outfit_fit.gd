@@ -53,7 +53,7 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 	for entry in _layer_order(worn):
 		var lower: Array = []
 		for other in worn:
-			if other.id != entry.id and final_signature.has(other.id) and (entry.fits_over as Array).has(other.slot):
+			if other.id != entry.id and final_signature.has(other.id) and _is_lower_layer(entry, other):
 				lower.append(other)
 		var fitted_signature: Variant = null
 		var generated := bool(entry.get("generated", false))
@@ -96,12 +96,57 @@ static func _layer_order(worn: Array) -> Array:
 		for entry in worn:
 			var value := 0
 			for other in worn:
-				if other != entry and (entry.fits_over as Array).has(other.slot):
+				if other != entry and _is_lower_layer(entry, other):
 					value = maxi(value, int(rank.get(other.id, 0)) + 1)
 			rank[entry.id] = value
 	var ordered := worn.duplicate()
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank[a.id] < rank[b.id])
 	return ordered
+
+
+static func _is_lower_layer(outer: Dictionary, inner: Dictionary) -> bool:
+	var explicit_slots: Array = outer.get("fits_over", [])
+	if explicit_slots.has(String(inner.get("slot", ""))):
+		return true
+	var outer_order := int(outer.get("layer_order", 30))
+	var inner_order := int(inner.get("layer_order", 30))
+	if inner_order >= outer_order:
+		return false
+	var outer_regions: Array = outer.get("coverage_regions", [])
+	var inner_regions: Array = inner.get("coverage_regions", [])
+	return _coverage_regions_overlap(outer_regions, inner_regions)
+
+
+static func _coverage_regions_overlap(left_regions: Array, right_regions: Array) -> bool:
+	for left_value in left_regions:
+		var left := String(left_value)
+		for right_value in right_regions:
+			var right := String(right_value)
+			if left == right:
+				return true
+			if _coverage_region_group(left).has(right) or _coverage_region_group(right).has(left):
+				return true
+	return false
+
+
+static func _coverage_region_group(region: String) -> Array[String]:
+	match region:
+		"chest":
+			return ["chest", "torso", "upper_body", "abdomen"]
+		"torso":
+			return ["chest", "torso", "upper_body", "abdomen"]
+		"hips":
+			return ["hips", "pelvis", "lower_torso"]
+		"pelvis":
+			return ["hips", "pelvis", "lower_torso"]
+		"legs":
+			return ["legs", "upper_legs", "lower_legs"]
+		"upper_legs":
+			return ["legs", "upper_legs", "lower_legs"]
+		"arms":
+			return ["arms", "upper_arms", "lower_arms"]
+		_:
+			return [region]
 
 
 static func _relative_transform(node: Node3D, ancestor: Node3D) -> Transform3D:
