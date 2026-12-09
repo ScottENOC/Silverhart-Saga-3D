@@ -106,6 +106,7 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 	if not item_ids is Array:
 		push_error("Starting loadout for %s is not an array." % state.id)
 		return
+	var has_authored_clothing := false
 	for index in range(item_ids.size()):
 		var item_id := String(item_ids[index])
 		var instance_id := "start_%s_%s_%02d" % [state.id, item_id, index]
@@ -113,11 +114,15 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 		if item.is_empty():
 			push_error("Unknown starting item '%s' for %s." % [item_id, state.id])
 			continue
+		if String(item.get("type", "")) == "clothing" or not GarmentCatalog.get_garment_for_item(item_id).is_empty():
+			has_authored_clothing = true
 		if not state.add_inventory_item(item):
 			push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
 			continue
 		if not state.equip_inventory_item(instance_id):
 			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
+	if has_authored_clothing and not state.tags.has("clothing_loadout_authored"):
+		state.tags.append("clothing_loadout_authored")
 
 
 static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
