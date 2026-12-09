@@ -123,8 +123,6 @@ func _set_loading_stage(message: String, detail: String, progress: float) -> voi
 	loading_detail.text = detail
 	loading_bar.value = progress
 
-
-
 func _on_campaign_tailor_open_requested() -> void:
 	if simulation == null or campaign_hud == null:
 		return
@@ -170,23 +168,9 @@ func _on_dev_tailor_requested(garment_id: String, appearance: Dictionary) -> voi
 	if campaign_hud != null:
 		campaign_hud.show_social_notification("Developer tailor created %s." % String(collected[0].get("item", {}).get("name", garment_id)))
 
+
 func _on_character_created(profile: Dictionary) -> void:
-	var requested_ironman := bool(profile.get("ironman_mode", false))
-	SaveManager.configure_run(requested_ironman, false)
-	if requested_ironman and pending_save_data.is_empty():
-		var begin_result: Dictionary = SaveManager.begin_ironman_run()
-		if not bool(begin_result.get("ok", false)):
-			loading_layer.visible = false
-			var notice := AcceptDialog.new()
-			notice.dialog_text = "An unfinished Ironman run already exists. Load it from the main menu before starting another Ironman campaign."
-			add_child(notice)
-			notice.confirmed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
-			notice.canceled.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
-			notice.popup_centered()
-			return
 	loading_layer.visible = true
-	if pending_save_data.is_empty():
-		CampaignClothingService.restore_sold_stock({})
 	# Resolve constants dynamically from the preloaded location Script. This
 	# avoids GDScript's external-member resolution failure for the nested
 	# data-only location definition during the real save/restore scene load.
