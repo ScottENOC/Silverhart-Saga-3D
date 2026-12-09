@@ -24,7 +24,10 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var torso_span := maxf(0.01, neck_y - hip_y)
 	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
 	var leg_span := maxf(0.01, hip_y - ankle_y)
-	var y_top := hip_y + lerpf(torso_span * 0.035, torso_span * 0.25, top)
+	# Begin the leg shells on the actual upper-leg surface. The old high rise
+	# placed rings above available fitting points; unrestricted nearest fallback
+	# then used distant pelvic vertices and created a skirt/bell silhouette.
+	var y_top := hip_y - leg_span * lerpf(0.14, 0.03, top)
 	var crotch_y := hip_y - leg_span * 0.29
 	var y_bottom := lerpf(crotch_y, ankle_y - 0.08, clampf((length - 0.04) / 1.21, 0.0, 1.0))
 	if length <= 0.12:
@@ -34,20 +37,19 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var all_source: Array[Vector3] = []
 	for i in range(body.info.size()):
 		var region := int(body.info[i].get("region", 255))
-		if region in [AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG]:
+		if region in [AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG]:
 			all_source.append(body.p(i))
 	if all_source.size() < 8:
-		return _failure("Pants builder could not find hip and leg surface points.")
-	var centre_x := 0.0
-	for point in all_source:
-		centre_x += point.x / float(all_source.size())
-
+		return _failure("Pants builder could not find upper- and lower-leg surface points.")
 	var parts: Array[Dictionary] = []
 	for side in [-1, 1]:
 		var source: Array[Vector3] = []
-		for point in all_source:
-			if (point.x - centre_x) * float(side) > -0.005 and point.y <= y_top + 0.12:
-				source.append(point)
+		for i in range(body.info.size()):
+			var region := int(body.info[i].get("region", 255))
+			if region not in [AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG]:
+				continue
+			if int(body.info[i].get("side", 0)) == int(side):
+				source.append(body.p(i))
 		if source.size() < 8:
 			return _failure("Pants builder could not isolate both leg surfaces.")
 		var rings: Array = []
@@ -55,9 +57,11 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 		for row_index in range(rows_count + 1):
 			var u := float(row_index) / float(rows_count)
 			var y := lerpf(y_top, y_bottom, u)
-			var ring := AraRuntimeRingGeometry.hull_ring(source, {"origin": Vector3(centre_x, y, 0.0), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.16})
+			var ring := AraRuntimeRingGeometry.hull_ring(source, {"origin": Vector3(0.0, y, 0.0), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.12})
 			if ring.is_empty():
-				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": Vector3(centre_x, y, 0.0), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.42, "nearest_fallback": true})
+				# Widen the horizontal slice slightly; never select distant points
+				# from the entire leg to fabricate a ring.
+				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": Vector3(0.0, y, 0.0), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.28})
 			if ring.is_empty() and not previous.is_empty():
 				var reused: Array[Vector3] = []
 				for previous_point in previous:
