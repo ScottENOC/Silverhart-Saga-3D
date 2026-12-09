@@ -9,10 +9,7 @@ static func attach_equipped_garment(
 	garment_id: String,
 	appearance: Dictionary
 ) -> Dictionary:
-	var shape_appearance: Dictionary = appearance.duplicate(true) if garment_id == "bra" else {}
-	if garment_id == "bra":
-		shape_appearance["_equipped"] = true
-	var batch := attach_equipped_garments(model_root, body_variant, {garment_id: appearance}, shape_appearance)
+	var batch := attach_equipped_garments(model_root, body_variant, {garment_id: appearance})
 	var attachments: Dictionary = batch.get("attachments", {})
 	if not attachments.has(garment_id):
 		return _failure(String(batch.get("errors", {}).get(garment_id, batch.get("error", "Runtime garment generation failed."))))
@@ -29,13 +26,12 @@ static func attach_equipped_garment(
 static func attach_equipped_garments(
 	model_root: Node3D,
 	body_variant: String,
-	garment_appearances: Dictionary,
-	body_shape_appearance: Dictionary = {}
+	garment_appearances: Dictionary
 ) -> Dictionary:
 	if model_root == null or not is_instance_valid(model_root):
 		return _failure("Equipped garments have no live character model root.")
-	if garment_appearances.is_empty() and not bool(body_shape_appearance.get("_equipped", false)):
-		return _failure("No equipped garment items or body-shaping foundation item were supplied.")
+	if garment_appearances.is_empty():
+		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
 		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "skirt"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
@@ -46,21 +42,15 @@ static func attach_equipped_garments(
 	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
 	if not assembled.get("ok", false):
 		return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
+	var shaped_joints: Variant = model_root.get_meta("ara_body_shape_joint_positions", {})
+	if shaped_joints is Dictionary and not shaped_joints.is_empty():
+		var shaped_surface: Dictionary = assembled.surface.duplicate(true)
+		shaped_surface["joint_positions"] = shaped_joints.duplicate(true)
+		assembled["surface"] = shaped_surface
 	var body_result := AraRuntimeBody.create(assembled.surface)
 	if not body_result.get("ok", false):
 		return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
 	var body: AraRuntimeBody = body_result.body
-	var body_shape_spec: Dictionary = {}
-	if bool(body_shape_appearance.get("_equipped", false)):
-		body_shape_spec = AraRuntimeBodyShaping.make_bra_spec(
-			body,
-			float(body_shape_appearance.get("bra_support", 0.0)),
-			float(body_shape_appearance.get("bra_compression", 0.0)),
-			float(body_shape_appearance.get("bra_firmness", 0.5)),
-			float(body_shape_appearance.get("bra_cup_thickness_cm", 0.6))
-		)
-		if not body_shape_spec.is_empty():
-			AraRuntimeBodyShaping.shape_body(body, body_shape_spec)
 
 	var raw_parts: Array[Dictionary] = []
 	var part_garments: Array[String] = []
@@ -76,14 +66,6 @@ static func attach_equipped_garments(
 			raw_parts.append(part)
 			part_garments.append(garment_id)
 	if raw_parts.is_empty():
-		if not body_shape_spec.is_empty():
-			return {
-				"ok": true,
-				"attachments": {},
-				"errors": errors,
-				"body_shape_spec": body_shape_spec,
-				"diagnostics": {"shape_only": true, "body_shape": body_shape_spec}
-			}
 		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
 
 	var skin_source: Dictionary = assembled.surface.get("skin_source", {})
@@ -149,7 +131,6 @@ static func attach_equipped_garments(
 		"ok": not attachments.is_empty(),
 		"attachments": attachments,
 		"errors": errors,
-		"body_shape_spec": body_shape_spec,
 		"diagnostics": {
 			"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
 			"generated_garments": attachments.size(),
@@ -168,25 +149,16 @@ static func _build_garment_parts(
 ) -> Dictionary:
 	match garment_id:
 		"bra":
-			var bra_part_start := output.size()
-			var bra_options := {
-				"coverage": float(appearance.get("bra_coverage", 0.7)),
-				"cup_thickness_cm": float(appearance.get("bra_cup_thickness_cm", 0.6)),
-				"back_strap_cm": float(appearance.get("bra_back_strap_cm", 3.5)),
-				"shoulder_strap_cm": float(appearance.get("bra_shoulder_strap_cm", 1.2)),
-				"support": float(appearance.get("bra_support", 0.0)),
-				"strapless": bool(appearance.get("bra_strapless", false))
-			}
-			var bra := AraRuntimeBraGeometry.build(body, body_variant, bra_options)
+			var bra := AraRuntimeBraGeometry.build(body, body_variant, appearance)
 			if not bra.get("ok", false):
 				return bra
-			_append_meshes(output, bra.get("cups", []), "cups", garment_id, appearance)
-			_append_meshes(output, bra.get("piping", []), "cups", garment_id, appearance)
-			_append_mesh(output, bra.get("band", {}), "band", garment_id, PackedFloat32Array(), appearance)
-			_append_meshes(output, bra.get("straps", []), "straps", garment_id, appearance)
-			var expected_bra_parts := 3 + bra.get("piping", []).size() + bra.get("straps", []).size()
-			if output.size() - bra_part_start != expected_bra_parts:
-				return _failure("Traditional bra assembly omitted cups, piping, underband or straps.")
+			for part_value in bra.get("parts", []):
+				if not part_value is Dictionary:
+					return _failure("Bra generator returned an invalid component.")
+				var part: Dictionary = part_value
+				_append_mesh(output, part.get("mesh", {}), String(part.get("region", "cups")), garment_id, PackedFloat32Array(), appearance)
+			if output.is_empty():
+				return _failure("Bra generator produced no mesh components.")
 		"bikini_top":
 			var top_part_start := output.size()
 			var top := AraRuntimeBikiniTopGeometry.build(body, body_variant)
@@ -207,7 +179,7 @@ static func _build_garment_parts(
 				"front_coverage": float(fit.get("front_coverage", 0.8)),
 				"back_coverage": float(fit.get("back_coverage", 0.5)),
 				"leg_cut": float(fit.get("leg_cut", 0.2)),
-				"fabric_tension": float(appearance.get("fabric_tension", 0.6)),
+				"fabric_tension": float(fit.get("fabric_tension", appearance.get("fabric_tension", 0.6))),
 				"bottom_cut": String(appearance.get("bottom_cut", "string"))
 			}
 			var bottom := AraRuntimeBikiniBottomGeometry.build(body, options)
