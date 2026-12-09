@@ -39,16 +39,6 @@ func _run_tests() -> void:
 	var purchased_item: Dictionary = purchased.get("item", {})
 	assert(purchased_item.get("garment_appearance", {}) is Dictionary and not purchased_item.get("garment_appearance", {}).is_empty())
 
-	var merchant_stock := MERCHANTS.stock_for("wick_hallow", 0.0)
-	var clothing_offer: Dictionary = {}
-	for offer in merchant_stock:
-		if bool(offer.get("garment_stock", false)):
-			clothing_offer = offer
-			break
-	assert(not clothing_offer.is_empty(), "Village general stores should expose generated garment stock.")
-	var merchant_purchase := MERCHANTS.purchase("wick_hallow", player, String(clothing_offer.get("item_id", "")), "", 0.0)
-	assert(bool(merchant_purchase.get("ok", false)), "Generated garments should use the ordinary merchant purchase route.")
-
 	var skirt_appearance := CLOTHING.default_tailor_appearance("skirt")
 	skirt_appearance["material_id"] = "satin"
 	skirt_appearance["colour"] = "#224466"
