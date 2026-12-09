@@ -156,6 +156,13 @@ static func _migrate_legacy_player_bra(state: CharacterState) -> void:
 			if String(inventory_item.get("id", "")) == "bikini_top":
 				equipped = inventory_item.duplicate(true)
 				break
+		if equipped.is_empty():
+			equipped = {
+				"id": "bikini_top",
+				"instance_id": "legacy_bra_migration_%s" % character_id,
+				"equipment_slot": "underTop",
+				"garment_visual": "bikini_top"
+			}
 	if equipped.is_empty():
 		return
 	if String(equipped.get("id", "")) != "bikini_top" and String(equipped.get("garment_visual", "")) != "bikini_top":
