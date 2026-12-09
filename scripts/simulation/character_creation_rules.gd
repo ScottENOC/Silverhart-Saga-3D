@@ -86,16 +86,16 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	var feminine_body := String(profile.get("body_variant", "female")).to_lower() == "female"
 	var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
 	if feminine_body:
-		starting_clothing = ["bikini_top", "bikini_bottom", "skirt"]
+		starting_clothing = ["bra", "bikini_bottom", "skirt"]
 	for clothing_id in starting_clothing:
 		var clothing_instance_id := "start_%s_clothing_%s" % [character_id, clothing_id]
 		var clothing_item := ITEM_CATALOG.create_instance(clothing_id, clothing_instance_id)
 		if clothing_item.is_empty():
 			push_error("Could not create starting clothing item: %s" % clothing_id)
 			continue
-		if clothing_id in ["bikini_top", "bikini_bottom", "skirt"]:
-			clothing_item["garment_style_id"] = clothing_id
-			var garment_definition := GarmentCatalog.get_garment(clothing_id)
+		if clothing_id in ["bra", "bikini_bottom", "skirt"]:
+			var garment_definition := GarmentCatalog.get_garment_for_item(clothing_id)
+			clothing_item["garment_style_id"] = String(garment_definition.get("id", clothing_id))
 			clothing_item["garment_appearance"] = NpcGarmentAllocator.make_starting_appearance(garment_definition, character_id)
 		if not state.add_inventory_item(clothing_item):
 			push_error("Could not add starting clothing item: %s" % clothing_id)
@@ -115,7 +115,7 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 			if not state.equip_inventory_item(String(item.instance_id)):
 				push_error("Could not equip starting item: %s" % item_id)
 	if feminine_body:
-		# Keep the requested bikini top and skirt as the visible starting outfit. Other
+		# Keep the requested bra and skirt as the visible starting outfit. Other
 		# clothing/armour remains in inventory and can be equipped later.
 		for slot in ["armour", "helmet", "shirt", "shoes"]:
 			state.unequip_equipment_slot(slot)
