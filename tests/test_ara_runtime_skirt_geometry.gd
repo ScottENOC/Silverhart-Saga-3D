@@ -23,14 +23,14 @@ func _run() -> void:
 	var body = BODY.new()
 	body.landmarks = {"hip_y": 0.0, "neck_y": 3.0, "torso_z": 0.0}
 	body._joint_positions = {
-		"foot.L____head": Vector3(-0.2, -2.0, 0.0),
-		"foot.R____head": Vector3(0.2, -2.0, 0.0)
+		"foot.L____head": Vector3(-0.2, -7.0, 0.0),
+		"foot.R____head": Vector3(0.2, -7.0, 0.0)
 	}
 	var coords := PackedFloat32Array()
 	var normals := PackedFloat32Array()
 	var regions := PackedByteArray()
-	for layer in range(14):
-		var y := -1.4 + float(layer) * 0.2
+	for layer in range(42):
+		var y := -7.0 + float(layer) * 0.2
 		var radius := 0.62 if y < 0.0 else 0.5
 		var region := AraRuntimeBody.REGION_UPPERLEG if y < -0.2 else AraRuntimeBody.REGION_HIPS if y < 0.2 else AraRuntimeBody.REGION_TORSO
 		for sample in range(32):
@@ -76,6 +76,29 @@ func _test_parametric_skirt(body: AraRuntimeBody) -> void:
 	assert(default_result.mesh.positions.size() >= 300, "Parametric skirt should generate a full body-relative mesh")
 	assert(default_result.skin_at.size() == default_result.mesh.positions.size(), "Parametric skirt skin-follow coordinates must match its mesh")
 	assert(default_result.waistband.positions.size() >= 100, "Parametric skirt should generate its waistband")
+
+	var geometry_baseline: Dictionary = PARAMETRIC_SKIRT.build(body, {})
+	assert(geometry_baseline.ok, String(geometry_baseline.get("error", "baseline skirt build failed")))
+	var base_positions: PackedFloat32Array = geometry_baseline.mesh.positions
+	var geometry_variants := [
+		{"skirt_top": 0.9},
+		{"skirt_length_ratio": 0.82},
+		{"skirt_hem_width_ratio": 2.6},
+		{"skirt_hem_depth_ratio": 1.35},
+		{"skirt_flare_start": 0.72},
+		{"skirt_flare_curve": 2.2},
+		{"skirt_looseness": 0.0},
+		{"skirt_ease_ratio": 0.035},
+		{"skirt_top_ease_ratio": 0.03},
+		{"skirt_profile": [{"u": 0.0, "width": 0.0}, {"u": 1.0, "width": 0.35}]}
+	]
+	for variant in geometry_variants:
+		var changed: Dictionary = PARAMETRIC_SKIRT.build(body, variant)
+		assert(changed.ok, String(changed.get("error", "changed skirt parameter build failed")))
+		assert(
+			changed.mesh.positions != base_positions,
+			"Changing %s must alter generated skirt geometry" % String(variant.keys()[0])
+		)
 
 	var mini: Dictionary = PARAMETRIC_SKIRT.build(body, {"skirt_length_cm": 18.0, "skirt_top": 0.2})
 	assert(mini.ok, String(mini.get("error", "tailor mini skirt build failed")))
