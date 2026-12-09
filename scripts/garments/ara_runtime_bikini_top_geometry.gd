@@ -7,7 +7,7 @@ const CM := 0.1
 const ROWS := 24
 const COLUMNS := 22
 
-static func build(body: AraRuntimeBody, body_variant: String = "female") -> Dictionary:
+static func build(body: AraRuntimeBody, body_variant: String = "female", include_strings: bool = true) -> Dictionary:
 	if body == null or body.face_sizes.is_empty():
 		return _failure("Bikini top requires a fitted Ara body surface.")
 	var face_filter := _chest_faces(body)
@@ -31,7 +31,8 @@ static func build(body: AraRuntimeBody, body_variant: String = "female") -> Dict
 		if body_variant == "male":
 			_fit_male(cup)
 		else:
-			_fit_female(cup, front_caster)
+			if not _fit_female(cup, front_caster):
+				return _failure("Bikini cup anchor is too close to the chest midline to fit without crossing it (side %d)." % int(cup.side))
 	var centre_z := float(body.landmarks.get("torso_z", 0.0)) - 2.0 * CM
 	var grids: Array = []
 	var diagnostics := {"radial_misses": 0, "front_fallbacks": 0, "nearest_fallbacks": 0, "trimmed_rows": 0, "built_cups": 0}
@@ -61,7 +62,7 @@ static func build(body: AraRuntimeBody, body_variant: String = "female") -> Dict
 		lifted.append(raised)
 		meshes.append(mesh_result.mesh)
 		outlines.append(piping.mesh)
-	var strings_result := _build_strings(body, cups, grids, lifted)
+	var strings_result := _build_strings(body, cups, grids, lifted) if include_strings else {"ok": true, "meshes": []}
 	if not strings_result.ok:
 		return strings_result
 	diagnostics.built_cups = meshes.size()
@@ -72,6 +73,7 @@ static func build(body: AraRuntimeBody, body_variant: String = "female") -> Dict
 		"strings": strings_result.meshes,
 		"grids": grids,
 		"lifted_grids": lifted,
+		"cup_fits": cups,
 		"diagnostics": diagnostics
 	}
 
@@ -111,7 +113,7 @@ static func _chest_faces(body: AraRuntimeBody) -> PackedInt32Array:
 	return selected
 
 
-static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> void:
+static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> bool:
 	var side := int(cup.side)
 	var anchor: Vector2 = cup.anchor
 	var nx := anchor.x
@@ -136,13 +138,39 @@ static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> void:
 					ny = candidate_y
 					best = Vector2(candidate_x, candidate_y)
 		if best_distance == INF:
-			return
+			return false
 		cup.anchor = best
-	var half := clampf(nx - 1.2 * CM, 6.0 * CM, 9.0 * CM)
+	# Measure the lateral front-facing chest boundary in 0.4 cm steps. The cup's
+	# radial projection can continue around the flank beyond this front silhouette.
+	var silhouette := nx
+	for step in range(1, 64):
+		var candidate_x := nx + float(step) * 0.004
+		var candidate := AraRuntimeProjection.hit(front_caster, float(side) * candidate_x, ny)
+		if candidate.is_empty():
+			break
+		silhouette = candidate_x
+	# The chest joint is Ara's best available nipple-centre proxy. Measure the lateral
+	# front-surface reach, then use one shared half-width on both sides of that anchor.
+	# The cup still projects radially onto the flank, but its front-view triangle is no
+	# longer biased several centimetres outward as it was with the old 0.5/1.5 offsets.
+	var lateral_reach := maxf(0.0, silhouette - nx)
+	var medial_reach := maxf(0.0, nx - 1.2 * CM)
+	var target_half := clampf(maxf(lateral_reach, medial_reach), 6.0 * CM, 9.0 * CM)
+	# Keep a small positive clearance from the centreline. Ara coordinates are
+	# decimetres, so subtract a tolerance as well as the requested 0.6 cm clearance;
+	# clamping the half-width to the clearance itself can round just below the limit.
+	var midline_clearance := 0.6 * CM
+	var maximum_half_width := maxf(0.0, nx - midline_clearance - 0.01 * CM)
+	var half := minf(target_half, maximum_half_width)
+	if half <= 0.0:
+		return false
 	var base_y := ny - half * 0.7
-	cup.inner = Vector2(nx - half * 0.5, base_y)
-	cup.outer = Vector2(nx + half * 1.5, base_y)
+	cup.inner = Vector2(nx - half, base_y)
+	cup.outer = Vector2(nx + half, base_y)
 	cup.apex = Vector2(nx, ny + half * 1.25)
+	cup["half_width"] = half
+	cup["measured_silhouette_x"] = silhouette
+	return true
 
 
 static func _fit_male(cup: Dictionary) -> void:
