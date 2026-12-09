@@ -126,3 +126,14 @@ The allocator's existing rules are retained rather than replaced with new charac
 These are item appearance values, not body creator slider values or per-character garment mesh configurations. No accepted character body GLB is regenerated or modified by this runtime path.
 
 The integration preview now targets the stored player, companion and Hollowmere female body GLBs and checks that each generated attachment is skinned to that wearer's own Skeleton3D/Skin. This is the next validation gate before treating the path as ready for in-game review.
+
+
+## Equipped traditional bra
+
+The `bra` visual is built by `AraRuntimeBraGeometry` from the wearer's extracted live body surface. It produces two fitted cups, cup piping, a continuous underband and optional shoulder straps; the normal skin-weight transfer and skeleton attachment path then attaches those meshes to the current actor. The item is an ordinary `underTop` inventory/equipment item with catalogue style `standard_bra`. No bra mesh is stored in or swapped with a character body GLB.
+
+The current native bra geometry accepts `bra_coverage`, `bra_cup_thickness_cm`, `bra_back_strap_cm`, `bra_shoulder_strap_cm`, `bra_support` and `bra_strapless` appearance parameters. The support parameter currently adjusts the generated cup silhouette; it does **not** yet deform the underlying anatomical body. The uploaded offline `bra_shape.py` displacement and the later OutfitFit/BodyShapeMorph integration patch are not a complete in-game implementation: their GDScript dependency `BodyShaping` is absent from the current branch, and they must be ported and tested against the live skinned body before support/compression can be described as body deformation.
+
+All clothing visuals are driven by equipped item data. Character body GLBs remain anatomical assets; known clothing surfaces in a body GLB are hidden unconditionally, and the renderer never falls back to showing an unequipped or baked body surface when a separate garment attachment fails. A garment change therefore changes the separate runtime attachment, not the character GLB.
+
+The standard bra is stocked by Wick Hallow and Silverhart General Goods. Lace and fishnet bra catalogue entries remain unavailable for procedural allocation until their native runtime visuals are implemented.
