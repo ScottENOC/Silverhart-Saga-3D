@@ -34,6 +34,9 @@ func add_mesh_instances(instances: Array, reference: Node3D, body_instances: Arr
 			if not vertices is PackedVector3Array:
 				continue
 			var points: PackedVector3Array = vertices
+			var normal_value: Variant = arrays[Mesh.ARRAY_NORMAL]
+			var vertex_normals: PackedVector3Array = normal_value if normal_value is PackedVector3Array else PackedVector3Array()
+			var normal_transform := transform.basis.inverse().transposed()
 			var raw_indices: Variant = arrays[Mesh.ARRAY_INDEX]
 			var indices := PackedInt32Array()
 			if raw_indices is PackedInt32Array:
@@ -43,10 +46,16 @@ func add_mesh_instances(instances: Array, reference: Node3D, body_instances: Arr
 				for index in range(indices.size()):
 					indices[index] = index
 			for index in range(0, indices.size() - 2, 3):
-				var a := transform * points[indices[index]]
-				var b := transform * points[indices[index + 1]]
-				var c := transform * points[indices[index + 2]]
-				_add_triangle(a, b, c)
+				var a_index := indices[index]
+				var b_index := indices[index + 1]
+				var c_index := indices[index + 2]
+				var a := transform * points[a_index]
+				var b := transform * points[b_index]
+				var c := transform * points[c_index]
+				var normal_hint := Vector3.ZERO
+				if vertex_normals.size() == points.size():
+					normal_hint = (normal_transform * (vertex_normals[a_index] + vertex_normals[b_index] + vertex_normals[c_index])).normalized()
+				_add_triangle(a, b, c, normal_hint)
 
 
 func nearest_signed(point: Vector3, maximum_distance: float = 0.05) -> Dictionary:
@@ -82,10 +91,12 @@ func nearest_signed(point: Vector3, maximum_distance: float = 0.05) -> Dictionar
 	return best if not best.is_empty() else {"valid": false}
 
 
-func _add_triangle(a: Vector3, b: Vector3, c: Vector3) -> void:
+func _add_triangle(a: Vector3, b: Vector3, c: Vector3, normal_hint: Vector3 = Vector3.ZERO) -> void:
 	var cross := (b - a).cross(c - a)
 	if cross.length_squared() < 1.0e-14:
 		return
+	if normal_hint.length_squared() > 1.0e-12 and cross.dot(normal_hint) < 0.0:
+		cross = -cross
 	var normal := cross.normalized()
 	var id := _triangles.size()
 	_triangles.append({"a": a, "b": b, "c": c, "normal": normal})
