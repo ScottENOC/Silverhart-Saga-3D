@@ -59,9 +59,10 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			if ring.is_empty():
 				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": Vector3(centre_x, y, 0.0), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.42, "nearest_fallback": true})
 			if ring.is_empty() and not previous.is_empty():
-				ring = previous.duplicate()
-				for point_index in range(ring.size()):
-					ring[point_index].y = y
+				var reused: Array[Vector3] = []
+				for previous_point in previous:
+					reused.append(Vector3(previous_point.x, y, previous_point.z))
+				ring = reused
 			if ring.size() != RING_SAMPLES:
 				return _failure("Pants builder could not create a stable ring around one leg.")
 			previous = ring.duplicate()
