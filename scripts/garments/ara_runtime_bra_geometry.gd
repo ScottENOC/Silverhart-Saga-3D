@@ -321,7 +321,7 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 		var top_row: Array = outer[outer.size() - 1]
 		var top: Vector3 = top_row[roundi(0.6 * float(top_row.size() - 1))]
 		var shoulder_x_target := float(side) * shoulder_x * 0.55
-		var shoulder := Vector3(float(side) * 0.45, float(body.landmarks.get("neck_y", top.y)) - 4.0 * CM, torso_z)
+		var shoulder := Vector3(shoulder_x_target, float(body.landmarks.get("neck_y", top.y)) - 4.0 * CM, torso_z)
 		var shoulder_found := false
 		for point in skin_points:
 			if signf(point.x) != float(side) or absf(point.x - shoulder_x_target) > 1.5 * CM or absf(point.z - torso_z) > 5.0 * CM:
