@@ -98,7 +98,8 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 	if body_variant.is_empty():
 		var presentation := String(appearance.get("gender_presentation", "")).to_lower()
 		body_variant = "male" if presentation in ["male", "masculine", "man"] else "female"
-	state.gender_presentation = "Masculine" if body_variant == "male" else "Feminine"
+	# CharacterState owns identity and presentation preferences; the NPC definition
+	# selects the model mesh without rewriting persisted simulation state.
 	# The registered CharacterState already owns its saved/authored clothing loadout.
 	# Never allocate or mutate equipment while rebuilding a streamed actor.
 	var height_scale := float(appearance.get("height_scale", 1.0))
