@@ -80,11 +80,11 @@ func start(sequence: Dictionary, fail_fast: bool = true) -> Dictionary:
 
 
 func advance(delta: float) -> Dictionary:
-	var result: Dictionary = _timeline.advance(delta)
-	if not bool(result.get("ok", false)):
-		return result
+	# Advance already-running visual tracks before the timeline. The timeline may
+	# complete during this delta and synchronously clean up its leases; advancing
+	# first ensures a track receives its final delta before completion cleanup.
 	_advance_root_tracks(delta)
-	return result
+	return _timeline.advance(delta)
 
 
 func pause() -> bool:
@@ -208,6 +208,29 @@ func _dispatch_action(actor_id: String, actor: Dictionary, action: String, paylo
 			if not presentation.has_method("acquire_choreography_motion"):
 				return _fail("actor '%s' presentation does not support choreography root leases" % actor_id)
 			return _ok()
+		"set_root_relative":
+			var target_actor_id := String(payload.get("target_actor", "")).strip_edges()
+			if target_actor_id.is_empty() or not _actors.has(target_actor_id):
+				return _fail("set_root_relative needs a registered target_actor")
+			var target_actor: Dictionary = _actors[target_actor_id]
+			var target_presentation: Node3D = target_actor.get("presentation")
+			if not is_instance_valid(target_presentation):
+				return _fail("set_root_relative target actor presentation is unavailable")
+			var offset_value: Variant = _vector3(payload.get("offset", Vector3.ZERO))
+			if offset_value == null:
+				return _fail("set_root_relative offset must be a finite Vector3 or three-number Array")
+			var yaw_offset_value: Variant = payload.get("yaw_offset", 0.0)
+			if not (yaw_offset_value is int or yaw_offset_value is float) or not is_finite(float(yaw_offset_value)):
+				return _fail("set_root_relative yaw_offset must be a finite number")
+			var relative_transform := Transform3D(Basis(Vector3.UP, float(yaw_offset_value)), offset_value)
+			var world_target: Transform3D = target_presentation.global_transform * relative_transform
+			var relative_payload := {
+				"position": world_target.origin,
+				"yaw": world_target.basis.get_euler().y,
+				"duration": payload.get("duration", 0.25),
+				"easing": payload.get("easing", RootTrajectory.EASING_LINEAR),
+			}
+			return _dispatch_action(actor_id, actor, "set_root", relative_payload)
 		"set_root":
 			if _root_tracks.has(actor_id):
 				return _fail("actor '%s' already has an active root trajectory" % actor_id)

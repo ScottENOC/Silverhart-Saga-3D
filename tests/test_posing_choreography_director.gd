@@ -135,7 +135,37 @@ func _run() -> void:
 	_check(director.state() == "cancelled", "time-zero fail-fast action leaves sequence cancelled")
 	_check(failures.size() == 2, "time-zero action failure is observable")
 
+	var wren_presentation := FakePresentation.new()
+	var reyna_presentation := FakePresentation.new()
+	root.add_child(wren_presentation)
+	root.add_child(reyna_presentation)
+	wren_presentation.global_position = Vector3(-3.0, 0.0, 0.0)
+	reyna_presentation.global_position = Vector3(3.0, 0.0, 0.0)
+	presentation.global_transform = Transform3D.IDENTITY
+	_check(bool(director.register_actor("wren", wren_presentation).get("ok", false)), "registers a second choreography actor")
+	_check(bool(director.register_actor("reyna", reyna_presentation).get("ok", false)), "registers a third choreography actor")
+	var paired_sequence := {
+		"name": "paired-approach",
+		"duration": 0.5,
+		"events": [
+			{"at": 0.0, "actor": "wren", "action": "set_root_relative", "payload": {"target_actor": "aldric", "offset": [-1.0, 0.0, 0.0], "duration": 0.5}},
+			{"at": 0.0, "actor": "reyna", "action": "set_root_relative", "payload": {"target_actor": "aldric", "offset": [1.0, 0.0, 0.0], "duration": 0.5}},
+		],
+	}
+	_check(bool(director.start(paired_sequence).get("ok", false)), "starts simultaneous target-relative movement for two actors")
+	_check(wren_presentation.lease_owner != &"" and reyna_presentation.lease_owner != &"", "both actors acquire visual-root leases at the same sequence time")
+	director.advance(0.25)
+	_near_v(wren_presentation.global_position, Vector3(-2.0, 0.0, 0.0), 0.0001, "first actor moves halfway toward its target-relative slot")
+	_near_v(reyna_presentation.global_position, Vector3(2.0, 0.0, 0.0), 0.0001, "second actor moves halfway toward its target-relative slot")
+	director.advance(0.25)
+	_near_v(wren_presentation.global_position, Vector3(-1.0, 0.0, 0.0), 0.0001, "first actor reaches its relative slot")
+	_near_v(reyna_presentation.global_position, Vector3(1.0, 0.0, 0.0), 0.0001, "second actor reaches its relative slot")
+	_check(wren_presentation.lease_owner == &"" and reyna_presentation.lease_owner == &"", "both actors release leases after coordinated movement")
+	_check(director.state() == "completed", "paired movement completes on the shared timeline")
+
 	director.queue_free()
 	presentation.queue_free()
+	wren_presentation.queue_free()
+	reyna_presentation.queue_free()
 	pose.queue_free()
 	animation.queue_free()
