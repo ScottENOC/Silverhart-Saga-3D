@@ -154,6 +154,7 @@ static func validate_appearance(garment_id: String, appearance: Dictionary) -> D
 		bra_fit["shoulder_strap_cm"] = clampf(float(bra_fit.get("shoulder_strap_cm", 1.2)), 0.3, 4.0)
 		bra_fit["support"] = clampf(float(bra_fit.get("support", 0.0)), 0.0, 1.0)
 		bra_fit["compression"] = clampf(float(bra_fit.get("compression", 0.0)), 0.0, 1.0)
+		bra_fit["firmness"] = clampf(float(bra_fit.get("firmness", 0.5)), 0.0, 1.0)
 		bra_fit["strapless"] = bool(bra_fit.get("strapless", false))
 		canonical["fit_sliders"] = bra_fit
 	elif garment_id == "bikini_bottom":
