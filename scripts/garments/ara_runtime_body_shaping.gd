@@ -7,6 +7,7 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 	if model_root == null or not is_instance_valid(model_root):
 		return ""
 	model_root.set_meta("ara_body_shape_specs", [])
+	model_root.set_meta("ara_body_shape_specs_by_garment", {})
 	model_root.set_meta("ara_body_shape_joint_positions", {})
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
