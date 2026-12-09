@@ -469,17 +469,27 @@
       "slot": "underTop",
       "wear_category": "female",
       "garment_visual": "bra",
+      "assets": {
+        "female": "female_bra.glb"
+      },
       "default_material": "solid",
-      "npc_weight": 80,
+      "npc_weight": 70,
       "regions": [
         "cups",
+        "gore",
         "band",
-        "straps"
+        "straps",
+        "clip"
       ],
       "material_selection": "npc_weighted",
       "fit_profile": {
         "layer_role": "foundation",
-        "body_morph_deltas": {}
+        "body_morph_deltas": {},
+        "body_morph": {
+          "support": 0,
+          "compression": 0,
+          "firmness": 0.5
+        }
       },
       "coverage_regions": [
         "chest"
@@ -517,10 +527,7 @@
         "hips"
       ],
       "layer_role": "outer",
-      "layer_order": 30,
-      "fits_over_slots": [
-        "underTop"
-      ]
+      "layer_order": 30
     },
     {
       "id": "lace_briefs",
@@ -580,23 +587,33 @@
       "garment_type": "bra",
       "slot": "underTop",
       "wear_category": "female",
-      "garment_visual": "halter_bra_lace",
+      "garment_visual": "bra",
       "assets": {
         "female": "female_halter_bra_lace.glb"
       },
       "default_material": "open_lace",
-      "npc_weight": 0,
+      "npc_weight": 20,
       "regions": [
         "cups",
+        "gore",
         "band",
-        "straps"
+        "straps",
+        "clip"
       ],
       "material_selection": "fixed",
       "coverage_regions": [
         "chest"
       ],
       "layer_role": "foundation",
-      "layer_order": 10
+      "layer_order": 10,
+      "fit_profile": {
+        "layer_role": "foundation",
+        "body_morph": {
+          "support": 0,
+          "compression": 0,
+          "firmness": 0.5
+        }
+      }
     },
     {
       "id": "fishnet_bra",
@@ -605,22 +622,33 @@
       "garment_type": "bra",
       "slot": "underTop",
       "wear_category": "female",
-      "garment_visual": "halter_bra_fishnet",
+      "garment_visual": "bra",
       "assets": {
         "female": "female_halter_bra_fishnet.glb"
       },
       "default_material": "fishnet",
-      "npc_weight": 0,
+      "npc_weight": 10,
       "regions": [
         "cups",
-        "straps"
+        "gore",
+        "band",
+        "straps",
+        "clip"
       ],
       "material_selection": "fixed",
       "coverage_regions": [
         "chest"
       ],
       "layer_role": "foundation",
-      "layer_order": 10
+      "layer_order": 10,
+      "fit_profile": {
+        "layer_role": "foundation",
+        "body_morph": {
+          "support": 0,
+          "compression": 0,
+          "firmness": 0.5
+        }
+      }
     },
     {
       "id": "trousers",
@@ -646,9 +674,11 @@
       ],
       "layer_role": "outer",
       "layer_order": 30,
-      "fits_over_slots": [
-        "underBottom"
-      ]
+      "fit_profile": {
+        "fits_over_slots": [
+          "underBottom"
+        ]
+      }
     },
     {
       "id": "bikini_top",
@@ -721,10 +751,7 @@
         "upper_legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30,
-      "fits_over_slots": [
-        "underTop"
-      ]
+      "layer_order": 30
     },
     {
       "id": "fatigue_shirt",
@@ -748,10 +775,7 @@
         "torso"
       ],
       "layer_role": "outer",
-      "layer_order": 30,
-      "fits_over_slots": [
-        "underTop"
-      ]
+      "layer_order": 30
     },
     {
       "id": "uniform_shirt",
@@ -774,10 +798,7 @@
         "torso"
       ],
       "layer_role": "outer",
-      "layer_order": 30,
-      "fits_over_slots": [
-        "underTop"
-      ]
+      "layer_order": 30
     },
     {
       "id": "tattered_shirt",
@@ -800,10 +821,7 @@
         "torso"
       ],
       "layer_role": "outer",
-      "layer_order": 30,
-      "fits_over_slots": [
-        "underTop"
-      ]
+      "layer_order": 30
     },
     {
       "id": "fatigue_pants",
@@ -828,10 +846,7 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30,
-      "fits_over_slots": [
-        "underBottom"
-      ]
+      "layer_order": 30
     },
     {
       "id": "wrapper_long",
@@ -855,10 +870,7 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30,
-      "fits_over_slots": [
-        "underBottom"
-      ]
+      "layer_order": 30
     },
     {
       "id": "wrapper_knee",
@@ -882,10 +894,7 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30,
-      "fits_over_slots": [
-        "underBottom"
-      ]
+      "layer_order": 30
     },
     {
       "id": "combat_boots",
@@ -960,9 +969,11 @@
       ],
       "layer_role": "outer",
       "layer_order": 30,
-      "fits_over_slots": [
-        "underBottom"
-      ]
+      "fit_profile": {
+        "fits_over_slots": [
+          "underBottom"
+        ]
+      }
     }
   ],
   "recipes": {
