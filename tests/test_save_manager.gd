@@ -9,6 +9,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var save_manager = SAVE_MANAGER_SCRIPT.new()
+	save_manager.configure_run(false, false)
+	save_manager.delete_slot("slot_01", true)
+	save_manager.delete_slot(SAVE_MANAGER_SCRIPT.IRONMAN_SLOT, true)
+	var stale_marker := ProjectSettings.globalize_path(SAVE_MANAGER_SCRIPT.IRONMAN_END_MARKER)
+	if FileAccess.file_exists(SAVE_MANAGER_SCRIPT.IRONMAN_END_MARKER):
+		DirAccess.remove_absolute(stale_marker)
 	var sample := {
 		"player_profile": {"name": "Save Test", "body_variant": "female"},
 		"position": Vector3(12.5, 0.0, -4.25),
@@ -50,6 +56,38 @@ func _run() -> void:
 	var pending := save_manager.consume_pending_load()
 	_check(pending.get("player_profile", {}).get("name", "") == "Save Test", "Pending load should retain a deep copy of the supplied snapshot")
 	_check(not save_manager.has_pending_load(), "Consuming pending load should clear it")
+
+	# Named manual saves retain their filename in metadata and can be deleted.
+	var named := save_manager.save_snapshot("slot_01", sample, "Hollowmere Before the Troll")
+	_check(bool(named.get("ok", false)), "A named manual save should be written")
+	_check(save_manager.get_slot_metadata("slot_01").get("label", "") == "Hollowmere Before the Troll", "Manual save metadata should retain the entered filename")
+	var deleted := save_manager.delete_slot("slot_01")
+	_check(bool(deleted.get("ok", false)), "A normal manual save should be deletable")
+
+	# Ironman has one durable slot; quick-save aliases that slot.
+	save_manager.configure_run(true, false)
+	var begin_result: Dictionary = save_manager.begin_ironman_run()
+	_check(bool(begin_result.get("ok", false)), "A fresh Ironman run should begin")
+	var ironman_saved := save_manager.save_quick(sample)
+	_check(bool(ironman_saved.get("ok", false)), "Ironman quick save should write the single run slot")
+	_check(save_manager.get_slot_metadata(SAVE_MANAGER_SCRIPT.IRONMAN_SLOT).get("label", "") == "Ironman Run", "Ironman saves should use the dedicated slot")
+	_check(save_manager.list_slots().size() == 1, "Ironman should expose exactly one save slot")
+	_check(not bool(save_manager.save_snapshot("slot_01", sample).get("ok", false)), "Ironman should reject named manual slots")
+	_check(not bool(save_manager.save_autosave(sample).get("ok", false)), "Ironman should reject rotating autosaves")
+	_check(not bool(save_manager.delete_slot(SAVE_MANAGER_SCRIPT.IRONMAN_SLOT).get("ok", false)), "The active Ironman save should not be deletable")
+	_check(not bool(save_manager.begin_ironman_run().get("ok", false)), "Starting another Ironman run must not overwrite an unfinished run")
+	save_manager.end_ironman_run()
+	_check(save_manager.is_ironman_run_ended(), "Main-character true death should leave a persistent ended-run marker")
+	_check(not bool(save_manager.load_snapshot(SAVE_MANAGER_SCRIPT.IRONMAN_SLOT).get("ok", false)), "An ended Ironman run must not be loadable")
+	save_manager.configure_run(false, true)
+	_check(bool(save_manager.get("ironman_mode")), "Arena mode must force Ironman regardless of the requested toggle")
+	save_manager.configure_run(false, false)
+	var next_run: Dictionary = save_manager.begin_ironman_run()
+	_check(bool(next_run.get("ok", false)), "A new Ironman run should be allowed after the previous run ended")
+	save_manager.delete_slot(SAVE_MANAGER_SCRIPT.IRONMAN_SLOT, true)
+	var marker_path := ProjectSettings.globalize_path(SAVE_MANAGER_SCRIPT.IRONMAN_END_MARKER)
+	if FileAccess.file_exists(SAVE_MANAGER_SCRIPT.IRONMAN_END_MARKER):
+		DirAccess.remove_absolute(marker_path)
 
 	# Named manual saves retain their filename in metadata and can be deleted.
 	var named := save_manager.save_snapshot("slot_01", sample, "Hollowmere Before the Troll")
