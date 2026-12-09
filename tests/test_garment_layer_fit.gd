@@ -29,6 +29,26 @@ func _run() -> void:
 		outer_minimum_z = minf(outer_minimum_z, vertex.z)
 	assert(outer_minimum_z > 0.0025, "Outer garment should clear the equipped lower garment, not only the body")
 
+	var outfit_root := Node3D.new()
+	root.add_child(outfit_root)
+	var body_instance := _instance(_plane(0.0, "Skin_Anatomy"))
+	var bra_instance := _instance(_plane(0.002, "Bra"))
+	var shirt_instance := _instance(_plane(0.001, "Shirt"))
+	outfit_root.add_child(body_instance)
+	outfit_root.add_child(bra_instance)
+	outfit_root.add_child(shirt_instance)
+	var worn: Array = [
+		{"id": "bra", "slot": "underTop", "fits_over": [], "spec": {}, "instances": [bra_instance], "generated": true},
+		{"id": "shirt", "slot": "shirt", "fits_over": ["underTop"], "spec": {}, "instances": [shirt_instance], "generated": false}
+	]
+	var stale := OutfitFit.refresh(outfit_root, [body_instance], worn)
+	assert(stale.is_empty(), "Current outfit geometry should not require regeneration")
+	var fitted_shirt: PackedVector3Array = shirt_instance.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var fitted_shirt_min := INF
+	for vertex in fitted_shirt:
+		fitted_shirt_min = minf(fitted_shirt_min, vertex.z)
+	assert(fitted_shirt_min > 0.0025, "OutfitFit should layer the shirt over the equipped bra")
+
 	var grid := TriangleGrid.create(PackedVector3Array([
 		Vector3(-0.5, -0.5, 0.0), Vector3(0.5, 0.5, 0.0), Vector3(0.5, -0.5, 0.0),
 		Vector3(-0.5, -0.5, 0.0), Vector3(-0.5, 0.5, 0.0), Vector3(0.5, 0.5, 0.0)
@@ -37,6 +57,12 @@ func _run() -> void:
 	assert(hit >= 0.0 and hit <= 1.0, "Triangle grid should find the underlying surface along the cloth normal")
 	assert(grid.last_normal.dot(Vector3.BACK) > 0.99, "Triangle grid should return the outward surface normal")
 	print("GARMENT_LAYER_FIT_TEST: PASS")
+
+
+func _instance(mesh: ArrayMesh) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	return instance
 
 
 func _plane(z: float, surface_name: String) -> ArrayMesh:
