@@ -241,10 +241,6 @@ static func _apply_companion_overrides(state: CharacterState) -> bool:
 		var style_id := String(item.get("garment_style_id", item.get("id", "")))
 		if style_id not in ["standard_bra", "bikini_bottom"]:
 			continue
-		# Wren's authored bra appearance is migrated by CampaignCharacterFactory.
-		# Preserve its exact colour and opacity rather than applying the generic companion palette.
-		if wearer_id == "companion_wren_talbot" and style_id == "standard_bra":
-			continue
 		var appearance: Dictionary = item.get("garment_appearance", {}).duplicate(true)
 		appearance["material_id"] = String(override["material_id"])
 		appearance["colour_id"] = String(override["colour_id"])
