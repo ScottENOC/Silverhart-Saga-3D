@@ -138,7 +138,7 @@ static func _fit_female(cup: Dictionary, front_caster: Dictionary) -> bool:
 					ny = candidate_y
 					best = Vector2(candidate_x, candidate_y)
 		if best_distance == INF:
-			return
+			return false
 		cup.anchor = best
 	# Measure the lateral front-facing chest boundary in 0.4 cm steps. The cup's
 	# radial projection can continue around the flank beyond this front silhouette.
