@@ -27,6 +27,7 @@ static func fit(
 	var layer_ids: Array[int] = []
 	for layer in layers:
 		if layer is MeshInstance3D and is_instance_valid(layer) and layer.mesh != null:
+			layer_ids.append(layer.get_instance_id())
 			layer_ids.append(layer.mesh.get_instance_id())
 	var fit_signature := JSON.stringify({
 		"layers": layer_ids,
