@@ -22,6 +22,7 @@ on:
       - "tests/test_ara_runtime_mesh_adapter.gd"
       - "tests/test_ara_runtime_skin_bind_names.gd"
       - "tests/test_ara_tailor_runtime_controls.gd"
+      - "tests/test_ara_female_anatomy_pigmentation.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -70,6 +71,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skirt_geometry.gd
       - name: Test tailor skirt parameter invalidation and colour serialization
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_tailor_runtime_controls.gd
+      - name: Verify production female anatomy vertex pigmentation
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_female_anatomy_pigmentation.gd
       - name: Test native wearer-fitted bikini bottom panels and gusset
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bikini_bottom_geometry.gd
       - name: Test native swept cord geometry
