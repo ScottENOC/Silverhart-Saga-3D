@@ -7,6 +7,7 @@ static func refresh_model(model_root: Node3D, body_variant: String, bra_appearan
 	if model_root == null or not is_instance_valid(model_root):
 		return ""
 	model_root.set_meta("ara_body_shape_specs", [])
+	model_root.set_meta("ara_body_shape_joint_positions", {})
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh in meshes:
@@ -51,6 +52,12 @@ static func refresh_model(model_root: Node3D, body_variant: String, bra_appearan
 		return ""
 	var signature := BodyShaping.signature(specs)
 	model_root.set_meta("ara_body_shape_specs", specs.duplicate(true))
+	var shaped_landmarks := assembled.surface.duplicate(true)
+	for spec in specs:
+		var landmark_result := shape_surface(shaped_landmarks, spec)
+		if landmark_result.get("ok", false):
+			shaped_landmarks = landmark_result.surface
+	model_root.set_meta("ara_body_shape_joint_positions", shaped_landmarks.get("joint_positions", {}).duplicate(true))
 	for key in grouped:
 		var entry: Dictionary = grouped[key]
 		var mesh: MeshInstance3D = entry.mesh
