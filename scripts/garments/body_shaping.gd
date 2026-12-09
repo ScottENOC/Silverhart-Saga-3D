@@ -16,9 +16,12 @@ static func make_spec(surface: Dictionary, support: float, compression: float, f
 		var radius := clampf(absf(nipple.x) - 0.01, 0.055, 0.095)
 		var wall_samples: Array[float] = []
 		var vertex_count := floori(float(coords.size()) / 3.0)
+		var regions: PackedByteArray = surface.get("regions", PackedByteArray())
 		if normals.size() != coords.size():
 			return {}
 		for index in range(vertex_count):
+			if regions.size() == vertex_count and regions[index] not in [AraRuntimeBodySurfaceAssembler.REGION_TORSO, AraRuntimeBodySurfaceAssembler.REGION_HIPS]:
+				continue
 			var offset := index * 3
 			var point := Vector3(coords[offset], coords[offset + 1], coords[offset + 2]) * 0.1
 			var normal_z := normals[offset + 2]
