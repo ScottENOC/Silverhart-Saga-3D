@@ -24,6 +24,7 @@ var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var garments_needing_regeneration: Array[String] = []
+var _runtime_body_shape_active: bool = false
 var _last_equipped_item_data: Dictionary = {}
 const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
@@ -438,9 +439,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
 		runtime_requests[garment_id] = appearance_data
 	var generated_shape_specs: Dictionary = {}
-	if model_root != null:
+	if model_root != null and (not runtime_requests.is_empty() or _runtime_body_shape_active):
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(model_root, body_variant, runtime_requests)
 		generated_shape_specs = generated_batch.get("shaping_specs", {})
+		_runtime_body_shape_active = not generated_shape_specs.is_empty()
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
