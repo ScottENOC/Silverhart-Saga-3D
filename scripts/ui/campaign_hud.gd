@@ -410,7 +410,10 @@ func _build_dev_level_up_dialog(parent: Node) -> void:
 	dev_level_up_dialog.min_size = Vector2i(380, 190)
 	dev_level_up_dialog.size = Vector2i(380, 190)
 	dev_level_up_dialog.transient = true
-	dev_level_up_dialog.exclusive = true
+	# The settings window is the modal developer window. Keep the secondary
+	# level-up chooser non-exclusive so Godot does not reject a second exclusive
+	# child window when the HUD builds its presentation tree.
+	dev_level_up_dialog.exclusive = false
 	dev_level_up_dialog.close_requested.connect(dev_level_up_dialog.hide)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
