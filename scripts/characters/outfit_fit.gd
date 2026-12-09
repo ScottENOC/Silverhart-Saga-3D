@@ -19,7 +19,9 @@ static func mark_fitted(instances: Array, specs: Array, slot: String, fits_over:
 ## Returns generated garment ids whose recorded shaping signature is stale.
 static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> Array[String]:
 	var specs: Array = []
-	for entry in worn:
+	var spec_entries := worn.duplicate()
+	spec_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a.get("id", "")) < String(b.get("id", "")))
+	for entry in spec_entries:
 		var spec: Dictionary = entry.get("spec", {})
 		if not spec.is_empty():
 			specs.append(spec)
