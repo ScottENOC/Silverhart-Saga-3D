@@ -801,9 +801,7 @@
       "type": "clothing",
       "equipment_slot": "underTop",
       "garment_visual": "bra",
-      "weight": 0.5,
-      "garment_style_id": "standard_bra",
-      "npc_wear_category": "female"
+      "weight": 0.5
     },
     "briefs": {
       "id": "briefs",
@@ -996,7 +994,7 @@
       "id": "skirt",
       "name": "Skirt",
       "type": "clothing",
-      "equipment_slot": "pants",
+      "equipment_slot": "skirt",
       "garment_visual": "skirt",
       "npc_wear_category": "female",
       "weight": 1.2,
