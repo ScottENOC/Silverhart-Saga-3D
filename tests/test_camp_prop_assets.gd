@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _run_tests() -> void:
 	for asset_path in CAMP_ASSETS:
 		_test_imported_asset(asset_path)
-	_test_deferred_tent_deployment()
+	await _test_deferred_tent_deployment()
 	if _failures > 0:
 		push_error("%d camp prop asset assertion(s) failed." % _failures)
 		quit(1)
