@@ -38,11 +38,51 @@ static func generate_hex_grid(
 	node_prefix: String,
 	is_understorey: bool = false
 ) -> int:
-	if parent == null or spacing <= 0 or candidate_filter.is_null() or family_selector.is_null():
+	if parent == null:
 		push_warning("World vegetation generation received an incomplete grid configuration.")
 		return 0
-
+	var placements := build_hex_grid_placements(
+		min_q, max_q, min_r, max_r, spacing, hex_radius,
+		candidate_filter, density_offset, density_threshold,
+		family_selector, scale_min, scale_range, node_prefix, is_understorey
+	)
 	var spawned := 0
+	for placement in placements:
+		if _spawn_model(
+			parent,
+			String(placement.get("family", "")),
+			int(placement.get("seed", 0)),
+			placement.get("position", Vector3.ZERO),
+			float(placement.get("scale", 1.0)),
+			float(placement.get("rotation_y", 0.0)),
+			String(placement.get("name", "")),
+			placement.get("hex", Vector2i.ZERO),
+			bool(placement.get("understorey", false))
+		):
+			spawned += 1
+	return spawned
+
+## Pure deterministic placement pass. The bake tool and runtime renderer both use
+## this exact function, so exported records cannot drift from the live algorithm.
+static func build_hex_grid_placements(
+	min_q: int,
+	max_q: int,
+	min_r: int,
+	max_r: int,
+	spacing: int,
+	hex_radius: float,
+	candidate_filter: Callable,
+	density_offset: Vector2i,
+	density_threshold: float,
+	family_selector: Callable,
+	scale_min: float,
+	scale_range: float,
+	node_prefix: String,
+	is_understorey: bool = false
+) -> Array[Dictionary]:
+	var placements: Array[Dictionary] = []
+	if spacing <= 0 or hex_radius <= 0.0 or candidate_filter.is_null() or family_selector.is_null():
+		return placements
 	for q in range(min_q, max_q + 1, spacing):
 		for r in range(min_r, max_r + 1, spacing):
 			var hex := Vector2i(q, r)
@@ -63,10 +103,18 @@ static func generate_hex_grid(
 			var position := HexGrid.axial_to_world(hex, hex_radius) + Vector3(jitter_x, 0.0, jitter_z)
 			var seed_value := int(stable_noise(q + 137, r - 53) * 2147483646.0)
 			var rotation_y := stable_noise(q + 503, r - 907) * TAU
-			var node_name := "%s_%03d" % [node_prefix, spawned]
-			if _spawn_model(parent, family, seed_value, position, scale_factor, rotation_y, node_name, hex, is_understorey):
-				spawned += 1
-	return spawned
+			var node_name := "%s_%03d" % [node_prefix, placements.size()]
+			placements.append({
+				"name": node_name,
+				"hex": hex,
+				"position": position,
+				"family": family,
+				"seed": seed_value,
+				"scale": scale_factor,
+				"rotation_y": rotation_y,
+				"understorey": is_understorey
+			})
+	return placements
 
 ## Generates only the deterministic vegetation candidates owned by one world
 ## chunk. Candidate and biome rules remain in settlement data; the shared
