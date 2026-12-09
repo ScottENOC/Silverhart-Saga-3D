@@ -8,15 +8,6 @@ const GARMENT_ROOT := "res://art/characters/ara_runtime/garments/"
 func _initialize() -> void:
 	call_deferred("_run")
 
-func _max_delta(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
-	if a.size() != b.size():
-		return INF
-	var maximum := 0.0
-	for index in range(a.size()):
-		maximum = maxf(maximum, absf(a[index] - b[index]))
-	return maximum
-
-
 func _run() -> void:
 	for path in [FEMALE_BODY, MALE_BODY]:
 		assert(ResourceLoader.exists(path), "Missing Ara runtime body: %s" % path)
@@ -29,9 +20,17 @@ func _run() -> void:
 	root.add_child(female)
 	assert(female.configure(FEMALE_BODY), "Could not configure female Ara body")
 	female.apply_player_profile({"body_variant": "female"})
-	# Geometry variants and coverage sliders are tested by the focused geometry
-	# suite. This integration test concentrates on equipping, skin binding and
-	# removal, avoiding four expensive duplicate bra builds on the live body.
+	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(female.model_root, "female")
+	assert(extracted.get("ok", false), "Could not extract the live female Ara body for bra geometry tests")
+	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
+	assert(assembled.get("ok", false), "Could not assemble the live female Ara body for bra geometry tests")
+	var body_result := AraRuntimeBody.create(assembled.surface)
+	assert(body_result.get("ok", false), "Could not create the live Ara body for bra geometry tests")
+	var live_body: AraRuntimeBody = body_result.body
+	var default_bra := AraRuntimeBraGeometry.build(live_body, "female", {})
+	assert(default_bra.get("ok", false), "Parametric bra geometry failed on the live female body")
+	# Slider extremes are intentionally kept out of this attachment integration
+	# test so the expensive live-body bra build is not repeated several times.
 	female.apply_equipment_visuals({
 		"underTop": {"id": "bra", "garment_visual": "bra"},
 		"underBottom": {"id": "briefs", "garment_visual": "briefs"}
