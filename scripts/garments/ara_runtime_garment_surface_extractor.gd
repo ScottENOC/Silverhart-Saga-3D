@@ -128,7 +128,12 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 				"coords": coords,
 				"normals": normals,
 				"faceSizes": face_sizes,
-				"faceVerts": face_vertices
+				"faceVerts": face_vertices,
+				"mesh_instance": mesh_instance,
+				"surface_index": surface_index,
+				"transform_to_reference": transform_to_reference,
+				"is_anatomy": is_anatomy,
+				"is_detail": is_detail
 			}
 			if is_anatomy:
 				if mesh_instance.skin == null:
