@@ -10,7 +10,9 @@ const INSTALLED_META := "ara_body_shape_installed_mesh"
 const MAX_CACHED_SHAPES := 8
 
 
-static func apply(instance: MeshInstance3D, specs: Array, transform_to_reference: Transform3D, selected_surfaces: Array[int]) -> bool:
+static func apply(instance: MeshInstance3D, specs: Array, transform_to_reference: Transform3D = Transform3D.IDENTITY, selected_surfaces: Array[int] = []) -> bool:
+	if selected_surfaces.is_empty() and instance != null and instance.mesh is ArrayMesh:
+		selected_surfaces = body_surface_indices(instance.mesh)
 	var signature := BodyShaping.signature(specs)
 	return apply_built(instance, signature, func(pristine: ArrayMesh) -> ArrayMesh:
 		return build_shaped_mesh(pristine, specs, transform_to_reference, selected_surfaces)
@@ -98,6 +100,97 @@ static func build_shaped_mesh(pristine: ArrayMesh, specs: Array, transform_to_re
 		rebuilt.surface_set_name(surface, pristine.surface_get_name(surface))
 		rebuilt.surface_set_material(surface, pristine.surface_get_material(surface))
 	return rebuilt if changed_any else null
+
+
+## Signature helper shared by generated garments and outfit fitting.
+static func signature_of(specs: Array) -> String:
+	return BodyShaping.signature(specs)
+
+
+## Body/anatomy surfaces only. Clothing is always a separate equipped attachment.
+static func body_surface_indices(mesh: ArrayMesh) -> Array[int]:
+	var result: Array[int] = []
+	if mesh == null:
+		return result
+	for surface in range(mesh.get_surface_count()):
+		var material := mesh.surface_get_material(surface)
+		var material_name := material.resource_name.to_lower() if material != null else ""
+		var surface_name := mesh.surface_get_name(surface).to_lower()
+		var label := (material_name + " " + surface_name).replace("_", " ").replace("-", " ")
+		if label.contains("skin anatomy") or label.contains("skin detail") or label == "skin" or label == "anatomy" or label == "details":
+			result.append(surface)
+	return result
+
+
+## Generic ArrayMesh rebuild used by body shaping and garment clearance.
+static func rebuild(pristine: ArrayMesh, modify: Callable) -> ArrayMesh:
+	if pristine == null or not modify.is_valid():
+		return null
+	var rebuilt := ArrayMesh.new()
+	rebuilt.resource_name = pristine.resource_name
+	rebuilt.blend_shape_mode = pristine.blend_shape_mode
+	for index in range(pristine.get_blend_shape_count()):
+		rebuilt.add_blend_shape(pristine.get_blend_shape_name(index))
+	var changed_any := false
+	for surface in range(pristine.get_surface_count()):
+		var arrays := pristine.surface_get_arrays(surface)
+		var blend_shapes := pristine.surface_get_blend_shape_arrays(surface)
+		if bool(modify.call(surface, arrays)):
+			changed_any = true
+		var flags := 0
+		var vertices: Variant = arrays[Mesh.ARRAY_VERTEX]
+		var bones: Variant = arrays[Mesh.ARRAY_BONES]
+		if bones is PackedInt32Array and vertices is PackedVector3Array and not (vertices as PackedVector3Array).is_empty() and (bones as PackedInt32Array).size() == (vertices as PackedVector3Array).size() * 8:
+			flags |= Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		rebuilt.add_surface_from_arrays(pristine.surface_get_primitive_type(surface), arrays, blend_shapes, {}, flags)
+		rebuilt.surface_set_name(surface, pristine.surface_get_name(surface))
+		rebuilt.surface_set_material(surface, pristine.surface_get_material(surface))
+	return rebuilt if changed_any else null
+
+
+## Adjust normals by the change in face-derived direction; preserve authored smoothing across UV seams.
+## Godot front faces are clockwise, so outward normals use (c-a)x(b-a).
+static func update_normals_and_tangents(arrays: Array, normals: PackedVector3Array, indices: PackedInt32Array, old_vertices: PackedVector3Array, new_vertices: PackedVector3Array, moved: PackedByteArray) -> void:
+	var touched := PackedByteArray()
+	touched.resize(old_vertices.size())
+	var sum_old := PackedVector3Array()
+	var sum_new := PackedVector3Array()
+	sum_old.resize(old_vertices.size())
+	sum_new.resize(old_vertices.size())
+	for triangle in range(indices.size() / 3):
+		var a := indices[triangle * 3]
+		var b := indices[triangle * 3 + 1]
+		var c := indices[triangle * 3 + 2]
+		if not (moved[a] != 0 or moved[b] != 0 or moved[c] != 0):
+			continue
+		var cross_old := (old_vertices[c] - old_vertices[a]).cross(old_vertices[b] - old_vertices[a])
+		var cross_new := (new_vertices[c] - new_vertices[a]).cross(new_vertices[b] - new_vertices[a])
+		for vertex in [a, b, c]:
+			if moved[vertex] != 0:
+				touched[vertex] = 1
+				sum_old[vertex] += cross_old
+				sum_new[vertex] += cross_new
+	for vertex in range(normals.size()):
+		if touched[vertex] == 0:
+			continue
+		var old_direction := sum_old[vertex].normalized()
+		var new_direction := sum_new[vertex].normalized()
+		if old_direction.length_squared() > 0.0 and new_direction.length_squared() > 0.0:
+			normals[vertex] = (normals[vertex] + new_direction - old_direction).normalized()
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var tangents: Variant = arrays[Mesh.ARRAY_TANGENT]
+	if tangents is PackedFloat32Array and (tangents as PackedFloat32Array).size() == normals.size() * 4:
+		var adjusted: PackedFloat32Array = tangents
+		for vertex in range(normals.size()):
+			if touched[vertex] == 0:
+				continue
+			var offset := vertex * 4
+			var tangent := Vector3(adjusted[offset], adjusted[offset + 1], adjusted[offset + 2])
+			tangent = (tangent - normals[vertex] * tangent.dot(normals[vertex])).normalized()
+			adjusted[offset] = tangent.x
+			adjusted[offset + 1] = tangent.y
+			adjusted[offset + 2] = tangent.z
+		arrays[Mesh.ARRAY_TANGENT] = adjusted
 
 
 static func _forget_if_replaced(instance: MeshInstance3D) -> void:
