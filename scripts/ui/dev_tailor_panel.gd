@@ -8,7 +8,7 @@ signal collect_requested
 const SERVICE := preload("res://scripts/simulation/campaign_clothing_service.gd")
 var garment_picker: OptionButton
 var material_picker: OptionButton
-var colour_edit: LineEdit
+var colour_picker: ColorPickerButton
 var opacity_slider: HSlider
 var sliders: Dictionary = {}
 var dev_free: bool = false
@@ -44,9 +44,11 @@ func _ready() -> void:
 		material_picker.add_item(material_id.replace("_", " ").capitalize())
 		material_picker.set_item_metadata(material_picker.item_count - 1, material_id)
 	_field(layout, "Fabric", material_picker)
-	colour_edit = LineEdit.new()
-	colour_edit.text = "#6F8298"
-	_field(layout, "Colour (hex)", colour_edit)
+	colour_picker = ColorPickerButton.new()
+	colour_picker.color = Color("#6F8298")
+	colour_picker.edit_alpha = false
+	colour_picker.custom_minimum_size = Vector2(64, 34)
+	_field(layout, "Fabric colour", colour_picker)
 	opacity_slider = _add_slider(layout, "Transparency / opacity", "opacity", 0.0, 1.0, 1.0)
 	for key in ["rise", "front_coverage", "back_coverage", "leg_cut", "skirt_length_ratio", "skirt_hem_width_ratio", "skirt_top", "skirt_hem_depth_ratio", "skirt_flare_start", "skirt_flare_curve", "skirt_looseness", "skirt_ease_ratio"]:
 		var maximum := 1.0
@@ -130,7 +132,7 @@ func _commission() -> void:
 	var appearance := {
 		"material_id": String(material_picker.get_item_metadata(material_picker.selected)),
 		"colour_id": "custom",
-		"colour": colour_edit.text.strip_edges(),
+		"colour": colour_picker.color.to_html(false),
 		"opacity": opacity_slider.value,
 		"fit_sliders": {},
 	}
