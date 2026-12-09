@@ -112,7 +112,8 @@ func _sleep_for_hours(hours: float) -> void:
 		return
 	# Do not let choosing a sleep duration bypass the companion's tent-
 	# erection chore. The director reveals the tent when that chore completes.
-	if not await camp_activity_director.wait_for_tent_setup():
+	var tent_ready := await camp_activity_director.wait_for_tent_setup()
+	if not tent_ready:
 		status_label.text = "The tent is not ready yet. Finish setting up camp before resting."
 		sync_sleep_button_state()
 		return
