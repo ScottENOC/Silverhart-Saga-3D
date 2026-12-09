@@ -40,12 +40,26 @@ func _run() -> void:
 	})
 	assert(bool(full.get("ok", false)), String(full.get("error", "full-length pants build failed")))
 	assert(full.parts.size() == 2, "Pants should produce separate left and right leg meshes.")
+	var leg_centres: Array[float] = []
 	for part in full.parts:
 		var mesh: Dictionary = part.mesh
 		assert(mesh.positions.size() > 300, "Each leg should have a substantial generated mesh.")
 		assert(part.skin_at.size() == mesh.positions.size(), "Each leg vertex should retain a body-skinning coordinate.")
+		var min_x := INF
+		var max_x := -INF
+		var sum_x := 0.0
+		var vertex_count := mesh.positions.size() / 3
+		for vertex_index in range(vertex_count):
+			var x := float(mesh.positions[vertex_index * 3])
+			min_x = minf(min_x, x)
+			max_x = maxf(max_x, x)
+			sum_x += x
+		assert(max_x - min_x < 0.9, "A single trouser leg must not span the pelvis or flare into a skirt.")
+		leg_centres.append(sum_x / float(vertex_count))
 		for coordinate in mesh.positions:
 			assert(is_finite(coordinate), "Pants geometry must not contain NaN or infinite coordinates.")
+	assert(leg_centres[0] < leg_centres[1], "Left and right trouser legs must remain on their own body sides.")
+	assert(leg_centres[1] - leg_centres[0] > 0.2, "The two trouser legs must remain spatially distinct.")
 
 	var shorts := PANTS.build(body, {"fit_sliders": {"length": 0.22}, "elasticity": 0.5})
 	assert(bool(shorts.get("ok", false)), String(shorts.get("error", "shorts build failed")))
