@@ -30,5 +30,5 @@ func _run() -> void:
 	_check(not bool(ComProxy.estimate(skeleton, []).get("valid", false)), "empty profile is rejected")
 	_check(not bool(ComProxy.estimate(skeleton, [{"bones": ["Missing"], "weight": 1.0}]).get("valid", false)), "unresolved aliases are rejected")
 	_check(not bool(ComProxy.estimate(skeleton, [{"bones": ["Hips"], "weight": 0.0}]).get("valid", false)), "zero mass weights are rejected")
-	_check(not bool(ComProxy.estimate(skeleton, [{"bones": ["Hips"], "weight": 1.0, "offset": Vector3.ONE}]).get("valid", false)), "non-vector offsets are rejected")
+	_check(not bool(ComProxy.estimate(skeleton, [{"bones": ["Hips"], "weight": 1.0, "offset": Vector2.ONE}]).get("valid", false)), "non-vector offsets are rejected")
 	actor.queue_free()
