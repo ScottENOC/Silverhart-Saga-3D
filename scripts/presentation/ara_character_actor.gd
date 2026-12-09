@@ -25,6 +25,7 @@ var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var body_shape_signature: String = ""
 var body_shape_specs: Array = []
+var body_shape_specs_by_garment: Dictionary = {}
 var _last_equipped_item_data: Dictionary = {}
 const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
@@ -92,6 +93,7 @@ func configure(glb_path: String) -> bool:
 	model_root = null
 	body_shape_signature = ""
 	body_shape_specs.clear()
+	body_shape_specs_by_garment.clear()
 	animation_source_root = null
 	skeleton_retargeter = null
 	animation_player = null
@@ -456,14 +458,15 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# generating any clothing. Removing or changing the bra restores the pristine
 	# body first, so the displacement is never accumulated or applied twice.
 	if model_root != null and is_instance_valid(model_root):
-		var bra_value: Variant = garment_appearances.get("bra", {})
-		var bra_appearance: Dictionary = bra_value if bra_value is Dictionary else {}
-		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, bra_appearance)
+		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
 		var stored_specs: Variant = model_root.get_meta("ara_body_shape_specs", [])
+		var stored_by_garment: Variant = model_root.get_meta("ara_body_shape_specs_by_garment", {})
 		body_shape_specs = stored_specs.duplicate(true) if stored_specs is Array else []
+		body_shape_specs_by_garment = stored_by_garment.duplicate(true) if stored_by_garment is Dictionary else {}
 	else:
 		body_shape_signature = ""
 		body_shape_specs.clear()
+		body_shape_specs_by_garment.clear()
 
 	# Reset previous attachments first. A failed/missing replacement must never
 	# hide the source garment and leave a character naked.
@@ -565,7 +568,7 @@ func _refresh_outfit_fit(visible_garments: Array[String]) -> void:
 		var slot := GarmentCatalog.get_wear_slot(garment_id)
 		if slot.is_empty():
 			continue
-		var spec: Dictionary = body_shape_specs[0] if garment_id == "bra" and not body_shape_specs.is_empty() else {}
+		var spec: Dictionary = body_shape_specs_by_garment.get(garment_id, {})
 		worn.append({
 			"id": garment_id,
 			"slot": slot,
