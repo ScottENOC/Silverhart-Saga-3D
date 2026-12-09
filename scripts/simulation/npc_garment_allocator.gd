@@ -18,9 +18,9 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
 		return _apply_companion_overrides(state) or wren_changed
-	# Authored clothing is authoritative, including explicitly empty slots. The
-	# procedural allocator must never fill gaps or replace a specified outfit.
-	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or _profile_declares_clothing(npc_profile):
+	# Authored clothing is authoritative. A deliberately empty outfit requires
+	# an explicit marker; legacy default "none" fields are treated as unspecified.
+	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or state.tags.has("clothing_intentionally_none") or CAMPAIGN_CHARACTER_FACTORY.profile_declares_authored_clothing(npc_profile):
 		return false
 	var body_variant := _body_variant_for(state, npc_profile)
 	# This allocator currently owns only the three authored female garments:
@@ -39,19 +39,6 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	for slot in ["underBottom", "underTop", "pants"]:
 		changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
-
-static func _profile_declares_clothing(npc_profile: Dictionary) -> bool:
-	# A present field is an authored decision even when its value is "none".
-	# This is how content authors intentionally leave an NPC without a garment.
-	if npc_profile.has("clothing_loadout") or npc_profile.has("clothing"):
-		return true
-	var params: Dictionary = npc_profile.get("params", {})
-	for key in ["outfit", "top", "underTop", "underBottom", "jacket", "bottom", "underwear", "shoes", "hat", "garmentStyles"]:
-		if params.has(key):
-			return true
-	var appearance: Dictionary = npc_profile.get("appearance", {})
-	return appearance.has("clothing") or appearance.has("clothing_loadout")
-
 
 static func _has_supported_fitting_body(state: CharacterState, npc_profile: Dictionary) -> bool:
 	# Do not attach human-shaped fitted meshes to a non-human model we have not
