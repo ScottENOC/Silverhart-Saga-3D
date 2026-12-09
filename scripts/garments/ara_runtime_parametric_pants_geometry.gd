@@ -74,12 +74,12 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 				var point: Vector3 = ring[point_index]
 				var delta := Vector2(point.x, point.z) - centre
 				var angle := atan2(delta.x, delta.y)
-				var back_weight := clampf(-cos(angle), 0.0, 1.0)
+				var back_weight := clampf(cos(angle), 0.0, 1.0)
 				var calf_start_y := lerpf(hip_y, ankle_y, 0.58)
 				var local_fit := seat_fit if y > hip_y - leg_span * 0.18 else (calf_fit if y < calf_start_y else thigh_fit)
 				if u > 0.92:
 					local_fit = hem_fit
-				var ease := lerpf(0.035, 0.002, elasticity) + lerpf(0.018, 0.0, local_fit)
+				var ease := lerpf(0.045, 0.018, elasticity) + lerpf(0.018, 0.006, local_fit)
 				var radius_scale := 1.0 + ease / maxf(0.02, delta.length())
 				var gather := 1.0 + sin(u * 38.0 * TAU) * 0.012 * ruching * back_weight
 				var adjusted := centre + delta * radius_scale * gather
