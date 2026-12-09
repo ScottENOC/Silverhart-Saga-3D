@@ -114,7 +114,7 @@ func _has_body_shape(actor: AraCharacterActor) -> bool:
 	while not nodes.is_empty():
 		var current := nodes.pop_back()
 		if current is MeshInstance3D and current.has_meta("ara_body_shape_signature"):
-			if not String(current.get_meta("ara_body_shape_signature", "")).is_empty():
+			if bool(current.get_meta("ara_body_shape_applied", false)):
 				return true
 		for child in current.get_children():
 			nodes.append(child)
