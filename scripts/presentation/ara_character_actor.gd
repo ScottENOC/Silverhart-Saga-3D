@@ -510,7 +510,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if appearance is Dictionary and not appearance.is_empty():
 				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
-	_refresh_outfit_fit(visible_garments)
+	_refresh_outfit_fit(visible_garments, garment_appearances)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
@@ -553,7 +553,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	refresh_portrait()
 
 
-func _refresh_outfit_fit(visible_garments: Array[String]) -> void:
+func _refresh_outfit_fit(visible_garments: Array[String], garment_appearances: Dictionary) -> void:
 	if model_root == null or not is_instance_valid(model_root):
 		return
 	var bodies: Array = []
@@ -566,7 +566,10 @@ func _refresh_outfit_fit(visible_garments: Array[String]) -> void:
 	var worn: Array = []
 	for garment_id in visible_garments:
 		var instances: Array = garment_attachments.get(garment_id, [])
-		var slot := GarmentCatalog.get_wear_slot(garment_id)
+		var appearance: Dictionary = garment_appearances.get(garment_id, {})
+		var style_id := String(appearance.get("garment_style_id", ""))
+		var catalogue_id := style_id if not style_id.is_empty() and not GarmentCatalog.get_garment(style_id).is_empty() else garment_id
+		var slot := GarmentCatalog.get_wear_slot(catalogue_id)
 		if slot.is_empty():
 			continue
 		var spec: Dictionary = body_shape_specs_by_garment.get(garment_id, {})
@@ -575,7 +578,7 @@ func _refresh_outfit_fit(visible_garments: Array[String]) -> void:
 		worn.append({
 			"id": garment_id,
 			"slot": slot,
-			"fits_over": GarmentCatalog.get_fits_over_slots(garment_id),
+			"fits_over": GarmentCatalog.get_fits_over_slots(catalogue_id),
 			"spec": spec,
 			"instances": instances,
 			"generated": RUNTIME_GENERATED_GARMENTS.has(garment_id)
