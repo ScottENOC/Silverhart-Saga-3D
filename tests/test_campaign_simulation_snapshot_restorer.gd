@@ -32,6 +32,12 @@ func _run() -> void:
 	var relationship_state := PersistentCharacterRelationshipState.new()
 	relationship_state.adjust_relationship("rowan_fletcher", {"friendship": 12, "familiarity": 3}, "restorer test")
 
+	_check(simulation.building_registry.register_building({"id": "restore_test_building", "entrance_hex": Vector2i(4, 4)}), "The test building should register before saving door state.")
+	_check(simulation.building_registry.register_door("restore_test_door", "restore_test_building", Vector2i(4, 4), true, false, 30), "The test door should register before saving its mutable state.")
+	_check(simulation.building_registry.set_door_open("restore_test_door", false), "The test door should close before saving.")
+	_check(simulation.building_registry.lock_door("restore_test_door"), "The closed test door should lock before saving.")
+	_check(simulation.world_loot.add_ground_item({"id": "game_meat", "instance_id": "restore_test_meat", "quantity": 3}, Vector2i(2, 2)).get("ok", false), "Ground loot should be seeded before saving.")
+
 	var snapshot := {
 		"character_diffs": {"player": {"__full_record": saved_player}},
 		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict()},
@@ -40,7 +46,8 @@ func _run() -> void:
 		"campaign_journal": journal,
 		"persistent_character_relationships": relationship_state.to_dict(),
 		"wilderness_resources": simulation.wilderness_resources.to_dict(),
-		"buildings": simulation.building_registry.to_dict()
+		"buildings": simulation.building_registry.to_dict(),
+		"world_loot": simulation.world_loot.to_dict()
 	}
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
@@ -51,6 +58,12 @@ func _run() -> void:
 	_check(simulation.get_party_member_ids() == ["player", "dynamic_test_npc"], "The canonical party roster should restore after dynamic characters.")
 	_check(is_equal_approx(simulation.clock.world_seconds, 98765.0) and simulation.clock.tick_index == 123, "The campaign clock should restore.")
 	_check(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("restorer_test_faction", 0.0)), -17.0), "Campaign journal state should restore.")
+	var restored_door := simulation.building_registry.get_door("restore_test_door")
+	_check(restored_door != null and not restored_door.is_open() and restored_door.locked, "Mutable door open/locked state should restore over its authored definition.")
+	_check(simulation.world_loot.ground_items.has("ground_loot_00000001"), "Ground loot should restore from the campaign snapshot.")
+	if simulation.world_loot.ground_items.has("ground_loot_00000001"):
+		var restored_loot: Dictionary = simulation.world_loot.ground_items["ground_loot_00000001"]
+		_check(String(restored_loot.get("item", {}).get("instance_id", "")) == "restore_test_meat" and int(restored_loot.get("item", {}).get("quantity", 0)) == 3, "Ground-loot item identity and quantity should restore.")
 	var restored_relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
 	_check(int(restored_relationships.snapshot("rowan_fletcher").get("friendship", 0)) == 12, "Persistent NPC relationships should restore.")
 	simulation.free()
