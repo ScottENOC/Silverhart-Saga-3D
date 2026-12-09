@@ -138,6 +138,58 @@ func _init(character_id: String = "", character_name: String = "", start_hex: Ve
 	display_name = character_name
 	axial = start_hex
 
+
+## One-time save migration: the player and Wren's original bikini-top item becomes
+## the parametric bra item. The existing appearance dictionary is retained.
+static func _migrate_legacy_player_bra(state: CharacterState) -> void:
+	if state == null:
+		return
+	var character_id := state.id.to_lower()
+	var is_player := character_id in ["player", "player_character"]
+	var is_wren := character_id in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]
+	if not is_player and not is_wren:
+		return
+	var equipped_value: Variant = state.equipped_item_data.get("underTop", {})
+	if not equipped_value is Dictionary:
+		return
+	var equipped: Dictionary = equipped_value
+	if String(equipped.get("id", "")) != "bikini_top" and String(equipped.get("garment_visual", "")) != "bikini_top":
+		return
+	var migrated := equipped.duplicate(true)
+	var instance_id := String(migrated.get("instance_id", ""))
+	migrated["id"] = "bra"
+	migrated["garment_visual"] = "bra"
+	migrated["garment_style_id"] = "standard_bra"
+	migrated["equipment_slot"] = "underTop"
+	var appearance: Dictionary = migrated.get("garment_appearance", {}).duplicate(true)
+	var regions: Dictionary = appearance.get("regions", {}).duplicate(true)
+	var base_region: Dictionary = regions.get("cups", {})
+	if base_region.is_empty() and not regions.is_empty():
+		base_region = regions[regions.keys()[0]].duplicate(true)
+	if base_region.is_empty():
+		base_region = {
+			"material_id": appearance.get("material_id", "solid"),
+			"colour_id": appearance.get("colour_id", "white"),
+			"colour": appearance.get("colour", "#E9E5D9"),
+			"opacity": float(appearance.get("opacity", 1.0))
+		}
+	for region_id in ["cups", "gore", "band", "straps", "clip"]:
+		if not regions.has(region_id):
+			regions[region_id] = base_region.duplicate(true)
+	appearance["regions"] = regions
+	migrated["garment_appearance"] = appearance
+	state.equipped_item_data["underTop"] = migrated
+	state.equipment["underTop"] = "bra"
+	var inventory_updated := false
+	for index in range(state.inventory.size()):
+		if String(state.inventory[index].get("instance_id", "")) != instance_id:
+			continue
+		state.inventory[index] = migrated.duplicate(true)
+		inventory_updated = true
+		break
+	if not inventory_updated and not instance_id.is_empty():
+		state.inventory.append(migrated.duplicate(true))
+
 func add_inventory_item(item: Dictionary) -> bool:
 	var instance_id := String(item.get("instance_id", ""))
 	var item_id := String(item.get("id", ""))
@@ -599,4 +651,5 @@ static func from_dict(data: Dictionary) -> CharacterState:
 		if item is Dictionary:
 			state.inventory.append(item.duplicate(true))
 	state.equipped_item_data = data.get("equipped_item_data", {}).duplicate(true)
+	_migrate_legacy_player_bra(state)
 	return state
