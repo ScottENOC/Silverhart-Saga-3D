@@ -79,14 +79,17 @@ static func _fit_arrays(
 	reference_points.resize(original.size())
 	for index in range(original.size()):
 		reference_points[index] = to_reference * original[index]
-	if follow_body and not specs.is_empty():
-		var body_delta := BodyShaping.displace_all(reference_points, specs)
-		for index in range(reference_points.size()):
-			reference_points[index] += body_delta[index]
 	var fitted_reference := reference_points.duplicate()
 	var moved := PackedByteArray()
 	moved.resize(original.size())
 	var any := false
+	if follow_body and not specs.is_empty():
+		var body_delta := BodyShaping.displace_all(reference_points, specs)
+		for index in range(reference_points.size()):
+			fitted_reference[index] += body_delta[index]
+			if body_delta[index].length_squared() > 1.0e-12:
+				moved[index] = 1
+				any = true
 	for index in range(reference_points.size()):
 		var hit := grid.nearest_signed(reference_points[index], MAX_QUERY_DISTANCE)
 		if not hit.get("valid", false):
