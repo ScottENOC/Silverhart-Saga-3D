@@ -33,7 +33,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt", "pants"]:
+		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
@@ -178,7 +178,7 @@ static func _build_garment_parts(
 			var expected_bottom_parts: int = 3 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
 			if output.size() - bottom_part_start != expected_bottom_parts:
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
-		"pants":
+		"pants", "trousers", "shorts":
 			var pants_part_start := output.size()
 			var pants := AraRuntimeParametricPantsGeometry.build(body, appearance)
 			if not pants.get("ok", false):
