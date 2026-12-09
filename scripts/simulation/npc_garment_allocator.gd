@@ -78,7 +78,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	if body_variant == "female" and slot == "underTop":
 		preferred_styles = ["standard_bra", "lace_bra", "fishnet_bra"]
 	elif body_variant == "female" and slot == "underBottom":
-		preferred_styles = ["classic_briefs", "lace_briefs", "fishnet_briefs"]
+		preferred_styles = ["bikini_bottom"]
 	elif body_variant == "female" and slot == "skirt":
 		preferred_styles = ["skirt"]
 	if state.equipped_item_data.has(slot):
