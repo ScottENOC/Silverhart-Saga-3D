@@ -11,11 +11,11 @@ const INSTALLED_META := "ara_body_shape_installed_mesh"
 const SIGNATURE_META := "ara_body_shape_signature"
 
 
-static func make_bra_spec(body: AraRuntimeBody, support: float, compression: float, firmness: float = 0.5) -> Dictionary:
+static func make_bra_spec(body: AraRuntimeBody, support: float, compression: float, firmness: float = 0.5, cup_thickness_cm: float = 0.6) -> Dictionary:
 	var push := clampf(support, 0.0, 1.0)
 	var squeeze := clampf(compression, 0.0, 1.0)
 	var firm := clampf(firmness, 0.0, 1.0)
-	if body == null or body.info.is_empty() or (push <= 0.0 and squeeze <= 0.0):
+	if body == null or body.info.is_empty():
 		return {}
 	var sides: Array[Dictionary] = []
 	for joint_name in ["chest.L____tail", "chest.R____tail"]:
@@ -45,7 +45,7 @@ static func make_bra_spec(body: AraRuntimeBody, support: float, compression: flo
 			"R": radius,
 			"zw": wall_z
 		})
-	return {"sides": sides, "support": push, "compression": squeeze, "firmness": firm}
+	return {"sides": sides, "support": push, "compression": squeeze, "firmness": firm, "cup_thickness_cm": clampf(cup_thickness_cm, 0.0, 4.0)}
 
 
 static func shape_body(body: AraRuntimeBody, spec: Dictionary) -> bool:
@@ -72,6 +72,26 @@ static func shape_body(body: AraRuntimeBody, spec: Dictionary) -> bool:
 		var original := body.joint(joint_name) / ARA_UNITS_PER_METRE
 		body._joint_positions[joint_name] = (original + displacement(original, spec)) * ARA_UNITS_PER_METRE
 	return true
+
+
+static func _clearance_weight(point: Vector3, spec: Dictionary) -> float:
+	var strongest := 0.0
+	for side_value in spec.get("sides", []):
+		if not side_value is Dictionary:
+			continue
+		var side: Dictionary = side_value
+		var nipple_values: Array = side.get("nipple", [])
+		if nipple_values.size() < 3:
+			continue
+		var nipple := Vector3(float(nipple_values[0]), float(nipple_values[1]), float(nipple_values[2]))
+		var radius := maxf(0.001, float(side.get("R", 0.075)))
+		var wall_z := float(side.get("zw", nipple.z - 0.6 * radius))
+		var dx := (point.x - nipple.x) / (1.15 * radius)
+		var dy := (point.y - (nipple.y - 0.15 * radius)) / (1.25 * radius)
+		var weight := _smooth(1.0 - (dx * dx + dy * dy))
+		weight *= _smooth((point.z - (wall_z - 0.4 * radius)) / (0.3 * radius))
+		strongest = maxf(strongest, weight)
+	return strongest
 
 
 static func displacement(point: Vector3, spec: Dictionary) -> Vector3:
@@ -110,6 +130,14 @@ static func displacement(point: Vector3, spec: Dictionary) -> Vector3:
 	return result
 
 
+static func apply_to_garment_instance(instance: MeshInstance3D, reference_mesh: MeshInstance3D, spec: Dictionary, clearance_cm: float = 0.0) -> bool:
+	if instance == null or not is_instance_valid(instance) or not instance.mesh is ArrayMesh or reference_mesh == null:
+		return false
+	var clearance := maxf(0.0, clearance_cm) * 0.01
+	var signature := "" if spec.is_empty() and clearance <= 0.0 else str(JSON.stringify(spec).hash()) + "|clearance=%.5f" % clearance
+	return _apply_instance(instance, reference_mesh, signature, spec, false, clearance)
+
+
 static func apply_to_model(model_root: Node3D, spec: Dictionary) -> bool:
 	if model_root == null or not is_instance_valid(model_root):
 		return false
@@ -125,11 +153,11 @@ static func apply_to_model(model_root: Node3D, spec: Dictionary) -> bool:
 			continue
 		if not _has_anatomy_surface(instance):
 			continue
-		changed = _apply_instance(instance, reference_mesh, signature, spec) or changed
+		changed = _apply_instance(instance, reference_mesh, signature, spec, true, 0.0) or changed
 	return changed
 
 
-static func _apply_instance(instance: MeshInstance3D, reference_mesh: MeshInstance3D, signature: String, spec: Dictionary) -> bool:
+static func _apply_instance(instance: MeshInstance3D, reference_mesh: MeshInstance3D, signature: String, spec: Dictionary, anatomy_only: bool, clearance_m: float) -> bool:
 	_forget_if_replaced(instance)
 	if String(instance.get_meta(SIGNATURE_META, "")) == signature:
 		return false
@@ -144,7 +172,7 @@ static func _apply_instance(instance: MeshInstance3D, reference_mesh: MeshInstan
 		if cache.has(signature):
 			target = cache[signature]
 		else:
-			var built := _build_shaped_mesh(pristine, instance, reference_mesh, spec)
+			var built := _build_shaped_mesh(pristine, instance, reference_mesh, spec, anatomy_only, clearance_m)
 			target = built if built != null else pristine
 			if cache.size() >= 4:
 				cache.erase(cache.keys()[0])
@@ -158,7 +186,7 @@ static func _apply_instance(instance: MeshInstance3D, reference_mesh: MeshInstan
 	return changed
 
 
-static func _build_shaped_mesh(pristine: ArrayMesh, instance: MeshInstance3D, reference_mesh: MeshInstance3D, spec: Dictionary) -> ArrayMesh:
+static func _build_shaped_mesh(pristine: ArrayMesh, instance: MeshInstance3D, reference_mesh: MeshInstance3D, spec: Dictionary, anatomy_only: bool = true, clearance_m: float = 0.0) -> ArrayMesh:
 	var transform_to_reference := reference_mesh.global_transform.affine_inverse() * instance.global_transform
 	var rebuilt := ArrayMesh.new()
 	rebuilt.resource_name = pristine.resource_name
@@ -170,16 +198,16 @@ static func _build_shaped_mesh(pristine: ArrayMesh, instance: MeshInstance3D, re
 	for surface in range(pristine.get_surface_count()):
 		var arrays: Array = pristine.surface_get_arrays(surface).duplicate(true)
 		var blend_shapes: Array = pristine.surface_get_blend_shape_arrays(surface).duplicate(true)
-		if _is_anatomy_surface(instance, pristine, surface):
+		if not anatomy_only or _is_anatomy_surface(instance, pristine, surface):
 			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
 			if indices.is_empty() and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 				indices.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 				for index in range(indices.size()):
 					indices[index] = index
-			changed_any = _shape_arrays(arrays, transform_to_reference, spec, indices) or changed_any
+			changed_any = _shape_arrays(arrays, transform_to_reference, spec, indices, clearance_m) or changed_any
 			for blend_index in range(blend_shapes.size()):
 				var blend_arrays: Array = blend_shapes[blend_index]
-				_shape_arrays(blend_arrays, transform_to_reference, spec, indices)
+				_shape_arrays(blend_arrays, transform_to_reference, spec, indices, clearance_m)
 				blend_shapes[blend_index] = blend_arrays
 		var flags := 0
 		var vertices: Variant = arrays[Mesh.ARRAY_VERTEX]
@@ -192,7 +220,7 @@ static func _build_shaped_mesh(pristine: ArrayMesh, instance: MeshInstance3D, re
 	return rebuilt if changed_any else null
 
 
-static func _shape_arrays(arrays: Array, transform_to_reference: Transform3D, spec: Dictionary, indices: PackedInt32Array) -> bool:
+static func _shape_arrays(arrays: Array, transform_to_reference: Transform3D, spec: Dictionary, indices: PackedInt32Array, clearance_m: float = 0.0) -> bool:
 	if arrays.size() <= Mesh.ARRAY_VERTEX or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 		return false
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
@@ -200,15 +228,22 @@ static func _shape_arrays(arrays: Array, transform_to_reference: Transform3D, sp
 		return false
 	var to_reference := transform_to_reference
 	var from_reference := transform_to_reference.affine_inverse()
+	var normal_to_reference := transform_to_reference.basis.inverse().transposed()
+	var source_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays.size() > Mesh.ARRAY_NORMAL and arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
 	var reference_vertices := PackedVector3Array()
 	var moved := false
 	reference_vertices.resize(vertices.size())
 	for index in range(vertices.size()):
 		var point := to_reference * vertices[index]
 		var delta := displacement(point, spec)
-		if delta.length_squared() > 1.0e-14:
+		var clearance_weight := _clearance_weight(point, spec)
+		var clearance_delta := Vector3.ZERO
+		if clearance_m > 0.0 and clearance_weight > 0.0 and source_normals.size() == vertices.size():
+			var outward := (normal_to_reference * source_normals[index]).normalized()
+			clearance_delta = outward * clearance_m * clearance_weight
+		if delta.length_squared() > 1.0e-14 or clearance_delta.length_squared() > 1.0e-14:
 			moved = true
-		reference_vertices[index] = point + delta
+		reference_vertices[index] = point + delta + clearance_delta
 		vertices[index] = from_reference * reference_vertices[index]
 	if not moved:
 		return false
