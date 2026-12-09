@@ -5,6 +5,7 @@ extends RefCounted
 
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const CLOTHING_SERVICE := preload("res://scripts/simulation/campaign_clothing_service.gd")
 
 
 static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary:
@@ -118,5 +119,21 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var building_data: Variant = data.get("buildings", {})
 	if building_data is Dictionary:
 		simulation.building_registry.load_dict(building_data)
+
+	var saved_clothing_orders: Variant = data.get("clothing_orders", [])
+	if saved_clothing_orders is Array:
+		var validated_orders: Array[Dictionary] = []
+		for order_variant in saved_clothing_orders:
+			if not order_variant is Dictionary:
+				return {"ok": false, "reason": "invalid_clothing_order"}
+			validated_orders.append(order_variant.duplicate(true))
+		simulation.clothing_orders = validated_orders
+	else:
+		return {"ok": false, "reason": "invalid_clothing_orders"}
+	var saved_sold_stock: Variant = data.get("clothing_sold_stock", {})
+	if saved_sold_stock is Dictionary:
+		CLOTHING_SERVICE.restore_sold_stock(saved_sold_stock)
+	else:
+		return {"ok": false, "reason": "invalid_clothing_sold_stock"}
 
 	return {"ok": true}
