@@ -135,7 +135,11 @@ static func _build_shoulder_straps(body: AraRuntimeBody, top: Dictionary, width_
 		var keys: Array[Vector3] = [start, start.lerp(shoulder, 0.45), shoulder, shoulder.lerp(back_target, 0.5), back_target]
 		var fitted: Array[Vector3] = []
 		for key in keys:
-			var hit := radial.nearest(key)
+			var ray_origin := Vector3(0.0, key.y, torso_z)
+			var ray_direction := (key - ray_origin).normalized()
+			var hit := radial.hit(ray_origin, ray_direction)
+			if hit.is_empty():
+				hit = radial.nearest(key)
 			if hit.is_empty():
 				return _failure("Bra shoulder strap could not be fitted to the wearer's shoulder/back surface.")
 			fitted.append(hit.p + hit.n * 0.035)
