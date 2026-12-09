@@ -163,11 +163,12 @@ func clear_camp() -> void:
 	_defer_gear_setup = false
 
 
-func complete_gear_setup() -> void:
+func complete_gear_setup(delay_seconds: float = 1.35) -> void:
 	if _pending_gear_nodes.is_empty():
 		_defer_gear_setup = false
 		return
-	await get_tree().create_timer(1.35).timeout
+	if delay_seconds > 0.0:
+		await get_tree().create_timer(delay_seconds).timeout
 	for gear_node in _pending_gear_nodes:
 		if is_instance_valid(gear_node):
 			gear_node.visible = true

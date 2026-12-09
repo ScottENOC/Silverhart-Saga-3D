@@ -110,11 +110,14 @@ func _on_sleep_duration_selected(hours: int) -> void:
 func _sleep_for_hours(hours: float) -> void:
 	if simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
 		return
+	# Do not let choosing a sleep duration bypass the companion's tent-
+	# erection chore. The director reveals the tent when that chore completes.
+	var tent_ready := await camp_activity_director.wait_for_tent_setup()
+	if not tent_ready:
+		status_label.text = "The tent is not ready yet. Finish setting up camp before resting."
+		sync_sleep_button_state()
+		return
 	await camp_activity_director.move_party_to_sleeping_positions()
-	# If the player starts resting before the companion finishes unpacking,
-	# complete the visible gear setup before entering the sleep transition.
-	await camp_presentation.complete_gear_setup()
-	simulation.camp_simulation.environment["defer_camp_gear_setup"] = false
 	# Do not skip the world clock until the actual Ara lie-down transition has
 	# finished and each actor has entered its looping sleep pose.
 	await camp_activity_director.wait_for_sleep_transitions()

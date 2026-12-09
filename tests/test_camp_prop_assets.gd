@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CAMP_WORLD_PRESENTATION := preload("res://scripts/presentation/camp_world_presentation.gd")
+
 const CAMP_ASSETS := [
 	"res://art/environment/camp/canvas_backpack_bedroll.glb",
 	"res://art/environment/camp/canvas_ridge_tent.glb",
@@ -18,6 +20,7 @@ func _initialize() -> void:
 func _run_tests() -> void:
 	for asset_path in CAMP_ASSETS:
 		_test_imported_asset(asset_path)
+	await _test_deferred_tent_deployment()
 	if _failures > 0:
 		push_error("%d camp prop asset assertion(s) failed." % _failures)
 		quit(1)
@@ -60,6 +63,21 @@ func _test_imported_asset(asset_path: String) -> void:
 	_check(largest_extent >= min_extent and largest_extent <= max_extent, "%s should have plausible asset-specific metre-scale dimensions (largest extent: %.3f m; expected %.2f–%.2f m)." % [asset_path, largest_extent, min_extent, max_extent])
 	print("Camp prop dimensions: %s = %.3f m max extent (%d meshes)." % [asset_path, largest_extent, mesh_count])
 	instance.free()
+
+
+func _test_deferred_tent_deployment() -> void:
+	var presenter := CAMP_WORLD_PRESENTATION.new() as CampWorldPresentation
+	root.add_child(presenter)
+	presenter.present_camp(
+		{"hex": Vector2i.ZERO, "position": Vector3.ZERO, "tent_offsets": [{"position": Vector3.ZERO}]},
+		[{"tent_index": 0, "character_ids": ["player", "wren"]}],
+		{"defer_camp_gear_setup": true}
+	)
+	var tent := presenter.get_node_or_null("InWorldCampsite/Tent_00") as Node3D
+	_check(tent != null and not tent.visible, "A tent assigned to a companion setup chore must remain hidden until the chore completes.")
+	await presenter.complete_gear_setup(0.0)
+	_check(tent != null and tent.visible, "Completing the setup action must reveal the tent before sleep is selected.")
+	presenter.free()
 
 
 func _check(condition: bool, message: String) -> void:
