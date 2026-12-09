@@ -157,16 +157,20 @@ static func attach_equipped_garments(
 			meshes[index].set_meta("ara_runtime_generated_garment", true)
 		attachments[garment_id] = meshes
 
+	var applied_shape_specs: Dictionary = {}
+	for shaped_garment in shaping_specs.keys():
+		if attachments.has(shaped_garment):
+			applied_shape_specs[shaped_garment] = shaping_specs[shaped_garment]
 	if reference_mesh != null:
 		var applied_specs: Array = []
-		for spec_value in shaping_specs.values():
+		for spec_value in applied_shape_specs.values():
 			applied_specs.append(spec_value)
 		BodyShapeMorph.apply(reference_mesh, applied_specs)
 	return {
 		"ok": not attachments.is_empty(),
 		"attachments": attachments,
 		"errors": errors,
-		"shaping_specs": shaping_specs,
+		"shaping_specs": applied_shape_specs,
 		"diagnostics": {
 			"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
 			"generated_garments": attachments.size(),
