@@ -44,7 +44,7 @@ existing Ara character pipeline; generated meshes are not embedded in the save.
 
 Save storage and campaign-state restoration are deliberately separate responsibilities:
 - `SaveManager` validates slots, writes/reads versioned envelopes, manages backups and rotates autosaves.
-- `CampaignSimulationSnapshotRestorer` applies the plain-data campaign snapshot to the authoritative `WorldSimulation` (characters, party, clock, journal, relationships, camp, dwellings, buildings, resources and multi-story state).
+- `CampaignSimulationSnapshotRestorer` applies the plain-data campaign snapshot to the authoritative `WorldSimulation` (characters, party, clock, journal, relationships, camp, dwellings, buildings, resources, mutable world objects and multi-story state).
 - The world adapter retains presentation and scene work: actor recreation and appearance, world flags, camera state, UI refresh and camp/world presentation synchronisation.
 
 This boundary keeps save-file mechanics out of campaign rules and prevents the world scene from becoming the owner of simulation persistence semantics.
@@ -56,8 +56,8 @@ contract. In particular:
 - Door state (open/closed/locked/broken, health and access rules) is captured by
   `BuildingRegistry`; ground-loot item instances, quantities, positions and expiry are
   captured by `WorldLootSystem`. Both are restored into the authoritative simulation.
-- Arbitrary mutable map-cell changes, searchable/container inventories, and generic
-  destructible world-object damage are not yet part of a shared persistence contract.
+- Searchable containers and durable physical objects now have a shared stable-ID state contract in `CampaignWorldObjectState`. Authored multi-story storage chests register their initial item instances; open state, remaining contents, health and destruction are serialised with the campaign snapshot. The state API supports item transfer into character inventory and damage tracking. The player-facing container interaction/loot UI and physical destruction presentation are not yet wired to this API.
+- Arbitrary mutable map-cell changes are still not part of a shared persistence contract.
 - Gatherable resource depletion/regrowth state is captured through the resource system's changed-node dictionary.
 - Dynamic actors created after world startup are recorded as character data, but their
   presentation actors are not yet generically respawned on load.
@@ -75,6 +75,7 @@ Run the project with Godot 4.7.2 and verify:
 1. F5 creates or replaces the quick save and F9 restores it.\n9. Named manual saves retain their entered display name and can be deleted from the load picker.\n10. Ironman exposes exactly one save, disables autosaves and deletion, returns to the main menu after saving, and cannot load after main-character true death.\n11. Arena mode always forces Ironman rules.
 2. Manual slots save, list, load and protect against accidental overwrite.
 3. Autosaves rotate and appear in the load list.
+12. Open a source-authored storage chest, transfer an item, save/reload, and confirm the item remains removed; damage a durable object and confirm its health/destruction state remains changed after reload.
 4. Character position, health, attributes, skills, inventory, equipment and party
    membership survive a reload.
 5. Quest decisions/objectives, reputation and world time survive a reload.
