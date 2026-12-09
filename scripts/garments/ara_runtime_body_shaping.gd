@@ -9,6 +9,7 @@ const PRISTINE_META := "ara_body_shape_pristine_mesh"
 const CACHE_META := "ara_body_shape_mesh_cache"
 const INSTALLED_META := "ara_body_shape_installed_mesh"
 const SIGNATURE_META := "ara_body_shape_signature"
+const APPLIED_META := "ara_body_shape_applied"
 
 
 static func make_bra_spec(body: AraRuntimeBody, support: float, compression: float, firmness: float = 0.5, cup_thickness_cm: float = 0.6) -> Dictionary:
@@ -210,6 +211,7 @@ static func _apply_instance(instance: MeshInstance3D, reference_mesh: MeshInstan
 		instance.mesh = target
 	instance.set_meta(INSTALLED_META, target)
 	instance.set_meta(SIGNATURE_META, signature)
+	instance.set_meta(APPLIED_META, target != pristine)
 	return changed
 
 
@@ -479,7 +481,7 @@ static func _smooth(value: float) -> float:
 static func _forget_if_replaced(instance: MeshInstance3D) -> void:
 	if not instance.has_meta(INSTALLED_META) or instance.mesh == instance.get_meta(INSTALLED_META):
 		return
-	for key in [PRISTINE_META, CACHE_META, INSTALLED_META, SIGNATURE_META]:
+	for key in [PRISTINE_META, CACHE_META, INSTALLED_META, SIGNATURE_META, APPLIED_META]:
 		if instance.has_meta(key):
 			instance.remove_meta(key)
 
