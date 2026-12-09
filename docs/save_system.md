@@ -53,8 +53,11 @@ This boundary keeps save-file mechanics out of campaign rules and prevents the w
 
 This is the first playable persistence pass, not yet a complete campaign persistence
 contract. In particular:
-- Mutable map cells, doors, containers, ground loot and building/object damage are not
-  yet captured.
+- Door state (open/closed/locked/broken, health and access rules) is captured by
+  `BuildingRegistry`; ground-loot item instances, quantities, positions and expiry are
+  captured by `WorldLootSystem`. Both are restored into the authoritative simulation.
+- Arbitrary mutable map-cell changes, searchable/container inventories, and generic
+  destructible world-object damage are not yet part of a shared persistence contract.
 - Gatherable resource depletion/regrowth state is captured through the resource system's changed-node dictionary.
 - Dynamic actors created after world startup are recorded as character data, but their
   presentation actors are not yet generically respawned on load.
