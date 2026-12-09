@@ -81,7 +81,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 					local_fit = hem_fit
 				var ease := lerpf(0.045, 0.018, elasticity) + lerpf(0.018, 0.006, local_fit)
 				var radius_scale := 1.0 + ease / maxf(0.02, delta.length())
-				var gather := 1.0 + sin(u * 38.0 * TAU) * 0.012 * ruching * back_weight
+				var gather := 1.0 + sin(u * 10.0 * TAU + angle * 1.5) * 0.032 * ruching * back_weight
 				var adjusted := centre + delta * radius_scale * gather
 				fitted.append(Vector3(adjusted.x, y, adjusted.y))
 			rings.append(fitted)
