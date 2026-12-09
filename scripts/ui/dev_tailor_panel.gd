@@ -54,7 +54,15 @@ func _ready() -> void:
 		var maximum := 1.0
 		var minimum := 0.0
 		var initial := 0.5
-		if key == "skirt_length_ratio":
+		if key == "length":
+			minimum = 0.04
+			maximum = 1.25
+			initial = 0.88
+		elif key == "top":
+			initial = 0.55
+		elif key in ["seat_fit", "thigh_fit", "calf_fit", "hem_fit"]:
+			initial = 0.55
+		elif key == "skirt_length_ratio":
 			minimum = 0.18
 			maximum = 1.4
 			initial = 0.62
