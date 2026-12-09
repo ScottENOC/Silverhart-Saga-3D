@@ -151,11 +151,18 @@ static func is_forest_candidate(hex: Vector2i, definition: Dictionary) -> bool:
 	return bool(Callable(biome, "is_forest_candidate").call(hex, context))
 
 static func has_tree(hex: Vector2i, definition: Dictionary) -> bool:
-	var biome: Variant = definition.get("biome_script")
-	return biome is Script and bool(Callable(biome, "has_tree").call(hex, is_forest_candidate(hex, definition)))
+	return _has_tree_for_candidate(hex, definition, is_forest_candidate(hex, definition))
 
 static func is_understorey_candidate(hex: Vector2i, definition: Dictionary) -> bool:
-	return is_forest_candidate(hex, definition) and not has_tree(hex, definition)
+	# The old expression called is_forest_candidate twice for every
+	# understorey lattice point. That predicate includes stream, building and
+	# route-segment checks, so carry its result into the tree-occupancy rule.
+	var forest_candidate := is_forest_candidate(hex, definition)
+	return forest_candidate and not _has_tree_for_candidate(hex, definition, true)
+
+static func _has_tree_for_candidate(hex: Vector2i, definition: Dictionary, forest_candidate: bool) -> bool:
+	var biome: Variant = definition.get("biome_script")
+	return biome is Script and bool(Callable(biome, "has_tree").call(hex, forest_candidate))
 
 static func select_tree_family(hex: Vector2i, _density_roll: float, definition: Dictionary) -> String:
 	var biome: Variant = definition.get("biome_script")
