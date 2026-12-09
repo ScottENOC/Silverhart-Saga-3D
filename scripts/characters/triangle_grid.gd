@@ -24,7 +24,9 @@ func add_mesh_instances(instances: Array, reference: Node3D, body_instances: Arr
 		var mesh := instance.mesh as ArrayMesh
 		var transform := reference_inverse * instance.global_transform
 		for surface in range(mesh.get_surface_count()):
-			var allowed: Array[int] = BodyShapeMorph.body_surface_indices(mesh) if body_ids.has(instance.get_instance_id()) else []
+			var allowed: Array[int] = []
+		if body_ids.has(instance.get_instance_id()):
+			allowed = BodyShapeMorph.body_surface_indices(mesh)
 			if body_ids.has(instance.get_instance_id()) and not allowed.has(surface):
 				continue
 			var arrays := mesh.surface_get_arrays(surface)
@@ -33,7 +35,9 @@ func add_mesh_instances(instances: Array, reference: Node3D, body_instances: Arr
 				continue
 			var points: PackedVector3Array = vertices
 			var raw_indices: Variant = arrays[Mesh.ARRAY_INDEX]
-			var indices := raw_indices as PackedInt32Array if raw_indices is PackedInt32Array else PackedInt32Array()
+			var indices := PackedInt32Array()
+			if raw_indices is PackedInt32Array:
+				indices = raw_indices
 			if indices.is_empty():
 				indices.resize(points.size())
 				for index in range(indices.size()):
