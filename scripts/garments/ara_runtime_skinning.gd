@@ -10,7 +10,13 @@ const MAX_OUTPUT_INFLUENCES := 4
 const INVALID_BIND := 65535
 
 
-static func transfer_runtime_skin_weights(parts: Array, source: Dictionary) -> Dictionary:
+static func transfer_runtime_skin_weights(parts: Array, source: Dictionary, spatial_cache: Dictionary = {}) -> Dictionary:
+	var spatial_cache_hit := (
+		spatial_cache.has("tree")
+		and spatial_cache.get("coords", PackedFloat32Array()) == source.get("coords", PackedFloat32Array())
+		and spatial_cache.get("face_sizes", PackedByteArray()) == source.get("face_sizes", PackedByteArray())
+		and spatial_cache.get("face_verts", PackedInt32Array()) == source.get("face_verts", PackedInt32Array())
+	)
 	var coords: PackedFloat32Array = source.get("coords", PackedFloat32Array())
 	var face_sizes: PackedByteArray = source.get("face_sizes", PackedByteArray())
 	var face_verts: PackedInt32Array = source.get("face_verts", PackedInt32Array())
@@ -40,10 +46,21 @@ static func transfer_runtime_skin_weights(parts: Array, source: Dictionary) -> D
 		if not is_finite(weight) or weight < 0.0:
 			return _failure("Runtime source skin contains an invalid weight.")
 
-	var triangles := _make_triangles(coords, face_sizes, face_verts)
-	if triangles.is_empty():
-		return _failure("Runtime anatomical skin contains no triangles.")
-	var tree := _build_bvh(triangles)
+	var triangles: Array
+	var tree: Dictionary
+	if spatial_cache_hit:
+		triangles = spatial_cache.triangles
+		tree = spatial_cache.tree
+	else:
+		triangles = _make_triangles(coords, face_sizes, face_verts)
+		if triangles.is_empty():
+			return _failure("Runtime anatomical skin contains no triangles.")
+		tree = _build_bvh(triangles)
+		spatial_cache["coords"] = coords
+		spatial_cache["face_sizes"] = face_sizes
+		spatial_cache["face_verts"] = face_verts
+		spatial_cache["triangles"] = triangles
+		spatial_cache["tree"] = tree
 	var garment_vertices := 0
 	var maximum_distance := 0.0
 	var total_influences := 0
@@ -127,6 +144,7 @@ static func transfer_runtime_skin_weights(parts: Array, source: Dictionary) -> D
 	return {
 		"ok": true,
 		"source_triangle_count": triangles.size(),
+		"spatial_cache_hit": spatial_cache_hit,
 		"garment_vertex_count": garment_vertices,
 		"max_lookup_distance_ara": maximum_distance,
 		"average_influences_per_vertex": float(total_influences) / maxf(1.0, float(garment_vertices)),
