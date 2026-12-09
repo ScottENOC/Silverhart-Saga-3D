@@ -3,6 +3,7 @@ extends SceneTree
 const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
 const REGIONAL_PREVIEW = preload("res://scripts/world/campaign2_regional_world_preview.gd")
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
+const HOLLOWMERE_PRESENTATION = preload("res://data/settlements/hollowmere/presentation.gd")
 
 var failures: int = 0
 
@@ -11,6 +12,7 @@ func _initialize() -> void:
 	_test_authored_placements()
 	_test_tavern_uses_shared_generator()
 	_test_deterministic_grid_generation()
+	_test_hollowmere_bake_parity()
 	_test_regional_wilderness_uses_glb_catalogue()
 	if failures > 0:
 		push_error("%d world vegetation test(s) failed." % failures)
@@ -75,6 +77,65 @@ func _test_deterministic_grid_generation() -> void:
 	first.free()
 	second.free()
 
+
+func _test_hollowmere_bake_parity() -> void:
+	var definition: Dictionary = HOLLOWMERE_PRESENTATION.DEFINITION
+	var vegetation: Dictionary = definition.get("vegetation", {})
+	for pass_name in ["forest", "understorey"]:
+		var pass_definition: Dictionary = vegetation.get(pass_name, {})
+		var candidate_script: Variant = pass_definition.get("candidate_script")
+		var selector_script: Variant = pass_definition.get("selector_script")
+		var candidate_filter := Callable(candidate_script, String(pass_definition.get("candidate_method", ""))).bind(pass_definition.get("candidate_context", {}))
+		var family_selector := Callable(selector_script, String(pass_definition.get("selector_method", ""))).bind(pass_definition.get("selector_context", {}))
+		var placements := WorldVegetationGenerator.build_hex_grid_placements(
+			int(pass_definition.get("min_q", -96)),
+			int(pass_definition.get("max_q", 96)),
+			int(pass_definition.get("min_r", -96)),
+			int(pass_definition.get("max_r", 96)),
+			int(pass_definition.get("spacing", 4)),
+			float(definition.get("hex_radius", HexGrid.DEFAULT_RADIUS_M)),
+			candidate_filter,
+			pass_definition.get("density_offset", Vector2i.ZERO),
+			float(pass_definition.get("density_threshold", 0.0)),
+			family_selector,
+			float(pass_definition.get("scale_min", 0.78)),
+			float(pass_definition.get("scale_range", 0.46)),
+			String(pass_definition.get("node_prefix", "SettlementVegetation")),
+			bool(pass_definition.get("understorey", false))
+		)
+		_check(not placements.is_empty(), "The %s bake pass should contain placements" % pass_name)
+		var runtime_root := Node3D.new()
+		root.add_child(runtime_root)
+		var spawned := WorldVegetationGenerator.generate_hex_grid(
+			runtime_root,
+			int(pass_definition.get("min_q", -96)),
+			int(pass_definition.get("max_q", 96)),
+			int(pass_definition.get("min_r", -96)),
+			int(pass_definition.get("max_r", 96)),
+			int(pass_definition.get("spacing", 4)),
+			float(definition.get("hex_radius", HexGrid.DEFAULT_RADIUS_M)),
+			candidate_filter,
+			pass_definition.get("density_offset", Vector2i.ZERO),
+			float(pass_definition.get("density_threshold", 0.0)),
+			family_selector,
+			float(pass_definition.get("scale_min", 0.78)),
+			float(pass_definition.get("scale_range", 0.46)),
+			String(pass_definition.get("node_prefix", "SettlementVegetation")),
+			bool(pass_definition.get("understorey", false))
+		)
+		_check(spawned == placements.size(), "Runtime %s generation should spawn every baked placement" % pass_name)
+		_check(runtime_root.get_child_count() == placements.size(), "Runtime %s node count should match baked records" % pass_name)
+		for index in range(mini(placements.size(), runtime_root.get_child_count())):
+			var expected: Dictionary = placements[index]
+			var actual := runtime_root.get_child(index) as Node3D
+			_check(actual.name == String(expected.get("name", "")), "%s placement names should remain stable" % pass_name)
+			_check(actual.position.is_equal_approx(expected.get("position", Vector3.ZERO)), "%s placement positions should match runtime" % pass_name)
+			_check(actual.scale.is_equal_approx(Vector3.ONE * float(expected.get("scale", 1.0))), "%s placement scales should match runtime" % pass_name)
+			_check(is_equal_approx(actual.rotation.y, float(expected.get("rotation_y", 0.0))), "%s placement rotations should match runtime" % pass_name)
+			_check(actual.get_meta("vegetation_family") == expected.get("family"), "%s placement families should match runtime" % pass_name)
+			_check(actual.get_meta("vegetation_seed") == expected.get("seed"), "%s placement seeds should match runtime" % pass_name)
+			_check(actual.get_meta("vegetation_hex") == expected.get("hex"), "%s placement hexes should match runtime" % pass_name)
+		runtime_root.free()
 
 func _test_regional_wilderness_uses_glb_catalogue() -> void:
 	var preview := REGIONAL_PREVIEW.new()
