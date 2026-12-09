@@ -3,6 +3,8 @@ extends SceneTree
 const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
 const REGIONAL_PREVIEW = preload("res://scripts/world/campaign2_regional_world_preview.gd")
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
+const HOLLOWMERE_TERRAIN = preload("res://data/settlements/hollowmere/terrain.gd")
+const SETTLEMENT_TERRAIN_PROVIDER = preload("res://scripts/world/authored_settlement_terrain_provider.gd")
 
 var failures: int = 0
 
@@ -12,6 +14,7 @@ func _initialize() -> void:
 	_test_tavern_uses_shared_generator()
 	_test_deterministic_grid_generation()
 	_test_regional_wilderness_uses_glb_catalogue()
+	_test_understorey_candidate_parity()
 	if failures > 0:
 		push_error("%d world vegetation test(s) failed." % failures)
 		quit(1)
@@ -107,6 +110,18 @@ func _test_regional_wilderness_uses_glb_catalogue() -> void:
 			_check(model.has_meta("vegetation_seed"), "Regional wilderness trees should retain deterministic seeds")
 		vegetation_root.free()
 	preview.free()
+
+func _test_understorey_candidate_parity() -> void:
+	var definition: Dictionary = HOLLOWMERE_TERRAIN.DEFINITION
+	var checked := 0
+	for q in range(-96, 97, 8):
+		for r in range(-96, 97, 8):
+			var hex := Vector2i(q, r)
+			var expected := SETTLEMENT_TERRAIN_PROVIDER.is_forest_candidate(hex, definition) and not SETTLEMENT_TERRAIN_PROVIDER.has_tree(hex, definition)
+			var actual := SETTLEMENT_TERRAIN_PROVIDER.is_understorey_candidate(hex, definition)
+			_check(actual == expected, "Understorey candidate optimisation must preserve the original forest/tree exclusions")
+			checked += 1
+	_check(checked > 0, "Understorey parity test should cover the authored settlement bounds")
 
 func _accept_all_hexes(_hex: Vector2i) -> bool:
 	return true
