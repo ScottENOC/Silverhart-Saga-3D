@@ -86,16 +86,17 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	var feminine_body := String(profile.get("body_variant", "female")).to_lower() == "female"
 	var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
 	if feminine_body:
-		starting_clothing = ["bikini_top", "bikini_bottom", "skirt"]
+		starting_clothing = ["bra", "bikini_bottom", "skirt"]
 	for clothing_id in starting_clothing:
 		var clothing_instance_id := "start_%s_clothing_%s" % [character_id, clothing_id]
 		var clothing_item := ITEM_CATALOG.create_instance(clothing_id, clothing_instance_id)
 		if clothing_item.is_empty():
 			push_error("Could not create starting clothing item: %s" % clothing_id)
 			continue
-		if clothing_id in ["bikini_top", "bikini_bottom", "skirt"]:
-			clothing_item["garment_style_id"] = clothing_id
-			var garment_definition := GarmentCatalog.get_garment(clothing_id)
+		if clothing_id in ["bra", "bikini_bottom", "skirt"]:
+			var garment_style_id := "standard_bra" if clothing_id == "bra" else clothing_id
+			clothing_item["garment_style_id"] = garment_style_id
+			var garment_definition := GarmentCatalog.get_garment(garment_style_id)
 			clothing_item["garment_appearance"] = NpcGarmentAllocator.make_starting_appearance(garment_definition, character_id)
 		if not state.add_inventory_item(clothing_item):
 			push_error("Could not add starting clothing item: %s" % clothing_id)
