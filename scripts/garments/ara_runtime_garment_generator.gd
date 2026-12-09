@@ -161,10 +161,18 @@ static func attach_equipped_garments(
 	for shaped_garment in shaping_specs.keys():
 		if attachments.has(shaped_garment):
 			applied_shape_specs[shaped_garment] = shaping_specs[shaped_garment]
+	var applied_specs: Array = []
+	for spec_value in applied_shape_specs.values():
+		applied_specs.append(spec_value)
+	for garment_variant in attachments.keys():
+		var garment_id := String(garment_variant)
+		OutfitFit.mark_fitted(
+			attachments[garment_id],
+			applied_specs,
+			GarmentCatalog.get_wear_slot(garment_id),
+			GarmentCatalog.get_fits_over_slots(garment_id)
+		)
 	if reference_mesh != null:
-		var applied_specs: Array = []
-		for spec_value in applied_shape_specs.values():
-			applied_specs.append(spec_value)
 		BodyShapeMorph.apply(reference_mesh, applied_specs)
 	return {
 		"ok": not attachments.is_empty(),
