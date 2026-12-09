@@ -162,6 +162,7 @@ static func _build_shaped_mesh(pristine: ArrayMesh, instance: MeshInstance3D, re
 	var transform_to_reference := reference_mesh.global_transform.affine_inverse() * instance.global_transform
 	var rebuilt := ArrayMesh.new()
 	rebuilt.resource_name = pristine.resource_name
+	rebuilt.custom_aabb = pristine.custom_aabb
 	rebuilt.blend_shape_mode = pristine.blend_shape_mode
 	for index in range(pristine.get_blend_shape_count()):
 		rebuilt.add_blend_shape(pristine.get_blend_shape_name(index))
@@ -250,7 +251,13 @@ static func _normals_from_triangles(vertices: PackedVector3Array, indices: Packe
 	var output := PackedVector3Array()
 	output.resize(vertices.size())
 	for index in range(vertices.size()):
-		output[index] = sums[index].normalized() if sums[index].length_squared() > 1.0e-16 else fallback[index]
+		if sums[index].length_squared() > 1.0e-16:
+			var normal := sums[index].normalized()
+			if index < fallback.size() and normal.dot(fallback[index]) < 0.0:
+				normal = -normal
+			output[index] = normal
+		else:
+			output[index] = fallback[index] if index < fallback.size() else Vector3.BACK
 	return output
 
 
@@ -391,6 +398,10 @@ static func _body_normals(body: AraRuntimeBody) -> PackedFloat32Array:
 		if sums[vertex].length_squared() <= 1.0e-16:
 			continue
 		var normal := sums[vertex].normalized()
+		var old_offset := vertex * 3
+		var old_normal := Vector3(body.normals[old_offset], body.normals[old_offset + 1], body.normals[old_offset + 2])
+		if normal.dot(old_normal) < 0.0:
+			normal = -normal
 		var offset := vertex * 3
 		output[offset] = normal.x
 		output[offset + 1] = normal.y
