@@ -6,6 +6,7 @@ extends RefCounted
 static func refresh_model(model_root: Node3D, body_variant: String, bra_appearance: Dictionary) -> String:
 	if model_root == null or not is_instance_valid(model_root):
 		return ""
+	model_root.set_meta("ara_body_shape_specs", [])
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh in meshes:
@@ -46,7 +47,10 @@ static func refresh_model(model_root: Node3D, body_variant: String, bra_appearan
 				"indices": []
 			}
 		grouped[key]["indices"].append(int(surface.get("surface_index", -1)))
+	if grouped.is_empty():
+		return ""
 	var signature := BodyShaping.signature(specs)
+	model_root.set_meta("ara_body_shape_specs", specs.duplicate(true))
 	for key in grouped:
 		var entry: Dictionary = grouped[key]
 		var mesh: MeshInstance3D = entry.mesh
