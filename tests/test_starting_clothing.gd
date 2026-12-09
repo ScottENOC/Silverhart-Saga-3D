@@ -66,7 +66,7 @@ func _test_npc_clothing_inventory() -> void:
 	npc.gender_presentation = "Feminine"
 	var profile := {"race": "human", "params": {"gender": 0}}
 	assert(NpcGarmentAllocator.apply_to_state(npc, profile), "NPC garment allocator should equip a supported female loadout")
-	assert(String(npc.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "bikini_top", "NPC fitted top should be equipped from the garment catalogue")
+	assert(String(npc.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "standard_bra", "NPC standard bra should be equipped from the garment catalogue")
 	assert(String(npc.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "bikini_bottom", "NPC fitted briefs should be equipped from the garment catalogue")
 	assert(String(npc.equipped_item_data.get("skirt", {}).get("garment_style_id", "")) == "skirt", "NPC skirt should be equipped from its garment catalogue")
 	assert(not npc.equipped_item_data.has("shirt") and not npc.equipped_item_data.has("shoes"), "Female NPCs should not retain generic Ara outer clothing")
