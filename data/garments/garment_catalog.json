@@ -754,8 +754,9 @@
       "material_selection": "npc_weighted",
       "fit_profile": {
         "layer_role": "outer",
-        "layer_order": 10,
+        "layer_order": 20,
         "fits_over_slots": [
+          "shirt",
           "underTop"
         ]
       }
@@ -830,8 +831,9 @@
       "material_selection": "npc_weighted",
       "fit_profile": {
         "layer_role": "outer",
-        "layer_order": 10,
+        "layer_order": 20,
         "fits_over_slots": [
+          "pants",
           "underBottom"
         ]
       }
