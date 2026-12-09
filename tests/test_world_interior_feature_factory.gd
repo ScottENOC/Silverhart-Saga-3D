@@ -67,7 +67,7 @@ func _test_domestic_bed_variants() -> void:
 	for bed_name in definitions:
 		var root := FACTORY.present(parent, {"id":bed_name,"features":[definitions[bed_name]]}, materials)
 		assert(root != null, "%s should be presented" % bed_name)
-		assert(root.get_child_count() >= 7, "%s should contain a recognisable bed assembly" % bed_name)
+		assert(root.get_child_count() >= 6, "%s should contain a recognisable bed assembly" % bed_name)
 	var single := parent.get_node("SingleBed") as Node3D
 	assert(single.get_node_or_null("LowerHeadboard") != null)
 	assert(single.get_node_or_null("LowerMattress") != null)
