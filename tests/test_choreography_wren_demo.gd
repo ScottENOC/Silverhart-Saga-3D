@@ -1,0 +1,117 @@
+extends SceneTree
+## End-to-end visual integration test: real Ara body, real skeleton, real animation
+## carrier, procedural pose script and choreography director. Saves review renders.
+
+const DEMO_SCENE := "res://scenes/dev/choreography_wren_demo.tscn"
+const OUTPUT_DIR := "res://build/choreography-wren-preview/"
+const VIEW_SIZE := Vector2i(960, 720)
+var failures: Array[String] = []
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	root.size = VIEW_SIZE
+	var packed := load(DEMO_SCENE) as PackedScene
+	_check(packed != null, "Wren choreography demo scene imports")
+	if packed == null:
+		_finish()
+		return
+	var demo := packed.instantiate()
+	root.add_child(demo)
+	var ready := false
+	for frame in range(240):
+		await process_frame
+		if bool(demo.call("is_demo_ready")):
+			ready = true
+			break
+		var reason := String(demo.call("get_demo_error"))
+		if not reason.is_empty():
+			_check(false, reason)
+			_finish()
+			return
+	_check(ready, "real Ara character and choreography adapters initialise")
+	if not ready:
+		_finish()
+		return
+	var actor: Node = demo.get("character_actor")
+	var pose: Node = demo.get("pose_director")
+	var director: Node = demo.get("choreography_director")
+	_check(actor != null and pose != null and director != null, "demo exposes live character, pose and choreography directors")
+	if actor == null or pose == null or director == null:
+		_finish()
+		return
+	var animation_player: AnimationPlayer = actor.get("animation_player")
+	var skeleton := _find_skeleton(actor.get("model_root"))
+	_check(animation_player != null and not animation_player.get_animation_list().is_empty(), "Ara animation carrier has imported clips")
+	_check(skeleton != null, "Wren uses a live Ara Skeleton3D")
+	if animation_player == null or skeleton == null:
+		_finish()
+		return
+	_check(not animation_player.current_animation.is_empty() and animation_player.is_playing(), "choreography starts an authored idle animation clip")
+	for frame in range(12):
+		await process_frame
+	var registry: RefCounted = pose.get("registry")
+	var hand_before: Variant = registry.call("position", "wren_demo.fingertip_right")
+	_check(hand_before is Vector3, "PoseDirector registers Wren's live right fingertip anchor")
+	_capture("01-ready")
+	for frame in range(42):
+		await process_frame
+	var hand_reaching: Variant = registry.call("position", "wren_demo.fingertip_right")
+	var owners: Dictionary = pose.call("limb_owners")
+	_check(owners.get(&"arm_right", "") == "reach", "choreography dispatches right-arm reach on the live rig")
+	if hand_before is Vector3 and hand_reaching is Vector3:
+		_check((hand_reaching as Vector3).distance_to(hand_before as Vector3) > 0.04, "procedural reach visibly changes the live fingertip position")
+	_capture("02-reaching")
+	for frame in range(28):
+		await process_frame
+	owners = pose.call("limb_owners")
+	_check(owners.get(&"hand_right", "") == "grip", "the hand closes under procedural finger control")
+	_capture("03-grasp")
+	for frame in range(100):
+		await process_frame
+	_check(String(director.call("state")) == "completed", "the choreography timeline completes")
+	_check((pose.call("limb_owners") as Dictionary).is_empty(), "pose script releases limb ownership and returns control to idle")
+	_capture("04-returned")
+	demo.queue_free()
+	await process_frame
+	_finish()
+
+func _capture(name: String) -> void:
+	var absolute_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
+	DirAccess.make_dir_recursive_absolute(absolute_dir)
+	var image := root.get_texture().get_image()
+	_check(image != null and not image.is_empty(), "viewport render exists for " + name)
+	if image == null or image.is_empty():
+		return
+	var path := absolute_dir.path_join(name + ".png")
+	var error := image.save_png(path)
+	_check(error == OK, "saved " + name + " render")
+	if error == OK:
+		print("WREN_CHOREOGRAPHY_RENDER " + path)
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		print("PASS: " + message)
+	else:
+		failures.append(message)
+		push_error("FAIL: " + message)
+
+func _finish() -> void:
+	if failures.is_empty():
+		print("WREN_CHOREOGRAPHY_INTEGRATION_TEST: PASS")
+		quit(0)
+	else:
+		push_error("WREN_CHOREOGRAPHY_INTEGRATION_TEST: %d failure(s)" % failures.size())
+		for failure in failures:
+			push_error(failure)
+		quit(1)
