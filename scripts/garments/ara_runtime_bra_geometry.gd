@@ -143,7 +143,7 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 	if not gore.get("ok", false):
 		return gore
 	parts.append({"mesh": gore.mesh, "region": "gore"})
-	var band := _build_band(body, radial, left_build)
+	var band := _build_band(body, radial, left_build, band_cm)
 	if not band.get("ok", false):
 		return band
 	parts.append({"mesh": band.mesh, "region": "band"})
@@ -152,7 +152,7 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 		return clasp
 	parts.append({"mesh": clasp.mesh, "region": "clip"})
 	if not strapless:
-		var straps := _build_shoulder_straps(body, radial, builds, skin_points, skin_normals, strap_cm, left_build)
+		var straps := _build_shoulder_straps(body, radial, builds, skin_points, skin_normals, strap_cm)
 		if not straps.get("ok", false):
 			return straps
 		parts.append({"mesh": straps.mesh, "region": "straps"})
@@ -234,14 +234,11 @@ static func _build_gore(left_inner: Array, right_inner: Array) -> Dictionary:
 	return AraRuntimeProjection.grid_mesh(rows, 0.12)
 
 
-static func _build_band(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, left_build: Dictionary) -> Dictionary:
+static func _build_band(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, left_build: Dictionary, band_cm: float) -> Dictionary:
 	var half_width := float(left_build.x_outer)
 	var depth := float(left_build.depth)
 	var y_top_front := float(left_build.centre_y) - 0.55 * depth
-	var width := CM * clampf(float(left_build.get("band_cm", 3.5)), 1.0, 8.0)
-	# The width is supplied by the caller through the body landmark metadata only for this helper;
-	# the caller sets it immediately before invoking the builder.
-	width = float(left_build.get("band_width", width))
+	var width := CM * clampf(band_cm, 1.0, 8.0)
 	var y_bottom := y_top_front - width
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
 	var theta_outer := atan2(half_width, float(left_build.anchor_z) - torso_z)
@@ -307,7 +304,7 @@ static func _build_clasp(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, l
 	return {"ok": true, "mesh": merged}
 
 
-static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, builds: Array, skin_points: Array[Vector3], skin_normals: Array[Vector3], width_cm: float, left_build: Dictionary) -> Dictionary:
+static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, builds: Array, skin_points: Array[Vector3], skin_normals: Array[Vector3], width_cm: float) -> Dictionary:
 	var meshes: Array = []
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
 	for cup_build in builds:
