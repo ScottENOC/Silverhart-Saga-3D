@@ -2,7 +2,7 @@ class_name TriangleGrid
 extends RefCounted
 ## Uniform-grid nearest-triangle queries for garment clearance in a shared body-local space.
 
-var cell_size: float = 0.04
+var cell_size: float = 0.4
 var _cells: Dictionary = {}
 var _triangles: Array[Dictionary] = []
 
