@@ -63,7 +63,7 @@ static func create_npc_state(
 	state.gender_presentation = "Feminine" if is_feminine else "Masculine"
 	_apply_starting_loadout(state, starting_loadouts)
 	_apply_npc_clothing_loadout(state, npc_profile)
-	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"] and not state.tags.has("clothing_intentionally_none"):
 		ensure_wren_skirt_loadout(state)
 
 	var progression: Dictionary = npc_profile.get("progression", {})
@@ -140,7 +140,6 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var slot := "pants" if garment_id == "skirt" else "underTop"
 		var style_id := "standard_bra" if garment_id == "bra" else garment_id
 		var appearance := _wren_bikini_appearance(garment_id)
-		var style_id := "standard_bra" if garment_id == "bra" else garment_id
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
 			if equipped.get("garment_appearance", {}) != appearance:
@@ -163,7 +162,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 			if item.is_empty():
 				push_error("Wren starting garment item definition is missing: %s" % garment_id)
 				continue
-			item["garment_style_id"] = style_id
+			item["garment_style_id"] = garment_id
 			item["garment_appearance"] = appearance
 			if not state.add_inventory_item(item):
 				push_error("Could not add Wren's %s to inventory." % garment_id)
@@ -199,20 +198,57 @@ static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
 		appearance["skirt_length_cm"] = 45
 	return appearance
 
+static func profile_intentionally_unclothed(npc_profile: Dictionary) -> bool:
+	if bool(npc_profile.get("clothing_intentionally_none", false)):
+		return true
+	var loadout: Variant = npc_profile.get("clothing_loadout", null)
+	if loadout is Dictionary:
+		return bool(loadout.get("intentionally_unclothed", false)) or String(loadout.get("mode", "")).to_lower() in ["none", "unclothed"]
+	return false
+
+
+static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
+	if profile_intentionally_unclothed(npc_profile):
+		return true
+	for field in ["clothing_loadout", "clothing"]:
+		var value: Variant = npc_profile.get(field, null)
+		if value is Dictionary and not value.is_empty():
+			return true
+		if value != null and not value is Dictionary:
+			var text_value := String(value).strip_edges().to_lower()
+			if not text_value.is_empty() and text_value != "none":
+				return true
+	var params: Dictionary = npc_profile.get("params", {})
+	for key in ["outfit", "top", "underTop", "underBottom", "jacket", "bottom", "shoes", "hat"]:
+		var garment_id := String(params.get(key, "")).strip_edges().to_lower()
+		if not garment_id.is_empty() and garment_id != "none":
+			return true
+	var appearance: Dictionary = npc_profile.get("appearance", {})
+	for field in ["clothing", "clothing_loadout"]:
+		var appearance_value: Variant = appearance.get(field, null)
+		if appearance_value is Dictionary and not appearance_value.is_empty():
+			return true
+		if appearance_value != null and not appearance_value is Dictionary:
+			var appearance_text_value := String(appearance_value).strip_edges().to_lower()
+			if not appearance_text_value.is_empty() and appearance_text_value != "none":
+				return true
+	return false
+
 
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
 	var params: Dictionary = npc_profile.get("params", {})
-	# Preserve authored omissions as well as authored garments. Do not let the
-	# procedural allocator later interpret an intentionally empty slot as a gap.
-	var authored_clothing_keys := ["outfit", "top", "underTop", "underBottom", "jacket", "bottom", "underwear", "shoes", "hat", "garmentStyles"]
-	var has_authored_clothing := npc_profile.has("clothing_loadout") or npc_profile.has("clothing")
-	for key in authored_clothing_keys:
-		if params.has(key):
-			has_authored_clothing = true
-			break
-	var authored_appearance: Dictionary = npc_profile.get("appearance", {})
-	has_authored_clothing = has_authored_clothing or authored_appearance.has("clothing") or authored_appearance.has("clothing_loadout")
-	if has_authored_clothing and not state.tags.has("clothing_loadout_authored"):
+	# An intentionally unclothed NPC must opt in explicitly. Legacy Ara profiles
+	# contain default "none" values for every clothing field; those are not an
+	# authored empty outfit and must not disable procedural backstop allocation.
+	if profile_intentionally_unclothed(npc_profile):
+		if not state.tags.has("clothing_intentionally_none"):
+			state.tags.append("clothing_intentionally_none")
+		# The marker means no worn clothing, including any legacy starting gear.
+		# Keep removed pieces in inventory so the decision is reversible in-game.
+		for slot in ["shirt", "pants", "shoes", "underTop", "underBottom", "armour", "helmet"]:
+			state.unequip_equipment_slot(slot)
+		return
+	if profile_declares_authored_clothing(npc_profile) and not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
 	var clothing_parameters := [
 		{"parameter": "underTop", "slot": "underTop"},
