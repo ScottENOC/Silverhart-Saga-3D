@@ -29,6 +29,8 @@ const LegFootPlantLayer := preload("res://scripts/posing/leg_foot_plant_layer.gd
 const FootSupportPatchBuilder := preload("res://scripts/posing/foot_support_patch_builder.gd")
 const SkeletonComProxy := preload("res://scripts/posing/skeleton_com_proxy.gd")
 const SupportPolygonSolver := preload("res://scripts/posing/support_polygon_solver.gd")
+const LegRigBuilder := preload("res://scripts/posing/leg_rig_builder.gd")
+const BalanceCorrectionPlanner := preload("res://scripts/posing/balance_correction_planner.gd")
 const PoseScript := preload("res://scripts/posing/pose_script.gd")
 const PoseTargetRegistry := preload("res://scripts/posing/pose_target_registry.gd")
 const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
@@ -299,6 +301,36 @@ func balance_assessment(
 	result["feet"] = support.get("feet", {})
 	result["suggested_com_world"] = evaluation.get("corrected_com_world", com["centre_of_mass_world"])
 	return result
+
+
+## Produce a bounded root-translation plan for an existing balance assessment.
+## Planted ankles remain fixed in world space; every affected leg must retain reachable length.
+## This method only plans. A separate choreography owner must apply any accepted delta.
+func balance_correction_plan(assessment: Dictionary, max_root_translation: float) -> Dictionary:
+	if skeleton == null or not is_instance_valid(skeleton):
+		return {"valid": false, "status": "invalid_input", "reason": "PoseDirector has no live skeleton"}
+	if not is_finite(max_root_translation) or max_root_translation < 0.0:
+		return {"valid": false, "status": "invalid_input", "reason": "max_root_translation must be finite and non-negative"}
+	if foot_layer == null or not foot_layer.is_ready():
+		return {"valid": false, "status": "insufficient_support", "reason": "this character has no usable planted-foot layer"}
+	var constraints: Array = []
+	for side in SIDES:
+		var state: Dictionary = foot_layer.support_state(side)
+		if not bool(state.get("valid", false)):
+			return {"valid": false, "status": "invalid_foot_state", "reason": String(state.get("reason", "foot state unavailable"))}
+		if not bool(state.get("active", false)):
+			continue
+		var rig: RefCounted = LegRigBuilder.from_skeleton(skeleton, side)
+		if rig == null:
+			return {"valid": false, "status": "invalid_rig", "reason": "%s leg rig is unavailable" % side}
+		constraints.append({
+			"side": String(side),
+			"hip_world": skeleton.global_transform * rig.hip,
+			"ankle_anchor_world": state["anchor_world"],
+			"upper_len": rig.upper_len,
+			"lower_len": rig.lower_len,
+		})
+	return BalanceCorrectionPlanner.plan(assessment, constraints, max_root_translation)
 
 
 ## Capture a foot's current position as a world-space plant constraint.
