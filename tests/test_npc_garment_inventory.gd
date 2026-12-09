@@ -76,7 +76,7 @@ func _run() -> void:
 	_check(String(female_top.get("id", "")) == "bikini_top", "Female NPC top garment should be the completed bikini top")
 	_check(String(female_bottom.get("id", "")) == "bikini_bottom", "Female NPC bottom garment should be fitted bikini briefs")
 	var fit_sliders: Dictionary = female_bottom.get("garment_appearance", {}).get("fit_sliders", {})
-	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		var slider_value := float(fit_sliders.get(slider_name, -1.0))
 		_check(slider_value >= 0.4 and slider_value <= 0.7, "Female NPC brief slider %s should be between 0.4 and 0.7" % slider_name)
 	_check(String(female_bottom.get("garment_appearance", {}).get("material_id", "")) in material_ids, "Female NPC briefs should select a catalogue fabric")
@@ -146,7 +146,7 @@ func _run() -> void:
 	_check([0.38, 0.5, 0.62, 0.78, 0.98, 1.12].has(float(player_skirt_appearance.get("skirt_length_ratio", 0.0))), "Player starting skirt should use the body-relative length distribution")
 	_check([1.25, 1.45, 1.7, 1.95, 2.25].has(float(player_skirt_appearance.get("skirt_hem_width_ratio", 0.0))), "Player starting skirt should use the body-relative hem-width distribution")
 	var player_fit_sliders: Dictionary = player_bottom_appearance.get("fit_sliders", {})
-	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		var player_slider := float(player_fit_sliders.get(slider_name, -1.0))
 		_check(player_slider >= 0.4 and player_slider <= 0.7, "Unspecified player brief slider %s should use the procedural 0.4–0.7 range" % slider_name)
 	_check(not player_start.equipped_item_data.has("shirt") and player_start.equipped_item_data.has("pants") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
@@ -166,7 +166,7 @@ func _run() -> void:
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren bikini should use a plain, standard fabric")
 	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 0.9), "Wren's black bikini should have ten percent transparency")
 	var wren_fit: Dictionary = wren.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
-	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		_check(is_equal_approx(float(wren_fit.get(slider_name, -1.0)), 0.4), "Wren's %s brief slider should be authored to 0.4" % slider_name)
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
@@ -193,7 +193,7 @@ func _run() -> void:
 		_check(String(top_appearance.get("material_id", "")) == String(override["material"]), "%s should use the authored fabric" % override["name"])
 		_check(String(top_appearance.get("colour", "")) == String(override["colour"]), "%s should use the authored colour" % override["name"])
 		_check(is_equal_approx(float(top_appearance.get("opacity", -1.0)), float(override["opacity"])), "%s should use the authored opacity" % override["name"])
-		for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+		for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 			_check(is_equal_approx(float(bottom_appearance.get("fit_sliders", {}).get(slider_name, -1.0)), float(override["slider"])), "%s %s slider should use its authored value" % [override["name"], slider_name])
 		companion_spawn_index += 1
 

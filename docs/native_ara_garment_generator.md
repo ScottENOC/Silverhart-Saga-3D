@@ -126,3 +126,15 @@ The allocator's existing rules are retained rather than replaced with new charac
 These are item appearance values, not body creator slider values or per-character garment mesh configurations. No accepted character body GLB is regenerated or modified by this runtime path.
 
 The integration preview now targets the stored player, companion and Hollowmere female body GLBs and checks that each generated attachment is skinned to that wearer's own Skeleton3D/Skin. This is the next validation gate before treating the path as ready for in-game review.
+
+
+### Brief fit controls and cup centring
+
+Bikini-bottom fit uses `fit_sliders.rise`, `front_coverage`, `back_coverage`, `leg_cut` and `fabric_tension` (all 0–1). Fabric tension is also accepted as the legacy top-level `fabric_tension` appearance field. The front and back panels retain their shared, exactly coincident side edges and separate side-seam cords; coverage and drape changes must not split that join. The underside gusset remains its own fitted panel and can use a separate `regions.gusset` appearance/material.
+
+Female bikini cups use the Ara chest joint as the available nipple-centre proxy. Their front-view base is now symmetric around that anchor, while radial projection still wraps the outer edge onto the chest flank. This removes the previous outward-biased 0.5/1.5 base offsets. The male flat-panel fit remains unchanged.
+
+
+### Gusset width response
+
+The bikini-bottom gusset width factor is driven continuously by both front and back coverage. Back-panel coverage contributes 80% of the coverage response and front-panel coverage contributes 20%; neither slider becomes a no-op at any setting. This keeps the gusset visually tied primarily to the back panel while ensuring each visible control has a predictable effect.
