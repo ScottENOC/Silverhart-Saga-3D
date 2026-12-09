@@ -1,5 +1,5 @@
 # Preserve PR validation when a maintainer updates a branch after bot-generated asset commits.
-name: Female NPC skirt, bikini-top and brief fitting
+name: Runtime bra, clothing-slot and layer fitting
 
 on:
   pull_request:
@@ -33,6 +33,7 @@ on:
       - "tests/test_garment_layering_metadata.gd"
       - "tests/test_character_equipment_rendering.gd"
       - "tests/test_ara_runtime_equipment.gd"
+      - "tests/test_campaign_merchant_service.gd"
       - "tests/test_npc_garment_inventory.gd"
       - "tests/test_female_garment_fits.gd"
       - "tests/test_wren_bikini_runtime.gd"
@@ -207,7 +208,7 @@ jobs:
   runtime-clothing-regression:
     if: always() && github.event_name == 'pull_request'
     needs: incremental-npc-fit-batch
-    name: Female clothing allocator and player-start tests
+    name: Runtime clothing allocator, merchant stock and player-start tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -239,4 +240,6 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
       - name: Test native Ara runtime garment generation and fit
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
+      - name: Test runtime bra availability and merchant purchase
+        run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_campaign_merchant_service.gd
 
