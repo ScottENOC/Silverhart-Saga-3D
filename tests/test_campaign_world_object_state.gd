@@ -47,6 +47,22 @@ func _run() -> void:
 	_check(not restored.from_dict(invalid), "Invalid container item instances should reject the complete state payload.")
 	_check(bool(restored.get_object("silverhart_thieves_guild", "guild_vault_chest").get("opened", false)), "A rejected payload must not partially overwrite current state.")
 
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/campaign2_multistory_locations.json"))
+	_check(manifest is Dictionary, "Authored multi-story location manifest should load.")
+	if manifest is Dictionary:
+		for location_variant in manifest.get("locations", []):
+			if not location_variant is Dictionary or String(location_variant.get("id", "")) != "silverhart_thieves_guild":
+				continue
+			var runtime = preload("res://scripts/world/campaign2_multistory_location_runtime.gd").new()
+			runtime.simulation = WorldSimulation.new()
+			runtime.definition = location_variant
+			runtime._register_persistent_world_objects()
+			var authored_chest := runtime.simulation.world_objects.get_object("silverhart_thieves_guild", "guild_vault_chest")
+			_check(authored_chest.get("container_items", []).size() == 3, "Authored thieves-guild chest contents should be seeded as item instances.")
+			_check(String(authored_chest.get("container_items", [])[0].get("instance_id", "")).begins_with("world_object_silverhart_thieves_guild_guild_vault_chest_"), "Authored chest item instance IDs should be deterministic and stable.")
+			runtime.simulation.free()
+			runtime.free()
+			break
 	recipient.free()
 	if failures > 0:
 		push_error("%d persistent world-object state assertion(s) failed." % failures)
