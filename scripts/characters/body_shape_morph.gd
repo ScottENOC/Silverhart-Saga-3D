@@ -7,6 +7,8 @@ const INSTALLED_META := "ara_body_shape_installed_mesh"
 const SIGNATURE_META := "ara_body_shape_signature"
 const CACHE_META := "ara_body_shape_mesh_cache"
 const MAX_CACHED_SHAPES := 6
+const METRES_PER_ARA := 0.1
+const ARA_PER_METRE := 10.0
 
 
 static func apply(body: MeshInstance3D, specs: Array) -> bool:
@@ -94,14 +96,18 @@ static func _shape_arrays(arrays: Array, specs: Array) -> bool:
 	if not vertices is PackedVector3Array or (vertices as PackedVector3Array).is_empty():
 		return false
 	var original: PackedVector3Array = vertices
-	var delta := BodyShaping.displace_all(original, specs)
+	var points_metres := PackedVector3Array()
+	points_metres.resize(original.size())
+	for index in range(original.size()):
+		points_metres[index] = original[index] * METRES_PER_ARA
+	var delta_metres := BodyShaping.displace_all(points_metres, specs)
 	var shaped := original.duplicate()
 	var moved := PackedByteArray()
 	moved.resize(original.size())
 	var any := false
 	for index in range(original.size()):
-		shaped[index] += delta[index]
-		if delta[index].length_squared() > 1.0e-12:
+		shaped[index] += delta_metres[index] * ARA_PER_METRE
+		if delta_metres[index].length_squared() > 1.0e-12:
 			moved[index] = 1
 			any = true
 	if not any:
