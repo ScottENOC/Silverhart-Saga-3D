@@ -16,6 +16,7 @@ const WORLD_CELL_LOADER = preload("res://scripts/world/campaign2_world_cell_load
 func _initialize() -> void:
 	_test_authored_taproom_features()
 	_test_invalid_interior_is_atomic()
+	_test_domestic_bed_variants()
 	_test_tavern_uses_shared_interior_layout()
 	_test_upper_rooms_use_authored_data()
 	_test_building_structure_uses_authored_data()
@@ -50,7 +51,35 @@ func _test_invalid_interior_is_atomic() -> void:
 	var parent := Node3D.new()
 	var bad := {"id":"BadInterior","features":[{"name":"Broken","position":Vector3.ZERO,"size":Vector3(1,0,1),"material":"timber"}]}
 	assert(FACTORY.present(parent, bad, _materials()) == null)
+	var bad_bed := {"id":"BadBed","features":[{"kind":"bed","name":"BrokenBed","bed_type":"triple","position":Vector3.ZERO}]}
+	assert(FACTORY.present(parent, bad_bed, _materials()) == null)
 	assert(parent.get_child_count() == 0)
+	parent.free()
+
+func _test_domestic_bed_variants() -> void:
+	var parent := Node3D.new()
+	var materials := _materials()
+	var definitions := {
+		"SingleBed": {"kind":"bed","name":"SingleBed","bed_type":"single","position":Vector3.ZERO,"blanket_colour":Color(0.30,0.40,0.55)},
+		"DoubleBed": {"kind":"bed","name":"DoubleBed","bed_type":"double","position":Vector3(3.0,0.0,0.0),"width":1.7},
+		"BunkBed": {"kind":"bed","name":"BunkBed","bed_type":"bunk","position":Vector3(6.0,0.0,0.0)}
+	}
+	for bed_name in definitions:
+		var root := FACTORY.present(parent, {"id":bed_name,"features":[definitions[bed_name]]}, materials)
+		assert(root != null, "%s should be presented" % bed_name)
+		assert(root.get_child_count() >= 6, "%s should contain a recognisable bed assembly" % bed_name)
+	var single := parent.get_node("SingleBed") as Node3D
+	assert(single.get_node_or_null("LowerHeadboard") != null)
+	assert(single.get_node_or_null("LowerMattress") != null)
+	assert(single.get_node_or_null("LowerBlanket") != null)
+	var double := parent.get_node("DoubleBed") as Node3D
+	assert(double.get_node_or_null("LowerPillow2") != null, "Double beds need two pillows")
+	var bunk := parent.get_node("BunkBed") as Node3D
+	assert(bunk.get_node_or_null("UpperMattress") != null)
+	assert(bunk.get_node_or_null("UpperSafetyRail") != null)
+	assert(bunk.get_node_or_null("LadderRung3") != null)
+	var blanket := single.get_node("LowerBlanket") as MeshInstance3D
+	assert((blanket.material_override as StandardMaterial3D).albedo_color.is_equal_approx(Color(0.30,0.40,0.55)))
 	parent.free()
 
 func _test_tavern_uses_shared_interior_layout() -> void:
@@ -60,7 +89,7 @@ func _test_tavern_uses_shared_interior_layout() -> void:
 	tavern.call("_present_interior_layout")
 	assert(tavern.get_node_or_null("TaproomFurniture") != null)
 	assert(tavern.get_node("TaproomFurniture").get_child_count() == TAPROOM.DEFINITION.features.size())
-	assert(tavern.get_node_or_null("HollowTankardBuilding/FrontDoorHinge/FrontDoorLeaf") != null)
+	assert(tavern.get_node_or_null("HollowTankardBuilding/FrontDoorLeaf") != null)
 	assert(tavern.get_node_or_null("UpperFloorPresentation/UpperBedrooms/UpperRoomPresentation") != null)
 	assert(tavern.get_node_or_null("UpperFloorPresentation/UpperBedrooms/GarrickBed") != null)
 	assert(tavern.get_node_or_null("UpperFloorPresentation/UpperBedrooms/SouthGuestBedB") != null)
@@ -163,7 +192,7 @@ func _test_tavern_building_assembly_keeps_live_door_and_floor_groups() -> void:
 	var upper_floor := tavern.get_node_or_null("UpperFloorPresentation")
 	var roof := tavern.get_node_or_null("RoofCutaway")
 	assert(building != null and upper_shell != null and upper_floor != null and roof != null)
-	assert(building.get_node_or_null("FrontDoorHinge/FrontDoorLeaf") != null)
+	assert(building.get_node_or_null("FrontDoorLeaf") != null)
 	assert(upper_floor.get_node_or_null("UpperHexFloor") != null)
 	assert(upper_floor.get_node("UpperHexFloor").get_child_count() == 45)
 	assert(upper_floor.get_node_or_null("UpperBedrooms/UpperRoomPresentation") != null)
