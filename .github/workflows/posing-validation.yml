@@ -63,8 +63,12 @@ jobs:
             bash tools/ci/run_godot_checked.sh godot --headless --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
           done
+          echo "::group::Install virtual display for Wren renders"
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          echo "::endgroup::"
           echo "::group::Wren choreography visual integration"
-          bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_choreography_wren_demo.gd
+          xvfb-run -a bash tools/ci/run_godot_checked.sh godot --path . --rendering-method gl_compatibility --script res://tests/test_choreography_wren_demo.gd
           echo "::endgroup::"
           for test in test_posing_arm_reach_layer test_posing_arm_reach_planner test_posing_pose_director; do
             echo "::group::$test"
