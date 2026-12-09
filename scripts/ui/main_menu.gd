@@ -5,6 +5,7 @@ const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
 
 var save_load_menu: CanvasLayer
 func _ready() -> void:
+	SaveManager.configure_run(false, false)
 	_build_interface()
 	AudioManager.enter_mode("menu")
 

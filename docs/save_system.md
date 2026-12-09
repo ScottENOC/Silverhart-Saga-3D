@@ -9,19 +9,19 @@ snapshot. Save writes go to a temporary file first; the previous file is retaine
 .bak while the replacement is committed.
 
 Available slots:
-- Eight manual slots (slot_01 through slot_08).
+- Eight named manual slots (slot_01 through slot_08); the player enters a display filename when saving.
 - One quick-save slot (quicksave).
 - Three rotating autosave slots (autosave_01 through autosave_03).
 
 F5 writes the quick save. F9 immediately loads it. The in-game Menu exposes Save game
-and Load game slot pickers. Manual slots require confirmation before replacement.
+and Load game slot pickers. Manual slots require a filename and confirmation before replacement. The load picker offers deletion of manual saves, quick saves and autosaves; deletion removes the primary file, recovery backup and temporary file.
 Autosaves are attempted every five minutes of real play while outside combat and
 dialogue. A starting autosave is created when a new campaign first enters the tavern.
 
 Saves are currently blocked during combat and unresolved reactions. This avoids
 pretending that the combat scheduler and in-flight action contexts are fully serialised.
 
-## Snapshot contract
+## Ironman mode\n\nCharacter creation can enable Ironman for a new campaign. Ironman forces all manual and quick-save requests into one dedicated `ironman_run` slot, disables rotating autosaves, prevents deletion of the active run, and returns to the main menu after a successful save. True death of the main character ends the run, removes its save and writes a persistent ended-run marker so it cannot be resumed. Starting a fresh Ironman campaign clears the previous ended-run marker. Arena entry forces Ironman rules regardless of the requested toggle.\n\nThe main-menu load picker can display an existing Ironman run; the saved player profile restores the mode when that run is loaded. Companions dying does not end the run. Ordinary unconsciousness does not end the run; the existing CharacterState true-death transition is authoritative.\n\n## Snapshot contract
 
 The current Hollow Tankard adapter stores:
 - The complete player character-creator profile (the recipe, not a baked mesh).
@@ -69,7 +69,7 @@ contract. In particular:
 ## Validation checklist
 
 Run the project with Godot 4.7.2 and verify:
-1. F5 creates or replaces the quick save and F9 restores it.
+1. F5 creates or replaces the quick save and F9 restores it.\n9. Named manual saves retain their entered display name and can be deleted from the load picker.\n10. Ironman exposes exactly one save, disables autosaves and deletion, returns to the main menu after saving, and cannot load after main-character true death.\n11. Arena mode always forces Ironman rules.
 2. Manual slots save, list, load and protect against accidental overwrite.
 3. Autosaves rotate and appear in the load list.
 4. Character position, health, attributes, skills, inventory, equipment and party

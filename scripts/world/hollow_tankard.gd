@@ -1697,6 +1697,9 @@ func _quick_save() -> void:
 		_show_save_notice("Save service is unavailable.")
 		return
 	var result: Dictionary = save_manager.call("save_quick", _build_save_snapshot())
+	if bool(result.get("ok", false)) and bool(save_manager.get("ironman_mode")):
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		return
 	_show_save_notice("Quick save complete." if bool(result.get("ok", false)) else "Quick save failed: %s" % String(result.get("reason", "unknown error")))
 
 func _quick_load() -> void:
