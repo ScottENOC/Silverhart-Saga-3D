@@ -13,11 +13,13 @@ var opacity_slider: HSlider
 var sliders: Dictionary = {}
 var dev_free: bool = false
 var order_status: Label
+var strapless_toggle: CheckButton
+var strapless_row: Control
 
 func _ready() -> void:
 	title = "Developer Tailor — Free / Instant" if dev_free else "Silverhart Tailor"
-	size = Vector2i(520, 650)
-	min_size = Vector2i(460, 520)
+	size = Vector2i(520, 850)
+	min_size = Vector2i(460, 620)
 	close_requested.connect(hide)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -67,6 +69,21 @@ func _ready() -> void:
 			maximum = 0.04
 			initial = 0.015
 		sliders[key] = _add_slider(layout, key.replace("_", " ").capitalize(), key, minimum, maximum, initial)
+	var bra_settings := [
+		{"key": "bra_coverage", "minimum": 0.0, "maximum": 1.0, "initial": 0.7},
+		{"key": "bra_cup_thickness_cm", "minimum": 0.1, "maximum": 2.0, "initial": 0.6},
+		{"key": "bra_back_strap_cm", "minimum": 1.0, "maximum": 8.0, "initial": 3.5},
+		{"key": "bra_shoulder_strap_cm", "minimum": 0.5, "maximum": 3.0, "initial": 1.2},
+		{"key": "bra_support", "minimum": 0.0, "maximum": 1.0, "initial": 0.0},
+		{"key": "bra_compression", "minimum": 0.0, "maximum": 1.0, "initial": 0.0},
+		{"key": "bra_firmness", "minimum": 0.0, "maximum": 1.0, "initial": 0.5}
+	]
+	for setting in bra_settings:
+		var key := String(setting["key"])
+		sliders[key] = _add_slider(layout, key.replace("_", " ").capitalize(), key, float(setting["minimum"]), float(setting["maximum"]), float(setting["initial"]))
+	strapless_toggle = CheckButton.new()
+	strapless_toggle.text = "Strapless"
+	strapless_row = _field(layout, "Shoulder straps", strapless_toggle)
 	order_status = Label.new()
 	order_status.name = "TailorOrderStatus"
 	order_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -121,9 +138,12 @@ func _refresh_control_visibility(_index: int) -> void:
 	var id := String(garment_picker.get_item_metadata(garment_picker.selected))
 	var bottom := id == "bikini_bottom"
 	var skirt := id == "skirt"
+	var bra := id == "standard_bra"
 	for key in sliders:
 		var row: Control = sliders[key].get_parent()
-		row.visible = (bottom and String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]) or (skirt and String(key).begins_with("skirt_"))
+		row.visible = (bottom and String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]) or (skirt and String(key).begins_with("skirt_")) or (bra and String(key).begins_with("bra_"))
+	if strapless_row != null:
+		strapless_row.visible = bra
 
 func _commission() -> void:
 	var id := String(garment_picker.get_item_metadata(garment_picker.selected))
@@ -137,8 +157,10 @@ func _commission() -> void:
 	for key in sliders:
 		if String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 			appearance.fit_sliders[key] = sliders[key].value
-		elif String(key).begins_with("skirt_"):
+		elif String(key).begins_with("skirt_") or String(key).begins_with("bra_"):
 			appearance[key] = sliders[key].value
+	if id == "standard_bra":
+		appearance["bra_strapless"] = strapless_toggle.button_pressed
 	var validated := SERVICE.validate_appearance(id, appearance)
 	if not validated.get("ok", false):
 		push_warning("Tailor appearance is invalid: %s" % String(validated.get("reason", "unknown")))
