@@ -141,3 +141,15 @@ The 29 supplemental records without exact legacy display-name matches remain val
 - Alias resolution cannot create duplicate CharacterState instances.
 - Save/load round-trips preserve identity.
 - No family, household or residence assignment is inferred from display-name matches.
+
+
+## Persistence and spawn contract discovered during follow-up
+
+The identity key is more deeply embedded than the profile registry alone:
+
+- `WorldSimulation.register_character()` stores each state in `characters[state.id]` and rejects duplicate IDs. Party membership also stores those IDs.
+- `CampaignCharacterSpawner.spawn_character()` uses the supplied ID for the actor cache, creates `CharacterState` with that ID, registers it, and stores the same ID in actor metadata.
+- Character save diffs are keyed by `CharacterState.id`. The snapshot builder persists character diffs, party IDs and dynamic campaign-character records.
+- The snapshot restorer recreates full records using their saved IDs, restores delta records against the exact same ID, and restores party membership from saved ID strings. Persistent relationship and companion runtime stores are also part of the save snapshot.
+
+This means a lookup-only alias is not enough to make two actor IDs one identity. If two aliases are spawned, the simulation can hold two CharacterState records; if an ID is renamed without migration, old save diffs or party IDs may no longer resolve. Any future alias implementation must normalise IDs **before** actor-cache lookup and state creation, and must include an explicit save-version migration (or a proven backward-compatible resolver) for character diffs, dynamic records, party membership, relationship state and actor appearance. Do not change persisted IDs in this documentation-only step.
