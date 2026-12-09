@@ -20,7 +20,7 @@ static func build(pristine: ArrayMesh, to_spec: Transform3D, specs: Array, follo
 	var bounds := _region(specs if follow_body else [], layers)
 	if clear_body:
 		var garment_bounds := _mesh_bounds(pristine, to_spec)
-		if garment_bounds.size > Vector3.ZERO:
+		if garment_bounds.size.length_squared() > 1.0e-12:
 			bounds = garment_bounds if bounds.size == Vector3.ZERO else bounds.merge(garment_bounds)
 	if bounds.size == Vector3.ZERO:
 		return null
