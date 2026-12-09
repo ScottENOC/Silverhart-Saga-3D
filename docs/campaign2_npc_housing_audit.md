@@ -21,7 +21,7 @@ This is an audit and data-contract proposal, not a claim that all NPCs already h
 
 The campaign has several overlapping sources of population data:
 - `data/characters/hollowmere_npcs.json`: opening Hollowmere cast, including companions and temporary encounter characters.
-- `data/characters/campaign2_named_npc_profiles.json`: supplemental named identities; its description says it supplements a 120-person roster baseline.
+- `data/characters/legacy_named_npcs.json`: 98 race/gender-identifiable named-NPC records in the current extracted legacy roster. `data/characters/campaign2_named_npc_profiles.json` contains 62 supplemental profile records, but its description refers to a 120-person baseline. Those figures and source IDs do not reconcile cleanly; do not claim a definitive unique campaign population until the source lists are reconciled by stable identity.
 - `data/world/campaign2_settlement_layouts.json`: settlement buildings and local NPC placements.
 - `data/settlements/hollowmere/buildings.gd` and `placements.gd`: Hollowmere's authored buildings and opening actor positions.
 - `data/campaign/campaign2_named_npc_placements.json`: additional placements in multi-storey locations.
@@ -84,6 +84,110 @@ Note: Hollowmere's building count includes the general store, chapel and barn as
 6. **Hollowmere private quarters:** Garrick's room is explicit; the other named households need evidence-backed bindings. Wick's residence and Hendra/Tam's home are unresolved.
 7. **Special populations:** assign communal or institutional residence rules for guards, miners, soldiers, clergy, diplomats, guild members and camp factions. Distinguish permanent members from visitors and quest-only spawns.
 
+## Roster reconciliation — source-level results
+
+This pass reconciles the current repository's authored population sources. It is deliberately an evidence audit, not a blanket home assignment.
+
+### What the counts actually mean
+
+| Source | Records | What it represents | Housing treatment |
+|---|---:|---|---|
+| `legacy_named_npcs.json` | 98 | Race/gender-identifiable named-NPC records extracted from legacy campaign content | Candidate named-person roster; includes people who may be temporary, quest-only or placed elsewhere. |
+| `campaign2_named_npc_profiles.json` | 62 | Supplemental named profile records | Not 62 additional unique people: 32 display names overlap the 98-record list. Several stable IDs differ, so names alone are not safe merge keys. |
+| `hollowmere_npcs.json` | 22 | Opening Hollowmere cast | Includes companions, player avatar, background patron and three Ironbond encounter actors; not 22 resident villagers. |
+| `campaign2_settlement_layouts.json` | 68 | Settlement/site NPC placement records across the listed layouts | Placement/start location only, not a home register. 58 names match the legacy named list; 10 placement IDs do not. |
+| `campaign2_named_npc_placements.json` | 3 | Additional multi-storey placements | Current placements are High Cleric Adelram at the Grand Cathedral, Baron Corwin at Reddale Manor and Guildmaster Petra Voss at Reddale Guildhouse; these are work/scene placements, not proof of residence. |
+| `legacy_enemy_roster.json` | 35 | Enemy templates | Excluded from household membership unless a specific named, persistent character is separately authored. |
+| Procedural NPC factory | template-driven | Generates profiles rather than enumerating permanent individuals | Generated guards/population need a runtime residence policy; templates must not be counted as fixed households. |
+
+The supplemental 62 records are sourced from: campaign2 content (34 records across the two source labels), the Millbrook expansion (12), Emberlode expansion (10), the Silver Flame chapterhouse (3), Aldric's oath quest (1), and Wren's Crown/Quiet Hand quest content (2). The 32 overlapping display names include people such as Hendra and Tam Wells, Baron Corwin, Guildmaster Petra Voss, Queen Seraphine, Tomas Wren, Del Ashworth, The Bone Trader, High Cleric Adelram, Old Hessa, several fort soldiers, and the dwarf/elf court cast. Because some records use different IDs or generic role names, the audit must retain aliases and source references rather than deduplicating on display name alone.
+
+**Population total remains unresolved.** The 98-record legacy extract, the supplemental file's claim about a 120-person baseline, and the 62 supplemental profiles do not establish a single authoritative unique-person count. A later data migration should create canonical character IDs and explicit aliases, then report the deduplicated count. The 35 enemy templates, 22 opening-cast records and 68 placement records are different kinds of records and must not be added together.
+
+### Settlement-by-settlement reconciliation
+
+#### Hollowmere
+
+The opening cast is explicitly role-tagged in `hollowmere_npcs.json`:
+- **Potential resident NPCs:** Garrick Holt (tavern keeper), Mira Ashbrook, Oskar Vinn, Wick Hallow (general store keeper), Yvette Marlow, Hendra Wells, Elder Marta Wynfield, Bram Fenwick (background patron).
+- **Traveller:** Rowan Fletcher is explicitly described as a wandering hunter; his camp dialogue calls him an overnight guest who leaves at dawn. He should be `travelling` / `temporary_guest`, not a Hollowmere householder.
+- **Companions/player:** Wren, Aldric, Nix, Grukk, Reyna, Mirabel, Fenn, Brother Alden and Snik are party/companion records, not local residents simply because the opening cast file includes them. Their longer-term home status remains separate lore.
+- **Temporary encounter:** Dray Coltayne, Tomlin Brask and Hask Greel are the Ironbond shakedown antagonists. Do not allocate them to Hollowmere homes.
+- **Building evidence:** Elder's House, Mira House and Oskar House exist as distinct buildings; Old Mac's farmhouse is authored; the guild-den exterior is not a proven residence. Garrick's room is the only explicit private-residence label in the Tankard upper floor. The general store is Wick's workplace, not proof of accommodation.
+- **Unresolved:** no household assignment for Yvette, Bram, Hendra/Tam, Wick or the other local villagers. Hendra's title and Tam's title imply a mother/child relationship, but the dwelling is not identified. Wren's parents Mara and Galen Talbot are deceased in her investigation story; they are not current household residents.
+
+#### Millbrook
+
+The 12 supplemental Millbrook profiles are more specific than the current settlement layout:
+- Edda Crowl — Innkeeper (`millbrook-inn resident`).
+- Bran Tallow — Village Smith (`millbrook-smithy resident`).
+- Brother Cale — Chapel Keeper (`millbrook-chapel resident`).
+- Marda Pell — Storehouse Keeper (`millbrook-barn resident`).
+- Iven Noll and Rilla Noll — explicitly sourced as residents of `millbrook-home-1` and `millbrook-home-2`.
+- Tom Ewer and Mae Ewer — explicitly sourced as residents of `millbrook-home-3` and `millbrook-home-4`.
+- Elsin Ward — `millbrook-home-5` resident.
+- Pate Durn and Sella Durn — `millbrook-home-6` and `millbrook-home-7` residents.
+- Nim Orrel — `millbrook-home-8` resident.
+
+Those source labels establish intended resident/building slots, but not family relationships between the named people. The current Silverhart Saga layout has only two placed actors (Petra Hollis and Quartermaster Rurik Voss) and one building (`millbrook_house`). It does not currently include the inn, smithy, chapel, barn or eight named home slots described by the supplemental source. This is a significant incomplete settlement port, not a reason to squeeze all twelve people into the lone house. Edda's inn and private innkeeper quarters must be restored as part of Millbrook's building reconciliation. Wren's parents Mara and Galen are deceased former residents, supported by her quest's Millbrook records and Talbot clues; no living Talbot household should be created.
+
+#### Emberlode
+
+The supplemental source has ten resident profiles: Mara Quill (assayer), Hobb Fen (toolsmith), Dorrin Slate (supply keeper), Tansy Pike (alewife), Sister Anwen (shrine keeper), Jory Kest (`home-1`), Elka Marrow (`home-2`), Perrin Doss (`home-3`), Nessa Vane (`home-4`) and Cal Wren (`home-5`). The settlement layout currently places only Corran Vale, Bettina Marrow and Rennik Coalmarrow and defines the foreman's hall, bunkhouse and mine entrance. The original resident set and the current placed cast therefore do not match.
+
+The dialogue explicitly says Elka Marrow is Bettina Marrow's sister. That is a confirmed family relationship, but it does **not** by itself prove they share a dwelling; keep the relationship edge and household membership as separate data. The bunkhouse is a valid communal-residence candidate for workers, but capacity and resident allocation are not authored. Tansy is an alewife, not conclusively an innkeeper; verify the alehouse's operation and private quarters before treating her as its proprietor.
+
+#### Reddale
+
+The 13 placed actors are Captain Ilsa Rennick, Watchman Bram Oswick, Reeve Aldous Finch, Nella Brook, Mira Selk, Mirella Thorn, Guildmaster Petra Voss, Quartermaster Osric Vane, Guild Watchman Corley, Baron Corwin Aldervale, Steward Halvard Greer, Torvald Anvik and Mirabel Quill. Six authored buildings include guardhouse, reeve house, inn, guildhouse, manor and smithy.
+
+- Nella Brook is the innkeeper: assign her to private quarters in `reddale_inn`, not a guest bed.
+- Reeve Aldous, Baron Corwin and Guildmaster Petra have matching civic/workplace buildings, but their exact sleeping rooms/households are not authored.
+- The watch and guild personnel are candidates for guardhouse/guild communal quarters; treat that as proposed until the interiors/capacity support it.
+- Steward Halvard is a special case: current household service creates him as a resident of the player's Silverhart Manor when it becomes habitable. That is a conditional player-owned dwelling assignment, not evidence that all Reddale staff have homes.
+- Mirabel's placement is a party/companion appearance, not a Reddale resident assignment.
+
+#### Silverhart
+
+The 41 layout actors include the queen, chancellor, court wizard, wall and royal guards, court/household staff, merchants, diplomats, clergy, guild/underworld actors and named quest characters. The 40 building records include royal rooms, barracks, a commons inn, several manors and houses, four embassies, shops, cathedral, thieves' guild and vault.
+
+This is adequate *structural variety* for multiple residence types, but not evidence of which person sleeps where. Use role-based candidates only as proposals:
+- Queen and immediate royal household: royal/private palace quarters.
+- Wall and royal guards: barracks or assigned watch quarters, not random cottages.
+- Ambassadors: their respective embassy quarters; distinguish visiting diplomats from permanent household residents.
+- Hollis Vane: private quarters at Silverhart Commons Inn.
+- Clergy: cathedral/chapterhouse accommodation only where the clergy role and interior support it.
+- Guild/underworld actors: guild quarters or private homes only when authored; a thieves' guild workplace is not automatically every member's home.
+- Merchants and craftspeople: do not infer residence above a shop from occupation alone.
+- High Cleric Adelram, Baron Corwin and Guildmaster Petra also appear in the separate multi-storey placement file. Those placements reinforce their work/scene locations; they are not residence assignments.
+- Crown Archivist Merra Vale and Elspeth Vane are quest-source characters in the Wren Crown/Quiet Hand content; their persistent world status and household links need explicit confirmation.
+
+#### Old Mac's Farmstead
+
+Old Mac and Reyna Fletcher are the two placed actors and an authored farmhouse exists. Old Mac is a strong candidate for the farmhouse, but no household member list is supplied. Reyna is a companion and her placement is not proof that she permanently lives there. Treat the farmstead as Old Mac's home only after confirming the authored routine/scene context; do not assign Reyna to his household.
+
+#### Skarn-tooth Camp and Skarnak's Hold
+
+Skarn-tooth Camp places Chief Skarnub, Nix Sharpear, Gralk Bonecaster and Grondle among a chief's hut and five other huts. Skarnak's Hold places Warlord Grukk Ironhide and Kesh among a warlord's hut and seven other huts. These are strong candidates for faction communal residences, but current placements do not identify hut occupants or household units. Nix and Grukk also have companion/party identities, so their current faction scene must not silently become a permanent residence. Give faction members explicit `camp_resident` / `communal_resident` status when story canon confirms it; companions can later transition to travelling/camping.
+
+#### Northwatch, Ridgehold, Chapterhouse and other sites
+
+Northwatch currently places Commander Ysolde Hart in the keep; a commander's private quarters or garrison accommodation are plausible but not explicitly assigned. Ridgehold has a keep and no placed residents. The Silver Flame Chapterhouse site has no layout actors, while its supplemental source has three named quest/institutional characters (Inquisitor Halden Voss and Witch Hunters Perren and Oswin); they should be classified as chapterhouse members/temporary quest actors only after spawn and persistence behaviour is checked. The abandoned house is unoccupied in the layout.
+
+### Family and relationship evidence ledger
+
+| Relationship | Evidence | Confidence | Residence consequence |
+|---|---|---|---|
+| Elka Marrow is Bettina Marrow's sister | Emberlode resident dialogue explicitly says “Bettina's my sister.” | Confirmed relationship | Do not assume shared home without further evidence. |
+| Hendra Wells is Tam Wells' mother | Supplemental profile titles are “Worried Mother” and “Village Boy”; no explicit relationship field found in the inspected records. | Strongly implied | Household candidate only; dwelling unknown. |
+| Mara and Galen Talbot are Wren's parents | Wren's Millbrook investigation dialogue and quest records identify them as her parents and establish their deaths. | Confirmed, deceased | Historical household only; no current NPC household. |
+| Old Mac and Reyna Fletcher | Same farmstead placement, but Reyna is a companion and no kinship/home statement found. | Unknown | Do not merge into one household. |
+| Iven/Rilla Noll, Tom/Mae Ewer, Pate/Sella Durn | Shared surnames and separate home-slot source labels; no relationship field found in inspected profile records. | Unconfirmed | Do not encode family relationships based on surname alone. |
+
+### Residence assignment readiness
+
+The audit has identified candidate locations and reliable exclusions, but it is **not yet safe to create the authoritative household register**. The Millbrook and Emberlode source-port mismatches, missing room/capacity data, and canonical-ID reconciliation need to be resolved first. This avoids encoding false households and then building wardrobes/routines on top of them.
+
 ## Proposed authoritative data contract
 
 After the audit is reconciled, add a world-owned household/residence registry, separate from player-owned `CampaignDwellingState`. Suggested shape:
@@ -110,7 +214,7 @@ Do not implement daily wardrobe changes until the registry is complete enough to
 
 ## Next implementation sequence
 
-1. Finish reconciling the full unique NPC roster against every settlement, multi-storey location, quest-spawn source and procedural resident source.
-2. Resolve the evidence gaps above, including the missing Millbrook inn and Edda Crowl's residence.
+1. Resolve the remaining canonical-ID/alias discrepancies and inspect quest-spawn persistence for the small set of unresolved quest-source actors.
+2. Restore the missing Millbrook and Emberlode resident/building content, including Millbrook's inn and Edda Crowl's private quarters.
 3. Author the household/residence register and validator.
 4. Only then implement NPC-owned wardrobes and daily outfit selection.
