@@ -307,6 +307,7 @@ static func _build_clasp(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, l
 static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, builds: Array, skin_points: Array[Vector3], skin_normals: Array[Vector3], width_cm: float) -> Dictionary:
 	var meshes: Array = []
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
+	var left_build: Dictionary = builds[0] if int(builds[0].side) > 0 else builds[1]
 	for cup_build in builds:
 		var side := int(cup_build.side)
 		var outer: Array = cup_build.outer
