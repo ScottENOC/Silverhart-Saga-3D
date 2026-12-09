@@ -105,6 +105,14 @@ func _run() -> void:
 	assert(SHAPING.apply_to_garment_instance(outer_instance, instance, mesh_spec, 0.7) == false, "Repeated outer-layer fitting must not compound its clearance")
 	assert(SHAPING.apply_to_garment_instance(outer_instance, instance, {}, 0.0), "Removing the bra should restore the outer garment's original fit")
 	assert(outer_instance.mesh == outer_mesh, "Outer garment should return to its pristine fitted mesh")
+	SHAPING.apply_equipped_layer_fit(root, {
+		"shirt": {"id": "tunic", "garment_style_id": "tunic", "garment_visual": "tunic", "equipment_slot": "shirt"}
+	}, {"tunic": [outer_instance]}, mesh_spec)
+	assert(outer_instance.mesh != outer_mesh, "Equipped outer garments should be fitted according to their catalogue layer dependencies")
+	SHAPING.apply_equipped_layer_fit(root, {
+		"shirt": {"id": "tunic", "garment_style_id": "tunic", "garment_visual": "tunic", "equipment_slot": "shirt"}
+	}, {"tunic": [outer_instance]}, {})
+	assert(outer_instance.mesh == outer_mesh, "Removing the bra layer should restore the equipped outer garment")
 
 	assert(GarmentCatalog.get_fits_over_slots({"id": "tunic", "garment_style_id": "tunic", "equipment_slot": "shirt"}).has("underTop"), "Tunic should declare that it fits over the underTop slot")
 	assert(GarmentCatalog.get_fits_over_slots({"id": "skirt", "garment_style_id": "skirt", "equipment_slot": "skirt"}).has("underBottom"), "Skirt should declare that it fits over the underBottom slot")
