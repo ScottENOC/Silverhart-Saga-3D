@@ -23,9 +23,9 @@ static func make_spec(surface: Dictionary, support: float, compression: float, f
 		var nipple := Vector3(float(landmark[0]), float(landmark[1]), float(landmark[2])) * METRES_PER_ARA
 		var radius := clampf(absf(nipple.x) - 0.01, 0.055, 0.095)
 		var wall_depths: Array[float] = []
-		for vertex in range(coords.size() / 3):
+		for vertex in range(floori(float(coords.size()) / 3.0)):
 			var offset := vertex * 3
-			if regions.size() == coords.size() / 3 and regions[vertex] not in [AraRuntimeBodySurfaceAssembler.REGION_TORSO, AraRuntimeBodySurfaceAssembler.REGION_HIPS]:
+			if regions.size() == floori(float(coords.size()) / 3.0) and regions[vertex] not in [AraRuntimeBodySurfaceAssembler.REGION_TORSO, AraRuntimeBodySurfaceAssembler.REGION_HIPS]:
 				continue
 			if normals[offset + 2] <= 0.3:
 				continue
@@ -115,7 +115,7 @@ static func _shape_normals(surface: Dictionary, original: PackedVector3Array, sh
 
 static func _to_metres(coords: PackedFloat32Array) -> PackedVector3Array:
 	var points := PackedVector3Array()
-	points.resize(coords.size() / 3)
+	points.resize(floori(float(coords.size()) / 3.0))
 	for index in range(points.size()):
 		points[index] = Vector3(coords[index * 3], coords[index * 3 + 1], coords[index * 3 + 2]) * METRES_PER_ARA
 	return points
