@@ -5,6 +5,10 @@ const FORMAT_VERSION := 1
 const SAVE_ROOT := "user://saves"
 const MANUAL_SLOT_COUNT := 8
 const QUICK_SLOT := "quicksave"
+const IRONMAN_SLOT := "ironman_run"
+const IRONMAN_END_MARKER := "user://saves/ironman_run_ended.flag"
+var ironman_mode: bool = false
+var arena_mode: bool = false
 const AUTOSAVE_SLOTS := ["autosave_01", "autosave_02", "autosave_03"]
 var pending_load_data: Dictionary = {}
 
@@ -12,14 +16,45 @@ func _slot_path(slot_id: String) -> String:
     return "%s/%s.sav" % [SAVE_ROOT, slot_id]
 
 func _valid_slot_id(slot_id: String) -> bool:
-    if slot_id == "test_slot" or slot_id == QUICK_SLOT or AUTOSAVE_SLOTS.has(slot_id):
+    if slot_id == "test_slot" or slot_id == QUICK_SLOT or slot_id == IRONMAN_SLOT or AUTOSAVE_SLOTS.has(slot_id):
         return true
     if not slot_id.begins_with("slot_"):
         return false
     var number := slot_id.trim_prefix("slot_").to_int()
     return number >= 1 and number <= MANUAL_SLOT_COUNT and slot_id == "slot_%02d" % number
 
+func configure_run(requested_ironman: bool, requested_arena: bool = false) -> void:
+    arena_mode = requested_arena
+    ironman_mode = requested_ironman or requested_arena
+
+func begin_ironman_run() -> void:
+    var marker := ProjectSettings.globalize_path(IRONMAN_END_MARKER)
+    if FileAccess.file_exists(IRONMAN_END_MARKER):
+        DirAccess.remove_absolute(marker)
+    delete_slot(IRONMAN_SLOT, true)
+    ironman_mode = true
+
+func is_ironman_run_ended() -> bool:
+    return FileAccess.file_exists(IRONMAN_END_MARKER)
+
+func end_ironman_run() -> void:
+    if not ironman_mode:
+        return
+    delete_slot(IRONMAN_SLOT, true)
+    DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_ROOT))
+    var marker_file := FileAccess.open(IRONMAN_END_MARKER, FileAccess.WRITE)
+    if marker_file != null:
+        marker_file.store_string("ended_at=%d" % int(Time.get_unix_time_from_system()))
+        marker_file.close()
+
 func save_snapshot(slot_id: String, snapshot: Dictionary, label: String = "Manual Save") -> Dictionary:
+    if ironman_mode:
+        if is_ironman_run_ended():
+            return {"ok": false, "reason": "ironman_run_ended"}
+        if slot_id not in [IRONMAN_SLOT, QUICK_SLOT]:
+            return {"ok": false, "reason": "ironman_single_slot_only"}
+        slot_id = IRONMAN_SLOT
+        label = "Ironman Run"
     if not _valid_slot_id(slot_id):
         return {"ok": false, "reason": "invalid_slot"}
     if snapshot.is_empty():
@@ -72,9 +107,11 @@ func save_snapshot(slot_id: String, snapshot: Dictionary, label: String = "Manua
     return {"ok": true, "metadata": metadata}
 
 func save_quick(snapshot: Dictionary) -> Dictionary:
-    return save_snapshot(QUICK_SLOT, snapshot, "Quick Save")
+    return save_snapshot(IRONMAN_SLOT if ironman_mode else QUICK_SLOT, snapshot, "Quick Save")
 
 func save_autosave(snapshot: Dictionary) -> Dictionary:
+    if ironman_mode:
+        return {"ok": false, "reason": "ironman_autosave_disabled"}
     var slot_id := AUTOSAVE_SLOTS[0]
     var oldest_timestamp := 9223372036854775807
     for candidate in AUTOSAVE_SLOTS:
@@ -106,6 +143,12 @@ func _valid_envelope(value: Variant) -> bool:
     return metadata is Dictionary and snapshot is Dictionary
 
 func load_snapshot(slot_id: String) -> Dictionary:
+    if ironman_mode:
+        if is_ironman_run_ended():
+            return {"ok": false, "reason": "ironman_run_ended"}
+        if slot_id not in [IRONMAN_SLOT, QUICK_SLOT]:
+            return {"ok": false, "reason": "ironman_single_slot_only"}
+        slot_id = IRONMAN_SLOT
     if not _valid_slot_id(slot_id):
         return {"ok": false, "reason": "invalid_slot"}
     var path := _slot_path(slot_id)
@@ -126,8 +169,28 @@ func get_slot_metadata(slot_id: String) -> Dictionary:
     var result := load_snapshot(slot_id)
     return result.get("metadata", {}) if bool(result.get("ok", false)) else {}
 
+func delete_slot(slot_id: String, allow_ironman: bool = false) -> Dictionary:
+    if ironman_mode and not allow_ironman:
+        return {"ok": false, "reason": "ironman_save_protected"}
+    if not _valid_slot_id(slot_id):
+        return {"ok": false, "reason": "invalid_slot"}
+    var absolute_path := ProjectSettings.globalize_path(_slot_path(slot_id))
+    var removed := false
+    for suffix in ["", ".bak", ".tmp"]:
+        var path := absolute_path + suffix
+        if FileAccess.file_exists(path):
+            var error := DirAccess.remove_absolute(path)
+            if error != OK:
+                return {"ok": false, "reason": "delete_failed", "error": error}
+            removed = true
+    return {"ok": removed, "reason": "deleted" if removed else "empty_slot"}
+
 func list_slots() -> Array[Dictionary]:
     var result: Array[Dictionary] = []
+    if ironman_mode:
+        var ironman_metadata := get_slot_metadata(IRONMAN_SLOT)
+        result.append({"slot_id": IRONMAN_SLOT, "metadata": ironman_metadata, "occupied": not ironman_metadata.is_empty()})
+        return result
     for index in range(1, MANUAL_SLOT_COUNT + 1):
         var slot_id := "slot_%02d" % index
         var metadata := get_slot_metadata(slot_id)
