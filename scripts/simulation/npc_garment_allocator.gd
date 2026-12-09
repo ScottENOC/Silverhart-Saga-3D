@@ -17,29 +17,75 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
+		wren_changed = _apply_wren_tights(state) or wren_changed
 		return _apply_companion_overrides(state) or wren_changed
 	# Authored clothing is authoritative, including explicitly empty slots. The
 	# procedural allocator must never fill gaps or replace a specified outfit.
 	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or _profile_declares_clothing(npc_profile):
 		return false
 	var body_variant := _body_variant_for(state, npc_profile)
-	# This allocator currently owns only the three authored female garments:
-	# underwear top, underwear bottom and skirt. Do not invent a male clothing
-	# loadout from the broader catalogue; male starting equipment remains authored
-	# by its existing gameplay/loadout path until those garment types are ported.
-	if body_variant != "female":
-		return false
+	# Lower-body trousers/shorts are unisex. Female underwear and skirt allocation
+	# remains separate and only runs for female fitting bodies.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
 	var changed := false
-	# Replace legacy outer shirts, trousers and shoes with the fitted female set.
+	# Replace legacy outer shirts, trousers and shoes with the fitted set.
 	# Future tights use their own slot and are not implicitly removed here.
 	# Armour, helmets and combat equipment remain untouched.
 	for slot in ["shirt", "pants", "shoes"]:
 		changed = state.unequip_equipment_slot(slot) or changed
-	for slot in ["underBottom", "underTop", "skirt"]:
-		changed = _ensure_slot(state, slot, "female", "female", rng) or changed
+	changed = _ensure_slot(state, "pants", body_variant, body_variant, rng) or changed
+	if body_variant == "female":
+		for slot in ["underBottom", "underTop", "skirt"]:
+			changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
+
+
+static func _apply_wren_tights(state: CharacterState) -> bool:
+	if state == null:
+		return false
+	# Ordinary trousers and Wren tights share a visual ID; use the stable item instance ID.
+	var equipped_before: Dictionary = state.equipped_item_data.get("pants", {})
+	if String(equipped_before.get("instance_id", "")) != "wren_parametric_tights":
+		if state.equipped_item_data.has("pants") and not state.unequip_equipment_slot("pants"):
+			return false
+		var tights := ItemCatalog.create_instance("trousers", "wren_parametric_tights")
+		if tights.is_empty():
+			return false
+		tights["garment_style_id"] = "wren_ruched_tights"
+		tights["garment_visual"] = "trousers"
+		if not state.add_inventory_item(tights) or not state.equip_inventory_item("wren_parametric_tights"):
+			return false
+	var equipped: Dictionary = state.equipped_item_data.get("pants", {}).duplicate(true)
+	equipped["garment_style_id"] = "wren_ruched_tights"
+	var appearance: Dictionary = {
+		"material_id": "solid",
+		"colour_id": "black",
+		"colour": "#171719",
+		"opacity": 0.8,
+		"fit_sliders": {
+			"length": 1.25,
+			"top": 0.58,
+			"seat_fit": 0.96,
+			"thigh_fit": 0.94,
+			"calf_fit": 0.96,
+			"hem_fit": 0.94
+		},
+		"elasticity": 1.0,
+		"back_ruching": 1.0
+	}
+	if equipped.get("garment_appearance", {}) == appearance:
+		return false
+	equipped["garment_appearance"] = appearance
+	state.equipped_item_data["pants"] = equipped
+	var instance_id := String(equipped.get("instance_id", ""))
+	for index in range(state.inventory.size()):
+		var item: Dictionary = state.inventory[index]
+		if String(item.get("instance_id", "")) == instance_id:
+			item["garment_appearance"] = appearance.duplicate(true)
+			state.inventory[index] = item
+			break
+	return true
 
 static func _profile_declares_clothing(npc_profile: Dictionary) -> bool:
 	# A present field is an authored decision even when its value is "none".
@@ -205,6 +251,18 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 				"height_ratio": snappedf(rng.randf_range(0.2, 0.55), 0.01),
 				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
 			}]
+	elif String(garment.get("garment_type", "")) == "trousers":
+		var short_style := String(garment.get("id", "")) == "shorts"
+		appearance["fit_sliders"] = {
+			"length": snappedf(rng.randf_range(0.32, 0.52), 0.01) if short_style else snappedf(rng.randf_range(0.88, 1.18), 0.01),
+			"top": snappedf(rng.randf_range(0.35, 0.65), 0.01),
+			"seat_fit": snappedf(rng.randf_range(0.38, 0.62), 0.01),
+			"thigh_fit": snappedf(rng.randf_range(0.35, 0.65), 0.01),
+			"calf_fit": snappedf(rng.randf_range(0.35, 0.65), 0.01),
+			"hem_fit": snappedf(rng.randf_range(0.35, 0.65), 0.01)
+		}
+		appearance["elasticity"] = snappedf(rng.randf_range(0.25, 0.6), 0.01)
+		appearance["back_ruching"] = 0.0
 	elif String(garment.get("id", "")) == "bikini_bottom":
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),

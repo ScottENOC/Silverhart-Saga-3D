@@ -623,6 +623,31 @@
       "layer_order": 10
     },
     {
+      "id": "shorts",
+      "name": "Ara shorts",
+      "item_id": "shorts",
+      "garment_type": "trousers",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "garment_visual": "shorts",
+      "assets": {
+        "female": "female_shorts.glb",
+        "male": "male_shorts.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 24,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "hips",
+        "upper_legs"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
+    },
+    {
       "id": "trousers",
       "name": "Ara trousers",
       "item_id": "trousers",

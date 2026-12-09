@@ -25,6 +25,9 @@ signal nearby_location_selected(site_id: String)
 signal reaction_choice_selected(choice_id: String, request_id: int)
 signal merchant_purchase_requested(item_id: String)
 signal merchant_closed
+signal dev_tailor_requested(garment_id: String, appearance: Dictionary)
+signal tailor_commission_requested(garment_id: String, appearance: Dictionary)
+signal tailor_open_requested
 signal dev_teleport_reyna_requested
 signal dev_level_up_requested(class_id: String)
 signal narrative_cutscene_choice_selected(choice: Dictionary)
@@ -34,6 +37,7 @@ const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map
 const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
 const MERCHANT_PANEL_SCRIPT = preload("res://scripts/ui/campaign_merchant_panel.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
+const DEV_TAILOR_SCRIPT = preload("res://scripts/ui/dev_tailor_panel.gd")
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 
 var location_label: Label
@@ -69,6 +73,8 @@ var combat_hud: CampaignCombatHud
 var dialogue_panel: CampaignDialoguePanel
 var nearby_interaction_panel: NearbyInteractionPanel
 var merchant_panel: CampaignMerchantPanel
+var dev_tailor_panel: CampaignTailorPanel
+var campaign_tailor_panel: CampaignTailorPanel
 
 var _configured: bool = false
 var _simulation: WorldSimulation
@@ -273,6 +279,16 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dev_menu_button.pressed.connect(_toggle_dev_options)
 	layer.add_child(dev_menu_button)
 	_build_dev_level_up_dialog(layer)
+	dev_tailor_panel = DEV_TAILOR_SCRIPT.new() as CampaignTailorPanel
+	dev_tailor_panel.name = "DevTailorPanel"
+	dev_tailor_panel.dev_free = true
+	dev_tailor_panel.commission_requested.connect(func(garment_id: String, appearance: Dictionary): dev_tailor_requested.emit(garment_id, appearance))
+	layer.add_child(dev_tailor_panel)
+	campaign_tailor_panel = DEV_TAILOR_SCRIPT.new() as CampaignTailorPanel
+	campaign_tailor_panel.name = "CampaignTailorPanel"
+	campaign_tailor_panel.dev_free = false
+	campaign_tailor_panel.commission_requested.connect(func(garment_id: String, appearance: Dictionary): tailor_commission_requested.emit(garment_id, appearance))
+	layer.add_child(campaign_tailor_panel)
 	var dev_settings := DEV_MODE_ACCESS.settings_node()
 	if dev_settings != null and not dev_settings.is_connected("enabled_changed", Callable(self, "_on_dev_mode_changed")):
 		dev_settings.connect("enabled_changed", Callable(self, "_on_dev_mode_changed"))
@@ -408,6 +424,14 @@ func _build_settings_dialog(parent: Node) -> void:
 	dev_level_up_button.text = "Level up"
 	dev_level_up_button.pressed.connect(_open_dev_level_up_dialog)
 	content.add_child(dev_level_up_button)
+	var dev_tailor_button := Button.new()
+	dev_tailor_button.name = "DevTailorButton"
+	dev_tailor_button.text = "Open tailor (free / instant)"
+	dev_tailor_button.pressed.connect(func():
+		if DEV_MODE_ACCESS.is_enabled() and dev_tailor_panel != null:
+			dev_tailor_panel.popup_centered()
+	)
+	content.add_child(dev_tailor_button)
 
 	var dev_settings := DEV_MODE_ACCESS.settings_node()
 	dev_hide_outer_clothing_toggle = CheckButton.new()
@@ -524,6 +548,9 @@ func _refresh_dev_controls() -> void:
 		dev_teleport_button.visible = visible_in_dev_mode
 	if dev_level_up_button != null:
 		dev_level_up_button.visible = visible_in_dev_mode
+	var tailor_button := settings_dialog.find_child("DevTailorButton", true, false) as Button if settings_dialog != null else null
+	if tailor_button != null:
+		tailor_button.visible = visible_in_dev_mode
 	if dev_hide_outer_clothing_toggle != null:
 		dev_hide_outer_clothing_toggle.visible = visible_in_dev_mode
 		var settings := DEV_MODE_ACCESS.settings_node()
@@ -564,6 +591,13 @@ func _update_world_clock_display() -> void:
 	if world_clock_label.text != display_text:
 		world_clock_label.text = display_text
 
+
+
+func present_tailor(orders: Array[Dictionary], world_seconds: float) -> void:
+	if campaign_tailor_panel == null:
+		return
+	campaign_tailor_panel.set_orders(orders, world_seconds)
+	campaign_tailor_panel.popup_centered()
 
 
 func present_merchant(merchant_id: String, stock: Array[Dictionary], buyer_gold: int) -> void:

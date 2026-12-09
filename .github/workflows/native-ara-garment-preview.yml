@@ -1,6 +1,8 @@
 name: Native Ara garment visual preview
 
 on:
+  push:
+    branches: [feat/parametric-pants-20261209]
   pull_request:
     branches: [dev]
     paths:

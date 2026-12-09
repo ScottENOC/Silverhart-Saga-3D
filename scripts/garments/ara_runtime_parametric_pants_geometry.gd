@@ -1,0 +1,102 @@
+class_name AraRuntimeParametricPantsGeometry
+extends RefCounted
+## Body-relative trousers and shorts generated against the wearer's live Ara surface.
+## All dimensions are derived from the individual body landmarks; no fitted GLB cache.
+
+const RING_SAMPLES := 64
+const CM_TO_DM := 0.1
+
+static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictionary:
+	if body == null or body.info.size() != body.regions.size():
+		return _failure("Parametric pants require a complete Ara body coordinate model.")
+	var fit: Dictionary = appearance.get("fit_sliders", {})
+	var top := clampf(float(fit.get("top", appearance.get("pants_top", 0.55))), 0.0, 1.0)
+	var length := clampf(float(fit.get("length", appearance.get("pants_length", 0.88))), 0.04, 1.25)
+	var seat_fit := clampf(float(fit.get("seat_fit", appearance.get("pants_seat_fit", 0.55))), 0.0, 1.0)
+	var thigh_fit := clampf(float(fit.get("thigh_fit", appearance.get("pants_thigh_fit", 0.5))), 0.0, 1.0)
+	var calf_fit := clampf(float(fit.get("calf_fit", appearance.get("pants_calf_fit", 0.5))), 0.0, 1.0)
+	var hem_fit := clampf(float(fit.get("hem_fit", appearance.get("pants_hem_fit", 0.5))), 0.0, 1.0)
+	var elasticity := clampf(float(appearance.get("elasticity", appearance.get("fabric_tension", 0.5))), 0.0, 1.0)
+	var ruching := clampf(float(appearance.get("back_ruching", 0.0)), 0.0, 1.0)
+
+	var hip_y := float(body.landmarks.get("hip_y", 0.0))
+	var neck_y := float(body.landmarks.get("neck_y", 0.0))
+	var torso_span := maxf(0.01, neck_y - hip_y)
+	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
+	var leg_span := maxf(0.01, hip_y - ankle_y)
+	var y_top := hip_y + lerpf(torso_span * 0.035, torso_span * 0.25, top)
+	var crotch_y := hip_y - leg_span * 0.29
+	var y_bottom := lerpf(crotch_y, ankle_y - 0.08, clampf((length - 0.04) / 1.21, 0.0, 1.0))
+	if length <= 0.12:
+		y_bottom = lerpf(y_top, crotch_y, clampf(length / 0.12, 0.0, 1.0))
+	y_bottom = minf(y_bottom, y_top - 0.025)
+	var rows_count := clampi(ceili((y_top - y_bottom) / 0.12), 6, 48)
+	var all_source: Array[Vector3] = []
+	for i in range(body.info.size()):
+		var region := int(body.info[i].get("region", 255))
+		if region in [AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG]:
+			all_source.append(body.p(i))
+	if all_source.size() < 8:
+		return _failure("Pants builder could not find hip and leg surface points.")
+	var centre_x := 0.0
+	for point in all_source:
+		centre_x += point.x / float(all_source.size())
+
+	var parts: Array[Dictionary] = []
+	for side in [-1, 1]:
+		var source: Array[Vector3] = []
+		for point in all_source:
+			if (point.x - centre_x) * float(side) > -0.005 and point.y <= y_top + 0.12:
+				source.append(point)
+		if source.size() < 8:
+			return _failure("Pants builder could not isolate both leg surfaces.")
+		var rings: Array = []
+		var previous: Array[Vector3] = []
+		for row_index in range(rows_count + 1):
+			var u := float(row_index) / float(rows_count)
+			var y := lerpf(y_top, y_bottom, u)
+			var ring := AraRuntimeRingGeometry.hull_ring(source, {"origin": Vector3(centre_x, y, 0.0), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.16})
+			if ring.is_empty():
+				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": Vector3(centre_x, y, 0.0), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.42, "nearest_fallback": true})
+			if ring.is_empty() and not previous.is_empty():
+				var reused: Array[Vector3] = []
+				for previous_point in previous:
+					reused.append(Vector3(previous_point.x, y, previous_point.z))
+				ring = reused
+			if ring.size() != RING_SAMPLES:
+				return _failure("Pants builder could not create a stable ring around one leg.")
+			previous = ring.duplicate()
+			var centre := Vector2.ZERO
+			for point in ring:
+				centre += Vector2(point.x, point.z) / float(ring.size())
+			var fitted: Array[Vector3] = []
+			for point_index in range(ring.size()):
+				var point: Vector3 = ring[point_index]
+				var delta := Vector2(point.x, point.z) - centre
+				var angle := atan2(delta.x, delta.y)
+				var back_weight := clampf(cos(angle), 0.0, 1.0)
+				var calf_start_y := lerpf(hip_y, ankle_y, 0.58)
+				var local_fit := seat_fit if y > hip_y - leg_span * 0.18 else (calf_fit if y < calf_start_y else thigh_fit)
+				if u > 0.92:
+					local_fit = hem_fit
+				var ease := lerpf(0.045, 0.018, elasticity) + lerpf(0.018, 0.006, local_fit)
+				var radius_scale := 1.0 + ease / maxf(0.02, delta.length())
+				var gather := 1.0 + sin(u * 10.0 * TAU + angle * 1.5) * 0.032 * ruching * back_weight
+				var adjusted := centre + delta * radius_scale * gather
+				fitted.append(Vector3(adjusted.x, y, adjusted.y))
+			rings.append(fitted)
+		var loft := AraRuntimeRingGeometry.loft_rings(rings, {"closed_around": true, "tile_u": 0.22, "tile_v": 0.22})
+		if not loft.get("ok", false):
+			return _failure(String(loft.get("error", "Pants leg loft failed.")))
+		var mesh: Dictionary = AraRuntimeRingGeometry.orient_outward(loft.mesh, Vector3(centre_x + float(side) * 0.1, (y_top + y_bottom) * 0.5, 0.0))
+		var skin_at := PackedFloat32Array()
+		skin_at.resize(mesh.positions.size())
+		for offset in range(0, mesh.positions.size(), 3):
+			skin_at[offset] = mesh.positions[offset]
+			skin_at[offset + 1] = mesh.positions[offset + 1]
+			skin_at[offset + 2] = mesh.positions[offset + 2]
+		parts.append({"mesh": mesh, "skin_at": skin_at, "side": side})
+	return {"ok": true, "parts": parts, "diagnostics": {"length_ratio": length, "top": top, "rows": rows_count + 1, "elasticity": elasticity, "back_ruching": ruching}}
+
+static func _failure(message: String) -> Dictionary:
+	return {"ok": false, "error": message}

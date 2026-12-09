@@ -23,3 +23,20 @@ All random appearance choices are seeded by the stable wearer identity. Tailor o
 ## Materials
 
 Unspecified appearances continue to select from all 33 catalogue materials using the catalogue's `npc_weight`. Rare and very-rare fabrics remain eligible but have correspondingly low weights. Authored companion material overrides take precedence.
+
+
+## Runtime parametric trousers and shorts
+
+Trousers and shorts are generated against the wearer's live Ara body surface and skeleton. Both catalogue visuals use the existing `pants` equipment slot; no per-character garment GLBs are needed.
+
+The equipped item's `garment_appearance` supports:
+
+- `fit_sliders.length` (0.04–1.25): body-relative garment length. The shortest settings produce micro-shorts; values near 1.25 reach just below the ankle.
+- `fit_sliders.top` (0–1): waistband rise, interpolated against the wearer's hip-to-neck span.
+- `fit_sliders.seat_fit`, `thigh_fit`, `calf_fit`, `hem_fit` (0–1): independent fit controls. Calf fit is used only when the hem reaches the calf region.
+- `elasticity` (0–1), or the existing `fabric_tension` alias: controls how closely the cloth follows the wearer, reducing ease as elasticity increases.
+- `back_ruching` (0–1): optional gathered rear surface detail for ruched tights.
+
+NPC pants appearance is generated only when the NPC profile has no authored clothing declaration or locked/authored loadout tag. Shorts and trousers use moderate coverage and fit ranges, opaque fabrics by default, and ordinary catalogue materials. Explicit clothing remains authoritative.
+
+Wren's canonical companion loadout uses dark solid full-length tights with 20% transparency and a high-elasticity ruched rear fit. This is an authored companion override, not a procedural NPC roll.

@@ -827,6 +827,14 @@
       "garment_visual": "trousers",
       "weight": 2
     },
+    "shorts": {
+      "id": "shorts",
+      "name": "Shorts",
+      "type": "clothing",
+      "equipment_slot": "pants",
+      "garment_visual": "shorts",
+      "weight": 1
+    },
     "tunic": {
       "id": "tunic",
       "name": "Tunic",
