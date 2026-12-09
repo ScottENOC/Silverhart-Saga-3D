@@ -3,6 +3,8 @@ extends RefCounted
 ## Purpose-built 3D presentation for source-authored interior map objects.
 ## Gameplay state remains in simulation/location registries, never in these meshes.
 
+const INTERIOR_FEATURE_FACTORY = preload("res://scripts/world/world_interior_feature_factory.gd")
+
 const SUPPORTED_TYPES := [
 	"secret_passage",
 	"stair_up", "stair_down", "tunnel_entrance", "tunnel_junction",
@@ -56,7 +58,7 @@ static func present(
 		"bench":
 			_present_bench(root)
 		"bed", "player_bed":
-			_present_bed(root)
+			_present_bed(root, object_data)
 		"herb_patch":
 			_present_herbs(root)
 		"fence_h", "fence_v":
@@ -197,12 +199,40 @@ static func _present_bench(root: Node3D) -> void:
 	for x in [-0.42, 0.42]:
 		_add_box(root, "BenchLeg_%s" % x, Vector3(x, 0.28, 0.0), Vector3(0.12, 0.56, 0.32), wood)
 
-static func _present_bed(root: Node3D) -> void:
-	var wood := _material(Color("#68472d"))
-	var linen := _material(Color("#d6d0bc"))
-	_add_box(root, "BedFrame", Vector3(0.0, 0.3, 0.0), Vector3(1.2, 0.24, 1.8), wood)
-	_add_box(root, "Mattress", Vector3(0.0, 0.52, 0.0), Vector3(1.12, 0.22, 1.7), linen)
-	_add_box(root, "Pillow", Vector3(0.0, 0.68, -0.62), Vector3(0.78, 0.12, 0.36), linen)
+static func _present_bed(root: Node3D, object_data: Dictionary) -> void:
+	var bed_type := String(object_data.get("bed_type", "single"))
+	var blanket_colour := Color.from_string(
+		String(object_data.get("blanket_colour", "#526b5c")),
+		Color("#526b5c")
+	)
+	var linen_colour := Color.from_string(
+		String(object_data.get("linen_colour", "#d6d0bc")),
+		Color("#d6d0bc")
+	)
+	var feature := {
+		"kind": "bed",
+		"name": "BedArt",
+		"bed_type": bed_type,
+		"position": Vector3.ZERO,
+		"width": float(object_data.get("width", 1.0 if bed_type != "double" else 1.7)),
+		"length": float(object_data.get("length", 2.1)),
+		"blanket_colour": blanket_colour,
+		"linen_colour": linen_colour
+	}
+	var materials := {
+		"timber": _material(Color("#68472d")),
+		"dark_wood": _material(Color("#493326"))
+	}
+	var bed_art := INTERIOR_FEATURE_FACTORY.present(
+		root,
+		{"id": "BedArt", "features": [feature]},
+		materials
+	)
+	if bed_art == null:
+		push_warning("Could not present authored domestic bed %s (%s)." % [
+			String(object_data.get("id", "unknown")),
+			bed_type
+		])
 
 static func _present_herbs(root: Node3D) -> void:
 	var stem := _material(Color("#47663a"))
