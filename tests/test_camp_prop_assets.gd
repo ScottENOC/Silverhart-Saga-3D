@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CAMP_WORLD_PRESENTATION := preload("res://scripts/presentation/camp_world_presentation.gd")
+
 const CAMP_ASSETS := [
 	"res://art/environment/camp/canvas_backpack_bedroll.glb",
 	"res://art/environment/camp/canvas_ridge_tent.glb",
@@ -64,7 +66,7 @@ func _test_imported_asset(asset_path: String) -> void:
 
 
 func _test_deferred_tent_deployment() -> void:
-	var presenter := CampWorldPresentation.new()
+	var presenter := CAMP_WORLD_PRESENTATION.new() as CampWorldPresentation
 	root.add_child(presenter)
 	presenter.present_camp(
 		{"hex": Vector2i.ZERO, "position": Vector3.ZERO, "tent_offsets": [{"position": Vector3.ZERO}]},
