@@ -30,7 +30,7 @@ static func validate(sequence: Variant) -> Dictionary:
 		return {"ok": false, "errors": ["sequence must be a Dictionary"]}
 	var data: Dictionary = sequence
 	for key in data.keys():
-		if not key in ["name", "duration", "events", "loop", "repeat_count", "hold_final_pose"]:
+		if not (key in ["name", "duration", "events", "loop", "repeat_count", "hold_final_pose"]):
 			errors.append("unknown sequence field '%s'" % key)
 	if not (data.get("duration", null) is int or data.get("duration", null) is float):
 		errors.append("duration must be a positive number of seconds")
@@ -105,6 +105,8 @@ func advance(delta: float) -> Dictionary:
 		_time += slice
 		remaining -= slice
 		_dispatch_due(_time)
+		if _state != "playing":
+			break
 		if _time + EPSILON < duration:
 			break
 		if _can_repeat():
@@ -113,6 +115,8 @@ func advance(delta: float) -> Dictionary:
 			_time = 0.0
 			_next_event = 0
 			cycle_started.emit(_cycle_index)
+			if _state != "playing":
+				break
 			_dispatch_due(0.0)
 			if remaining <= EPSILON:
 				break
@@ -175,6 +179,8 @@ func _dispatch_due(through_time: float) -> void:
 			break
 		action_due.emit(event.duplicate(true), _cycle_index)
 		_next_event += 1
+		if _state != "playing":
+			break
 
 
 static func _stable_sorted_events(events: Array) -> Array:
