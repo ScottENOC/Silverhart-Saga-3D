@@ -2,6 +2,26 @@
 name: Runtime bra, clothing-slot and layer fitting
 
 on:
+  push:
+    branches: [dev, "feat/**"]
+    paths:
+      - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/characters/outfit_fit.gd"
+      - "scripts/characters/garment_layer_fit.gd"
+      - "scripts/characters/body_shape_morph.gd"
+      - "scripts/simulation/campaign_character_factory.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "data/garments/garment_catalog.json"
+      - "tests/test_npc_garment_inventory.gd"
+      - "tests/test_starting_clothing.gd"
+      - "tests/test_ara_runtime_equipment.gd"
+      - "tests/test_ara_runtime_body_shaping.gd"
+      - "tests/test_body_shaping.gd"
+      - "tests/test_body_shaping_equip.gd"
+      - "tests/test_garment_layer_fit.gd"
+      - "tests/test_garment_layering_metadata.gd"
+      - "tests/test_outfit_fit_generated.gd"
+      - ".github/workflows/character-garment-fitting.yml"
   pull_request:
     branches: [dev]
     paths:
@@ -210,7 +230,7 @@ jobs:
           PY
 
   runtime-clothing-regression:
-    if: always() && github.event_name == 'pull_request'
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
     needs: incremental-npc-fit-batch
     name: Runtime clothing allocator, merchant stock and player-start tests
     runs-on: ubuntu-24.04
