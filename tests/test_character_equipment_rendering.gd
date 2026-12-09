@@ -44,6 +44,12 @@ func _run() -> void:
 	assert(presentation_only_state.inventory.is_empty() and presentation_only_state.equipped_item_data.is_empty(), "Actor presentation must not allocate or mutate a fresh NPC clothing loadout")
 	assert(presentation_only_state.gender_presentation == "Masculine", "Actor presentation must not overwrite persisted CharacterState identity")
 	presentation_only_actor.free()
+	var campaign_actor := FACTORY_SCRIPT.create_actor(
+		presentation_only_state, Vector3(4.0, 0.0, 0.0), false, {}, {"params": {"gender": 0}}, "", ""
+	)
+	assert(campaign_actor != null, "Campaign actor factory should create a presentation from persistent state")
+	assert(presentation_only_state.inventory.is_empty() and presentation_only_state.equipped_item_data.is_empty(), "Campaign actor construction must not allocate NPC clothing")
+	campaign_actor.free()
 	root.add_child(actor)
 	await process_frame
 	var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
