@@ -47,7 +47,7 @@ func _run() -> void:
 			_fail("Could not create starting CharacterState for " + String(wearer_data.name))
 			return
 		if not _has_starting_garment_items(state):
-			_fail("%s did not receive equipped underwear and skirt inventory items." % String(wearer_data.name))
+			_fail("%s did not receive equipped underwear and a pants-slot item." % String(wearer_data.name))
 			return
 
 		var actor := ARA_ACTOR.new() as AraCharacterActor
@@ -72,13 +72,17 @@ func _run() -> void:
 			})
 		actor.apply_equipment_visuals(state.equipped_item_data)
 
+		var pants_item: Dictionary = state.equipped_item_data.get("pants", {})
 		for slot_visual in [
 			{"slot": "underTop", "visual": "bikini_top"},
 			{"slot": "underBottom", "visual": "bikini_bottom"},
-			{"slot": "pants", "visual": "skirt"}
+			{"slot": "pants", "visual": String(pants_item.get("garment_visual", ""))}
 		]:
 			var slot := String(slot_visual.slot)
 			var visual := String(slot_visual.visual)
+			if visual.is_empty():
+				_fail("%s has no visual assigned to its pants slot." % String(wearer_data.name))
+				return
 			var item: Dictionary = state.equipped_item_data.get(slot, {})
 			if String(item.get("garment_visual", "")) != visual:
 				_fail("%s equipped %s in the wrong visual slot." % [String(wearer_data.name), slot])
@@ -122,10 +126,11 @@ func _run() -> void:
 				"underBottom": equipped_bottom.get("id", ""),
 				"pants": equipped_skirt.get("id", "")
 			},
+			"pants_visual": String(equipped_skirt.get("garment_visual", "")),
 			"runtime_parts": {
 				"bikini_top": actor.garment_attachments.bikini_top.size(),
 				"bikini_bottom": actor.garment_attachments.bikini_bottom.size(),
-				"skirt": actor.garment_attachments.skirt.size()
+				"pants": actor.garment_attachments.get(String(equipped_skirt.get("garment_visual", "")), []).size()
 			}
 		})
 		_create_camera(actor.model_root)
@@ -151,7 +156,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "inventory_to_runtime_equipment_rendered_on_all_female_body_glbs"
-	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear/skirt to each existing body GLB; no per-character garment GLBs were loaded."
+	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear plus the equipped trousers/shorts visual to each existing body GLB; no per-character garment GLBs were loaded."
 	var report_file := FileAccess.open(output_absolute.path_join("preview-report.json"), FileAccess.WRITE)
 	if report_file == null:
 		_fail("Could not write the equipped garment preview report.")
@@ -165,11 +170,25 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 	var character_id := String(wearer.id)
 	var display_name := String(wearer.name)
 	if String(wearer.preset) == "player":
-		return PLAYER_CREATION.create_player_state({
+		var player_state: CharacterState = PLAYER_CREATION.create_player_state({
 			"name": display_name,
 			"body_variant": "female",
 			"gender_presentation": "Feminine"
 		}, character_id, Vector2i.ZERO)
+		# Character creation keeps its authored starting outfit rules. Add a
+		# dedicated preview trousers item so this harness exercises the new pants
+		# slot without changing the player's actual starting equipment.
+		var pants_item := ItemCatalog.create_instance("trousers", "preview_%s_trousers" % character_id)
+		if pants_item.is_empty():
+			_fail("Could not create preview trousers for the player body.")
+			return null
+		var pants_definition := GarmentCatalog.get_garment("trousers")
+		pants_item["garment_style_id"] = "trousers"
+		pants_item["garment_appearance"] = NPC_GARMENT_ALLOCATOR.make_starting_appearance(pants_definition, character_id)
+		if not player_state.add_inventory_item(pants_item) or not player_state.equip_inventory_item(String(pants_item.instance_id)):
+			_fail("Could not equip preview trousers on the player body.")
+			return null
+		return player_state
 	var state := CharacterState.new(character_id, display_name, Vector2i.ZERO)
 	state.gender_presentation = "Feminine"
 	state.race = "human"
