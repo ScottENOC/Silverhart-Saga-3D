@@ -680,7 +680,6 @@ static func from_dict(data: Dictionary) -> CharacterState:
 		if inventory_style == "skirt" and String(inventory_item.get("equipment_slot", "")) == "pants":
 			inventory_item["equipment_slot"] = "skirt"
 			state.inventory[inventory_index] = inventory_item
-	# Only migrate the main player's legacy top. Authored NPC outfits remain
-	# untouched; Wren has her own companion-specific migration in the factory.
+	# Migrate only the main player and Wren. All other authored NPC outfits remain untouched.
 	_migrate_legacy_player_bra(state)
 	return state
