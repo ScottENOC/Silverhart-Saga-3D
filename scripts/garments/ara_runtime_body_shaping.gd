@@ -39,7 +39,7 @@ static func make_bra_spec(body: AraRuntimeBody, support: float, compression: flo
 		wall_samples.sort()
 		var wall_z := nipple.z - 0.6 * radius
 		if wall_samples.size() > 10:
-			wall_z = wall_samples[wall_samples.size() / 2]
+			wall_z = wall_samples[floori(float(wall_samples.size()) * 0.5)]
 		sides.append({
 			"nipple": [nipple.x, nipple.y, nipple.z],
 			"R": radius,
@@ -68,11 +68,7 @@ static func shape_body(body: AraRuntimeBody, spec: Dictionary) -> bool:
 		return false
 	body.coords = coords
 	body.normals = _body_normals(body)
-	for pair in [
-		["chest.L____tail", "left"],
-		["chest.R____tail", "right"]
-	]:
-		var joint_name := String(pair[0])
+	for joint_name in ["chest.L____tail", "chest.R____tail"]:
 		var original := body.joint(joint_name) / ARA_UNITS_PER_METRE
 		body._joint_positions[joint_name] = (original + displacement(original, spec)) * ARA_UNITS_PER_METRE
 	return true
@@ -231,7 +227,7 @@ static func _shape_arrays(arrays: Array, transform_to_reference: Transform3D, sp
 			for index in range(rebuilt_normals.size()):
 				local_normals[index] = (normal_back * rebuilt_normals[index]).normalized()
 			arrays[Mesh.ARRAY_NORMAL] = local_normals
-			_update_tangents(arrays, transform_to_reference, normal_back, rebuilt_normals)
+			_update_tangents(arrays, transform_to_reference, rebuilt_normals)
 	return true
 
 
@@ -258,7 +254,7 @@ static func _normals_from_triangles(vertices: PackedVector3Array, indices: Packe
 	return output
 
 
-static func _update_tangents(arrays: Array, transform_to_reference: Transform3D, normal_back: Basis, normals_reference: PackedVector3Array) -> void:
+static func _update_tangents(arrays: Array, transform_to_reference: Transform3D, normals_reference: PackedVector3Array) -> void:
 	if arrays.size() <= Mesh.ARRAY_TANGENT or not arrays[Mesh.ARRAY_TANGENT] is PackedFloat32Array:
 		return
 	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT].duplicate()
@@ -313,10 +309,6 @@ static func _body_normals(body: AraRuntimeBody) -> PackedFloat32Array:
 static func _smooth(value: float) -> float:
 	var amount := clampf(value, 0.0, 1.0)
 	return amount * amount * (3.0 - 2.0 * amount)
-
-
-static func _signature(spec: Dictionary) -> String:
-	return "" if spec.is_empty() else str(JSON.stringify(spec).hash())
 
 
 static func _forget_if_replaced(instance: MeshInstance3D) -> void:
