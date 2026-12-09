@@ -49,6 +49,8 @@ var camp_simulation: CampSimulation = CampSimulation.new()
 var world_loot: WorldLootSystem = WorldLootSystem.new()
 var companion_bonds: CompanionBondState = CompanionBondState.new()
 var campaign_dwellings: CampaignDwellingState = CampaignDwellingState.new()
+## Pending and completed tailor orders are campaign simulation state and save with snapshots.
+var clothing_orders: Array[Dictionary] = []
 ## One-time migration for campaigns created before the shared camp axe was part of starting gear.
 var camp_shared_axe_provisioned: bool = false
 
