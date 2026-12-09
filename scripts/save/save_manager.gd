@@ -186,7 +186,7 @@ func delete_slot(slot_id: String, allow_ironman: bool = false) -> Dictionary:
 	var absolute_path := ProjectSettings.globalize_path(_slot_path(slot_id))
 	var removed := false
 	for suffix in ["", ".bak", ".tmp"]:
-		var path := absolute_path + suffix
+		var path: String = absolute_path + str(suffix)
 		if FileAccess.file_exists(path):
 			var error := DirAccess.remove_absolute(path)
 			if error != OK:
