@@ -4,88 +4,88 @@ var _failures := 0
 
 
 func _initialize() -> void:
-    call_deferred("_run")
+	call_deferred("_run")
 
 
 func _run() -> void:
-    var simulation := WorldSimulation.new()
-    var companion := CampaignCharacterFactory.create_npc_state(
-        "companion_mirabel_quill",
-        "Mirabel Quill",
-        Vector2i(2, 3),
-        {
-            "params": {"gender": 0},
-            "party": {"starts_in_party": true}
-        },
-        {}
-    )
-    simulation.register_character(companion)
+	var simulation := WorldSimulation.new()
+	var companion := CampaignCharacterFactory.create_npc_state(
+		"companion_mirabel_quill",
+		"Mirabel Quill",
+		Vector2i(2, 3),
+		{
+			"params": {"gender": 0},
+			"party": {"starts_in_party": true}
+		},
+		{}
+	)
+	simulation.register_character(companion)
 
-    _check(companion.equipped_item_data.has("underTop"), "New companion should receive its generated top garment")
-    _check(companion.equipped_item_data.has("underBottom"), "New companion should receive its generated bottom garment")
-    var initial_appearance: Dictionary = companion.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
-    _check(String(initial_appearance.get("material_id", "")) == "satin", "New Mirabel garment should receive its authored default fabric")
-    _check(String(initial_appearance.get("colour", "")) == "#1646A0", "New Mirabel garment should receive its authored default colour")
+	_check(companion.equipped_item_data.has("underTop"), "New companion should receive its generated top garment")
+	_check(companion.equipped_item_data.has("underBottom"), "New companion should receive its generated bottom garment")
+	var initial_appearance: Dictionary = companion.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
+	_check(String(initial_appearance.get("material_id", "")) == "satin", "New Mirabel garment should receive its authored default fabric")
+	_check(String(initial_appearance.get("colour", "")) == "#1646A0", "New Mirabel garment should receive its authored default colour")
 
-    # Simulate a player tailoring an equipped companion garment after recruitment.
-    var top: Dictionary = companion.equipped_item_data["underTop"].duplicate(true)
-    var appearance: Dictionary = top.get("garment_appearance", {}).duplicate(true)
-    appearance["material_id"] = "denim"
-    appearance["colour_id"] = "custom_teal"
-    appearance["colour"] = "#167C80"
-    appearance["opacity"] = 0.73
-    var regions: Dictionary = appearance.get("regions", {}).duplicate(true)
-    if regions.has("cups"):
-        var cups: Dictionary = regions["cups"].duplicate(true)
-        cups["material_id"] = "denim"
-        cups["colour_id"] = "custom_teal"
-        cups["colour"] = "#167C80"
-        cups["opacity"] = 0.73
-        regions["cups"] = cups
-    appearance["regions"] = regions
-    top["garment_appearance"] = appearance
-    companion.equipped_item_data["underTop"] = top
-    var original_instance_id := String(top.get("instance_id", ""))
+	# Simulate a player tailoring an equipped companion garment after recruitment.
+	var top: Dictionary = companion.equipped_item_data["underTop"].duplicate(true)
+	var appearance: Dictionary = top.get("garment_appearance", {}).duplicate(true)
+	appearance["material_id"] = "denim"
+	appearance["colour_id"] = "custom_teal"
+	appearance["colour"] = "#167C80"
+	appearance["opacity"] = 0.73
+	var regions: Dictionary = appearance.get("regions", {}).duplicate(true)
+	if regions.has("cups"):
+		var cups: Dictionary = regions["cups"].duplicate(true)
+		cups["material_id"] = "denim"
+		cups["colour_id"] = "custom_teal"
+		cups["colour"] = "#167C80"
+		cups["opacity"] = 0.73
+		regions["cups"] = cups
+	appearance["regions"] = regions
+	top["garment_appearance"] = appearance
+	companion.equipped_item_data["underTop"] = top
+	var original_instance_id := String(top.get("instance_id", ""))
 
-    var saved_world := simulation.to_dict()
-    var restored_simulation := WorldSimulation.new()
-    restored_simulation.load_dict(saved_world)
-    var restored := restored_simulation.get_character("companion_mirabel_quill")
+	var saved_world := simulation.to_dict()
+	var restored_simulation := WorldSimulation.new()
+	restored_simulation.load_dict(saved_world)
+	var restored := restored_simulation.get_character("companion_mirabel_quill")
 
-    _check(restored != null, "Companion should exist after world save/load")
-    if restored != null:
-        var restored_top: Dictionary = restored.equipped_item_data.get("underTop", {})
-        var restored_appearance: Dictionary = restored_top.get("garment_appearance", {})
-        _check(String(restored_top.get("instance_id", "")) == original_instance_id, "Save/load should preserve the equipped garment instance identity")
-        _check(String(restored_appearance.get("material_id", "")) == "denim", "Save/load must not replace a player's tailored fabric with the companion default")
-        _check(String(restored_appearance.get("colour", "")) == "#167C80", "Save/load must preserve the tailored colour")
-        _check(is_equal_approx(float(restored_appearance.get("opacity", -1.0)), 0.73), "Save/load must preserve tailored opacity")
-        var restored_regions: Dictionary = restored_appearance.get("regions", {})
-        if restored_regions.has("cups"):
-            _check(String(restored_regions["cups"].get("colour", "")) == "#167C80", "Save/load must preserve per-region tailored colour")
+	_check(restored != null, "Companion should exist after world save/load")
+	if restored != null:
+		var restored_top: Dictionary = restored.equipped_item_data.get("underTop", {})
+		var restored_appearance: Dictionary = restored_top.get("garment_appearance", {})
+		_check(String(restored_top.get("instance_id", "")) == original_instance_id, "Save/load should preserve the equipped garment instance identity")
+		_check(String(restored_appearance.get("material_id", "")) == "denim", "Save/load must not replace a player's tailored fabric with the companion default")
+		_check(String(restored_appearance.get("colour", "")) == "#167C80", "Save/load must preserve the tailored colour")
+		_check(is_equal_approx(float(restored_appearance.get("opacity", -1.0)), 0.73), "Save/load must preserve tailored opacity")
+		var restored_regions: Dictionary = restored_appearance.get("regions", {})
+		if restored_regions.has("cups"):
+			_check(String(restored_regions["cups"].get("colour", "")) == "#167C80", "Save/load must preserve per-region tailored colour")
 
-    # Legacy saves with no clothing still need the existing one-time backfill.
-    var legacy_simulation := WorldSimulation.new()
-    var legacy_npc := CharacterState.new("legacy_wardrobe_npc", "Legacy Wardrobe NPC", Vector2i(4, 4))
-    legacy_npc.gender_presentation = "Feminine"
-    legacy_npc.progression_mode = "npc"
-    legacy_simulation.load_dict({
-        "player_character_id": "player",
-        "characters": {"legacy_wardrobe_npc": legacy_npc.to_dict()}
-    })
-    var migrated := legacy_simulation.get_character("legacy_wardrobe_npc")
-    _check(migrated != null and migrated.equipped_item_data.has("underTop"), "Legacy NPC saves should still receive missing clothing backfill")
-    _check(migrated != null and migrated.equipped_item_data.has("underBottom"), "Legacy NPC saves should still receive missing underwear backfill")
+	# Legacy saves with no clothing still need the existing one-time backfill.
+	var legacy_simulation := WorldSimulation.new()
+	var legacy_npc := CharacterState.new("legacy_wardrobe_npc", "Legacy Wardrobe NPC", Vector2i(4, 4))
+	legacy_npc.gender_presentation = "Feminine"
+	legacy_npc.progression_mode = "npc"
+	legacy_simulation.load_dict({
+		"player_character_id": "player",
+		"characters": {"legacy_wardrobe_npc": legacy_npc.to_dict()}
+	})
+	var migrated := legacy_simulation.get_character("legacy_wardrobe_npc")
+	_check(migrated != null and migrated.equipped_item_data.has("underTop"), "Legacy NPC saves should still receive missing clothing backfill")
+	_check(migrated != null and migrated.equipped_item_data.has("underBottom"), "Legacy NPC saves should still receive missing underwear backfill")
 
-    if _failures > 0:
-        push_error("%d NPC wardrobe persistence assertion(s) failed." % _failures)
-        quit(1)
-        return
-    print("NPC_WARDROBE_SAVE_PERSISTENCE_TEST: PASS")
-    quit(0)
+	if _failures > 0:
+		push_error("%d NPC wardrobe persistence assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("NPC_WARDROBE_SAVE_PERSISTENCE_TEST: PASS")
+	quit(0)
 
 
 func _check(condition: bool, message: String) -> void:
-    if not condition:
-        _failures += 1
-        push_error(message)
+	if not condition:
+		_failures += 1
+		push_error(message)
