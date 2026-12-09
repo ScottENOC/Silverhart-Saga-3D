@@ -195,9 +195,21 @@ func _weapon_requires_both_hands(item: Dictionary) -> bool:
 
 
 static func _migrate_legacy_player_bra(state: CharacterState) -> void:
-	if state == null or state.id.to_lower() not in ["player", "player_character", "main_character"]:
+	if state == null:
+		return
+	var character_id := state.id.to_lower()
+	var is_player := character_id in ["player", "player_character", "main_character"]
+	var is_wren := character_id in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]
+	if not is_player and not is_wren:
 		return
 	var legacy_item: Dictionary = state.equipped_item_data.get("underTop", {})
+	if legacy_item.is_empty() and String(state.equipment.get("underTop", "")) == "bikini_top":
+		for inventory_item in state.inventory:
+			if String(inventory_item.get("id", "")) == "bikini_top":
+				legacy_item = inventory_item.duplicate(true)
+				break
+	if legacy_item.is_empty() and String(state.equipment.get("underTop", "")) == "bikini_top":
+		legacy_item = {"id": "bikini_top", "garment_visual": "bikini_top"}
 	if legacy_item.is_empty():
 		return
 	var legacy_style := String(legacy_item.get("garment_style_id", legacy_item.get("id", "")))
@@ -207,7 +219,7 @@ static func _migrate_legacy_player_bra(state: CharacterState) -> void:
 	var instance_id := String(legacy_item.get("instance_id", "legacy_%s_bra" % state.id))
 	var replacement := ItemCatalog.create_instance("bra", instance_id)
 	if replacement.is_empty():
-		push_warning("Could not migrate legacy player bikini top: runtime bra item definition is missing.")
+		push_warning("Could not migrate legacy %s bikini top: runtime bra item definition is missing." % state.id)
 		return
 	replacement["garment_style_id"] = "standard_bra"
 	var appearance_value: Variant = legacy_item.get("garment_appearance", {})
@@ -232,6 +244,15 @@ static func _migrate_legacy_player_bra(state: CharacterState) -> void:
 		replacement["garment_appearance"] = appearance
 	state.equipped_item_data["underTop"] = replacement
 	state.equipment["underTop"] = "bra"
+	var inventory_updated := false
+	for inventory_index in range(state.inventory.size()):
+		if String(state.inventory[inventory_index].get("instance_id", "")) != instance_id:
+			continue
+		state.inventory[inventory_index] = replacement.duplicate(true)
+		inventory_updated = true
+		break
+	if not inventory_updated:
+		state.inventory.append(replacement.duplicate(true))
 
 
 func equip_inventory_item(instance_id: String) -> bool:
