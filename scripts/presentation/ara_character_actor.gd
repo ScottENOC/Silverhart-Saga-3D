@@ -497,7 +497,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					old_instance.queue_free()
 			garment_attachments[garment_id] = new_attachments[garment_id]
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
-			OutfitFit.mark_fitted(new_attachments[garment_id], body_shape_specs, GarmentCatalog.get_wear_slot(garment_id), GarmentCatalog.get_fits_over_slots(garment_id))
+			var style_appearance: Dictionary = garment_appearances.get(garment_id, {})
+			var style_id := String(style_appearance.get("garment_style_id", ""))
+			var catalogue_id := style_id if not style_id.is_empty() and not GarmentCatalog.get_garment(style_id).is_empty() else garment_id
+			OutfitFit.mark_fitted(new_attachments[garment_id], body_shape_specs, GarmentCatalog.get_wear_slot(catalogue_id), GarmentCatalog.get_fits_over_slots(catalogue_id))
 		if generated_batch.has("diagnostics"):
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 
