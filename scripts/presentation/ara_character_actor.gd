@@ -24,7 +24,7 @@ var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var _last_equipped_item_data: Dictionary = {}
-const RUNTIME_GENERATED_GARMENTS := ["bikini_top", "bikini_bottom", "skirt"]
+const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -272,6 +272,9 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
+		"bra":
+			for key in ["bra_coverage", "bra_cup_thickness_cm", "bra_back_strap_cm", "bra_shoulder_strap_cm", "bra_support", "bra_strapless"]:
+				geometry[key] = appearance.get(key, false if key == "bra_strapless" else 0.0)
 		"bikini_bottom":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
