@@ -12,6 +12,7 @@ static func make_spec(surface: Dictionary, support: float, compression: float, f
 	var coords: PackedFloat32Array = surface.get("coords", PackedFloat32Array())
 	var normals: PackedFloat32Array = surface.get("normals", PackedFloat32Array())
 	var joints: Dictionary = surface.get("joint_positions", {})
+	var regions: PackedByteArray = surface.get("regions", PackedByteArray())
 	if coords.is_empty() or normals.size() != coords.size():
 		return {"ok": false, "error": "Body shaping needs matching live surface coordinates and normals."}
 	var sides: Array = []
@@ -24,6 +25,8 @@ static func make_spec(surface: Dictionary, support: float, compression: float, f
 		var wall_depths: Array[float] = []
 		for vertex in range(coords.size() / 3):
 			var offset := vertex * 3
+			if regions.size() == coords.size() / 3 and regions[vertex] not in [AraRuntimeBodySurfaceAssembler.REGION_TORSO, AraRuntimeBodySurfaceAssembler.REGION_HIPS]:
+				continue
 			if normals[offset + 2] <= 0.3:
 				continue
 			var x := coords[offset] * METRES_PER_ARA
