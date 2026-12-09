@@ -303,7 +303,8 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	zoom_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	zoom_slider.min_value = camera_rig.min_zoom
 	zoom_slider.max_value = camera_rig.max_zoom
-	zoom_slider.step = 0.25
+	# Use tenths so values such as 31.5 remain representable from the 1.4 minimum.
+	zoom_slider.step = 0.1
 	zoom_slider.value = camera_rig.zoom_distance
 	zoom_slider.tooltip_text = "Camera distance"
 	zoom_slider.value_changed.connect(func(value: float): zoom_value_changed.emit(value))
