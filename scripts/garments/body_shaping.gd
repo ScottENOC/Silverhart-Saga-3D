@@ -15,7 +15,7 @@ static func make_spec(surface: Dictionary, support: float, compression: float, f
 		nipple *= 0.1
 		var radius := clampf(absf(nipple.x) - 0.01, 0.055, 0.095)
 		var wall_samples: Array[float] = []
-		var vertex_count := coords.size() / 3
+		var vertex_count := floori(float(coords.size()) / 3.0)
 		if normals.size() != coords.size():
 			return {}
 		for index in range(vertex_count):
@@ -28,7 +28,7 @@ static func make_spec(surface: Dictionary, support: float, compression: float, f
 		wall_samples.sort()
 		var wall_z := nipple.z - 0.6 * radius
 		if wall_samples.size() > 10:
-			var middle := wall_samples.size() / 2
+			var middle := floori(float(wall_samples.size()) / 2.0)
 			wall_z = wall_samples[middle] if wall_samples.size() % 2 == 1 else (wall_samples[middle - 1] + wall_samples[middle]) * 0.5
 		sides.append({"nipple": [nipple.x, nipple.y, nipple.z], "R": radius, "zw": wall_z})
 	return {
