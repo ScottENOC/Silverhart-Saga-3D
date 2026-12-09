@@ -105,13 +105,13 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	assert(hud.reaction_prompt != null)
 
 	var gather_requested: Array[bool] = []
-	var menu_selection := -1
+	var menu_selections: Array[int] = []
 	hud.gather_requested.connect(func(): gather_requested.append(true))
-	hud.menu_item_selected.connect(func(item_id: int): menu_selection = item_id)
+	hud.menu_item_selected.connect(func(item_id: int): menu_selections.append(item_id))
 	hud.gather_button.emit_signal("pressed")
 	hud.menu_item_selected.emit(5)
 	assert(gather_requested.size() == 1)
-	assert(menu_selection == 5)
+	assert(menu_selections == [5])
 	hud.set_zoom_value(31.5)
 	assert(is_equal_approx(hud.zoom_slider.value, 31.5))
 
@@ -251,21 +251,21 @@ func _test_campaign_conversation_controller() -> void:
 
 	var selected: Array[Dictionary] = []
 	var finished: Array[Dictionary] = []
-	var continuation_prompt: Dictionary = {}
+	var continuation_prompts: Array[Dictionary] = []
 	controller.choice_selected.connect(func(choice: Dictionary, id: String) -> void:
 		selected.append({"choice": choice, "conversation_id": id})
 	)
 	controller.choice_resolver = func(choice: Dictionary) -> void:
 		if String(choice.get("id", "")) == "ask_help":
-			continuation_prompt = {
+			continuation_prompts.append({
 				"speaker_id": "elder_marta",
 				"speaker": "Elder Marta Wynfield",
 				"text": "A small kindness would mean a great deal.",
 				"choices": [
 					{"id": "leave", "label": "End conversation.", "ends_conversation": true}
 				]
-			}
-			controller.update_prompt(continuation_prompt)
+			})
+			controller.update_prompt(continuation_prompts.back())
 	controller.conversation_finished.connect(func(id: String, reason: String) -> void:
 		finished.append({"conversation_id": id, "reason": reason})
 	)
@@ -304,6 +304,8 @@ func _test_campaign_conversation_controller() -> void:
 	assert(String(selected[0]["conversation_id"]) == "world_dialogue_000001")
 	assert(controller.session.active, "A domain-resolved choice keeps the conversation open")
 
+	assert(not continuation_prompts.is_empty())
+	var continuation_prompt: Dictionary = continuation_prompts.back()
 	assert(String(continuation_prompt.get("text", "")) == "A small kindness would mean a great deal.")
 	assert(panel.body_label.text.ends_with(continuation_prompt["text"]), "The shared session accepts a domain-produced continuation during choice dispatch")
 
