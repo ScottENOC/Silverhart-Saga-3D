@@ -322,7 +322,8 @@
       },
       "default_equipment": [
         "club"
-      ]
+      ],
+      "creature_size": 2
     }
   }
 }
