@@ -786,6 +786,9 @@ func _plan_tent_layout(include_setup_activity: bool = true) -> void:
 		var worker_state := simulation.get_character(character_id)
 		if worker_state == null:
 			break
+		# Discard the generic yard destination selected before the tent footprint
+		# was planned; never leave the worker targeting a sleeping hex on failure.
+		_destination_by_character.erase(character_id)
 		for candidate_hex in setup_hexes:
 			var occupant_id := String(simulation.occupied_hexes.get(candidate_hex, ""))
 			if not occupant_id.is_empty() and occupant_id != character_id:
