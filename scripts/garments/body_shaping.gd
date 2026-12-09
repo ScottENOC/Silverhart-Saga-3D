@@ -117,7 +117,13 @@ static func displace_all(points: PackedVector3Array, specs: Array) -> PackedVect
 
 
 static func signature(specs: Array) -> String:
-	return "" if specs.is_empty() else str(JSON.stringify(specs, "", true).hash())
+	if specs.is_empty():
+		return ""
+	var canonical: Array[String] = []
+	for spec in specs:
+		canonical.append(JSON.stringify(spec, "", true))
+	canonical.sort()
+	return str(JSON.stringify(canonical).hash())
 
 
 static func _smooth(value: float) -> float:
