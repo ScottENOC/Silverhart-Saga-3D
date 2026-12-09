@@ -129,5 +129,10 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var building_data: Variant = data.get("buildings", {})
 	if building_data is Dictionary:
 		simulation.building_registry.load_dict(building_data)
+	var world_object_data: Variant = data.get("world_objects", {})
+	if world_object_data is Dictionary and not world_object_data.is_empty():
+		if not simulation.world_objects.from_dict(world_object_data):
+			push_warning("Saved mutable world-object state was invalid and has been reset.")
+			simulation.world_objects = CampaignWorldObjectState.new()
 
 	return {"ok": true}
