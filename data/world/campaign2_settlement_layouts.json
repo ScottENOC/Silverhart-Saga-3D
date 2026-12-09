@@ -16767,6 +16767,14 @@
             "r": 25
           },
           "source": "campaign2World.js:buildGoblinCamp trader"
+        },
+        {
+          "id": "companion_ser_aldric_thorne",
+          "position": {
+            "q": 204,
+            "r": 22
+          },
+          "source": "campaign2World.js:buildGoblinCamp captive"
         }
       ],
       "creatures": [],

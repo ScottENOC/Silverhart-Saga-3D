@@ -271,3 +271,25 @@ Index generated from source literals and first-pass pattern scans. Names and IDs
 - The existing personal-burden question remains gated by familiarity and its response varies with trust/friendship.
 - Godot tests cover the audience gates, topic conditions, relationship memory and effect descriptors.
 - **Not yet runtime-wired:** the Silverhart Palace / Queen actor is not currently part of the opening Hollowmere scene. The next integration step is to connect these tested content results to the generic world dialogue interaction and implement the effect descriptors against campaign journal/world state when the palace location is ported.
+
+## Runtime route status — 2026-12-04
+
+The following routes are implemented in the current stacked PR series; these entries describe code on feature branches and are not yet all merged to `dev`.
+
+- **PR #710 — `chief_skarnub`:** source negotiation, gift, favour and alliance branches.
+- **PR #712 — `nix_sharpear`:** patron follow-up, alliance/assassination context and optional recruitment.
+- **PR #713 — Chapterhouse defenders:** hostility lifecycle is connected to the persistent world simulation; these defenders are world actors rather than additional dialogue IDs.
+- **PR #714 — `orc_warlord` / `orc_trader`:** Grukk's troll-hunt, reputation and optional recruitment branches; Kesh's reputation-gated merchant entry. Also restores the generic guard, troll, zombie and wraith encounter actors.
+- **PR #715 — helper routes `goblin_trader` and `ser_aldric_captive`:** Grondle's alliance-gated stock list is passed to the merchant action; Aldric's captive greeting frees and recruits the accepted companion actor, then switches to companion dialogue.
+- **Gralk the Bonecaster:** the source spawn record has no explicit dialogue ID and no Gralk-specific dialogue tree was found in `campaign2Dialogue.js`; do not invent a conversation merely because he is a named NPC.
+
+### Next live dialogue/encounter adapters
+
+The content modules exist, but their live world routes or encounter callbacks remain incomplete:
+
+- **Hendra Wells — `hendra_wells`:** greeting/quest interaction and the Tam-plus-wolves or corpse encounter spawn for `missing_child`.
+- **Corran Vale — `corran_vale`:** greeting, encounter start/completion callback and application of the returned world effects for `ore_road_reopened`.
+- **Oskar Vinn / Garrick Holt:** live greeting and the duel/tavern-brawl world-combat adapter.
+- **Factor Willem Drass / Wick Hallow:** remaining common NPC greeting routes and their existing quest/world-effect adapters.
+
+Keep the two Thieves' Guild stealth missions as documented placeholders until appearance, camouflage, equipment and noise are modelled by the runtime.

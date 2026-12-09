@@ -194,6 +194,14 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return ORC_STRONGHOLD_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["chief_skarnub", "chief_skarnub_goblin_male"]:
 		return GOBLIN_THREAT_CONTENT.new().dialogue_for_chief(simulation)
+	if npc_id in ["ser_aldric_captive", "ser_aldric_thorne", "companion_ser_aldric_thorne"]:
+		if simulation.is_party_member("companion_ser_aldric_thorne"):
+			return COMPANION_CAMPAIGN_DIALOGUE_SERVICE.conversation_for_companion(simulation, "companion_ser_aldric_thorne")
+		return GOBLIN_THREAT_FOLLOWUP_CONTENT.new().aldric_captive_greeting({"aldric_recruited": false})
+	if npc_id in ["grondle", "goblin_trader"]:
+		var goblin_state := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.QUEST_ID)
+		var resolution := String(goblin_state.get("decisions", {}).get("resolution", ""))
+		return GOBLIN_THREAT_FOLLOWUP_CONTENT.new().grondle_greeting({"quest_resolution": resolution})
 	if npc_id in ["nix_sharpear", "nix_sharpear_goblin_male"]:
 		var goblin_threat := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.QUEST_ID)
 		var resolution := String(goblin_threat.get("decisions", {}).get("resolution", ""))
@@ -343,6 +351,40 @@ static func resolve_choice(
 		}
 	if choice_id == "bone_trader_open_shop":
 		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "bone_trader"}
+	if choice_id == "grondle_trade":
+		var goblin_state := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.QUEST_ID)
+		if String(goblin_state.get("decisions", {}).get("resolution", "")) != "goblin_alliance":
+			return _failure("Grondle", "Nothing for you here, human.")
+		var stock: Array = choice.get("item_ids", [])
+		if stock.is_empty():
+			var shop_dialogue := GOBLIN_THREAT_FOLLOWUP_CONTENT.new().grondle_greeting({"quest_resolution": "goblin_alliance"})
+			var shop_choices: Array = shop_dialogue.get("choices", [])
+			if not shop_choices.is_empty():
+				stock = shop_choices[0].get("item_ids", [])
+		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "grondle", "item_ids": stock}
+	if choice_id == "aldric_leave":
+		return {"handled": true, "ok": true, "close": true}
+	if choice_id == "aldric_free":
+		COMPANION_CAMPAIGN_CONTENT.register_quest_definitions(simulation.campaign_journal)
+		var aldric_quest := simulation.campaign_journal.quest_state("aldric_rescue")
+		if String(aldric_quest.get("status", "not_started")) != "completed":
+			if String(aldric_quest.get("status", "not_started")) != "active":
+				var started := simulation.campaign_journal.start_quest("aldric_rescue")
+				if not bool(started.get("ok", false)):
+					return _failure("Ser Aldric Thorne", "I cannot record your rescue just now.")
+			var completion := COMPANION_CAMPAIGN_CONTENT.complete_objective(simulation.campaign_journal, "aldric_rescue", "freed")
+			if not bool(completion.get("ok", false)):
+				return _failure("Ser Aldric Thorne", "I cannot record your rescue just now.")
+		var recruited := COMPANION_CAMPAIGN_CONTENT.recruit_staged_companion(simulation, "companion_ser_aldric_thorne")
+		if not bool(recruited.get("ok", false)):
+			return _failure("Ser Aldric Thorne", "I am free, but cannot join you just yet.")
+		return {
+			"handled": true,
+			"ok": true,
+			"quest_completed": true,
+			"status_message": "Quest complete: A Debt at the Goblin Camp. Ser Aldric Thorne joins your party.",
+			"dialogue": COMPANION_CAMPAIGN_DIALOGUE_SERVICE.conversation_for_companion(simulation, "companion_ser_aldric_thorne")
+		}
 	if choice_id.begins_with("elf_archivist_"):
 		result = ELF_ARCHIVIST_CONTENT.resolve_choice(choice_id)
 		if not bool(result.get("handled", false)):
