@@ -604,7 +604,10 @@ func set_equipment_stowed(slot: String, stowed: bool) -> bool:
 
 
 func _garment_asset_id(value: String) -> String:
-	return value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	var visual := value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	if visual in ["halter_bra_lace", "halter_bra_fishnet"]:
+		return "bra"
+	return visual
 
 func _is_known_garment_surface(label: String) -> bool:
 	for garment_id in GARMENT_VISUALS:
