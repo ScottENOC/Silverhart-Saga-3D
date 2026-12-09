@@ -2,6 +2,16 @@ extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const WREN_BODY := "res://art/characters/companions/wren.glb"
+const WREN_BIKINI_TOP := "res://art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_top.glb"
+const WREN_SKIRT := "res://art/characters/ara_runtime/garments/characters/companion_wren_talbot/skirt.glb"
+const WREN_BIKINI_BOTTOM := "res://art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_bottom.glb"
+const COMPANION_GARMENT_IDENTITIES := {
+	"companion_wren_talbot": "companion_wren_talbot",
+	"companion_dagna": "companion_dagna",
+	"companion_reyna_fletcher": "companion_reyna_fletcher",
+	"companion_mirabel_quill": "companion_mirabel_quill",
+}
+const LEGACY_COMPANION_GARMENT_DIRS := ["wren", "dagna", "reyna_fletcher", "mirabel_quill"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -10,10 +20,21 @@ func _run() -> void:
 	assert(ResourceLoader.exists(WREN_BODY), "Accepted Wren anatomical body GLB is missing")
 	_test_wren_bra_migration()
 
+	for path in [WREN_BIKINI_TOP, WREN_BIKINI_BOTTOM, WREN_SKIRT]:
+		assert(ResourceLoader.exists(path), "Existing fitted garment asset is missing: %s" % path)
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(actor)
 	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion body GLB")
 	actor.character_id = "companion_wren_talbot"
+	for legacy_dir in LEGACY_COMPANION_GARMENT_DIRS:
+		assert(not ResourceLoader.exists("res://art/characters/ara_runtime/garments/characters/%s/skirt.glb" % legacy_dir), "Legacy companion garment directory must not remain deployable: %s" % legacy_dir)
+	for companion_id in COMPANION_GARMENT_IDENTITIES:
+		actor.character_id = companion_id
+		var canonical_skirt := "res://art/characters/ara_runtime/garments/characters/%s/skirt.glb" % companion_id
+		assert(actor._character_garment_asset_path("skirt") == canonical_skirt, "Companion skirt resolution must use canonical identity only: %s" % companion_id)
+		assert(actor._is_verified_fitted_garment(canonical_skirt, "skirt"), "Canonical companion skirt must have a successful matching fit manifest: %s" % companion_id)
+	actor.character_id = "companion_wren_talbot"
+	assert(actor._is_verified_fitted_garment(WREN_SKIRT, "skirt"), "Wren skirt must have a successful fit manifest whose output hash matches the installed GLB")
 	actor.apply_character_details({"piercings": ["nipple_left"]})
 	await process_frame
 	var socket := actor.model_root.find_child("SOCKET_Nipple_L", true, false) as Node3D
