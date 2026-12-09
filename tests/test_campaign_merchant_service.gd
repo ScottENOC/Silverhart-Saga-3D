@@ -47,7 +47,7 @@ func _test_clothing_stock_and_purchase() -> void:
 		quit(1)
 		return
 	var appearance: Dictionary = bra_stock.get("appearance", {})
-	if not appearance.get("fit_sliders", {}) is Dictionary:
+	if not (appearance.get("fit_sliders", {}) is Dictionary):
 		push_error("Store bra stock must carry its runtime fit parameters.")
 		quit(1)
 		return
