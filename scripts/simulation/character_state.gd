@@ -150,13 +150,21 @@ static func _migrate_legacy_player_bra(state: CharacterState) -> void:
 	if not is_player and not is_wren:
 		return
 	var equipped_value: Variant = state.equipped_item_data.get("underTop", {})
-	if not equipped_value is Dictionary:
+	var equipped: Dictionary = equipped_value.duplicate(true) if equipped_value is Dictionary else {}
+	if equipped.is_empty() and String(state.equipment.get("underTop", "")) == "bikini_top":
+		for inventory_item in state.inventory:
+			if String(inventory_item.get("id", "")) == "bikini_top":
+				equipped = inventory_item.duplicate(true)
+				break
+	if equipped.is_empty():
 		return
-	var equipped: Dictionary = equipped_value
 	if String(equipped.get("id", "")) != "bikini_top" and String(equipped.get("garment_visual", "")) != "bikini_top":
 		return
 	var migrated := equipped.duplicate(true)
 	var instance_id := String(migrated.get("instance_id", ""))
+	if instance_id.is_empty():
+		instance_id = "legacy_bra_migration_%s" % character_id
+		migrated["instance_id"] = instance_id
 	migrated["id"] = "bra"
 	migrated["garment_visual"] = "bra"
 	migrated["garment_style_id"] = "standard_bra"
