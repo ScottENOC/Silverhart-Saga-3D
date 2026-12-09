@@ -8,7 +8,7 @@ const CM := 0.1
 static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictionary) -> Dictionary:
 	if body == null or body.face_sizes.is_empty():
 		return _failure("Bra requires a fitted Ara body surface.")
-	var base := AraRuntimeBikiniTopGeometry.build(body, body_variant)
+	var base := AraRuntimeBikiniTopGeometry.build(body, body_variant, false)
 	if not base.get("ok", false):
 		return base
 	var fit: Dictionary = appearance.get("fit_sliders", {})
