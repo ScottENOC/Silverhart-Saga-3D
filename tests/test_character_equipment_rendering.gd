@@ -11,10 +11,17 @@ func _run() -> void:
 	state.gender_presentation = "Feminine"
 	state.progression_mode = "npc"
 	simulation.register_character(state)
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("bikini_bottom", "female")):
-		assert(String(state.equipped_item_data.get("underBottom", {}).get("garment_visual", "")) != "bikini_bottom", "NPC allocator must not auto-equip the zero-weight bikini bottom")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("bikini_top", "female")):
-		assert(String(state.equipped_item_data.get("underTop", {}).get("garment_visual", "")) != "bikini_top", "NPC allocator must not auto-equip the zero-weight bikini top")
+	# NPC allocation must only choose positively weighted catalogue styles.
+	# Bikini top and bottom are intentionally weighted NPC garments in the current
+	# catalogue; the old test incorrectly assumed those two entries had weight 0.
+	for slot in ["underBottom", "underTop", "pants"]:
+		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
+		if equipped.is_empty():
+			continue
+		var style_id := String(equipped.get("garment_style_id", equipped.get("id", "")))
+		var garment := GarmentCatalog.get_garment(style_id)
+		assert(not garment.is_empty(), "NPC allocator equipped an unknown catalogue garment in %s" % slot)
+		assert(float(garment.get("npc_weight", 0.0)) > 0.0, "NPC allocator must not equip a zero-weight catalogue garment in %s" % slot)
 	for slot in ["underBottom", "underTop", "shirt", "pants"]:
 		var available := GarmentCatalog.get_garments_for_slot(slot, "female", "female")
 		if not available.is_empty():
