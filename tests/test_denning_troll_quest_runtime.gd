@@ -31,16 +31,15 @@ func _make_runtime() -> Dictionary:
 	stream.terrain_data = terrain
 	stream.ecology_simulation = simulation
 	stream.set_process(false)
-	root.add_child(stream)
 	var runtime := TROLL_RUNTIME.new() as Campaign2DenningTrollRuntime
 	var configured := runtime.configure(simulation, terrain, stream)
-	assert(bool(configured.get("ok", false)), "The Denning Troll runtime must configure against the campaign simulation.")
+	assert(configured.get("ok", false) == true, "The Denning Troll runtime must configure against the campaign simulation.")
 	runtime.set_process(false)
 	root.add_child(runtime)
 	var troll_chunk := Vector2i(18, 0)
 	stream.chunk_nodes["18,0"] = Node3D.new()
 	var presentation := runtime.present_chunk(null, troll_chunk * 24, 24)
-	assert(bool(presentation.get("ok", false)), "The troll's source chunk must register without a preview-only simulation.")
+	assert(presentation.get("ok", false) == true, "The troll's source chunk must register without a preview-only simulation.")
 	return {"terrain": terrain, "simulation": simulation, "stream": stream, "runtime": runtime}
 
 
@@ -82,14 +81,14 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	var grukk_dialogue := LOCAL_DIALOGUE_SERVICE.dialogue_for_npc(simulation, "warlord_grukk_ironhide")
 	assert(String(grukk_dialogue.get("text", "")).contains("stopped taking our scouts"), "The shared NPC dialogue route must acknowledge an active quest's completed kill.")
 	var turn_in := LOCAL_DIALOGUE_SERVICE.resolve_choice(simulation, {"id": "orc_stronghold_troll_turn_in"})
-	assert(bool(turn_in.get("quest_completed", false)))
+	assert(turn_in.get("quest_completed", false) == true)
 	var player := simulation.get_character("player")
 	assert(player.gold == 40 and player.experience == 150)
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("orc_raiders", 0.0)), 25.0))
 	var duplicate_turn_in := LOCAL_DIALOGUE_SERVICE.resolve_choice(simulation, {"id": "orc_stronghold_troll_turn_in"})
-	assert(bool(duplicate_turn_in.get("quest_already_rewarded", false)), "Rewards must not be claimable twice.")
+	assert(duplicate_turn_in.get("quest_already_rewarded", false) == true, "Rewards must not be claimable twice.")
 	(setup["runtime"] as Node).queue_free()
-	(setup["stream"] as Node).queue_free()
+	(setup["stream"] as Node).free()
 
 
 func _test_grukk_dialogue_when_troll_was_killed_first() -> void:
@@ -104,9 +103,9 @@ func _test_grukk_dialogue_when_troll_was_killed_first() -> void:
 	assert(not choices.is_empty())
 	assert(String(choices[0].get("id", "")) == "orc_stronghold_troll_claim_already_dead")
 	var claim := LOCAL_DIALOGUE_SERVICE.resolve_choice(simulation, {"id": "orc_stronghold_troll_claim_already_dead"})
-	assert(bool(claim.get("quest_completed", false)), "Claiming a prior kill must start and complete the quest immediately.")
+	assert(claim.get("quest_completed", false) == true, "Claiming a prior kill must start and complete the quest immediately.")
 	var player := simulation.get_character("player")
 	assert(player.gold == 40 and player.experience == 150)
-	assert(bool(simulation.campaign_journal.world_flags.get(TROLL_QUEST.REWARD_CLAIMED_FLAG, false)))
+	assert(simulation.campaign_journal.world_flags.get(TROLL_QUEST.REWARD_CLAIMED_FLAG, false) == true)
 	(setup["runtime"] as Node).queue_free()
 	(setup["stream"] as Node).queue_free()
