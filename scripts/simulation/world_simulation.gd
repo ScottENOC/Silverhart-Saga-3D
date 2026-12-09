@@ -687,8 +687,29 @@ func relocate_character(character_id: String, destination: Vector2i) -> bool:
 ## formation is validated before any state is changed, so a failed arrival
 ## cannot leave only part of the party at the destination.
 func ensure_npc_garments(state: CharacterState) -> void:
-    if _should_auto_allocate_npc_garments(state):
-        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+    if not _should_auto_allocate_npc_garments(state):
+        return
+    # Allocation is also used as a legacy-save backfill. Companion overrides
+    # are defaults for newly generated garments, not authority over a player's
+    # later tailoring choices. Preserve the exact equipped item data for any
+    # garment instance that already existed before this backfill pass.
+    var saved_equipped: Dictionary = state.equipped_item_data.duplicate(true)
+    NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+    for slot_variant in saved_equipped:
+        var slot := String(slot_variant)
+        var saved_item: Variant = saved_equipped[slot_variant]
+        if not saved_item is Dictionary:
+            continue
+        var saved_instance_id := String(saved_item.get("instance_id", ""))
+        if saved_instance_id.is_empty():
+            continue
+        var current_item: Variant = state.equipped_item_data.get(slot, {})
+        if not current_item is Dictionary or String(current_item.get("instance_id", "")) != saved_instance_id:
+            continue
+        # Restore the complete item record, not just its colour: tailor edits
+        # may include material, opacity, region recipes and fit parameters.
+        state.equipped_item_data[slot] = saved_item.duplicate(true)
+        state.equipment[slot] = String(saved_item.get("id", state.equipment.get(slot, "")))
 
 
 func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
