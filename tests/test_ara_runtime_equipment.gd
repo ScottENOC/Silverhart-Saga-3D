@@ -29,30 +29,9 @@ func _run() -> void:
 	root.add_child(female)
 	assert(female.configure(FEMALE_BODY), "Could not configure female Ara body")
 	female.apply_player_profile({"body_variant": "female"})
-	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(female.model_root, "female")
-	assert(extracted.get("ok", false), "Could not extract the live female Ara body for bra geometry tests")
-	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
-	assert(assembled.get("ok", false), "Could not assemble the live female Ara body for bra geometry tests")
-	var body_result := AraRuntimeBody.create(assembled.surface)
-	assert(body_result.get("ok", false), "Could not create the live Ara body for bra geometry tests")
-	var live_body: AraRuntimeBody = body_result.body
-	var default_bra := AraRuntimeBraGeometry.build(live_body, "female", {})
-	assert(default_bra.get("ok", false), "Parametric bra geometry failed on the live female body")
-	var low_coverage := AraRuntimeBraGeometry.build(live_body, "female", {"fit_sliders": {"coverage": 0.0}})
-	var high_coverage := AraRuntimeBraGeometry.build(live_body, "female", {"fit_sliders": {"coverage": 1.0}})
-	assert(low_coverage.get("ok", false) and high_coverage.get("ok", false), "Bra coverage variants should both generate")
-	assert(_max_delta(low_coverage.parts[0].mesh.positions, high_coverage.parts[0].mesh.positions) > 0.001, "Bra coverage should alter cup geometry")
-	var strapless_bra := AraRuntimeBraGeometry.build(live_body, "female", {"fit_sliders": {"strapless": true}})
-	assert(strapless_bra.get("ok", false), "Strapless bra geometry should generate")
-	var default_strap_parts := 0
-	var strapless_strap_parts := 0
-	for part in default_bra.parts:
-		if String(part.get("region", "")) == "straps":
-			default_strap_parts += 1
-	for part in strapless_bra.parts:
-		if String(part.get("region", "")) == "straps":
-			strapless_strap_parts += 1
-	assert(default_strap_parts > 0 and strapless_strap_parts == 0, "Strapless bra should omit every shoulder strap and tie mesh")
+	# Geometry variants and coverage sliders are tested by the focused geometry
+	# suite. This integration test concentrates on equipping, skin binding and
+	# removal, avoiding four expensive duplicate bra builds on the live body.
 	female.apply_equipment_visuals({
 		"underTop": {"id": "bra", "garment_visual": "bra"},
 		"underBottom": {"id": "briefs", "garment_visual": "briefs"}
