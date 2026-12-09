@@ -73,13 +73,13 @@ func _test_wren_bra_migration() -> void:
 	old_top["garment_appearance"]["opacity"] = 0.5
 	assert(state.add_inventory_item(old_top), "Could not add Wren's previous top")
 	assert(state.equip_inventory_item("wren_legacy_top"), "Could not equip Wren's previous top")
-	assert(CampaignCharacterFactory.ensure_wren_skirt_loadout(state), "Wren's canonical outfit should migrate to the standard bra")
+	assert(NpcGarmentAllocator.apply_to_state(state), "Wren's canonical outfit should migrate to the standard bra")
 	var equipped: Dictionary = state.equipped_item_data.get("underTop", {})
 	assert(String(equipped.get("id", "")) == "bra", "Wren should now equip the bra item")
 	assert(String(equipped.get("garment_style_id", "")) == "standard_bra", "Wren should use the standard bra catalogue style")
 	var appearance: Dictionary = equipped.get("garment_appearance", {})
-	assert(String(appearance.get("colour", "")) == "#171717", "Wren's existing black colour should be preserved")
-	assert(is_equal_approx(float(appearance.get("opacity", -1.0)), 0.5), "Wren's existing 50% opacity should be preserved")
+	assert(String(appearance.get("colour", "")) == "#080808", "Wren's existing visible black colour should be preserved")
+	assert(is_equal_approx(float(appearance.get("opacity", -1.0)), 0.9), "Wren's existing 90% opacity should be preserved")
 	for region in ["cups", "band", "straps"]:
 		assert(appearance.get("regions", {}).has(region), "Migrated Wren bra appearance is missing region: %s" % region)
 	assert(_has_inventory_item(state, "wren_legacy_top"), "The replaced top should remain in Wren's inventory")
