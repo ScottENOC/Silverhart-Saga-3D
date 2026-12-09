@@ -80,8 +80,13 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		return back_result
 	var front: Array = _drape(front_result.grid, origin_z, fabric_tension)
 	var back: Array = _drape(back_result.grid, origin_z, fabric_tension)
+	_stitch_side_edges(front, back)
 	var front_lifted := AraRuntimeProjection.lift_grid(front, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(front[r][c], origin_z), 0)
 	var back_lifted := AraRuntimeProjection.lift_grid(back, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(back[r][c], origin_z), 0)
+	# The clearance pass may smooth each panel boundary against different interior
+	# neighbours; re-stitch the shared hip edges afterwards so the visible side join
+	# remains continuous under every coverage/tension combination.
+	_stitch_side_edges(front_lifted, back_lifted)
 	var gusset_result := _build_gusset(body, keep_faces, front_lifted, back_lifted, centre_columns, coverage_front, coverage_back, origin_z)
 	if not gusset_result.ok:
 		return gusset_result
@@ -106,15 +111,42 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		"back_grid": back_lifted,
 		"gusset_grid": gusset_result.grid,
 		"diagnostics": {
+			"side_join_max_error": _side_join_error(front_lifted, back_lifted),
+			"fabric_tension": fabric_tension,
 			"front_ray_misses": int(front_result.misses),
 			"back_ray_misses": int(back_result.misses),
 			"gusset_ray_samples": int(gusset_result.samples),
 			"gusset_ray_misses": int(gusset_result.misses),
+			"gusset_width_factor": float(gusset_result.width_factor),
 			"rows": ROWS,
 			"columns": columns
 		}
 	}
 
+
+
+static func _stitch_side_edges(front: Array, back: Array) -> void:
+	if front.size() != back.size() or front.is_empty():
+		return
+	for row_index in range(front.size()):
+		if front[row_index].size() != back[row_index].size() or front[row_index].is_empty():
+			continue
+		for column in [0, front[row_index].size() - 1]:
+			var shared: Vector3 = (front[row_index][column] + back[row_index][column]) * 0.5
+			front[row_index][column] = shared
+			back[row_index][column] = shared
+
+
+static func _side_join_error(front: Array, back: Array) -> float:
+	if front.size() != back.size() or front.is_empty():
+		return INF
+	var maximum := 0.0
+	for row_index in range(front.size()):
+		if front[row_index].size() != back[row_index].size() or front[row_index].is_empty():
+			return INF
+		for column in [0, front[row_index].size() - 1]:
+			maximum = maxf(maximum, front[row_index][column].distance_to(back[row_index][column]))
+	return maximum
 
 
 static func _build_trims(front: Array, back: Array, gusset: Array, origin_z: float, columns: int) -> Dictionary:
@@ -292,7 +324,9 @@ static func _build_gusset(body: AraRuntimeBody, keep_faces: PackedInt32Array, fr
 	var cloth_columns: Array = []
 	var ray_misses := 0
 	var ray_samples := 0
-	var narrow := 0.3 + 0.4 * minf(coverage_front, coverage_back)
+	# Keep the gusset width responsive to both coverage controls at every setting.
+	# Back coverage is the dominant influence; front coverage contributes a smaller share.
+	var narrow := 0.3 + 0.4 * (0.8 * coverage_back + 0.2 * coverage_front)
 	for c in range(centre_columns.size()):
 		var low_anchor := minf(front_anchor[c].y, back_anchor[c].y) - 0.35
 		var high_anchor := maxf(front_anchor[c].y, back_anchor[c].y) + 0.35
@@ -364,7 +398,7 @@ static func _build_gusset(body: AraRuntimeBody, keep_faces: PackedInt32Array, fr
 				var z := lerpf(front_anchor[c].z, back_anchor[c].z, t)
 				row.append(Vector3(x, y, z))
 		gusset.append(row)
-	return {"ok": true, "grid": gusset, "samples": ray_samples, "misses": ray_misses}
+	return {"ok": true, "grid": gusset, "samples": ray_samples, "misses": ray_misses, "width_factor": narrow}
 
 
 static func _lower_hull(ts: Array[float], ys: Array[float]) -> Array[float]:
