@@ -425,7 +425,7 @@ func _test_skirt_length_variation() -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	mesh.mesh = box
-	box.material = StandardMaterial3D.new()
+	mesh.set_surface_override_material(0, StandardMaterial3D.new())
 	GarmentAppearance.apply_to([mesh], {"skirt_length_cm": 65})
 	var long_scale := mesh.scale.y
 	GarmentAppearance.apply_to([mesh], {"skirt_length_cm": 35})
