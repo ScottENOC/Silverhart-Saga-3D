@@ -10,6 +10,9 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		return false
 	if not _has_supported_fitting_body(state, npc_profile):
 		return false
+	# An explicit no-clothing decision takes precedence over all special outfits.
+	if state.tags.has("clothing_intentionally_none") or CAMPAIGN_CHARACTER_FACTORY.profile_intentionally_unclothed(npc_profile):
+		return false
 	# Wren's explicitly requested canonical outfit is a deliberate migration/
 	# override path, not procedural clothing generation.
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
