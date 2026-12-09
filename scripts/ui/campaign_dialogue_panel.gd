@@ -116,6 +116,9 @@ func present(
 	portrait_texture_rect.texture = portrait_texture
 	portrait_frame.visible = portrait_texture != null
 	for child in choices_box.get_children():
+		# Detach immediately so a prompt update cannot leave a stale button
+		# ahead of the newly-created choices until the end of the frame.
+		choices_box.remove_child(child)
 		child.queue_free()
 	for choice_value in choices:
 		var choice: Dictionary = choice_value
