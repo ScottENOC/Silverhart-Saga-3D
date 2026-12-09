@@ -32,7 +32,8 @@ static func estimate(skeleton: Skeleton3D, profile: Array) -> Dictionary:
 		if bone < 0:
 			return _fail("profile entry %d could not resolve any bone alias: %s" % [index, ", ".join(aliases)])
 		var bone_world: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(bone)
-		var landmark_world := bone_world * offset
+		var offset_vector: Vector3 = Vector3(offset)
+		var landmark_world: Vector3 = bone_world * offset_vector
 		weighted_position += landmark_world * weight
 		total_weight += weight
 		samples.append({
