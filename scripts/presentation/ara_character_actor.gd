@@ -277,8 +277,19 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
 			geometry["bottom_cut"] = appearance.get("bottom_cut", "string")
 		"skirt":
-			geometry["skirt_length_cm"] = appearance.get("skirt_length_cm", 45.0)
-			geometry["skirt_hem_width"] = appearance.get("skirt_hem_width", 1.0)
+			# Keep every input consumed by AraRuntimeParametricSkirtGeometry in
+			# the cache key; both canonical skirt_* fields and legacy aliases
+			# affect the generated loft and must trigger regeneration.
+			for key in [
+				"skirt_top", "top", "skirt_length_ratio", "length_ratio",
+				"skirt_length_cm", "length_cm", "skirt_hem_width_ratio", "hem_width_ratio",
+				"skirt_hem_depth_ratio", "hem_depth_ratio", "skirt_flare_start", "flare_start",
+				"skirt_flare_curve", "flare_curve", "skirt_looseness", "looseness",
+				"skirt_ease_ratio", "ease_ratio", "skirt_top_ease_ratio", "top_ease_ratio",
+				"skirt_profile", "profile", "skirt_slits", "slits"
+			]:
+				if appearance.has(key):
+					geometry[key] = appearance[key]
 		"pants", "trousers", "shorts":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["elasticity"] = appearance.get("elasticity", appearance.get("fabric_tension", 0.5))
