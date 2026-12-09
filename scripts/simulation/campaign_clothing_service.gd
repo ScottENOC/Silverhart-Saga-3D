@@ -1,10 +1,10 @@
 class_name CampaignClothingService
 extends RefCounted
-## Clothing economy for the three currently supported live Ara garments.
+## Clothing economy for the currently supported live Ara garment visuals.
 ## Catalogue-driven so additional garment definitions can be enabled without changing
 ## the shop/order transaction model or UI routing.
 
-const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt"]
+const SUPPORTED_VISUALS := ["bra", "bikini_top", "bikini_bottom", "skirt"]
 const ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
 const SHOP_REFRESH_SECONDS := 3.0 * WorldClock.SECONDS_PER_DAY
 const TAILOR_BASE_HOURS := 8.0
@@ -19,7 +19,7 @@ static func restore_sold_stock(data: Dictionary) -> void:
 static func supported_garments() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for visual in SUPPORTED_VISUALS:
-		var garment := GarmentCatalog.get_garment(visual)
+		var garment := GarmentCatalog.get_garment_for_visual(visual)
 		if not garment.is_empty():
 			result.append(garment)
 	return result
@@ -151,6 +151,15 @@ static func validate_appearance(garment_id: String, appearance: Dictionary) -> D
 		for key in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 			fit[key] = clampf(float(fit.get(key, 0.5)), 0.0, 1.0)
 		canonical["fit_sliders"] = fit
+	elif garment_id == "standard_bra":
+		canonical["bra_coverage"] = clampf(float(canonical.get("bra_coverage", 0.7)), 0.0, 1.0)
+		canonical["bra_cup_thickness_cm"] = clampf(float(canonical.get("bra_cup_thickness_cm", 0.6)), 0.1, 2.0)
+		canonical["bra_back_strap_cm"] = clampf(float(canonical.get("bra_back_strap_cm", 3.5)), 1.0, 8.0)
+		canonical["bra_shoulder_strap_cm"] = clampf(float(canonical.get("bra_shoulder_strap_cm", 1.2)), 0.5, 3.0)
+		canonical["bra_support"] = clampf(float(canonical.get("bra_support", 0.0)), 0.0, 1.0)
+		canonical["bra_compression"] = clampf(float(canonical.get("bra_compression", 0.0)), 0.0, 1.0)
+		canonical["bra_firmness"] = clampf(float(canonical.get("bra_firmness", 0.5)), 0.0, 1.0)
+		canonical["bra_strapless"] = bool(canonical.get("bra_strapless", false))
 	elif garment_id == "skirt":
 		for key in ["skirt_length_ratio", "skirt_hem_width_ratio", "skirt_top", "skirt_hem_depth_ratio", "skirt_flare_start", "skirt_flare_curve", "skirt_looseness", "skirt_ease_ratio"]:
 			if canonical.has(key):
@@ -167,6 +176,15 @@ static func default_tailor_appearance(garment_id: String) -> Dictionary:
 	appearance["colour"] = "#6F8298"
 	appearance["opacity"] = 1.0
 	appearance["regions"] = _regions_for(garment, appearance)
+	if garment_id == "standard_bra":
+		appearance["bra_coverage"] = float(appearance.get("bra_coverage", 0.7))
+		appearance["bra_cup_thickness_cm"] = float(appearance.get("bra_cup_thickness_cm", 0.6))
+		appearance["bra_back_strap_cm"] = float(appearance.get("bra_back_strap_cm", 3.5))
+		appearance["bra_shoulder_strap_cm"] = float(appearance.get("bra_shoulder_strap_cm", 1.2))
+		appearance["bra_support"] = float(appearance.get("bra_support", 0.0))
+		appearance["bra_compression"] = float(appearance.get("bra_compression", 0.0))
+		appearance["bra_firmness"] = float(appearance.get("bra_firmness", 0.5))
+		appearance["bra_strapless"] = bool(appearance.get("bra_strapless", false))
 	return appearance
 
 static func _shop_appearance(garment: Dictionary, rng: RandomNumberGenerator, tier: String) -> Dictionary:
