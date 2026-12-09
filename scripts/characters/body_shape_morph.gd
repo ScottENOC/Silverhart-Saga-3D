@@ -8,8 +8,6 @@ const CACHE_META := "ara_body_shape_mesh_cache"
 const SIGNATURE_META := "ara_body_shape_signature"
 const INSTALLED_META := "ara_body_shape_installed_mesh"
 const MAX_CACHED_SHAPES := 8
-const METRES_PER_ARA := 0.1
-const ARA_PER_METRE := 10.0
 
 
 static func apply(instance: MeshInstance3D, specs: Array, transform_to_reference: Transform3D = Transform3D.IDENTITY, selected_surfaces: Array[int] = []) -> bool:
@@ -79,21 +77,17 @@ static func build_shaped_mesh(pristine: ArrayMesh, specs: Array, transform_to_re
 			if vertices is PackedVector3Array and not (vertices as PackedVector3Array).is_empty():
 				var original: PackedVector3Array = vertices
 				var in_reference := PackedVector3Array()
-				var points_metres := PackedVector3Array()
 				in_reference.resize(original.size())
-				points_metres.resize(original.size())
 				for vertex in range(original.size()):
 					in_reference[vertex] = transform_to_reference * original[vertex]
-					points_metres[vertex] = in_reference[vertex] * METRES_PER_ARA
-				var deltas_metres := BodyShaping.displace_all(points_metres, specs)
+				var deltas := BodyShaping.displace_all(in_reference, specs)
 				var shaped := PackedVector3Array()
 				shaped.resize(original.size())
 				var moved := false
 				for vertex in range(original.size()):
-					if deltas_metres[vertex].length_squared() > 1.0e-14:
+					if deltas[vertex].length_squared() > 1.0e-14:
 						moved = true
-					var delta_ara := deltas_metres[vertex] * ARA_PER_METRE
-					shaped[vertex] = reference_to_local * (in_reference[vertex] + delta_ara)
+					shaped[vertex] = reference_to_local * (in_reference[vertex] + deltas[vertex])
 				if moved:
 					var indices: Variant = arrays[Mesh.ARRAY_INDEX]
 					var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
