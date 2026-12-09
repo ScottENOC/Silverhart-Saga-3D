@@ -183,10 +183,11 @@ func _equipment_item_is_valid(item: Dictionary, slot: String) -> bool:
 			return item_type == "helmet"
 		"accessory":
 			return item_type == "accessory"
-		"underTop", "underBottom", "shirt", "pants", "shoes":
-			return item_type == "clothing"
 		_:
-			return false
+			# Clothing slots are defined by item data, not a fixed code enum.
+			# This supports independent skirt, tights, dress, corset and cloak slots
+			# without adding a new CharacterState branch for every garment type.
+			return item_type == "clothing"
 
 
 func _weapon_requires_both_hands(item: Dictionary) -> bool:
@@ -599,4 +600,23 @@ static func from_dict(data: Dictionary) -> CharacterState:
 		if item is Dictionary:
 			state.inventory.append(item.duplicate(true))
 	state.equipped_item_data = data.get("equipped_item_data", {}).duplicate(true)
+	# Save migration: older builds stored skirts in the pants slot. Move the
+	# item, not just its visual, so skirts can now coexist with trousers/tights.
+	var legacy_skirt: Dictionary = state.equipped_item_data.get("pants", {})
+	var legacy_skirt_id := String(legacy_skirt.get("garment_style_id", legacy_skirt.get("id", "")))
+	if legacy_skirt_id == "skirt":
+		state.equipped_item_data.erase("pants")
+		state.equipment.erase("pants")
+		legacy_skirt["equipment_slot"] = "skirt"
+		if not state.equipped_item_data.has("skirt"):
+			state.equipped_item_data["skirt"] = legacy_skirt
+			state.equipment["skirt"] = String(legacy_skirt.get("id", "skirt"))
+		else:
+			state.inventory.append(legacy_skirt.duplicate(true))
+	for inventory_index in range(state.inventory.size()):
+		var inventory_item: Dictionary = state.inventory[inventory_index]
+		var inventory_style := String(inventory_item.get("garment_style_id", inventory_item.get("id", "")))
+		if inventory_style == "skirt" and String(inventory_item.get("equipment_slot", "")) == "pants":
+			inventory_item["equipment_slot"] = "skirt"
+			state.inventory[inventory_index] = inventory_item
 	return state

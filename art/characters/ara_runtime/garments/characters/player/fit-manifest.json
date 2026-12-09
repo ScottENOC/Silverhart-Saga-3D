@@ -5,7 +5,7 @@
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
       "cache_key": "7e4c90611b2e7654a6824df00d5bd142b47e38a1832d50343fceffbcaa440361",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
-      "output_sha256": "2addede88767a9dd84700efee4509cec74c83668e79eea04fa18178aca0f7554",
+      "output_sha256": "f32504ddda4fc4accdee39482a903715a3b243950f1960fd16f2e8e2fb61470e",
       "review_dir": "build/all-npc-garments/player/bikini_bottom/review",
       "settings": {
         "fabric_tension": 0.6,
@@ -35,7 +35,7 @@
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
       "cache_key": "063ba3653c58c268d6bfd59a6341e050fd4a21c8878035635f28b78bfc996adc",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
-      "output_sha256": "e9e1b90ddac1238964e61610978cfcbdba80acc32e80bd8027370b05c16b989a",
+      "output_sha256": "5912eddf4e90e9ea49ceea38a6c5604f824974e59411b1e9211e3818122f8025",
       "review_dir": "build/all-npc-garments/player/bikini_top/review",
       "settings": {
         "fabric_tension": null,
@@ -58,9 +58,9 @@
     },
     "skirt": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "c4593b411b47085341073cc3c2ca07a9c4c712ebc5c5c3a8d6060793627165e3",
+      "cache_key": "18985cf657d34a2afd280e483f2b32cf458e327afa54f73299f7259ac42df677",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
-      "output_sha256": "de5ea4683443face2ad6621f1438c456ccc56fb0aae323f39107c5436421c117",
+      "output_sha256": "ea0370f2a7341d61114aeed2c71efe95784b684d62309e48a39e0c7dcbccd1e0",
       "review_dir": "build/all-npc-garments/player/skirt/review",
       "settings": {
         "fabric_tension": null,
@@ -76,7 +76,7 @@
           "weight": 0.5
         },
         "skirt_length_cm": "45",
-        "under_garment_sha256": "2addede88767a9dd84700efee4509cec74c83668e79eea04fa18178aca0f7554",
+        "under_garment_sha256": "f32504ddda4fc4accdee39482a903715a3b243950f1960fd16f2e8e2fb61470e",
         "wearer_id": "player"
       },
       "status": "built"

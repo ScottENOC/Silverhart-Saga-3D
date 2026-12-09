@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Authoritative garment/material catalogue. NPC weights affect automatic allocation only; player equipment remains unrestricted.",
+  "description": "Authoritative garment catalogue. Equipment slots, body coverage and visual layer order are independent. NPC weights and wear categories affect procedural NPC selection only; player equipment remains unrestricted.",
   "material_count": 33,
   "materials": {
     "solid": {
@@ -441,7 +441,7 @@
       "item_id": "classic_briefs",
       "garment_type": "briefs",
       "slot": "underBottom",
-      "wear_category": "unisex",
+      "wear_category": "female",
       "garment_visual": "briefs",
       "assets": {
         "female": "female_briefs.glb",
@@ -454,7 +454,12 @@
         "waistband",
         "gusset"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "pelvis"
+      ],
+      "layer_role": "foundation",
+      "layer_order": 10
     },
     {
       "id": "standard_bra",
@@ -478,7 +483,12 @@
       "fit_profile": {
         "layer_role": "foundation",
         "body_morph_deltas": {}
-      }
+      },
+      "coverage_regions": [
+        "chest"
+      ],
+      "layer_role": "foundation",
+      "layer_order": 10
     },
     {
       "id": "tunic",
@@ -504,7 +514,13 @@
           "underTop"
         ],
         "body_morph_deltas": {}
-      }
+      },
+      "coverage_regions": [
+        "torso",
+        "hips"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     },
     {
       "id": "lace_briefs",
@@ -525,7 +541,12 @@
         "gusset"
       ],
       "recipe_id": "open_lace_jersey_gusset",
-      "material_selection": "fixed"
+      "material_selection": "fixed",
+      "coverage_regions": [
+        "pelvis"
+      ],
+      "layer_role": "foundation",
+      "layer_order": 10
     },
     {
       "id": "fishnet_briefs",
@@ -545,7 +566,12 @@
         "waistband",
         "gusset"
       ],
-      "material_selection": "fixed"
+      "material_selection": "fixed",
+      "coverage_regions": [
+        "pelvis"
+      ],
+      "layer_role": "foundation",
+      "layer_order": 10
     },
     {
       "id": "lace_bra",
@@ -565,7 +591,12 @@
         "band",
         "straps"
       ],
-      "material_selection": "fixed"
+      "material_selection": "fixed",
+      "coverage_regions": [
+        "chest"
+      ],
+      "layer_role": "foundation",
+      "layer_order": 10
     },
     {
       "id": "fishnet_bra",
@@ -584,7 +615,12 @@
         "cups",
         "straps"
       ],
-      "material_selection": "fixed"
+      "material_selection": "fixed",
+      "coverage_regions": [
+        "chest"
+      ],
+      "layer_role": "foundation",
+      "layer_order": 10
     },
     {
       "id": "trousers",
@@ -603,7 +639,13 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "hips",
+        "legs"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     },
     {
       "id": "bikini_top",
@@ -622,7 +664,12 @@
         "cups",
         "straps"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "chest"
+      ],
+      "layer_role": "foundation",
+      "layer_order": 10
     },
     {
       "id": "bikini_bottom",
@@ -640,7 +687,12 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "pelvis"
+      ],
+      "layer_role": "foundation",
+      "layer_order": 10
     },
     {
       "id": "long_tunic",
@@ -659,7 +711,14 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "torso",
+        "hips",
+        "upper_legs"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     },
     {
       "id": "fatigue_shirt",
@@ -678,7 +737,12 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "torso"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     },
     {
       "id": "uniform_shirt",
@@ -696,7 +760,12 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "torso"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     },
     {
       "id": "tattered_shirt",
@@ -714,7 +783,12 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "torso"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     },
     {
       "id": "fatigue_pants",
@@ -733,7 +807,13 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "hips",
+        "legs"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     },
     {
       "id": "wrapper_long",
@@ -751,7 +831,13 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "hips",
+        "legs"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     },
     {
       "id": "wrapper_knee",
@@ -769,7 +855,13 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "hips",
+        "legs"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     },
     {
       "id": "combat_boots",
@@ -788,7 +880,13 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "feet",
+        "lower_legs"
+      ],
+      "layer_role": "footwear",
+      "layer_order": 40
     },
     {
       "id": "sandals",
@@ -807,14 +905,19 @@
       "regions": [
         "body"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "feet"
+      ],
+      "layer_role": "footwear",
+      "layer_order": 40
     },
     {
       "id": "skirt",
       "name": "Silverhart skirt",
       "item_id": "skirt",
       "garment_type": "skirt",
-      "slot": "pants",
+      "slot": "skirt",
       "wear_category": "female",
       "garment_visual": "skirt",
       "assets": {
@@ -826,7 +929,13 @@
         "body",
         "waistband"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "hips",
+        "legs"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     }
   ],
   "recipes": {
