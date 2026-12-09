@@ -13,8 +13,7 @@ func _run() -> void:
 	simulation.register_character(state)
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("bikini_bottom", "female")):
 		assert(String(state.equipped_item_data.get("underBottom", {}).get("garment_visual", "")) != "bikini_bottom", "NPC allocator must not auto-equip the zero-weight bikini bottom")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("bikini_top", "female")):
-		assert(String(state.equipped_item_data.get("underTop", {}).get("garment_visual", "")) != "bikini_top", "NPC allocator must not auto-equip the zero-weight bikini top")
+	assert(String(state.equipped_item_data.get("underTop", {}).get("garment_visual", "")) == "bra", "NPC allocator should equip the standard bra through the live runtime generator")
 	for slot in ["underBottom", "underTop", "shirt", "pants", "skirt"]:
 		var available := GarmentCatalog.get_garments_for_slot(slot, "female", "female")
 		if not available.is_empty():
