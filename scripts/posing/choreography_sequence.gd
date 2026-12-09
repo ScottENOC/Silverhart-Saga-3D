@@ -63,7 +63,7 @@ static func validate(sequence: Variant) -> Dictionary:
 	var repeats: Variant = data.get("repeat_count", 0)
 	if not (repeats is int) or int(repeats) < -1:
 		errors.append("repeat_count must be an integer >= 0; -1 means infinite")
-	if loop_mode == LOOP_NONE and int(repeats) != 0:
+	if loop_mode == LOOP_NONE and repeats is int and int(repeats) != 0:
 		errors.append("repeat_count must be zero when loop is 'none'")
 	if data.has("hold_final_pose") and not (data["hold_final_pose"] is bool):
 		errors.append("hold_final_pose must be a boolean")
@@ -188,7 +188,7 @@ static func _stable_sorted_events(events: Array) -> Array:
 	for i in range(events.size()):
 		indexed.append({"time": float(events[i]["at"]), "index": i, "event": events[i]})
 	indexed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return float(a["time"]) < float(b["time"]) or (is_equal_approx(float(a["time"]), float(b["time"])) and int(a["index"]) < int(b["index"]))
+		return float(a["time"]) < float(b["time"]) or (float(a["time"]) == float(b["time"]) and int(a["index"]) < int(b["index"]))
 	)
 	var sorted: Array = []
 	for entry in indexed:
