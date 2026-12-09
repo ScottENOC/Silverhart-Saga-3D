@@ -182,19 +182,19 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 
 
 static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
-	var opacity := 0.5 if garment_id == "bikini_top" else 1.0
+	var opacity := 0.9 if garment_id == "bikini_top" else 1.0
 	var regions: Dictionary = {}
 	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body", "waistband"]):
 		regions[region_id] = {
 			"material_id": "solid",
 			"colour_id": "black",
-			"colour": "#171717",
+			"colour": "#080808",
 			"opacity": opacity
 		}
 	var appearance := {
 		"material_id": "solid",
 		"colour_id": "black",
-		"colour": "#171717",
+		"colour": "#080808",
 		"opacity": opacity,
 		"regions": regions
 	}
