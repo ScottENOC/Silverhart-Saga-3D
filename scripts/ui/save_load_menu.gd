@@ -82,6 +82,8 @@ func _refresh_slots() -> void:
 	status_label.text = "This replaces your single run save and returns to the main menu." if ironman and mode == "save" else ("Choose a filename, then select an empty or existing slot." if mode == "save" else "Select a saved campaign. You can delete old saves here.")
 	for entry in save_manager.call("list_slots"):
 		var slot_id := String(entry.get("slot_id", ""))
+		if mode == "save" and not ironman and not slot_id.begins_with("slot_"):
+			continue
 		var metadata: Dictionary = entry.get("metadata", {})
 		var occupied := bool(entry.get("occupied", false))
 		var row := HBoxContainer.new()
