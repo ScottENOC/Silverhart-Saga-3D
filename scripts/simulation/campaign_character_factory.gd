@@ -130,8 +130,8 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
 		changed = true
-	# Wren's requested swimwear is her visible outfit. Keep replaced garments
-	# and armour in inventory rather than rendering them over the bikini.
+	# Wren's authored bra-and-skirt outfit is her visible outfit. Keep replaced garments
+	# and armour in inventory rather than rendering them over her chosen clothing.
 	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
@@ -142,7 +142,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
-			if equipped.get("garment_appearance", {}) != appearance:
+			if equipped.get("garment_appearance", {}) != appearance or String(equipped.get("garment_style_id", "")) != style_id:
 				equipped["garment_style_id"] = style_id
 				equipped["garment_appearance"] = appearance
 				state.equipped_item_data[slot] = equipped
@@ -162,7 +162,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 			if item.is_empty():
 				push_error("Wren starting garment item definition is missing: %s" % garment_id)
 				continue
-			item["garment_style_id"] = garment_id
+			item["garment_style_id"] = style_id
 			item["garment_appearance"] = appearance
 			if not state.add_inventory_item(item):
 				push_error("Could not add Wren's %s to inventory." % garment_id)
