@@ -56,7 +56,21 @@ static func get_garment_for_visual(visual_id: String) -> Dictionary:
 
 
 ## Default outer layers clear the corresponding foundation slot.
-const DEFAULT_FITS_OVER := {"shirt": ["underTop"], "pants": ["underBottom"]}
+const DEFAULT_FITS_OVER := {
+	"shirt": ["underTop"],
+	"pants": ["underBottom"],
+	"jacket": ["shirt", "underTop"],
+	"coat": ["shirt", "underTop"],
+	"robe": ["shirt", "underTop", "underBottom"],
+	"dress": ["underTop", "underBottom"]
+}
+const FALLBACK_WEAR_SLOTS := {
+	"shirt": "shirt", "uniform_shirt": "shirt", "fatigue_shirt": "shirt",
+	"pants": "pants", "trousers": "pants", "skirt": "pants",
+	"briefs": "underBottom", "lace_briefs": "underBottom", "fishnet_briefs": "underBottom", "bikini_bottom": "underBottom",
+	"bra": "underTop", "lace_bra": "underTop", "fishnet_bra": "underTop", "bikini_top": "underTop",
+	"jacket": "jacket", "coat": "coat", "robe": "robe", "dress": "dress"
+}
 
 
 static func get_garment_entry(garment_id: String) -> Dictionary:
@@ -65,7 +79,8 @@ static func get_garment_entry(garment_id: String) -> Dictionary:
 
 
 static func get_wear_slot(garment_id: String) -> String:
-	return String(get_garment_entry(garment_id).get("slot", ""))
+	var entry := get_garment_entry(garment_id)
+	return String(entry.get("slot", FALLBACK_WEAR_SLOTS.get(garment_id, "")))
 
 
 static func get_fits_over_slots(garment_id: String) -> Array[String]:
@@ -76,7 +91,8 @@ static func get_fits_over_slots(garment_id: String) -> Array[String]:
 		for slot in profile["fits_over_slots"]:
 			result.append(String(slot))
 	elif String(profile.get("layer_role", "")) != "foundation":
-		for slot in DEFAULT_FITS_OVER.get(String(entry.get("slot", "")), []):
+		var wear_slot := String(entry.get("slot", FALLBACK_WEAR_SLOTS.get(garment_id, "")))
+		for slot in DEFAULT_FITS_OVER.get(wear_slot, []):
 			result.append(String(slot))
 	return result
 
