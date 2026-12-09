@@ -1,7 +1,7 @@
 extends "res://scripts/world/campaign2_regional_world_stream.gd"
 class_name Campaign2CampaignTerrainStream
 
-const DRUID_GROVE_ACTOR_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_druid_grove_actor_runtime.gd")
+const WORLD_ACTOR_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_denning_troll_runtime.gd")
 ## Reuses the regional terrain renderer inside the authoritative main campaign.
 ## It deliberately does not create a second simulation, player, camera or UI.
 ## Hollowmere itself remains owned by its existing location presenter; all
@@ -46,7 +46,7 @@ func _ready() -> void:
 		return
 
 	_create_materials()
-	druid_grove_actor_runtime = DRUID_GROVE_ACTOR_RUNTIME_SCRIPT.new() as Node
+	druid_grove_actor_runtime = WORLD_ACTOR_RUNTIME_SCRIPT.new() as Node
 	var actor_runtime_configuration: Dictionary = druid_grove_actor_runtime.call(
 		"configure", campaign_simulation, terrain_data, self
 	)
@@ -55,7 +55,7 @@ func _ready() -> void:
 		druid_grove_actor_runtime.free()
 		druid_grove_actor_runtime = null
 	else:
-		druid_grove_actor_runtime.name = "DruidGroveActorRuntime"
+		druid_grove_actor_runtime.name = "Campaign2WorldActorRuntime"
 		add_child(druid_grove_actor_runtime)
 
 	var player_id := campaign_simulation.player_character_id
