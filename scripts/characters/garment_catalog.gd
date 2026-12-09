@@ -149,6 +149,27 @@ static func get_garment_for_equipped_item(item: Dictionary) -> Dictionary:
 			return by_item
 	return item.duplicate(true) if item.has("coverage_regions") or item.has("layer_order") or item.has("layer_mode_orders") or item.has("layer_mode_requirements") else {}
 
+static func get_fits_over_slots(item: Dictionary, equipment_slot: String = "") -> Array[String]:
+	var garment := get_garment_for_equipped_item(item)
+	var explicit: Variant = garment.get("fits_over_slots", item.get("fits_over_slots", null))
+	if explicit is Array:
+		var declared: Array[String] = []
+		for slot_value in explicit:
+			var slot_name := String(slot_value).strip_edges()
+			if not slot_name.is_empty() and not declared.has(slot_name):
+				declared.append(slot_name)
+		return declared
+	var slot := String(garment.get("slot", equipment_slot if not equipment_slot.is_empty() else item.get("equipment_slot", "")))
+	match slot:
+		"shirt":
+			return ["underTop"]
+		"pants", "skirt":
+			return ["underBottom"]
+		"armour":
+			return ["shirt", "pants", "underTop", "underBottom"]
+	return []
+
+
 static func get_coverage_regions_for_item(item: Dictionary) -> Array[String]:
 	var garment := get_garment_for_equipped_item(item)
 	var source: Variant = garment.get("coverage_regions", item.get("coverage_regions", []))
