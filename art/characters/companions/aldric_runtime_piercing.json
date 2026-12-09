@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "body_asset": "aldric.glb",
+  "piercing_mode": "runtime",
+  "profile_entries": [
+    "nipple_left",
+    "nipple_right"
+  ],
+  "fitting": "AccessoryAttachment",
+  "shaft_embed_percent": 80,
+  "skin_texture_sha256": "2640e514824d96a3d3f9570a489dc5ed16b54f3560732cd755e17746dbc4d86f",
+  "piercing_uv_anchors": {
+    "nipple_left": [
+      0.4370117,
+      0.3017578
+    ],
+    "nipple_right": [
+      0.3237305,
+      0.3032227
+    ]
+  }
+}

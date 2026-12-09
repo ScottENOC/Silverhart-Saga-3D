@@ -1,0 +1,90 @@
+name: Wren piercing visual diagnostic
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'art/characters/companions/*.glb'
+      - 'art/characters/companions/dagna.glb'
+      - 'art/characters/companions/reyna.glb'
+      - 'art/characters/companions/mirabel.glb'
+      - 'art/characters/companions/aldric.glb'
+      - 'tools/diagnostics/compare_ara_base_topology.py'
+      - 'art/characters/companions/*_runtime_piercing.json'
+      - 'scripts/characters/accessory_attachment.gd'
+      - 'scripts/presentation/ara_character_details.gd'
+      - 'scripts/presentation/ara_character_actor.gd'
+      - 'scripts/presentation/campaign_character_actor_factory.gd'
+      - 'tests/test_companion_texture_piercing_anchors.gd'
+      - 'tests/test_wren_runtime_piercing.gd'
+      - 'scripts/presentation/ara_character_details.gd'
+      - 'tests/render_wren_piercing_diagnostic.gd'
+      - 'tests/render_companion_piercing_diagnostics.gd'
+      - '.github/workflows/wren-piercing-visual.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  topology:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            art/characters/companions/wren.glb
+            art/characters/companions/dagna.glb
+            art/characters/companions/reyna.glb
+            art/characters/companions/mirabel.glb
+            art/characters/companions/aldric.glb
+            art/characters/companions/*_runtime_piercing.json
+            tools/diagnostics/compare_ara_base_topology.py
+          sparse-checkout-cone-mode: false
+      - name: Compare accepted companion topology with Ara MakeHuman base mesh
+        run: |
+          mkdir -p artifacts/ara-topology
+          result=0
+          python3 tools/diagnostics/compare_ara_base_topology.py > artifacts/ara-topology/topology-report.log 2>&1 || result=$?
+          cat artifacts/ara-topology/topology-report.log
+          exit $result
+      - name: Upload topology report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara-makehuman-topology-comparison
+          path: artifacts/ara-topology/
+          if-no-files-found: warn
+
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install display and software rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+      - name: Validate texture-UV piercing anchors across all accepted companions
+        run: godot --headless --path . --script res://tests/test_companion_texture_piercing_anchors.gd
+      - name: Render all companion piercing review views
+        run: |
+          mkdir -p artifacts/companion-piercing
+          xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/render_companion_piercing_diagnostics.gd
+          cp -R "$HOME/.local/share/godot/app_userdata/Silverhart Saga 3D/companion_piercing_diagnostics/." artifacts/companion-piercing/
+      - name: Upload companion review images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: companion-piercing-review-images
+          path: artifacts/companion-piercing/
+          if-no-files-found: warn

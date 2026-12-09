@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "body_asset": "reyna.glb",
+  "piercing_mode": "runtime",
+  "profile_entries": [
+    "nipple_left",
+    "nipple_right"
+  ],
+  "fitting": "AccessoryAttachment",
+  "shaft_embed_percent": 80,
+  "skin_texture_sha256": "9967394c7bf56a60a82a247e9bf19b476959e288104a28434f2e89c76e87ae6e",
+  "piercing_uv_anchors": {
+    "nipple_left": [
+      0.4345703,
+      0.3007812
+    ],
+    "nipple_right": [
+      0.3251953,
+      0.3007812
+    ]
+  }
+}

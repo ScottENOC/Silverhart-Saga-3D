@@ -9,7 +9,6 @@ const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monst
 const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const HOLLOWMERE_PROFILE_PATH := "res://art/characters/hollowmere/profiles.json"
-const WREN_PIERCING_CONFIG_PATH := "res://art/characters/companions/wren_runtime_piercing.json"
 const COMPANION_ASSETS := {
 	"wren_talbot": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
 	"wren": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
@@ -223,9 +222,40 @@ static func apply_npc_parameters(actor: Node3D, params: Dictionary) -> void:
 		else:
 			# Companion bodies keep their authored morphs, but piercings are runtime
 			# accessories so Wren and the player share the exact same fit code.
-			ara.apply_character_details({"piercings": params.get("piercings", [])})
+			var detail_profile: Dictionary = {"piercings": params.get("piercings", []).duplicate()}
+			var companion_config: Dictionary = ara.get_meta("companion_piercing_config", {})
+			if not companion_config.is_empty():
+				_merge_companion_piercing_config(detail_profile, companion_config)
+			ara.apply_character_details(detail_profile)
 
 
+
+
+static func _load_companion_piercing_config(model_path: String) -> Dictionary:
+	if not model_path.contains("/characters/companions/"):
+		return {}
+	var config_path := "res://art/characters/companions/%s_runtime_piercing.json" % model_path.get_file().get_basename()
+	var file := FileAccess.open(config_path, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	return parsed.duplicate(true) if parsed is Dictionary else {}
+
+
+static func _merge_companion_piercing_config(detail_profile: Dictionary, config: Dictionary) -> void:
+	detail_profile["shaft_embed_percent"] = float(config.get("shaft_embed_percent", 80.0))
+	var anchors: Variant = config.get("piercing_uv_anchors", {})
+	if anchors is Dictionary:
+		detail_profile["piercing_uv_anchors"] = anchors.duplicate(true)
+	var entries: Array = config.get("profile_entries", []).duplicate()
+	if entries.is_empty() and config.has("profile_entry"):
+		entries.append(String(config.get("profile_entry", "")))
+	var piercings: Array = detail_profile.get("piercings", []).duplicate()
+	for entry_variant in entries:
+		var entry := String(entry_variant)
+		if not entry.is_empty() and not piercings.has(entry):
+			piercings.append(entry)
+	detail_profile["piercings"] = piercings
 
 static func _companion_asset_definition(character_id: String) -> Dictionary:
 	return (COMPANION_ASSETS.get(character_id.to_lower(), {}) as Dictionary).duplicate(true)
@@ -385,17 +415,10 @@ static func _create_actor_presentation(
 		var detail_profile: Dictionary = appearance_profile.get("params", appearance_profile).duplicate(true)
 		if appearance_profile.has("character_details"):
 			detail_profile.merge(appearance_profile.get("character_details", {}), true)
-		if character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-			var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
-			if piercing_file != null:
-				var piercing_config: Variant = JSON.parse_string(piercing_file.get_as_text())
-				if piercing_config is Dictionary:
-					var entry := String(piercing_config.get("profile_entry", "nipple_left"))
-					detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
-					var piercings: Array = detail_profile.get("piercings", []).duplicate()
-					if not piercings.has(entry):
-						piercings.append(entry)
-					detail_profile["piercings"] = piercings
+		var companion_piercing_config := _load_companion_piercing_config(model_path)
+		if not companion_piercing_config.is_empty():
+			ara_model.set_meta("companion_piercing_config", companion_piercing_config.duplicate(true))
+			_merge_companion_piercing_config(detail_profile, companion_piercing_config)
 		if not detail_profile.get("piercings", []).is_empty() or not detail_profile.get("tattoos", []).is_empty():
 			ara_model.apply_character_details(detail_profile)
 

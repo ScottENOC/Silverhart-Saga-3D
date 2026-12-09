@@ -1493,6 +1493,7 @@ func _apply_appearance_details(profile: Dictionary) -> void:
 		"piercings": piercings,
 		"tattoos": tattoos,
 		"shaft_embed_percent": float(detail_profile.get("shaft_embed_percent", 80.0)),
+		"piercing_uv_anchors": detail_profile.get("piercing_uv_anchors", {}).duplicate(true),
 		"tattoo_ink": str(detail_profile.get("tattoo_ink", "#28252d"))
 	})
 
