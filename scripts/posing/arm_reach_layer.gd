@@ -243,10 +243,26 @@ func _drive_arm(side: StringName, goal: Dictionary, blend: float, delta: float) 
 	var bones := ArmRigBuilder.arm_bones(skeleton, side)
 	var chain := [bones["upper"], bones["fore"], bones["hand"]]
 	var before: Array = []
+	var before_global: Array = []
 	for bone in chain:
 		before.append(skeleton.get_bone_pose_rotation(bone))
+		before_global.append(skeleton.get_bone_global_pose(bone))
 	if not PoseApplier.apply_arm(skeleton, side, solved):
 		return
+	var after_apply: Array = []
+	var after_global: Array = []
+	for bone in chain:
+		after_apply.append(skeleton.get_bone_pose_rotation(bone))
+		after_global.append(skeleton.get_bone_global_pose(bone))
+	info["application_debug"] = {
+		"bones": chain.duplicate(),
+		"before_local_rotation": before,
+		"after_apply_local_rotation": after_apply,
+		"before_global_origin": before_global.map(func(pose: Transform3D) -> Vector3: return pose.origin),
+		"after_apply_global_origin": after_global.map(func(pose: Transform3D) -> Vector3: return pose.origin),
+		"amount": amount,
+	}
+	_results[side] = info
 	if amount < 1.0:
 		for i in range(chain.size()):
 			var after: Quaternion = skeleton.get_bone_pose_rotation(chain[i])
