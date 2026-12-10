@@ -143,7 +143,7 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 	if not gore.get("ok", false):
 		return gore
 	parts.append({"mesh": gore.mesh, "region": "gore"})
-	var band := _build_band(body, radial, left_build)
+	var band := _build_band(body, radial, left_build, band_cm)
 	if not band.get("ok", false):
 		return band
 	parts.append({"mesh": band.mesh, "region": "band"})
@@ -152,7 +152,7 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 		return clasp
 	parts.append({"mesh": clasp.mesh, "region": "clip"})
 	if not strapless:
-		var straps := _build_shoulder_straps(body, radial, builds, skin_points, skin_normals, strap_cm, left_build)
+		var straps := _build_shoulder_straps(body, radial, builds, skin_points, skin_normals, strap_cm)
 		if not straps.get("ok", false):
 			return straps
 		parts.append({"mesh": straps.mesh, "region": "straps"})
@@ -188,7 +188,7 @@ static func _fill_grid(grid: Array, fallback: Callable) -> Array:
 	var rows := grid.size()
 	if rows == 0:
 		return grid
-	var columns := (grid[0] as Array).size()
+	var columns: int = grid[0].size()
 	for _pass in range(14):
 		var missing := 0
 		for row_index in range(rows):
@@ -234,39 +234,47 @@ static func _build_gore(left_inner: Array, right_inner: Array) -> Dictionary:
 	return AraRuntimeProjection.grid_mesh(rows, 0.12)
 
 
-static func _build_band(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, left_build: Dictionary) -> Dictionary:
+static func _build_band(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, left_build: Dictionary, band_cm: float) -> Dictionary:
 	var half_width := float(left_build.x_outer)
 	var depth := float(left_build.depth)
 	var y_top_front := float(left_build.centre_y) - 0.55 * depth
-	var width := CM * clampf(float(left_build.get("band_cm", 3.5)), 1.0, 8.0)
-	# The width is supplied by the caller through the body landmark metadata only for this helper;
-	# the caller sets it immediately before invoking the builder.
-	width = float(left_build.get("band_width", width))
+	var width := CM * clampf(band_cm, 1.0, 8.0)
 	var y_bottom := y_top_front - width
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
 	var theta_outer := atan2(half_width, float(left_build.anchor_z) - torso_z)
 	var gap_half := 0.07
 	var column_count := 200
 	var row_count := maxi(4, roundi(width / (0.7 * CM)))
-	var rows: Array = []
+	var thetas: Array[float] = []
+	for column in range(column_count):
+		thetas.append(-PI + gap_half + ((TAU - 2.0 * gap_half) * float(column) / float(column_count - 1)))
+	var grid: Array = []
+	var directions: Array = []
 	for row_index in range(row_count):
-		var row: Array[Vector3] = []
+		var row: Array = []
+		var direction_row: Array[Vector3] = []
 		var vertical := float(row_index) / float(row_count - 1)
-		for column in range(column_count):
-			var theta := -PI + gap_half + ((TAU - 2.0 * gap_half) * float(column) / float(column_count - 1))
+		for theta in thetas:
 			var y := lerpf(y_bottom, _band_top_at(theta, y_top_front, depth, theta_outer), vertical)
 			var direction := Vector3(sin(theta), 0.0, cos(theta))
 			var hit := radial.hit(Vector3(0.0, y, torso_z), direction)
-			if hit.is_empty():
-				var fallback := radial.nearest(Vector3(direction.x * 1.2, y, torso_z + direction.z * 1.2))
-				if fallback.is_empty():
-					return _failure("Bra underband could not fit around the wearer's torso.")
-				row.append(fallback.p + fallback.n.normalized() * (0.3 * CM))
-			else:
-				row.append(hit.p + direction * (0.3 * CM))
-		rows.append(row)
-	return AraRuntimeProjection.grid_mesh(rows, 0.12)
-
+			row.append(hit.get("p", null) if not hit.is_empty() else null)
+			direction_row.append(direction)
+		grid.append(row)
+		directions.append(direction_row)
+	var filled := _fill_grid(grid, func(_row: int, column: int) -> Vector3:
+		var theta: float = thetas[column]
+		return Vector3(sin(theta) * 13.0 * CM, y_bottom, torso_z + cos(theta) * 11.0 * CM)
+	)
+	var band_points: Array = []
+	for row_index in range(filled.size()):
+		var row: Array[Vector3] = []
+		for column in range(filled[row_index].size()):
+			var point: Vector3 = filled[row_index][column]
+			var direction: Vector3 = directions[row_index][column]
+			row.append(point + direction * (0.3 * CM))
+		band_points.append(row)
+	return AraRuntimeProjection.grid_mesh(band_points, 0.12)
 
 static func _band_top_at(theta: float, y_top_front: float, depth: float, theta_outer: float) -> float:
 	var angle := absf(theta)
@@ -281,9 +289,9 @@ static func _build_clasp(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, l
 	var y_top_front := float(left_build.centre_y) - 0.55 * float(left_build.depth)
 	var y_mid := y_top_front - CM * band_cm * 0.5
 	var hit := radial.hit(Vector3(0.0, y_mid, torso_z), Vector3(0.0, 0.0, -1.0))
-	var centre := hit.p if not hit.is_empty() else Vector3(0.0, y_mid, torso_z - CM * 10.0)
-	var z_front := centre.z - CM * 0.35
-	var z_back := z_front - CM * 0.35
+	var centre: Vector3 = hit.get("p", Vector3(0.0, y_mid, torso_z - CM * 10.0))
+	var z_front: float = centre.z - CM * 0.35
+	var z_back: float = z_front - CM * 0.35
 	var front_rect: Array[Vector3] = [
 		Vector3(-half_width, centre.y - half_height, z_front),
 		Vector3(half_width, centre.y - half_height, z_front),
@@ -307,36 +315,78 @@ static func _build_clasp(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, l
 	return {"ok": true, "mesh": merged}
 
 
-static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, builds: Array, skin_points: Array[Vector3], skin_normals: Array[Vector3], width_cm: float, left_build: Dictionary) -> Dictionary:
+static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, builds: Array, skin_points: Array[Vector3], skin_normals: Array[Vector3], width_cm: float) -> Dictionary:
+	if builds.size() < 2:
+		return _failure("Bra shoulder straps require two cups.")
 	var meshes: Array = []
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
+	var left_shoulder := body.joint("upperarm01.L____head")
+	var right_shoulder := body.joint("upperarm01.R____head")
+	var shoulder_x := (absf(left_shoulder.x) + absf(right_shoulder.x)) * 0.5
+	var left_build: Dictionary = builds[0] if int(builds[0].side) > 0 else builds[1]
+	var theta_outer := atan2(float(left_build.x_outer), float(left_build.anchor_z) - torso_z)
 	for cup_build in builds:
 		var side := int(cup_build.side)
 		var outer: Array = cup_build.outer
 		var top_row: Array = outer[outer.size() - 1]
 		var top: Vector3 = top_row[roundi(0.6 * float(top_row.size() - 1))]
-		var shoulder_joint := body.joint("upperarm01.%s____head" % ("L" if side > 0 else "R"))
-		var shoulder := shoulder_joint
-		if shoulder == Vector3.ZERO:
-			shoulder = Vector3(float(side) * 0.45, float(body.landmarks.get("neck_y", top.y)) - 0.4, torso_z)
+		var shoulder_x_target := float(side) * shoulder_x * 0.55
+		var shoulder := Vector3(shoulder_x_target, float(body.landmarks.get("neck_y", top.y)) - 4.0 * CM, torso_z)
+		var shoulder_found := false
+		for point in skin_points:
+			if signf(point.x) != float(side) or absf(point.x - shoulder_x_target) > 1.5 * CM or absf(point.z - torso_z) > 5.0 * CM:
+				continue
+			if not shoulder_found or point.y > shoulder.y:
+				shoulder = point
+				shoulder_found = true
 		var theta_back := PI - 0.4 if side > 0 else -(PI - 0.4)
 		var direction := Vector3(sin(theta_back), 0.0, cos(theta_back))
-		var band_y := float(cup_build.centre_y) - 0.55 * float(cup_build.depth) + 0.2 * CM
+		var band_y := _band_top_at(theta_back, float(left_build.centre_y) - 0.55 * float(left_build.depth), float(left_build.depth), theta_outer) + 0.2 * CM
 		var hit := radial.hit(Vector3(0.0, band_y, torso_z), direction)
-		if hit.is_empty():
-			return _failure("Bra shoulder strap could not reach the rear underband.")
-		var back_anchor: Vector3 = hit.p + direction * (0.3 * CM)
+		var back_anchor: Vector3 = hit.p + direction * (0.3 * CM) if not hit.is_empty() else Vector3(float(side) * 5.0 * CM, band_y, torso_z - 10.0 * CM)
 		var mid_a := top.lerp(shoulder, 0.5)
 		var mid_b := shoulder.lerp(back_anchor, 0.5)
 		var keys: Array[Vector3] = [top, mid_a, shoulder, mid_b, back_anchor]
 		var line := AraRuntimeBikiniTopGeometry._spline(keys, 12)
 		line = AraRuntimeBikiniTopGeometry._lay_on(skin_points, skin_normals, line, 0.3 * CM, 8)
-		var strap := AraRuntimeCordGeometry.build(line, maxf(0.012, width_cm * CM * 0.42), false, 6)
+		var strap_normals: Array[Vector3] = []
+		for point in line:
+			var nearest_index := AraRuntimeBikiniTopGeometry._nearest_skin(skin_points, skin_normals, point, 0)
+			strap_normals.append(skin_normals[nearest_index].normalized() if nearest_index >= 0 else Vector3.BACK)
+		var strap := _build_ribbon(line, strap_normals, width_cm * CM, 0.12 * CM)
 		if not strap.get("ok", false):
 			return _failure(String(strap.get("error", "Could not build a bra shoulder strap.")))
 		meshes.append(strap.mesh)
 	return {"ok": true, "mesh": _merge_meshes(meshes)}
 
+
+static func _build_ribbon(line: Array[Vector3], normals: Array[Vector3], width: float, thickness: float) -> Dictionary:
+	if line.size() < 2 or line.size() != normals.size():
+		return _failure("Bra ribbon requires matching path and normal samples.")
+	var rings: Array = []
+	var half_width := maxf(0.001, width * 0.5)
+	var half_thickness := maxf(0.0005, thickness * 0.5)
+	for index in range(line.size()):
+		var previous: Vector3 = line[maxi(0, index - 1)]
+		var following: Vector3 = line[mini(line.size() - 1, index + 1)]
+		var tangent := (following - previous).normalized()
+		var normal: Vector3 = normals[index].normalized()
+		if normal.length_squared() < 1.0e-12:
+			normal = Vector3.BACK
+		var across := tangent.cross(normal).normalized()
+		if across.length_squared() < 1.0e-12:
+			across = tangent.cross(Vector3.UP).normalized()
+		if across.length_squared() < 1.0e-12:
+			across = Vector3.RIGHT
+		var point: Vector3 = line[index]
+		var ring: Array[Vector3] = [
+			point - across * half_width + normal * half_thickness,
+			point + across * half_width + normal * half_thickness,
+			point + across * half_width - normal * half_thickness,
+			point - across * half_width - normal * half_thickness
+		]
+		rings.append(ring)
+	return AraRuntimeRingGeometry.loft_rings(rings, {"closed_around": true, "tile_u": 0.1, "tile_v": 0.1})
 
 static func _merge_meshes(meshes: Array) -> Dictionary:
 	var parts: Array[Dictionary] = []
