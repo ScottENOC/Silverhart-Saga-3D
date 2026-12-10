@@ -2,6 +2,7 @@ extends Node
 
 const MULTISTORY_REGISTRY = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+const CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 
 var failures := 0
 
