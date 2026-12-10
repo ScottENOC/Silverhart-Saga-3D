@@ -15,8 +15,7 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 	var params := PARAMS.normalize(partial_params)
 	var top_y := float(body.landmarks.get("neck_y", 0.0)) - 0.10
 	var hem_y := top_y - float(params.hem_height) * 0.1
-	var hip_y := float(body.landmarks.get("hip_y", 0.0))
-	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
+		var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
 	if hem_y < ankle_y - 0.8:
 		return _failure("Requested dress hem extends more than 8 cm below the ankle.")
 	if hem_y >= top_y:
@@ -47,7 +46,7 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		})
 		if ring.is_empty():
 			return _failure("Could not construct torso ring %d/%d at y=%.4f." % [row, ring_count, y])
-		_apply_hem_shape(ring, progress, params, Vector3(0.0, y, float(body.landmarks.torso_z)), top_y - hem_y)
+		_apply_hem_shape(ring, progress, params, Vector3(0.0, y, float(body.landmarks.torso_z)) )
 		if row == 0:
 			_apply_neckline_edge(ring, params, Vector3(0.0, y, float(body.landmarks.torso_z)))
 		rings.append(ring)
@@ -160,7 +159,7 @@ static func _adaptive_ring(points: Array[Vector3], origin: Vector3, options: Dic
 	return []
 
 
-static func _apply_hem_shape(ring: Array[Vector3], progress: float, params: Dictionary, centre: Vector3, total_height: float) -> void:
+static func _apply_hem_shape(ring: Array[Vector3], progress: float, params: Dictionary, centre: Vector3) -> void:
 	var curve := float(params.hem_curve) * 0.025 * progress
 	var tilt := float(params.hem_tilt) * 0.025 * progress
 	for index in range(ring.size()):
