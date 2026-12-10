@@ -90,3 +90,5 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_adapter.gd
       - name: Test named skin binds on Wren's imported model
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skin_bind_names.gd
+
+# Keep this workflow active for automatic push and dependent-branch PR validation.
