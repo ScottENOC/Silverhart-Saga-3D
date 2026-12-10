@@ -10,6 +10,7 @@ func _run() -> void:
 	_test_two_participant_contact()
 	_test_three_participant_group()
 	_test_shared_participant_multiple_contacts()
+	_test_rebound_and_recovery()
 	_test_fixed_participant_and_validation()
 	_test_cleanup()
 	_finish()
@@ -53,6 +54,28 @@ func _test_shared_participant_multiple_contacts() -> void:
 	var result: Dictionary = group.solve(64, 0.001)
 	_check(bool(result.get("ok", false)), "multi-contact solve succeeds")
 	_check(result["contacts"].size() == 3, "one participant can take part in multiple contacts")
+
+func _test_rebound_and_recovery() -> void:
+	var group = CONTACT_GROUP.new()
+	var zero := func() -> Vector3: return Vector3.ZERO
+	group.register_participant("first", zero, 0.1)
+	group.register_participant("second", zero, 0.1)
+	group.add_contact("first", "second")
+	var base: Dictionary = group.solve()
+	var base_distance := (base["positions"]["first"] as Vector3).distance_to(base["positions"]["second"] as Vector3)
+	_check(group.trigger_rebound("first", "second", 0.12, 0.2).ok, "trigger impact rebound")
+	var impact: Dictionary = group.solve()
+	var impact_distance := (impact["positions"]["first"] as Vector3).distance_to(impact["positions"]["second"] as Vector3)
+	_check(impact_distance > base_distance + 0.1, "rebound separates the contact anchors")
+	_check(group.advance_rebounds(0.1).ok, "advance rebound envelope")
+	var recovery: Dictionary = group.solve()
+	var recovery_distance := (recovery["positions"]["first"] as Vector3).distance_to(recovery["positions"]["second"] as Vector3)
+	_check(recovery_distance < impact_distance and recovery_distance > base_distance, "rebound smoothly recovers toward contact")
+	_check(group.advance_rebounds(0.2).ok, "finish rebound envelope")
+	var settled: Dictionary = group.solve()
+	var settled_distance := (settled["positions"]["first"] as Vector3).distance_to(settled["positions"]["second"] as Vector3)
+	_check(absf(settled_distance - base_distance) < 0.001, "contact constraint remains after rebound recovery")
+
 
 func _test_fixed_participant_and_validation() -> void:
 	var group = CONTACT_GROUP.new()
