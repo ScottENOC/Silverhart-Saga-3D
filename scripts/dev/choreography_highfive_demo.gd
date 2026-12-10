@@ -71,6 +71,19 @@ func get_shared_registry() -> RefCounted:
 func is_rebound_triggered() -> bool:
 	return _rebound_triggered
 
+## True only once both arm solvers have a valid, fully blended live reach.
+## Contact must not be inferred from the characters' idle hand positions.
+func are_both_hands_reaching() -> bool:
+	return _hand_reach_is_ready("wren", "right") and _hand_reach_is_ready("reyna", "left")
+
+func _hand_reach_is_ready(actor_id: String, side: String) -> bool:
+	if not poses.has(actor_id):
+		return false
+	var snapshot: Dictionary = poses[actor_id].call("status")
+	var reaches: Dictionary = snapshot.get("reach", {})
+	var reach: Dictionary = reaches.get(side, {})
+	return bool(reach.get("valid", false)) and float(reach.get("blend", 0.0)) >= 0.9
+
 func get_contact_distance_at_impact() -> float:
 	return _contact_distance_at_impact
 
@@ -107,10 +120,12 @@ func _setup_demo() -> void:
 		return
 	if not await _setup_actor("reyna", MALE_BODY, "male", Vector3(0.48, 0.0, 0.0), PI * 0.5):
 		return
-	var wren_goal := func() -> Vector3: return Vector3(0.0, 1.35, 0.0)
-	var reyna_goal := func() -> Vector3: return Vector3(0.0, 1.35, 0.0)
-	var first: Dictionary = contact_group.call("register_participant", "wren.right", wren_goal, 0.07)
-	var second: Dictionary = contact_group.call("register_participant", "reyna.left", reyna_goal, 0.07)
+	var wren_goal := func() -> Vector3: return Vector3(0.0, 1.45, 0.0)
+	var reyna_goal := func() -> Vector3: return Vector3(0.0, 1.45, 0.0)
+	# The measured fingertip anchors have a small residual offset from the IK goal.
+	# A 0.085 m radius leaves a visible safety margin instead of allowing the tips to cross.
+	var first: Dictionary = contact_group.call("register_participant", "wren.right", wren_goal, 0.085)
+	var second: Dictionary = contact_group.call("register_participant", "reyna.left", reyna_goal, 0.085)
 	if not bool(first.get("ok", false)) or not bool(second.get("ok", false)):
 		_fail("Could not register high-five contact anchors: " + str([first, second]))
 		return
@@ -214,7 +229,7 @@ func _build_sequence() -> Dictionary:
 	return {"name": "wren-reyna-contact-aware-high-five", "duration": 2.65, "events": events}
 
 func _check_for_hand_contact() -> void:
-	if not _demo_ready or _rebound_triggered:
+	if not _demo_ready or _rebound_triggered or not are_both_hands_reaching():
 		return
 	var distance := current_hand_distance()
 	if distance < 0.0 or distance > 0.22:
