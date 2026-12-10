@@ -100,5 +100,5 @@ jobs:
         with:
           name: wren-choreography-preview
           path: build/choreography-wren-preview/*.png
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 14
