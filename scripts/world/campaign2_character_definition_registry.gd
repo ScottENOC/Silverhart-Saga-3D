@@ -124,25 +124,23 @@ func _merge_supplemental_character_profile(value: Variant) -> void:
 	if not _characters.has(character_id):
 		_register_character(normalized)
 		return
-	# Explicit aliases may contribute older, more complete appearance data.
-	# Merge nested appearance fields rather than letting a sparse alias record
-	# erase source-authored details from the canonical profile.
-	if source_id != character_id or _has_character_alias(character_id):
-		var existing: Dictionary = _characters[character_id]
-		var merged: Dictionary = existing.duplicate(true)
-		for key in normalized:
-			if key == "appearance" and normalized[key] is Dictionary:
-				var appearance: Dictionary = merged.get("appearance", {}).duplicate(true)
-				for appearance_key in normalized[key]:
-					appearance[appearance_key] = normalized[key][appearance_key]
-				merged["appearance"] = appearance
-			else:
-				merged[key] = normalized[key]
-		if existing.has("position"):
-			merged["position"] = existing["position"]
-		_characters[character_id] = merged
-		return
-	validation_errors.append("Duplicate supplemental character profile: %s" % source_id)
+	# Supplemental profiles enrich actors already present in legacy settlement
+	# layouts as well as actors introduced only by the supplemental catalogue.
+	# Merge nested appearance fields and retain layout-authored placement so a
+	# second source for the same stable identity is enrichment, not duplication.
+	var existing: Dictionary = _characters[character_id]
+	var merged: Dictionary = existing.duplicate(true)
+	for key in normalized:
+		if key == "appearance" and normalized[key] is Dictionary:
+			var appearance: Dictionary = merged.get("appearance", {}).duplicate(true)
+			for appearance_key in normalized[key]:
+				appearance[appearance_key] = normalized[key][appearance_key]
+			merged["appearance"] = appearance
+		else:
+			merged[key] = normalized[key]
+	if existing.has("position"):
+		merged["position"] = existing["position"]
+	_characters[character_id] = merged
 
 
 func _has_character_alias(canonical_id: String) -> bool:
