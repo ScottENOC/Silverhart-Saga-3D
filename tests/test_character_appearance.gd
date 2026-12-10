@@ -4,7 +4,7 @@ func _initialize() -> void:
 	await _test_player_male_anatomy_creation_save_restore()
 	await _test_creator_preview_faces_camera()
 	_test_appearance_save_reload_and_material_application()
-	_test_materials_are_not_shared_between_characters()
+	await _test_materials_are_not_shared_between_characters()
 	_test_accessory_socket_attach_and_remove()
 	_test_campaign_character_actor_factory()
 	_test_shared_ara_npc_models_and_wren_appearance()
@@ -24,6 +24,7 @@ func _test_player_male_anatomy_creation_save_restore() -> void:
 	var creator: Variant = creator_script.new()
 	creator.preview_enabled = false
 	root.add_child(creator)
+	await process_frame
 	assert(creator.male_anatomy_length_slider != null)
 	assert(creator.male_anatomy_girth_slider != null)
 	creator.body_variant_select.select(1)
@@ -54,6 +55,7 @@ func _test_player_male_anatomy_creation_save_restore() -> void:
 	var restored: Variant = creator_script.new()
 	restored.preview_enabled = false
 	root.add_child(restored)
+	await process_frame
 	assert(restored.body_variant_select.get_item_text(restored.body_variant_select.selected) == "Male")
 	assert(restored.male_anatomy_section.visible, "Male anatomy controls must be visible after restoring a male profile")
 	assert(is_equal_approx(restored.male_anatomy_length_slider.value, 0.25))
@@ -84,6 +86,7 @@ func _test_creator_preview_faces_camera() -> void:
 	var creator: Variant = creator_script.new()
 	creator.preview_enabled = false
 	root.add_child(creator)
+	await process_frame
 	assert(creator.preview_actor != null, "Character creator must construct its preview actor")
 	assert(absf(absf(creator.preview_actor.rotation.y) - PI) < 0.001,
 		"Character creator preview must cancel the gameplay model's 180-degree yaw correction")
@@ -157,10 +160,10 @@ func _test_appearance_save_reload_and_material_application() -> void:
 	appearance.apply_to(body)
 	var dyed_bra := bra.get_active_material(0) as StandardMaterial3D
 	var dyed_briefs := briefs.get_active_material(0) as StandardMaterial3D
-	assert(dyed_bra.albedo_color.is_equal_approx(appearance.bra_tint))
+	assert(dyed_bra.albedo_color.is_equal_approx(Color(appearance.bra_tint.r, appearance.bra_tint.g, appearance.bra_tint.b, 0.6)))
 	assert(is_equal_approx(dyed_bra.albedo_color.a, 0.6))
 	assert(not bra.visible)
-	assert(dyed_briefs.albedo_color.is_equal_approx(appearance.briefs_tint))
+	assert(dyed_briefs.albedo_color.is_equal_approx(Color(appearance.briefs_tint.r, appearance.briefs_tint.g, appearance.briefs_tint.b, 0.8)))
 	assert(is_equal_approx(dyed_briefs.albedo_color.a, 0.8))
 
 	var path := "user://character_appearance_test.json"
@@ -179,8 +182,8 @@ func _test_appearance_save_reload_and_material_application() -> void:
 	assert(restored.tattoo_ids == appearance.tattoo_ids)
 	restored.apply_to(body)
 	assert(not bra.visible)
-	assert((bra.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(appearance.bra_tint))
-	assert((briefs.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(appearance.briefs_tint))
+	assert((bra.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(Color(appearance.bra_tint.r, appearance.bra_tint.g, appearance.bra_tint.b, 0.6)))
+	assert((briefs.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(Color(appearance.briefs_tint.r, appearance.briefs_tint.g, appearance.briefs_tint.b, 0.8)))
 	var after_reload := shirt.get_active_material(0) as StandardMaterial3D
 	assert(after_reload.albedo_color.r == appearance.shirt_tint.r)
 	assert(is_equal_approx(after_reload.albedo_color.a, 0.35))
@@ -200,6 +203,8 @@ func _test_materials_are_not_shared_between_characters() -> void:
 	b.mesh = shared_mesh
 	var root_a := Node3D.new()
 	var root_b := Node3D.new()
+	root.add_child(root_a)
+	root.add_child(root_b)
 	root_a.add_child(a)
 	root_b.add_child(b)
 
@@ -212,17 +217,27 @@ func _test_materials_are_not_shared_between_characters() -> void:
 	assert((a.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(Color.RED))
 	assert((b.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(Color.BLUE))
 	assert(shared_material.albedo_color.is_equal_approx(Color.WHITE))
-	root_a.free()
-	root_b.free()
+	root_a.queue_free()
+	root_b.queue_free()
+	await process_frame
 
 func _test_accessory_socket_attach_and_remove() -> void:
 	var character := Node3D.new()
+	var body_surface := MeshInstance3D.new()
+	body_surface.name = "BodySurface"
+	body_surface.mesh = BoxMesh.new()
+	character.add_child(body_surface)
 	var socket := Node3D.new()
 	socket.name = "SOCKET_Earring_L"
 	character.add_child(socket)
-	for socket_name in ["SOCKET_Nipple_L", "SOCKET_Nipple_R", "SOCKET_ClitoralHood"]:
+	for socket_data in [
+		{"name": "SOCKET_Nipple_L", "position": Vector3(-0.18, 0.05, 0.5)},
+		{"name": "SOCKET_Nipple_R", "position": Vector3(0.18, 0.05, 0.5)},
+		{"name": "SOCKET_ClitoralHood", "position": Vector3(0.0, -0.2, 0.5)}
+	]:
 		var piercing_socket := Node3D.new()
-		piercing_socket.name = socket_name
+		piercing_socket.name = socket_data["name"]
+		piercing_socket.position = socket_data["position"]
 		character.add_child(piercing_socket)
 
 	var accessory_root := Node3D.new()
@@ -240,11 +255,10 @@ func _test_accessory_socket_attach_and_remove() -> void:
 	for piercing_id in ["nipple_piercing_left", "nipple_piercing_right", "clitoral_hood_piercing"]:
 		var piercing := AccessoryAttachment.attach_piercing(character, piercing_id)
 		assert(piercing != null)
-		if piercing_id == "clitoral_hood_piercing":
-			assert(piercing.mesh is ArrayMesh)
-			assert(piercing.get_child_count() == 2)
-		else:
-			assert(piercing.mesh is TorusMesh)
+		var shaft := piercing.get_node_or_null("BarbellShaft") as MeshInstance3D
+		assert(shaft != null and shaft.mesh is SphereMesh, "Piercings must use the measured-body barbell assembly")
+		assert(piercing.get_child_count() == 3, "A barbell assembly contains its shaft and two end beads")
+		assert(piercing.has_meta("body_surface_point"), "Piercing fit must record its measured body contact point")
 		assert(str(piercing.get_meta("accessory_id")) == piercing_id)
 		assert(AccessoryAttachment.remove_by_id(character, piercing_id))
 	character.free()
