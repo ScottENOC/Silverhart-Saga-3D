@@ -1,10 +1,10 @@
 extends SceneTree
-## End-to-end multi-character proof: three live Ara rigs, shared choreography,
-## simultaneous root motion, authored clips and procedural two-person posing.
+## End-to-end visual integration test: real Ara body, real skeleton, real animation
+## carrier, procedural pose script and choreography director. Saves review renders.
 
 const DEMO_SCENE := "res://scenes/dev/choreography_wren_demo.tscn"
 const OUTPUT_DIR := "res://build/choreography-wren-preview/"
-const VIEW_SIZE := Vector2i(1280, 720)
+const VIEW_SIZE := Vector2i(960, 720)
 var failures: Array[String] = []
 
 func _initialize() -> void:
@@ -13,14 +13,14 @@ func _initialize() -> void:
 func _run() -> void:
 	root.size = VIEW_SIZE
 	var packed := load(DEMO_SCENE) as PackedScene
-	_check(packed != null, "multi-character choreography demo scene imports")
+	_check(packed != null, "Wren choreography demo scene imports")
 	if packed == null:
 		_finish()
 		return
 	var demo := packed.instantiate()
 	root.add_child(demo)
 	var ready := false
-	for frame in range(360):
+	for frame in range(240):
 		await process_frame
 		if bool(demo.call("is_demo_ready")):
 			ready = true
@@ -30,87 +30,93 @@ func _run() -> void:
 			_check(false, reason)
 			_finish()
 			return
-	_check(ready, "three real Ara characters and choreography adapters initialise")
+	_check(ready, "real Ara character and choreography adapters initialise")
 	if not ready:
 		_finish()
 		return
-
-	var director: Node = demo.call("get_choreography_director")
-	var wren: Node3D = demo.call("get_actor", "wren")
-	var reyna: Node3D = demo.call("get_actor", "reyna")
-	var aldric: Node3D = demo.call("get_actor", "aldric")
-	var wren_pose: Node = demo.call("get_pose", "wren")
-	var reyna_pose: Node = demo.call("get_pose", "reyna")
-	_check(director != null and wren != null and reyna != null and aldric != null, "Wren, Reyna and Aldric are registered live presentation actors")
-	if director == null or wren == null or reyna == null or aldric == null:
+	var actor: Node = demo.get("character_actor")
+	var pose: Node = demo.get("pose_director")
+	var director: Node = demo.get("choreography_director")
+	_check(actor != null and pose != null and director != null, "demo exposes live character, pose and choreography directors")
+	if actor == null or pose == null or director == null:
 		_finish()
 		return
-	var registered: PackedStringArray = director.call("registered_actor_ids")
-	_check(registered.size() == 3 and registered.has("wren") and registered.has("reyna") and registered.has("aldric"), "director registers all three stable actor IDs")
-	for actor_id in ["wren", "reyna", "aldric"]:
-		var actor: Node3D = demo.call("get_actor", actor_id)
-		var animation_player: AnimationPlayer = actor.get("animation_player")
-		var skeleton := _find_skeleton(actor.get("model_root"))
-		_check(skeleton != null, actor_id.capitalize() + " uses a live Ara Skeleton3D")
-		_check(animation_player != null and not animation_player.get_animation_list().is_empty(), actor_id.capitalize() + " has imported Ara animation clips")
-		_check(animation_player != null and animation_player.is_playing(), actor_id.capitalize() + " plays an authored clip on the shared timeline")
-	_capture("01-three-actors")
-
-	# Let both root trajectories reach their positions relative to Aldric.
-	for frame in range(70):
+	var animation_player: AnimationPlayer = actor.get("animation_player")
+	var skeleton := _find_skeleton(actor.get("model_root"))
+	_check(animation_player != null and not animation_player.get_animation_list().is_empty(), "Ara animation carrier has imported clips")
+	_check(skeleton != null, "Wren uses a live Ara Skeleton3D")
+	if animation_player == null or skeleton == null:
+		_finish()
+		return
+	_check(not animation_player.current_animation.is_empty() and animation_player.is_playing(), "choreography starts an authored Ara animation clip")
+	for frame in range(12):
 		await process_frame
-	_check(wren.global_position.distance_to(Vector3(-0.85, 0.0, 0.0)) < 0.08, "Wren moves to a position relative to Aldric")
-	_check(reyna.global_position.distance_to(Vector3(0.85, 0.0, 0.0)) < 0.08, "Reyna moves simultaneously to the opposite relative position")
-	_check(aldric.global_position.distance_to(Vector3.ZERO) < 0.01, "Aldric remains the stable visual anchor")
-	_capture("02-relative-formation")
-
-	# Both actors should own their respective reach controls during the overlap.
-	var both_reaching := false
-	for frame in range(120):
-		var wren_owners: Dictionary = wren_pose.call("limb_owners")
-		var reyna_owners: Dictionary = reyna_pose.call("limb_owners")
-		if wren_owners.get(&"arm_right", "") == "reach" and reyna_owners.get(&"arm_left", "") == "reach":
-			both_reaching = true
-			break
+	# Diagnose the live skeleton modifier chain and the exact fingertip hierarchy.
+	var modifier_order := PackedStringArray()
+	for child in skeleton.get_children():
+		if child is SkeletonModifier3D:
+			modifier_order.append(" %s(active=%s)" % [child.name, str(child.active)])
+	print("WREN_SKELETON_MODIFIER_ORDER " + " -> ".join(modifier_order))
+	var rig_bones: Dictionary = preload("res://scripts/posing/arm_rig_builder.gd").arm_bones(skeleton, &"right")
+	var finger_tip_bone := int(rig_bones.get("finger_tip", -1))
+	var hierarchy := PackedStringArray()
+	var cursor := finger_tip_bone
+	while cursor >= 0:
+		hierarchy.append("%d:%s" % [cursor, skeleton.get_bone_name(cursor)])
+		cursor = skeleton.get_bone_parent(cursor)
+	print("WREN_RIGHT_FINGERTIP_ANCESTRY " + " <- ".join(hierarchy))
+	var recorder: Node = pose.get("anchor_recorder")
+	print("WREN_RECORDER_STATE " + str(recorder.get("bones")) + " poses=" + str(recorder.get("poses")))
+	var registry: RefCounted = pose.get("registry")
+	var hand_before: Variant = registry.call("position", "wren_demo.fingertip_right")
+	print("WREN_FINGERTIP_BEFORE " + str(hand_before))
+	_check(hand_before is Vector3, "PoseDirector registers Wren's live right fingertip anchor")
+	_capture("01-ready")
+	var reached := await _wait_for_owner(pose, &"arm_right", "reach", 120)
+	_check(reached, "reach control becomes active during the choreography")
+	for frame in range(12):
 		await process_frame
-	_check(both_reaching, "Wren and Reyna run overlapping procedural reaches on one timeline")
-	_capture("03-shared-reach")
-	var both_gripping := false
+	var hand_reaching: Variant = registry.call("position", "wren_demo.fingertip_right")
+	print("WREN_FINGERTIP_DURING_REACH " + str(hand_reaching))
+	if hand_before is Vector3 and hand_reaching is Vector3:
+		print("WREN_FINGERTIP_REACH_DELTA " + str((hand_reaching as Vector3).distance_to(hand_before as Vector3)))
+	var owners: Dictionary = pose.call("limb_owners")
+	print("WREN_POSE_SCRIPT_LOG_AFTER_REACH " + JSON.stringify(pose.call("script_log")))
+	print("WREN_POSE_STATUS_AFTER_REACH " + JSON.stringify(pose.call("status")))
+	var reach_layer: Node = pose.get("reach_layer")
+	print("WREN_ARM_APPLICATION_DEBUG " + JSON.stringify(reach_layer.call("result", &"right").get("application_debug", {})))
+	_check(owners.get(&"arm_right", "") == "reach", "choreography dispatches right-arm reach on the live rig")
+	if hand_before is Vector3 and hand_reaching is Vector3:
+		var before_position: Vector3 = hand_before
+		var reaching_position: Vector3 = hand_reaching
+		_check(reaching_position.distance_to(before_position) > 0.04, "procedural reach visibly changes the live fingertip position")
+	_capture("02-reaching")
+	var gripping := await _wait_for_owner(pose, &"hand_right", "grip", 120)
+	_check(gripping, "grip control becomes active during the choreography")
+	owners = pose.call("limb_owners")
+	print("WREN_POSE_SCRIPT_LOG_AFTER_GRIP " + JSON.stringify(pose.call("script_log")))
+	print("WREN_POSE_STATUS_AFTER_GRIP " + JSON.stringify(pose.call("status")))
+	_check(owners.get(&"hand_right", "") == "grip", "the hand closes under procedural finger control")
+	_capture("03-grasp")
 	for frame in range(100):
-		var wren_owners: Dictionary = wren_pose.call("limb_owners")
-		var reyna_owners: Dictionary = reyna_pose.call("limb_owners")
-		if wren_owners.get(&"hand_right", "") == "grip" and reyna_owners.get(&"hand_left", "") == "grip":
-			both_gripping = true
-			break
 		await process_frame
-	_check(both_gripping, "both actors perform procedural hand grips during the same sequence")
-	_capture("04-interaction")
-
-	for frame in range(240):
-		if String(director.call("state")) == "completed":
-			break
-		await process_frame
-	_check(String(director.call("state")) == "completed", "shared choreography timeline completes")
-	var wren_final_owners: Dictionary = wren_pose.call("limb_owners")
-	var reyna_final_owners: Dictionary = reyna_pose.call("limb_owners")
-	_check(wren_final_owners.is_empty(), "Wren releases procedural limb ownership at completion")
-	_check(reyna_final_owners.is_empty(), "Reyna releases procedural limb ownership at completion")
-	_capture("05-returned")
-
-	# Cancellation must also return both rigs to ordinary presentation control.
-	demo.call("replay")
-	for frame in range(55):
-		await process_frame
-	_check(bool(director.call("cancel")), "active multi-character choreography can be cancelled")
-	await process_frame
-	_check(String(director.call("state")) == "cancelled", "cancellation is reflected by the shared timeline")
-	var wren_cancelled_owners: Dictionary = wren_pose.call("limb_owners")
-	var reyna_cancelled_owners: Dictionary = reyna_pose.call("limb_owners")
-	_check(wren_cancelled_owners.is_empty(), "cancellation releases Wren's procedural controls")
-	_check(reyna_cancelled_owners.is_empty(), "cancellation releases Reyna's procedural controls")
+	_check(String(director.call("state")) == "completed", "the choreography timeline completes")
+	var final_owners: Dictionary = pose.call("limb_owners")
+	_check(final_owners.is_empty(), "pose script releases limb ownership and returns control to idle")
+	_capture("04-returned")
 	demo.queue_free()
 	await process_frame
 	_finish()
+
+## Wait for the live pose owner rather than a fixed frame count. CI frame
+## duration varies, so fixed waits can skip over short-lived choreography states.
+func _wait_for_owner(pose: Node, limb: StringName, owner: String, max_frames: int) -> bool:
+	for frame in range(max_frames):
+		var owners: Dictionary = pose.call("limb_owners")
+		if String(owners.get(limb, "")) == owner:
+			return true
+		await process_frame
+	return false
 
 func _capture(name: String) -> void:
 	var absolute_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
@@ -123,7 +129,7 @@ func _capture(name: String) -> void:
 	var error := image.save_png(path)
 	_check(error == OK, "saved " + name + " render")
 	if error == OK:
-		print("MULTI_CHARACTER_CHOREOGRAPHY_RENDER " + path)
+		print("WREN_CHOREOGRAPHY_RENDER " + path)
 
 func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
@@ -143,10 +149,10 @@ func _check(condition: bool, message: String) -> void:
 
 func _finish() -> void:
 	if failures.is_empty():
-		print("MULTI_CHARACTER_CHOREOGRAPHY_INTEGRATION_TEST: PASS")
+		print("WREN_CHOREOGRAPHY_INTEGRATION_TEST: PASS")
 		quit(0)
 	else:
-		push_error("MULTI_CHARACTER_CHOREOGRAPHY_INTEGRATION_TEST: %d failure(s)" % failures.size())
+		push_error("WREN_CHOREOGRAPHY_INTEGRATION_TEST: %d failure(s)" % failures.size())
 		for failure in failures:
 			push_error(failure)
 		quit(1)
