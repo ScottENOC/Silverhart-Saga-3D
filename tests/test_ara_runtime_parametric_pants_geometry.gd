@@ -48,7 +48,7 @@ func _run() -> void:
 		var min_x := INF
 		var max_x := -INF
 		var sum_x := 0.0
-		var vertex_count := mesh.positions.size() / 3
+		var vertex_count: int = mesh.positions.size() / 3
 		for vertex_index in range(vertex_count):
 			var x := float(mesh.positions[vertex_index * 3])
 			min_x = minf(min_x, x)
