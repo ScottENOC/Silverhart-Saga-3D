@@ -25,7 +25,11 @@ static func build(pristine: ArrayMesh, to_spec: Transform3D, specs: Array, follo
 	if bounds.size == Vector3.ZERO:
 		return null
 	var lower := _lower_surface(layers, bounds.grow(REACH + MAX_PUSH))
-	if lower == null or lower.is_empty():
+	# Body shaping is independent of collision clearance. If the nearby body/layer
+	# triangles cannot form a clearance grid, retain the deterministic morph rather
+	# than returning null and silently restoring the unshaped garment.
+	var has_clearance_surface := lower != null and not lower.is_empty()
+	if not has_clearance_surface and not follow_body:
 		return null
 	var from_spec := to_spec.affine_inverse()
 	var work: Array[Dictionary] = []
@@ -67,24 +71,25 @@ static func build(pristine: ArrayMesh, to_spec: Transform3D, specs: Array, follo
 	var required := PackedFloat32Array()
 	required.resize(rep_positions.size())
 	var directions := rep_normals.duplicate()
-	for rep in range(rep_positions.size()):
-		var normal := rep_normals[rep]
-		if normal.length_squared() < 1.0e-12:
-			continue
-		var begin := rep_positions[rep] + normal * REACH
-		var end := rep_positions[rep] - normal * MAX_PUSH
-		var fraction := lower.first_hit(begin, end, normal, NORMAL_AGREEMENT)
-		if fraction < 0.0:
-			var signed_distance := lower.nearest_signed(rep_positions[rep], 0.006)
-			if signed_distance < INF:
-				required[rep] = clampf(MIN_CLEAR - signed_distance, 0.0, MAX_PUSH)
-				directions[rep] = lower.last_normal
-			continue
-		var hit_position := begin.lerp(end, fraction)
-		var height := (rep_positions[rep] - hit_position).dot(lower.last_normal)
-		required[rep] = clampf(MIN_CLEAR - height, 0.0, MAX_PUSH)
-		directions[rep] = lower.last_normal
-	_spread(required, rep_positions, edges)
+	if has_clearance_surface:
+		for rep in range(rep_positions.size()):
+			var normal := rep_normals[rep]
+			if normal.length_squared() < 1.0e-12:
+				continue
+			var begin := rep_positions[rep] + normal * REACH
+			var end := rep_positions[rep] - normal * MAX_PUSH
+			var fraction := lower.first_hit(begin, end, normal, NORMAL_AGREEMENT)
+			if fraction < 0.0:
+				var signed_distance := lower.nearest_signed(rep_positions[rep], 0.006)
+				if signed_distance < INF:
+					required[rep] = clampf(MIN_CLEAR - signed_distance, 0.0, MAX_PUSH)
+					directions[rep] = lower.last_normal
+				continue
+			var hit_position := begin.lerp(end, fraction)
+			var height := (rep_positions[rep] - hit_position).dot(lower.last_normal)
+			required[rep] = clampf(MIN_CLEAR - height, 0.0, MAX_PUSH)
+			directions[rep] = lower.last_normal
+		_spread(required, rep_positions, edges)
 	for entry in work:
 		var reps: PackedInt32Array = entry.reps
 		var shaped: PackedVector3Array = entry.shaped
@@ -94,8 +99,13 @@ static func build(pristine: ArrayMesh, to_spec: Transform3D, specs: Array, follo
 		moved.resize(shaped.size())
 		var any_move := false
 		for i in range(reps.size()):
+			# Apply body-shape displacement even when no collision grid could be
+			# assembled. Clearance is an additional operation, not a prerequisite.
+			if shaped[i].distance_squared_to(original[i]) > 1.0e-14:
+				moved[i] = 1
+				any_move = true
 			var rep := reps[i]
-			if rep < 0 or required[rep] <= 1.0e-6:
+			if not has_clearance_surface or rep < 0 or required[rep] <= 1.0e-6:
 				continue
 			var direction := directions[rep].normalized()
 			if direction.length_squared() < 1.0e-12:
