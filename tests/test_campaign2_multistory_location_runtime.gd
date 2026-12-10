@@ -62,7 +62,7 @@ func _run() -> void:
 	}
 	var runtime_host = MULTISTORY_RUNTIME_HOST.new()
 	root.add_child(runtime_host)
-	runtime_host.configure(simulation)
+	runtime_host.configure(simulation, {"skip_expensive_character_meshes": true})
 	var activated: Dictionary = runtime_host.activate_location("kragmoor", actors_by_id, simulation.get_party_member_ids())
 	_check(bool(activated.get("ok", false)), "World-owned runtime host must load and activate Kragmoor")
 	var runtime = runtime_host.get_active_runtime()
