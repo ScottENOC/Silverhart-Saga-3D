@@ -122,6 +122,8 @@ var lich_hunt_last_wilderness_tick_seconds: float = -1.0
 var initial_character_baselines: Dictionary = {}
 
 var autosave_accumulator: float = 0.0
+var campaign_playtime_seconds: float = 0.0
+var session_started_ticks_msec: int = 0
 var reaction_prompt: CanvasLayer
 var initiative_timeline: CombatInitiativeTimeline
 var character_panel: CharacterPanel
@@ -202,6 +204,8 @@ func _save_manager_service() -> Node:
 	return get_node_or_null("/root/SaveManager")
 
 func _ready() -> void:
+	campaign_playtime_seconds = maxf(0.0, float(pending_save_data.get("playtime_seconds", 0.0)))
+	session_started_ticks_msec = Time.get_ticks_msec()
 	_create_materials()
 	_create_lighting()
 	ambient_dialogue_presenter = CampaignAmbientDialoguePresenter.new()
@@ -1749,7 +1753,7 @@ func _build_save_snapshot() -> Dictionary:
 			"zoom_distance": camera_rig.zoom_distance if camera_rig != null else 28.0,
 			"rotation": camera_rig.rotation if camera_rig != null else Vector3.ZERO
 		},
-		"playtime_seconds": 0.0
+		"playtime_seconds": campaign_playtime_seconds + maxf(0.0, float(Time.get_ticks_msec() - session_started_ticks_msec) / 1000.0)
 	}
 	var simulation_snapshot := CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER.build(
 		simulation,
