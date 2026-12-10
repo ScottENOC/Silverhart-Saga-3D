@@ -91,7 +91,7 @@ func _test_creator_preview_faces_camera() -> void:
 	assert(absf(absf(creator.preview_actor.rotation.y) - PI) < 0.001,
 		"Character creator preview must cancel the gameplay model's 180-degree yaw correction")
 	creator._rotate_preview(30.0)
-	assert(is_equal_approx(creator.preview_actor.rotation.y, PI + deg_to_rad(30.0)),
+	assert(absf(angle_difference(creator.preview_actor.rotation.y, PI + deg_to_rad(30.0))) < 0.001,
 		"Preview rotation controls must rotate relative to the camera-facing starting pose")
 	creator.queue_free()
 	await process_frame
@@ -115,6 +115,7 @@ func _test_appearance_save_reload_and_material_application() -> void:
 	shirt.set_meta("appearance_slot", "shirt")
 	var body := Node3D.new()
 	body.add_child(shirt)
+	root.add_child(body)
 
 	appearance.apply_to(body)
 	appearance.apply_to(body) # Applying twice must not multiply the tint twice.
@@ -189,7 +190,8 @@ func _test_appearance_save_reload_and_material_application() -> void:
 	assert(is_equal_approx(after_reload.albedo_color.a, 0.35))
 	assert(not shirt.visible)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	body.free()
+	body.queue_free()
+	await process_frame
 
 func _test_materials_are_not_shared_between_characters() -> void:
 	var shared_material := StandardMaterial3D.new()
@@ -223,6 +225,8 @@ func _test_materials_are_not_shared_between_characters() -> void:
 
 func _test_accessory_socket_attach_and_remove() -> void:
 	var character := Node3D.new()
+	root.add_child(character)
+	await process_frame
 	var body_surface := MeshInstance3D.new()
 	body_surface.name = "BodySurface"
 	body_surface.mesh = BoxMesh.new()
@@ -261,7 +265,8 @@ func _test_accessory_socket_attach_and_remove() -> void:
 		assert(piercing.has_meta("body_surface_point"), "Piercing fit must record its measured body contact point")
 		assert(str(piercing.get_meta("accessory_id")) == piercing_id)
 		assert(AccessoryAttachment.remove_by_id(character, piercing_id))
-	character.free()
+	character.queue_free()
+	await process_frame
 
 
 func _test_campaign_character_actor_factory() -> void:
