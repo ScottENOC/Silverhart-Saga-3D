@@ -57,7 +57,6 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 		if upper_axis.size() != 2 or lower_axis.size() != 2:
 			return _failure("Pants builder could not resolve the wearer's leg centreline.")
 		var rings: Array = []
-		var previous: Array[Vector3] = []
 		for row_index in range(rows_count + 1):
 			var u := float(row_index) / float(rows_count)
 			var y := lerpf(y_top, y_bottom, u)
@@ -72,17 +71,14 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			var ring: Array[Vector3] = []
 			if section.size() >= 3:
 				ring = AraRuntimeRingGeometry.hull_ring(section, {"origin": Vector3(axis_centre.x, y, axis_centre.z), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.002})
-			elif body.face_sizes.is_empty():
-				# Topology-free synthetic fixtures use narrow height slabs only.
-				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.06})
-			if ring.is_empty() and not previous.is_empty():
-				var reused: Array[Vector3] = []
-				for previous_point in previous:
-					reused.append(Vector3(previous_point.x, y, previous_point.z))
-				ring = reused
+			else:
+				# Some production Ara exports have sparse or mixed-region face
+				# labels at joint transitions. Recover from only the vertices in
+				# a narrow band around this exact height; never carry a thigh ring
+				# down the leg, which creates the visible bell/skirt silhouette.
+				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.045})
 			if ring.size() != RING_SAMPLES:
 				return _failure("Pants builder could not create a stable ring around one leg.")
-			previous = ring.duplicate()
 			var centre := Vector2.ZERO
 			for point in ring:
 				centre += Vector2(point.x, point.z) / float(ring.size())
