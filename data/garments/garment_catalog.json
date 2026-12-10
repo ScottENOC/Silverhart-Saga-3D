@@ -659,7 +659,7 @@
         "female": "female_bikini_top.glb"
       },
       "default_material": "solid",
-      "npc_weight": 100,
+      "npc_weight": 0,
       "regions": [
         "cups",
         "straps"
@@ -683,7 +683,7 @@
         "female": "female_bikini_bottom.glb"
       },
       "default_material": "solid",
-      "npc_weight": 100,
+      "npc_weight": 0,
       "regions": [
         "body"
       ],
