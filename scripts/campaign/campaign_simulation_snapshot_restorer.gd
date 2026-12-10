@@ -5,11 +5,15 @@ extends RefCounted
 
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const SAVE_SCHEMA := preload("res://scripts/save/campaign_save_schema.gd")
 
 
 static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "reason": "missing_simulation"}
+	var schema_result: Dictionary = SAVE_SCHEMA.validate_snapshot(data)
+	if not bool(schema_result.get("ok", false)):
+		return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
 
 	simulation.reset_transient_combat_state()
 	var restored_states: Array[CharacterState] = []
@@ -19,15 +23,14 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 			var character_id := String(character_id_variant)
 			var diff: Variant = saved_diffs[character_id_variant]
 			if not diff is Dictionary:
-				continue
+				return {"ok": false, "reason": "invalid_character_diff", "character_id": character_id}
 			var restored: CharacterState
 			if diff.has("__full_record"):
 				restored = CharacterState.from_dict(diff["__full_record"])
 			else:
 				var existing := simulation.get_character(character_id)
 				if existing == null:
-					push_warning("Save references unknown base character '%s'; skipped." % character_id)
-					continue
+					return {"ok": false, "reason": "unknown_base_character", "character_id": character_id}
 				var merged := existing.to_dict()
 				merged.merge(diff, true)
 				restored = CharacterState.from_dict(merged)
@@ -36,15 +39,17 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	if not simulation.restore_character_states(restored_states):
 		return {"ok": false, "reason": "invalid_character_state"}
 
-	var dynamic_records: Variant = data.get("dynamic_campaign_characters", {})
-	if dynamic_records is Dictionary:
-		for character_id_value in dynamic_records.keys():
-			var character_id := String(character_id_value)
-			if simulation.get_character(character_id) != null or not (dynamic_records[character_id_value] is Dictionary):
-				continue
-			var dynamic_state := CharacterState.from_dict(dynamic_records[character_id_value])
-			if dynamic_state != null:
-				simulation.register_character(dynamic_state)
+	var dynamic_records: Dictionary = data["dynamic_campaign_characters"]
+	for character_id_value in dynamic_records.keys():
+		var character_id := String(character_id_value)
+		if simulation.get_character(character_id) != null:
+			return {"ok": false, "reason": "dynamic_character_id_collision", "character_id": character_id}
+		if not dynamic_records[character_id_value] is Dictionary:
+			return {"ok": false, "reason": "invalid_dynamic_character", "character_id": character_id}
+		var dynamic_state := CharacterState.from_dict(dynamic_records[character_id_value])
+		if dynamic_state == null or dynamic_state.id != character_id:
+			return {"ok": false, "reason": "invalid_dynamic_character_record", "character_id": character_id}
+		simulation.register_character(dynamic_state)
 
 	# Older saves stored both a location-side roster and a simulation roster.
 	# Prefer the former for historical party ordering, then retain simulation-only
@@ -72,31 +77,27 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var weather_data: Variant = data.get("world_weather", {})
 	if weather_data is Dictionary and not weather_data.is_empty():
 		if not simulation.weather_state.load_dict(weather_data):
-			push_warning("Saved world weather seed was invalid; a new weather sequence was generated.")
+			return {"ok": false, "reason": "invalid_section", "section": "world_weather"}
 	simulation.weather_state.update_to(simulation.clock.world_seconds)
 
 	simulation.world_loot = WorldLootSystem.new()
 	var saved_loot: Variant = data.get("world_loot", {})
 	if saved_loot is Dictionary and not saved_loot.is_empty():
 		if not simulation.world_loot.from_dict(saved_loot):
-			push_warning("Saved ground loot was invalid and has been reset.")
-			simulation.world_loot = WorldLootSystem.new()
+			return {"ok": false, "reason": "invalid_section", "section": "world_loot"}
 
 	var saved_camp: Variant = data.get("camp_simulation", {})
 	if saved_camp is Dictionary and not saved_camp.is_empty():
 		if not simulation.camp_simulation.from_dict(saved_camp):
-			push_warning("Saved camp state was invalid and has been reset.")
-			simulation.camp_simulation = CampSimulation.new()
+			return {"ok": false, "reason": "invalid_section", "section": "camp_simulation"}
 	var saved_dwellings: Variant = data.get("campaign_dwellings", {})
 	if saved_dwellings is Dictionary and not saved_dwellings.is_empty():
 		if not simulation.campaign_dwellings.from_dict(saved_dwellings):
-			push_warning("Saved player dwelling ownership was invalid and has been reset.")
-			simulation.campaign_dwellings = CampaignDwellingState.new()
+			return {"ok": false, "reason": "invalid_section", "section": "campaign_dwellings"}
 	var saved_bonds: Variant = data.get("companion_bonds", {})
 	if saved_bonds is Dictionary and not saved_bonds.is_empty():
 		if not simulation.companion_bonds.from_dict(saved_bonds):
-			push_warning("Saved companion-to-companion relationships were invalid and have been reset.")
-			simulation.companion_bonds = CompanionBondState.new()
+			return {"ok": false, "reason": "invalid_section", "section": "companion_bonds"}
 
 	var sold_clothing_stock: Variant = data.get("clothing_sold_stock", {})
 	if sold_clothing_stock is Dictionary:
@@ -115,14 +116,14 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var persistent_relationship_data: Variant = data.get("persistent_character_relationships", {})
 	if persistent_relationship_data is Dictionary:
 		if not PERSISTENT_RELATIONSHIP_STORE.restore(simulation, persistent_relationship_data):
-			push_warning("Persistent NPC relationship state could not be fully synchronised with the campaign journal.")
+			return {"ok": false, "reason": "invalid_section", "section": "persistent_character_relationships"}
 	var companion_runtime_data: Variant = data.get("companion_campaign_runtime", {})
 	if companion_runtime_data is Dictionary and not COMPANION_RUNTIME_STORE.restore(simulation, companion_runtime_data):
-		push_warning("Companion relationship and personal quest state could not be fully restored.")
+		return {"ok": false, "reason": "invalid_section", "section": "companion_campaign_runtime"}
 
 	var multistory_data: Variant = data.get("multistory_locations", {})
 	if multistory_data is Dictionary and not simulation.restore_multistory_location_states(multistory_data):
-		push_warning("Some multi-story location state could not be restored; affected locations will use their validated defaults.")
+		return {"ok": false, "reason": "invalid_section", "section": "multistory_locations"}
 	var resource_data: Variant = data.get("wilderness_resources", {})
 	if resource_data is Dictionary:
 		simulation.wilderness_resources.load_dict(resource_data)
@@ -133,7 +134,6 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var world_object_data: Variant = data.get("world_objects", {})
 	if world_object_data is Dictionary and not world_object_data.is_empty():
 		if not simulation.world_objects.from_dict(world_object_data):
-			push_warning("Saved mutable world-object state was invalid and has been reset.")
-			simulation.world_objects = CampaignWorldObjectState.new()
+			return {"ok": false, "reason": "invalid_section", "section": "world_objects"}
 
 	return {"ok": true}
