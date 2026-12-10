@@ -4,6 +4,9 @@ extends RefCounted
 ## and CampaignSimulationSnapshotBuilder. Save/load must reject incomplete state.
 
 const REQUIRED_DICTIONARIES := [
+	"player_profile",
+	"world_flags",
+	"camera",
 	"character_diffs",
 	"appearance_diffs",
 	"clock",
@@ -23,7 +26,8 @@ const REQUIRED_DICTIONARIES := [
 	"dynamic_campaign_characters"
 ]
 const REQUIRED_ARRAYS := ["party_member_ids", "clothing_orders"]
-const REQUIRED_STRINGS := ["active_character_id", "active_multistory_location_id"]
+const REQUIRED_NUMBERS := ["playtime_seconds"]
+const REQUIRED_STRINGS := ["location", "active_character_id", "active_multistory_location_id"]
 
 
 static func validate_snapshot(snapshot: Variant) -> Dictionary:
@@ -46,6 +50,11 @@ static func validate_snapshot(snapshot: Variant) -> Dictionary:
 			return {"ok": false, "reason": "invalid_required_section_type", "section": key, "expected": "String"}
 	if not snapshot.has("active_party_index") or not snapshot["active_party_index"] is int:
 		return {"ok": false, "reason": "invalid_required_section_type", "section": "active_party_index", "expected": "int"}
+	for key in REQUIRED_NUMBERS:
+		if not snapshot.has(key) or not (snapshot[key] is int or snapshot[key] is float):
+			return {"ok": false, "reason": "invalid_required_section_type", "section": key, "expected": "number"}
+	if not snapshot.has("schema_version") or not snapshot["schema_version"] is int or snapshot["schema_version"] != 2:
+		return {"ok": false, "reason": "unsupported_snapshot_schema", "expected": 2, "actual": snapshot.get("schema_version", null)}
 	if snapshot["active_character_id"].is_empty():
 		return {"ok": false, "reason": "invalid_active_character_id"}
 	return {"ok": true}
@@ -53,6 +62,6 @@ static func validate_snapshot(snapshot: Variant) -> Dictionary:
 
 static func required_sections() -> Array[String]:
 	var result: Array[String] = []
-	for key in REQUIRED_DICTIONARIES + REQUIRED_ARRAYS + REQUIRED_STRINGS + ["active_party_index"]:
+	for key in REQUIRED_DICTIONARIES + REQUIRED_ARRAYS + REQUIRED_STRINGS + REQUIRED_NUMBERS + ["schema_version", "active_party_index"]:
 		result.append(String(key))
 	return result
