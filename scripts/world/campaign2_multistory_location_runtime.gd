@@ -741,7 +741,7 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 func _create_settlement_actor_presentation(npc: Dictionary, world_position: Vector3, state: CharacterState) -> Node3D:
 	if not bool(_presentation_options.get("skip_expensive_character_meshes", false)):
 		return CHARACTER_ACTOR_FACTORY.create_settlement_actor(npc, world_position, state)
-	var character_id := String(npc.get("id", state.id))
+	var character_id := str(npc.get("id", state.id))
 	var actor := Node3D.new()
 	actor.name = "NPC_" + character_id
 	actor.position = world_position
