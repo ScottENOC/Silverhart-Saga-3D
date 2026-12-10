@@ -49,6 +49,14 @@ func _run() -> void:
 		"",
 		{"dynamic_test_npc": dynamic_npc.to_dict()}
 	)
+	snapshot.merge({
+		"schema_version": 2,
+		"location": "Restorer Test Location",
+		"playtime_seconds": 0.0,
+		"player_profile": {"name": "Restored Hero"},
+		"world_flags": {},
+		"camera": {}
+	}, true)
 	snapshot["party_member_ids"] = ["player", "dynamic_test_npc"]
 	snapshot["clock"] = clock
 	snapshot["campaign_journal"] = journal
