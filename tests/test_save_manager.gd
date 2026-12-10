@@ -82,6 +82,14 @@ func _run() -> void:
 	if bool(recovered.get("ok", false)):
 		_check(recovered.get("snapshot", {}).get("player_profile", {}).get("name", "") == "Save Test", "Backup recovery should restore the previous complete save")
 
+	var legacy_file := FileAccess.open(main_path, FileAccess.WRITE)
+	_check(legacy_file != null, "Test should be able to write a legacy-format envelope")
+	if legacy_file != null:
+		legacy_file.store_var({"metadata": {"format_version": 1}, "snapshot": sample}, false)
+		legacy_file.close()
+	var unsupported_version := save_manager.load_snapshot("test_slot")
+	_check(not bool(unsupported_version.get("ok", false)) and String(unsupported_version.get("reason", "")) == "unsupported_save_version", "Version-1 saves should be reported as unsupported rather than corrupt")
+
 	var incomplete := save_manager.save_snapshot("test_slot", {"player_profile": {"name": "Incomplete"}})
 	_check(not bool(incomplete.get("ok", false)), "Incomplete campaign snapshots should be rejected before writing")
 
