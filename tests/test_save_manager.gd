@@ -16,9 +16,45 @@ func _run() -> void:
 	if FileAccess.file_exists(SAVE_MANAGER_SCRIPT.IRONMAN_END_MARKER):
 		DirAccess.remove_absolute(stale_marker)
 	var sample := {
+		"schema_version": 2,
+		"location": "Test Location",
+		"playtime_seconds": 120.0,
 		"player_profile": {"name": "Save Test", "body_variant": "female"},
+		"world_flags": {
+			"ambient_security": 50,
+			"shakedown_started": false,
+			"shakedown_resolved": false,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
+			"farm_wolves_spawned": false,
+			"farm_wolves_retry_armed": false,
+			"wilderness_steps_since_spawn": 0,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
+		},
+		"camera": {"zoom_distance": 28.0, "rotation": Vector3.ZERO},
 		"position": Vector3(12.5, 0.0, -4.25),
+		"character_diffs": {},
+		"appearance_diffs": {},
 		"party_member_ids": ["player", "companion_wren_talbot"],
+		"active_character_id": "player",
+		"active_party_index": 0,
+		"active_multistory_location_id": "",
+		"clock": {},
+		"world_weather": {},
+		"campaign_journal": {},
+		"persistent_character_relationships": {},
+		"companion_campaign_runtime": {},
+		"wilderness_resources": {},
+		"multistory_locations": {},
+		"buildings": {},
+		"camp_simulation": {},
+		"world_loot": {},
+		"world_objects": {},
+		"companion_bonds": {},
+		"campaign_dwellings": {},
+		"clothing_orders": [],
+		"clothing_sold_stock": {},
+		"dynamic_campaign_characters": {},
 		"world_seconds": 39600.0
 	}
 	var saved := save_manager.save_snapshot("test_slot", sample, "Automated Save Test")
@@ -47,6 +83,22 @@ func _run() -> void:
 	_check(bool(recovered.get("ok", false)), "A corrupt primary save should recover from its backup")
 	if bool(recovered.get("ok", false)):
 		_check(recovered.get("snapshot", {}).get("player_profile", {}).get("name", "") == "Save Test", "Backup recovery should restore the previous complete save")
+
+	var legacy_file := FileAccess.open(main_path, FileAccess.WRITE)
+	_check(legacy_file != null, "Test should be able to write a legacy-format envelope")
+	if legacy_file != null:
+		legacy_file.store_var({"metadata": {"format_version": 1}, "snapshot": sample}, false)
+		legacy_file.close()
+	var unsupported_version := save_manager.load_snapshot("test_slot")
+	_check(not bool(unsupported_version.get("ok", false)) and String(unsupported_version.get("reason", "")) == "unsupported_save_version", "Version-1 saves should be reported as unsupported rather than corrupt")
+
+	var incomplete := save_manager.save_snapshot("test_slot", {"player_profile": {"name": "Incomplete"}})
+	_check(not bool(incomplete.get("ok", false)), "Incomplete campaign snapshots should be rejected before writing")
+
+	var invalid_active_party := sample.duplicate(true)
+	invalid_active_party["active_party_index"] = 1
+	var invalid_roster := save_manager.save_snapshot("test_slot", invalid_active_party)
+	_check(not bool(invalid_roster.get("ok", false)), "The active character and active party index must agree")
 
 	var invalid := save_manager.save_snapshot("slot_99", sample)
 	_check(not bool(invalid.get("ok", false)), "Invalid slot IDs should be rejected")
@@ -101,6 +153,9 @@ func _run() -> void:
 	var temporary_path := ProjectSettings.globalize_path(main_path + ".tmp")
 	if FileAccess.file_exists(main_path + ".tmp"):
 		DirAccess.remove_absolute(temporary_path)
+	for cache_path in ["user://saves/test_slot.meta.json", "user://saves/test_slot.meta.json.tmp"]:
+		if FileAccess.file_exists(cache_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path))
 
 	save_manager.free()
 	if _failures > 0:
