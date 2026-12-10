@@ -26,9 +26,13 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 		if not spec.is_empty():
 			specs.append(spec)
 	var specs_signature := BodyShapeMorph.signature_of(specs)
-	var primary := model_root.get_meta("ara_body_reference_mesh", null) as MeshInstance3D
+	var primary: MeshInstance3D = null
+	if model_root.has_meta("ara_body_reference_mesh"):
+		primary = model_root.get_meta("ara_body_reference_mesh") as MeshInstance3D
 	var primary_surfaces: Array[int] = []
-	var stored_surfaces: Variant = model_root.get_meta("ara_body_reference_surface_indices", [])
+	var stored_surfaces: Variant = []
+	if model_root.has_meta("ara_body_reference_surface_indices"):
+		stored_surfaces = model_root.get_meta("ara_body_reference_surface_indices")
 	if stored_surfaces is Array:
 		for surface_index in stored_surfaces:
 			primary_surfaces.append(int(surface_index))
@@ -59,7 +63,8 @@ static func refresh(model_root: Node3D, body_instances: Array, worn: Array) -> A
 		var generated := bool(entry.get("generated", false))
 		if not entry.instances.is_empty():
 			var first: MeshInstance3D = entry.instances[0]
-			fitted_signature = first.get_meta(FITTED_SIGNATURE_META, null) if is_instance_valid(first) else null
+			if is_instance_valid(first) and first.has_meta(FITTED_SIGNATURE_META):
+				fitted_signature = first.get_meta(FITTED_SIGNATURE_META)
 		var has_spec := not (entry.get("spec", {}) as Dictionary).is_empty()
 		if fitted_signature != null and fitted_signature != "" and fitted_signature != specs_signature:
 			needs_regeneration.append(String(entry.id))
