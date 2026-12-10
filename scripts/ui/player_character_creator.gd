@@ -543,7 +543,7 @@ func _load_preview_asset(path: String, description: String, loaded_count: int, t
 	var status := ResourceLoader.load_threaded_get_status(path, progress)
 	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		var percent := int(round(float(progress[0]) * 100.0)) if not progress.is_empty() else 0
-		preview_status.text = "Preparing character preview…" % [loaded_count, total_count, description, percent]
+		preview_status.text = "Preparing character preview… %d/%d · %s (%d%%)" % [loaded_count, total_count, description, percent]
 		await get_tree().process_frame
 		progress.clear()
 		status = ResourceLoader.load_threaded_get_status(path, progress)
