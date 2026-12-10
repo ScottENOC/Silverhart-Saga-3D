@@ -112,18 +112,15 @@ func _has_contact(first_id: String, second_id: String) -> bool:
 	return false
 
 
-func _rebound_offset(participant_id: String) -> Vector3:
-	var offset := Vector3.ZERO
+func _rebound_separation(first_id: String, second_id: String) -> float:
+	var extra_separation := 0.0
 	for rebound in _rebound_contacts:
+		if not ((rebound["a"] == first_id and rebound["b"] == second_id) or (rebound["a"] == second_id and rebound["b"] == first_id)):
+			continue
 		var duration := float(rebound["duration_s"])
 		var remaining := clampf(1.0 - float(rebound["elapsed_s"]) / duration, 0.0, 1.0)
-		var envelope := remaining * remaining
-		var impulse: Vector3 = rebound["normal"] * float(rebound["displacement_m"]) * 0.5 * envelope
-		if rebound["a"] == participant_id:
-			offset -= impulse
-		elif rebound["b"] == participant_id:
-			offset += impulse
-	return offset
+		extra_separation = maxf(extra_separation, float(rebound["displacement_m"]) * remaining * remaining)
+	return extra_separation
 ## Solve every participant and contact edge as one group. Mobility is inverse mass: zero stays fixed.
 func solve(iterations: int = DEFAULT_ITERATIONS, tolerance_m: float = DEFAULT_TOLERANCE_M) -> Dictionary:
 	if iterations < 1:
@@ -136,7 +133,7 @@ func solve(iterations: int = DEFAULT_ITERATIONS, tolerance_m: float = DEFAULT_TO
 		var wanted: Variant = (participant["goal"] as Callable).call()
 		if not (wanted is Vector3) or not _finite_vector(wanted):
 			return _fail_result("participant '%s' returned an invalid world position" % participant_id)
-		positions[participant_id] = wanted + _rebound_offset(String(participant_id))
+		positions[participant_id] = wanted
 	var completed_iterations := 0
 	var maximum_violation := 0.0
 	for iteration in range(iterations):
@@ -153,6 +150,7 @@ func solve(iterations: int = DEFAULT_ITERATIONS, tolerance_m: float = DEFAULT_TO
 			var minimum := float(contact["minimum_separation_m"])
 			if minimum < 0.0:
 				minimum = float(a_data["radius_m"]) + float(b_data["radius_m"])
+			minimum += _rebound_separation(a_id, b_id)
 			var violation := minimum - distance
 			maximum_violation = maxf(maximum_violation, violation)
 			if violation <= tolerance_m:
@@ -177,6 +175,7 @@ func solve(iterations: int = DEFAULT_ITERATIONS, tolerance_m: float = DEFAULT_TO
 		var minimum := float(contact["minimum_separation_m"])
 		if minimum < 0.0:
 			minimum = float(_participants[a_id]["radius_m"]) + float(_participants[b_id]["radius_m"])
+		minimum += _rebound_separation(a_id, b_id)
 		var actual := (positions[b_id] as Vector3).distance_to(positions[a_id] as Vector3)
 		var violation := maxf(0.0, minimum - actual)
 		maximum_violation = maxf(maximum_violation, violation)
