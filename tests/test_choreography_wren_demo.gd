@@ -55,7 +55,7 @@ func _run() -> void:
 	var modifier_order := PackedStringArray()
 	for child in skeleton.get_children():
 		if child is SkeletonModifier3D:
-			modifier_order.append("%s(active=%s, enabled=%s)" % [child.name, str(child.active), str(child.is_enabled())])
+			modifier_order.append("%s(active=%s, enabled=%s)" % [child.name, str(child.active)])
 	print("WREN_SKELETON_MODIFIER_ORDER " + " -> ".join(modifier_order))
 	var rig_bones: Dictionary = preload("res://scripts/posing/arm_rig_builder.gd").arm_bones(skeleton, &"right")
 	var finger_tip_bone := int(rig_bones.get("finger_tip", -1))
