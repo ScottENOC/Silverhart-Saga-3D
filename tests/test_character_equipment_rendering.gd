@@ -86,5 +86,4 @@ func _run() -> void:
 			assert(refreshed.has("briefs") and refreshed["briefs"][0].visible, "Equipment-changed signal did not restore the equipped briefs")
 	print("CHARACTER_EQUIPMENT_RENDERING_TEST: PASS")
 	actor.queue_free()
-	male_actor.queue_free()
 	quit(0)
