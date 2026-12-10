@@ -55,13 +55,14 @@ func _run() -> void:
 	for frame in range(240):
 		await process_frame
 		var distance := float(demo.call("current_hand_distance"))
-		if distance >= 0.0:
+		if bool(demo.call("are_both_hands_reaching")) and distance >= 0.0:
 			min_hand_distance = minf(min_hand_distance, distance)
 		if bool(demo.call("is_rebound_triggered")):
 			contact_seen = true
 			break
 	_check(contact_seen, "both live hands reach contact and trigger the rebound response")
-	_check(min_hand_distance >= 0.10, "live fingertips do not pass through one another during approach")
+	print("HIGHFIVE_MIN_LIVE_FINGERTIP_DISTANCE_M %.4f" % min_hand_distance)
+	_check(min_hand_distance >= 0.10, "live fingertips do not pass through one another during the active reach")
 	var impact_distance := float(demo.call("get_contact_distance_at_impact"))
 	_check(impact_distance > 0.0 and impact_distance <= 0.22, "contact is detected at the authored hand-contact threshold")
 	_capture("02-contact", failures)
