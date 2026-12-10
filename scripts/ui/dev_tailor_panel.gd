@@ -86,7 +86,7 @@ func _ready() -> void:
 			initial = 0.0
 		elif key == "firmness":
 			initial = 0.5
-		var slider_label := "Band width cm" if key == "back_strap_cm" else key.replace("_", " ").capitalize()
+		var slider_label: String = "Band width cm" if key == "back_strap_cm" else key.replace("_", " ").capitalize()
 		sliders[key] = _add_slider(layout, slider_label, key, minimum, maximum, initial)
 	strapless_check = CheckBox.new()
 	strapless_check.text = "Strapless"
