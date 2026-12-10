@@ -80,6 +80,11 @@ func _model(pristine: ArrayMesh) -> Dictionary:
 	var body := MeshInstance3D.new()
 	body.mesh = pristine
 	model_root.add_child(body)
+	# Match the production metadata contract used by OutfitFit.refresh. This
+	# fixture has one body mesh and uses its detected anatomy surfaces.
+	var surfaces := BodyShapeMorph.body_surface_indices(pristine)
+	model_root.set_meta("ara_body_reference_mesh", body)
+	model_root.set_meta("ara_body_reference_surface_indices", surfaces)
 	return {"root": model_root, "body": body}
 
 
@@ -106,6 +111,29 @@ func _shaper(model: Dictionary, spec: Dictionary) -> Dictionary:
 	return _garment(model, mesh, "shaper", "underTop", [], spec, null, false)
 
 
+func _chest_region(spec: Dictionary) -> AABB:
+	# Derive the test shell from the actual Wren chest landmarks. The old
+	# hard-coded world-space AABB could select unrelated/zero-influence vertices
+	# when the imported Ara body or its landmark placement changed.
+	var minimum := Vector3(INF, INF, INF)
+	var maximum := Vector3(-INF, -INF, -INF)
+	for side_value in spec.get("sides", []):
+		if not side_value is Dictionary:
+			continue
+		var side: Dictionary = side_value
+		var nipple_value: Array = side.get("nipple", [])
+		if nipple_value.size() != 3:
+			continue
+		var centre := Vector3(float(nipple_value[0]), float(nipple_value[1]), float(nipple_value[2]))
+		var radius := float(side.get("R", 0.0))
+		var extent := Vector3(radius * 1.2, radius * 1.3, radius * 1.5)
+		minimum = minimum.min(centre - extent)
+		maximum = maximum.max(centre + extent)
+	if minimum.x == INF:
+		return AABB()
+	return AABB(minimum, maximum - minimum)
+
+
 func _vertices(mesh: Mesh) -> PackedVector3Array:
 	return mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 
@@ -121,7 +149,7 @@ func _largest_move(a: Mesh, b: Mesh) -> float:
 
 func _test_generated_on_shaped_body(pristine: ArrayMesh, shaped: ArrayMesh, spec: Dictionary, signature: String, surface_index: int) -> void:
 	var model := _model(pristine)
-	var base := Synthetic.shell_base(shaped, surface_index, Synthetic.CHEST)
+	var base := Synthetic.shell_base(shaped, surface_index, _chest_region(spec))
 	var made := Synthetic.shell_from(base, Synthetic.uniform(0.006))
 	var shirt := _garment(model, made, "shirt", "shirt", ["underTop"], {}, signature, true)
 	var stale: Array[String] = OutfitFit.refresh(model["root"], [model["body"]], [_shaper(model, spec), shirt])
@@ -134,7 +162,9 @@ func _test_generated_on_shaped_body(pristine: ArrayMesh, shaped: ArrayMesh, spec
 
 func _test_generated_on_unshaped_body(pristine: ArrayMesh, spec: Dictionary, surface_index: int) -> void:
 	var model := _model(pristine)
-	var made := Synthetic.shell_from(Synthetic.shell_base(pristine, surface_index, Synthetic.CHEST), Synthetic.uniform(0.006))
+	var chest := Synthetic.shell_base(pristine, surface_index, _chest_region(spec))
+	_check(not (chest.get("verts", PackedVector3Array()) as PackedVector3Array).is_empty(), "the landmark-derived chest shell contains real Wren anatomy vertices")
+	var made := Synthetic.shell_from(chest, Synthetic.uniform(0.006))
 	var shirt := _garment(model, made, "shirt", "shirt", ["underTop"], {}, "", true)
 	var stale: Array[String] = OutfitFit.refresh(model["root"], [model["body"]], [_shaper(model, spec)])
 	# Add the generated shirt to the same outfit pass so it follows the body morph.
