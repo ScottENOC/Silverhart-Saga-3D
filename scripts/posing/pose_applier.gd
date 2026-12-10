@@ -36,3 +36,7 @@ static func _aim(skeleton: Skeleton3D, bone: int, child: int, target_dir: Vector
 		return
 	var turn := Quaternion(current.normalized(), target_dir.normalized())
 	skeleton.set_bone_global_pose(bone, Transform3D(Basis(turn) * global.basis, global.origin))
+	# Skeleton3D caches descendant global poses during a modifier pass. Refresh the hierarchy
+	# before aiming the next child, otherwise the wrist may rotate while the fingers retain
+	# their stale global transform for the remainder of this pass.
+	skeleton.force_update_all_bone_transforms()
