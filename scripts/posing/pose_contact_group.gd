@@ -8,6 +8,7 @@ const DEFAULT_ITERATIONS := 24
 const DEFAULT_TOLERANCE_M := 0.0001
 var _participants: Dictionary = {}
 var _contacts: Array = []
+var _rebound_contacts: Array = []
 
 func register_participant(participant_id: String, desired_position: Callable, radius_m: float, mobility: float = 1.0) -> Dictionary:
 	if participant_id.strip_edges().is_empty():
@@ -66,9 +67,7 @@ func participant_ids() -> PackedStringArray:
 	ids.sort()
 	return ids
 
-func contact_count() -> int:
-	return _contacts.size()
-
+""
 ## Solve every participant and contact edge as one group. Mobility is inverse mass: zero stays fixed.
 func solve(iterations: int = DEFAULT_ITERATIONS, tolerance_m: float = DEFAULT_TOLERANCE_M) -> Dictionary:
 	if iterations < 1:
@@ -81,7 +80,7 @@ func solve(iterations: int = DEFAULT_ITERATIONS, tolerance_m: float = DEFAULT_TO
 		var wanted: Variant = (participant["goal"] as Callable).call()
 		if not (wanted is Vector3) or not _finite_vector(wanted):
 			return _fail_result("participant '%s' returned an invalid world position" % participant_id)
-		positions[participant_id] = wanted
+		positions[participant_id] = wanted + _rebound_offset(String(participant_id))
 	var completed_iterations := 0
 	var maximum_violation := 0.0
 	for iteration in range(iterations):
