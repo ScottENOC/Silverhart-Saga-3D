@@ -65,6 +65,8 @@ func _run() -> void:
 	var owners: Dictionary = pose.call("limb_owners")
 	print("WREN_POSE_SCRIPT_LOG_AFTER_REACH " + JSON.stringify(pose.call("script_log")))
 	print("WREN_POSE_STATUS_AFTER_REACH " + JSON.stringify(pose.call("status")))
+	var reach_layer: Node = pose.get("reach_layer")
+	print("WREN_ARM_APPLICATION_DEBUG " + JSON.stringify(reach_layer.call("result", &"right").get("application_debug", {})))
 	_check(owners.get(&"arm_right", "") == "reach", "choreography dispatches right-arm reach on the live rig")
 	if hand_before is Vector3 and hand_reaching is Vector3:
 		var before_position: Vector3 = hand_before
