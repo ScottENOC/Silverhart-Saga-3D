@@ -1,6 +1,7 @@
 extends SceneTree
 
 const RESTORER := preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
+const BUILDER := preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 
 var failures := 0
@@ -39,18 +40,19 @@ func _run() -> void:
 	_check(simulation.world_loot.add_ground_item({"id": "game_meat", "instance_id": "restore_test_meat", "quantity": 3}, Vector2i(2, 2)).get("ok", false), "Ground loot should be seeded before saving.")
 	_check(simulation.world_objects.register_object("restore_site", "restore_chest", "storage_chest", {"container_items": [{"id": "gem_blue", "instance_id": "restore_gem", "quantity": 1}], "opened": true}), "Mutable world object should be seeded before saving.")
 
-	var snapshot := {
-		"character_diffs": {"player": {"__full_record": saved_player}},
-		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict()},
-		"party_member_ids": ["player", "dynamic_test_npc"],
-		"clock": clock,
-		"campaign_journal": journal,
-		"persistent_character_relationships": relationship_state.to_dict(),
-		"wilderness_resources": simulation.wilderness_resources.to_dict(),
-		"buildings": simulation.building_registry.to_dict(),
-		"world_loot": simulation.world_loot.to_dict(),
-		"world_objects": simulation.world_objects.to_dict()
-	}
+	var snapshot: Dictionary = BUILDER.build(
+		simulation,
+		{"player": {"__full_record": saved_player}},
+		{},
+		"player",
+		0,
+		"",
+		{"dynamic_test_npc": dynamic_npc.to_dict()}
+	)
+	snapshot["party_member_ids"] = ["player", "dynamic_test_npc"]
+	snapshot["clock"] = clock
+	snapshot["campaign_journal"] = journal
+	snapshot["persistent_character_relationships"] = relationship_state.to_dict()
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
 	var restored_player := simulation.get_character("player")
