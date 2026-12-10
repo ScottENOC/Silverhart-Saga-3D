@@ -258,12 +258,19 @@ func delete_slot(slot_id: String, allow_ironman: bool = false) -> Dictionary:
 		return {"ok": false, "reason": "ironman_save_protected"}
 	if not _valid_slot_id(slot_id):
 		return {"ok": false, "reason": "invalid_slot"}
-	var absolute_path := ProjectSettings.globalize_path(_slot_path(slot_id))
+	var slot_path := _slot_path(slot_id)
+	var paths := [
+		slot_path,
+		slot_path + ".bak",
+		slot_path + ".tmp",
+		_metadata_cache_path(slot_id),
+		_metadata_cache_path(slot_id) + ".tmp"
+	]
 	var removed := false
-	for suffix in ["", ".bak", ".tmp", ".meta.json", ".meta.json.tmp"]:
-		var path: String = absolute_path + str(suffix)
+	for path in paths:
+		var absolute_path := ProjectSettings.globalize_path(path)
 		if FileAccess.file_exists(path):
-			var error := DirAccess.remove_absolute(path)
+			var error := DirAccess.remove_absolute(absolute_path)
 			if error != OK:
 				return {"ok": false, "reason": "delete_failed", "error": error}
 			removed = true
