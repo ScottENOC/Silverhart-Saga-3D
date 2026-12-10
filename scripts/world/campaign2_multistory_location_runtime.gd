@@ -55,6 +55,47 @@ func configure_campaign(campaign_simulation: WorldSimulation, presentation_optio
 	location_state = simulation.register_multistory_location_state(definition)
 	_configured_campaign = location_state != null
 
+	_register_persistent_world_objects()
+
+
+func _register_persistent_world_objects() -> void:
+	if simulation == null:
+		return
+	var location_id := String(definition.get("id", "")).strip_edges()
+	if location_id.is_empty():
+		return
+	for floor_variant in definition.get("floors", []):
+		if not floor_variant is Dictionary:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if not object_variant is Dictionary:
+				continue
+			var object_data: Dictionary = object_variant
+			var object_id := String(object_data.get("id", "")).strip_edges()
+			var object_type := String(object_data.get("type", "")).strip_edges()
+			var source_items: Variant = object_data.get("items", [])
+			var durability := maxi(0, int(object_data.get("durability", 0)))
+			if object_type != "storage_chest" and durability == 0:
+				continue
+			var container_items: Array[Dictionary] = []
+			if source_items is Array:
+				for item_index in range(source_items.size()):
+					var item_id := String(source_items[item_index]).strip_edges()
+					if item_id.is_empty():
+						continue
+					var instance_id := "world_object_%s_%s_%d" % [location_id, object_id, item_index]
+					var item := ItemCatalog.create_instance(item_id, instance_id)
+					if item.is_empty():
+						push_warning("World object %s references unknown item %s." % [object_id, item_id])
+						continue
+					container_items.append(item)
+			var initial_state := {
+				"container_items": container_items,
+				"max_health": durability
+			}
+			if not simulation.world_objects.register_object(location_id, object_id, object_type, initial_state):
+				push_warning("Could not register persistent world object %s/%s." % [location_id, object_id])
+
 func _ready() -> void:
 	if not _configured_location or not _configured_campaign:
 		push_error("Multi-story location runtime must be configured before entering the scene tree.")
@@ -748,7 +789,7 @@ func _create_settlement_actor_presentation(npc: Dictionary, world_position: Vect
 	actor.set_meta("campaign2_npc_id", character_id)
 	actor.set_meta("dialogue_id", str(npc.get("dialogue_id", "")))
 	actor.set_meta("faction_id", str(npc.get("faction_id", "")))
-	actor.set_meta("side", str(npc.get("side", "neutral")) )
+	actor.set_meta("side", str(npc.get("side", "neutral")))
 	actor.add_to_group("campaign2_npc")
 	return actor
 
