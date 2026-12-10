@@ -16,7 +16,12 @@ func _run() -> void:
 	if FileAccess.file_exists(SAVE_MANAGER_SCRIPT.IRONMAN_END_MARKER):
 		DirAccess.remove_absolute(stale_marker)
 	var sample := {
+		"schema_version": 2,
+		"location": "Test Location",
+		"playtime_seconds": 120.0,
 		"player_profile": {"name": "Save Test", "body_variant": "female"},
+		"world_flags": {},
+		"camera": {},
 		"position": Vector3(12.5, 0.0, -4.25),
 		"character_diffs": {},
 		"appearance_diffs": {},
