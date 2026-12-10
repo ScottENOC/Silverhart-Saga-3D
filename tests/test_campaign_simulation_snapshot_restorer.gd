@@ -81,6 +81,12 @@ func _run() -> void:
 	_check(not bool(collision_result.get("ok", false)), "Dynamic character ID collisions must be rejected.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Character collision rejection must not partially mutate the live simulation.")
 
+	var malformed_loot_snapshot := snapshot.duplicate(true)
+	malformed_loot_snapshot["world_loot"] = {"ground_items": "not-a-dictionary"}
+	var malformed_loot_result: Dictionary = RESTORER.restore(simulation, malformed_loot_snapshot)
+	_check(not bool(malformed_loot_result.get("ok", false)), "Malformed ground-loot state must be rejected.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Subsystem preflight failure must not partially apply character changes.")
+
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
 	var restored_player := simulation.get_character("player")
