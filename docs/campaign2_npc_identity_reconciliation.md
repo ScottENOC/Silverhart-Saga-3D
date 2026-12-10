@@ -178,3 +178,16 @@ The current loader checks for `data/characters/campaign2_characters.json`, but t
 ### What is not yet proven
 
 This pass is not an exhaustive repository-wide string scan. It confirms the runtime references listed above and the relevant registry/quest contracts, but it does not establish that every proposed pair is unused in every asset manifest, interaction table, event payload, or save fixture. The remaining candidate pairs (Sylwen, Ingra, Thrain, Dornik, Ysolde and Nessa Wren) must stay as source-level candidates until those references are enumerated. In particular, matching name/race/gender is evidence of identity but not sufficient proof that either runtime key can be retired.
+
+## Test-backed constraints from the identity registry suite
+
+The existing `tests/test_campaign2_character_definition_registry.gd` adds further acceptance constraints:
+
+- Hendra, Tam and Renn must resolve without world positions; Renn's Ironbond faction, dialogue route and authored appearance are asserted.
+- Commander Ysolde's Northwatch placement is asserted at axial `(268, -22)`, alongside her dialogue ID, class, equipment and appearance.
+- Bowmaster Ellandrie is explicitly asserted under `sylvan_bowmaster`, including the live dialogue ID, elven faction, bow equipment and appearance. The separate teaching quest module uses `sylvan_bowmaster` as its NPC key.
+- The legacy Bone Trader profile key `the_bone_trader_human_male` is asserted with dialogue route `bone_trader`; the shorter `bone_trader` key is also asserted as a separately resolvable profile. The barrow placement uses the shorter key.
+- Queen Seraphine is asserted under `queen_seraphine_corrin`, including the `silverhart_queen` dialogue route, faction and authored fighter/equipment profile.
+- The test asserts the female identity of `hall_guard_02`, independently of the shared “Hall Guard” display label.
+
+These tests are valuable regression contracts, but they currently assert separate lookups for the Bone Trader IDs rather than proving a single canonical CharacterState. A future migration must intentionally replace or extend those assertions; simply changing the registry's lookup behaviour would silently invalidate the existing contract.
