@@ -91,8 +91,10 @@ func _run() -> void:
 			break
 		await process_frame
 	_check(String(director.call("state")) == "completed", "shared choreography timeline completes")
-	_check((wren_pose.call("limb_owners") as Dictionary).is_empty(), "Wren releases procedural limb ownership at completion")
-	_check((reyna_pose.call("limb_owners") as Dictionary).is_empty(), "Reyna releases procedural limb ownership at completion")
+	var wren_final_owners: Dictionary = wren_pose.call("limb_owners")
+	var reyna_final_owners: Dictionary = reyna_pose.call("limb_owners")
+	_check(wren_final_owners.is_empty(), "Wren releases procedural limb ownership at completion")
+	_check(reyna_final_owners.is_empty(), "Reyna releases procedural limb ownership at completion")
 	_capture("05-returned")
 
 	# Cancellation must also return both rigs to ordinary presentation control.
@@ -102,8 +104,10 @@ func _run() -> void:
 	_check(bool(director.call("cancel")), "active multi-character choreography can be cancelled")
 	await process_frame
 	_check(String(director.call("state")) == "cancelled", "cancellation is reflected by the shared timeline")
-	_check((wren_pose.call("limb_owners") as Dictionary).is_empty(), "cancellation releases Wren's procedural controls")
-	_check((reyna_pose.call("limb_owners") as Dictionary).is_empty(), "cancellation releases Reyna's procedural controls")
+	var wren_cancelled_owners: Dictionary = wren_pose.call("limb_owners")
+	var reyna_cancelled_owners: Dictionary = reyna_pose.call("limb_owners")
+	_check(wren_cancelled_owners.is_empty(), "cancellation releases Wren's procedural controls")
+	_check(reyna_cancelled_owners.is_empty(), "cancellation releases Reyna's procedural controls")
 	demo.queue_free()
 	await process_frame
 	_finish()
