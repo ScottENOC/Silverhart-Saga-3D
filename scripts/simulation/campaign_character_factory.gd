@@ -200,6 +200,14 @@ static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
 	}
 	if garment_id == "skirt":
 		appearance["skirt_length_cm"] = 45
+	elif garment_id == "bikini_bottom":
+		appearance["fit_sliders"] = {
+			"rise": 0.4,
+			"front_coverage": 0.4,
+			"back_coverage": 0.4,
+			"leg_cut": 0.4,
+			"fabric_tension": 0.4
+		}
 	return appearance
 
 
