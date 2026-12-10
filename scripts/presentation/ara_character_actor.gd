@@ -236,7 +236,7 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 		if is_instance_valid(instance):
 			instance.visible = true
 			for surface in range(instance.mesh.get_surface_count() if instance.mesh != null else 0):
-				var source_material := instance.get_active_material(surface)
+				var source_material: Material = instance.get_active_material(surface)
 				if source_material == null:
 					continue
 				var layered_material := source_material.duplicate() as Material
