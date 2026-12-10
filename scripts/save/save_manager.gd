@@ -70,7 +70,8 @@ func _read_metadata_cache(slot_id: String) -> Dictionary:
 		return {}
 	if int(parsed.get("source_file_size", -1)) != _save_file_size(_slot_path(slot_id)):
 		return {}
-	return (parsed["metadata"] as Dictionary).duplicate(true)
+	var metadata: Dictionary = parsed.get("metadata", {})
+	return metadata.duplicate(true)
 
 func _valid_slot_id(slot_id: String) -> bool:
 	if slot_id == "test_slot" or slot_id == QUICK_SLOT or slot_id == IRONMAN_SLOT or AUTOSAVE_SLOTS.has(slot_id):
