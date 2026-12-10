@@ -15,6 +15,64 @@ var pending_load_data: Dictionary = {}
 func _slot_path(slot_id: String) -> String:
 	return "%s/%s.sav" % [SAVE_ROOT, slot_id]
 
+func _metadata_cache_path(slot_id: String) -> String:
+	return "%s/%s.meta.json" % [SAVE_ROOT, slot_id]
+
+func _save_file_size(path: String) -> int:
+	var source := FileAccess.open(path, FileAccess.READ)
+	if source == null:
+		return -1
+	var size := source.get_length()
+	source.close()
+	return int(size)
+
+func _write_metadata_cache(slot_id: String, metadata: Dictionary) -> bool:
+	var save_path := _slot_path(slot_id)
+	if not FileAccess.file_exists(save_path):
+		return false
+	var cache := {
+		"source_modified_time": int(FileAccess.get_modified_time(save_path)),
+		"source_file_size": _save_file_size(save_path),
+		"metadata": metadata
+	}
+	var target := _metadata_cache_path(slot_id)
+	var temporary := target + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(cache))
+	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary))
+		return false
+	var absolute_target := ProjectSettings.globalize_path(target)
+	var absolute_temporary := ProjectSettings.globalize_path(temporary)
+	if FileAccess.file_exists(target):
+		var remove_error := DirAccess.remove_absolute(absolute_target)
+		if remove_error != OK:
+			return false
+	return DirAccess.rename_absolute(absolute_temporary, absolute_target) == OK
+
+func _read_metadata_cache(slot_id: String) -> Dictionary:
+	var path := _metadata_cache_path(slot_id)
+	if not FileAccess.file_exists(path) or not FileAccess.file_exists(_slot_path(slot_id)):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary or not parsed.get("metadata", {}) is Dictionary:
+		return {}
+	if int(parsed.get("source_modified_time", -1)) != int(FileAccess.get_modified_time(_slot_path(slot_id))):
+		return {}
+	if int(parsed.get("source_file_size", -1)) != _save_file_size(_slot_path(slot_id)):
+		return {}
+	var metadata: Dictionary = parsed.get("metadata", {})
+	return metadata.duplicate(true)
+
 func _valid_slot_id(slot_id: String) -> bool:
 	if slot_id == "test_slot" or slot_id == QUICK_SLOT or slot_id == IRONMAN_SLOT or AUTOSAVE_SLOTS.has(slot_id):
 		return true
@@ -111,6 +169,8 @@ func save_snapshot(slot_id: String, snapshot: Dictionary, label: String = "Manua
 		if FileAccess.file_exists(absolute_target + ".bak"):
 			DirAccess.copy_absolute(absolute_target + ".bak", absolute_target)
 		return {"ok": false, "reason": "commit_failed", "error": rename_error}
+	if not _write_metadata_cache(slot_id, metadata):
+		push_warning("Save metadata cache could not be refreshed for slot %s; it will be rebuilt on next listing." % slot_id)
 	return {"ok": true, "metadata": metadata}
 
 func save_quick(snapshot: Dictionary) -> Dictionary:
@@ -175,20 +235,42 @@ func load_snapshot(slot_id: String) -> Dictionary:
 	return {"ok": true, "metadata": metadata.duplicate(true), "snapshot": envelope["snapshot"].duplicate(true)}
 
 func get_slot_metadata(slot_id: String) -> Dictionary:
+	if slot_id == IRONMAN_SLOT and is_ironman_run_ended():
+		return {}
+	if ironman_mode and slot_id not in [IRONMAN_SLOT, QUICK_SLOT]:
+		return {}
+	if not _valid_slot_id(slot_id):
+		return {}
+	var cached := _read_metadata_cache(slot_id)
+	if not cached.is_empty():
+		return cached
+	# Legacy saves have no sidecar. Read their envelope once, then cache only
+	# the small metadata record for all subsequent menu listings.
 	var result := load_snapshot(slot_id)
-	return result.get("metadata", {}) if bool(result.get("ok", false)) else {}
+	if not bool(result.get("ok", false)):
+		return {}
+	var metadata: Dictionary = result.get("metadata", {})
+	_write_metadata_cache(slot_id, metadata)
+	return metadata.duplicate(true)
 
 func delete_slot(slot_id: String, allow_ironman: bool = false) -> Dictionary:
 	if ironman_mode and not allow_ironman:
 		return {"ok": false, "reason": "ironman_save_protected"}
 	if not _valid_slot_id(slot_id):
 		return {"ok": false, "reason": "invalid_slot"}
-	var absolute_path := ProjectSettings.globalize_path(_slot_path(slot_id))
+	var slot_path := _slot_path(slot_id)
+	var paths := [
+		slot_path,
+		slot_path + ".bak",
+		slot_path + ".tmp",
+		_metadata_cache_path(slot_id),
+		_metadata_cache_path(slot_id) + ".tmp"
+	]
 	var removed := false
-	for suffix in ["", ".bak", ".tmp"]:
-		var path: String = absolute_path + str(suffix)
+	for path in paths:
+		var absolute_path := ProjectSettings.globalize_path(path)
 		if FileAccess.file_exists(path):
-			var error := DirAccess.remove_absolute(path)
+			var error := DirAccess.remove_absolute(absolute_path)
 			if error != OK:
 				return {"ok": false, "reason": "delete_failed", "error": error}
 			removed = true
