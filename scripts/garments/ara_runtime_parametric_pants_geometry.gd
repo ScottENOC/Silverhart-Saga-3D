@@ -65,12 +65,16 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			# Ara's proximal upper-leg surface can include broad pelvic vertices.
 			# Keep only points close to this leg's actual joint centreline.
 			var axis_centre := _leg_centre_at_y(upper_axis, lower_axis, y)
-			# Keep the full labelled surface of this leg. The centreline is used
-			# to place the horizontal slice, not as a radial clipping cylinder:
-			# Ara's thigh cross-section can be wider than the joint-axis offset.
-			var ring := AraRuntimeRingGeometry.hull_ring(source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.12})
-			if ring.is_empty():
-				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.28})
+			# Intersect the actual labelled body triangles with this horizontal
+			# plane. A hull of a broad vertex slab repeats nearby thigh contours
+			# down the leg and is the source of the bell/skirt-shaped trousers.
+			var section := _horizontal_section_points(body, side, y)
+			var ring: Array[Vector3] = []
+			if section.size() >= 3:
+				ring = AraRuntimeRingGeometry.hull_ring(section, {"origin": Vector3(axis_centre.x, y, axis_centre.z), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.002})
+			elif body.face_sizes.is_empty():
+				# Topology-free synthetic fixtures use narrow height slabs only.
+				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.06})
 			if ring.is_empty() and not previous.is_empty():
 				var reused: Array[Vector3] = []
 				for previous_point in previous:
@@ -110,6 +114,47 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			skin_at[offset + 2] = mesh.positions[offset + 2]
 		parts.append({"mesh": mesh, "skin_at": skin_at, "side": side})
 	return {"ok": true, "parts": parts, "diagnostics": {"length_ratio": length, "top": top, "rows": rows_count + 1, "elasticity": elasticity, "back_ruching": ruching}}
+
+static func _horizontal_section_points(body: AraRuntimeBody, side: int, y: float) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	if body.face_sizes.is_empty() or body.face_verts.is_empty():
+		return points
+	var cursor := 0
+	for face_size_value in body.face_sizes:
+		var face_size := int(face_size_value)
+		if face_size < 3:
+			cursor += face_size
+			continue
+		var face_indices: Array[int] = []
+		var eligible := true
+		for corner in range(face_size):
+			var vertex := int(body.face_verts[cursor + corner])
+			var region := int(body.info[vertex].get("region", 255))
+			if int(body.info[vertex].get("side", 0)) != side or region not in [AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG]:
+				eligible = false
+				break
+			face_indices.append(vertex)
+		cursor += face_size
+		if not eligible:
+			continue
+		for edge_index in range(face_indices.size()):
+			var a := body.p(face_indices[edge_index])
+			var b := body.p(face_indices[(edge_index + 1) % face_indices.size()])
+			var da := a.y - y
+			var db := b.y - y
+			if absf(da) <= 0.00001:
+				_append_unique_point(points, Vector3(a.x, y, a.z))
+			if (da < -0.00001 and db > 0.00001) or (da > 0.00001 and db < -0.00001):
+				var t := da / (da - db)
+				_append_unique_point(points, Vector3(lerpf(a.x, b.x, t), y, lerpf(a.z, b.z, t)))
+	return points
+
+static func _append_unique_point(points: Array[Vector3], point: Vector3) -> void:
+	for existing in points:
+		if existing.distance_squared_to(point) < 0.00000001:
+			return
+	points.append(point)
+
 
 static func _leg_centre_at_y(upper_axis: Array[Vector3], lower_axis: Array[Vector3], y: float) -> Vector3:
 	var chain: Array[Vector3] = [upper_axis[0], upper_axis[1], lower_axis[1]]
