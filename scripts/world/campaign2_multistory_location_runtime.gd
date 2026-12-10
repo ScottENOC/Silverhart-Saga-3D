@@ -26,6 +26,7 @@ var character_registry: Campaign2CharacterDefinitionRegistry
 var campaign_npc_placement_registry: Campaign2CampaignNpcPlacementRegistry
 var simulation: WorldSimulation
 var _settlement_starting_loadouts: Dictionary = {}
+var _presentation_options: Dictionary = {}
 var location_state: Campaign2MultiStoryLocationState
 var floor_groups: Dictionary = {}
 var floor_hexes: Dictionary = {}
@@ -42,11 +43,12 @@ func configure_location(location_definition: Dictionary) -> void:
 	definition = location_definition.duplicate(true)
 	_configured_location = not definition.is_empty()
 
-func configure_campaign(campaign_simulation: WorldSimulation, _profile: Dictionary, save_data: Dictionary) -> void:
+func configure_campaign(campaign_simulation: WorldSimulation, presentation_options: Dictionary, save_data: Dictionary) -> void:
 	if campaign_simulation == null:
 		push_error("Multi-story location runtime requires the shared campaign simulation.")
 		return
 	simulation = campaign_simulation
+	_presentation_options = presentation_options.duplicate(true)
 	var saved_locations: Variant = save_data.get("multistory_locations", {})
 	if saved_locations is Dictionary and not saved_locations.is_empty():
 		simulation.restore_multistory_location_states(saved_locations)
@@ -727,12 +729,29 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		var character_state := _get_or_create_settlement_character_state(character_definition, character_id, hex)
 		if character_state == null:
 			continue
-		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(character_definition, local_position, character_state)
+		var actor := _create_settlement_actor_presentation(character_definition, local_position, character_state)
 		if actor == null:
 			continue
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
 		actor.set_meta("multistory_floor", floor_number)
 		group.add_child(actor)
+
+## Tests that exercise floor, party and save contracts can use lightweight
+## actor markers; Ara mesh fitting is covered by dedicated presentation tests.
+func _create_settlement_actor_presentation(npc: Dictionary, world_position: Vector3, state: CharacterState) -> Node3D:
+	if not bool(_presentation_options.get("skip_expensive_character_meshes", false)):
+		return CHARACTER_ACTOR_FACTORY.create_settlement_actor(npc, world_position, state)
+	var character_id := String(npc.get("id", state.id))
+	var actor := Node3D.new()
+	actor.name = "NPC_" + character_id
+	actor.position = world_position
+	actor.set_meta("campaign2_npc_id", character_id)
+	actor.set_meta("dialogue_id", String(npc.get("dialogue_id", "")))
+	actor.set_meta("faction_id", String(npc.get("faction_id", "")))
+	actor.set_meta("side", String(npc.get("side", "neutral")))
+	actor.add_to_group("campaign2_npc")
+	return actor
+
 
 func _present_floor_creatures(group: Node3D, creatures: Array, anchor: Vector2i, floor_number: int) -> void:
 	if simulation == null:
