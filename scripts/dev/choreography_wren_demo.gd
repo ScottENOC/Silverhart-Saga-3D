@@ -120,7 +120,7 @@ func _sequence_data() -> Dictionary:
 		"steps": [
 			{"at": 0.0, "do": "look_at", "target": [0.0, 1.55, -2.5]},
 			{"at": 0.18, "do": "lean", "forward_deg": 5.0, "side_deg": 0.0, "twist_deg": -3.0},
-			{"at": 0.35, "do": "reach", "side": "right", "target": [0.22, 1.15, -0.38]},
+			{"at": 0.35, "do": "reach", "side": "right", "target": [0.42, 1.30, -0.55]},
 			{"at": 0.95, "do": "grip", "side": "right", "amount": 0.85},
 			{"at": 1.55, "do": "release_grip", "side": "right"},
 			{"at": 1.7, "do": "stop_reach", "side": "right"},
