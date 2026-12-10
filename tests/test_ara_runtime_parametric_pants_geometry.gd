@@ -48,6 +48,24 @@ func _run() -> void:
 				normals.append_array(PackedFloat32Array([normal.x, normal.y, normal.z]))
 				regions.append(region)
 				body.info.append({"region": region, "side": side, "t": 0.5, "theta": angle, "tt": 0.5, "tth": angle, "ax": absf(point.x)})
+	# Build quad topology between adjacent labelled leg rings so the pants
+	# regression exercises true triangle/plane intersections, not vertex slabs.
+	for side_index in range(2):
+		for layer in range(24):
+			var lower_base := (side_index * 25 + layer) * 48
+			var upper_base := lower_base + 48
+			var lower_region := int(regions[lower_base])
+			var upper_region := int(regions[upper_base])
+			if lower_region not in [AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG] or upper_region not in [AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG]:
+				continue
+			for sample in range(48):
+				var next_sample := (sample + 1) % 48
+				body.face_sizes.append(4)
+				body.face_verts.append_array(PackedInt32Array([
+					lower_base + sample, lower_base + next_sample,
+					upper_base + next_sample, upper_base + sample
+				]))
+
 	body.coords = coords
 	body.normals = normals
 	body.regions = regions
@@ -75,6 +93,18 @@ func _run() -> void:
 			sum_x += x
 		assert(max_x - min_x < 0.9, "A single trouser leg must not span the pelvis or flare into a skirt.")
 		leg_centres.append(sum_x / float(vertex_count))
+		var ring_total := vertex_count / 64
+		assert(ring_total >= 6, "Pants should retain multiple true cross-section rings.")
+		var first_radius := 0.0
+		var last_radius := 0.0
+		for sample in range(64):
+			var first_offset := sample * 3
+			var last_offset := (vertex_count - 64 + sample) * 3
+			first_radius += Vector2(mesh.positions[first_offset], mesh.positions[first_offset + 2]).distance_to(Vector2(float(part.side) * 0.2, 0.0))
+			last_radius += Vector2(mesh.positions[last_offset], mesh.positions[last_offset + 2]).distance_to(Vector2(float(part.side) * 0.2, 0.0))
+		first_radius /= 64.0
+		last_radius /= 64.0
+		assert(last_radius < first_radius * 0.8, "Trouser hem must follow the narrower lower-leg cross-section instead of repeating a broad thigh hull.")
 		for coordinate in mesh.positions:
 			assert(is_finite(coordinate), "Pants geometry must not contain NaN or infinite coordinates.")
 	assert(leg_centres[0] < leg_centres[1], "Left and right trouser legs must remain on their own body sides.")
