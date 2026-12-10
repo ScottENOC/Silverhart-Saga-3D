@@ -71,6 +71,14 @@ func _run() -> void:
 				"proportions": 0.5
 			})
 		actor.apply_equipment_visuals(state.equipped_item_data)
+		if String(wearer_data.id) == "companion_dagna":
+			# This render is a shorts-shape diagnostic, not an underwear preview.
+			# Hide the separate bikini-bottom attachment so its current oversized
+			# white surface cannot be mistaken for the generated shorts silhouette.
+			for under_mesh_value in actor.garment_attachments.get("bikini_bottom", []):
+				var under_mesh := under_mesh_value as MeshInstance3D
+				if under_mesh != null:
+					under_mesh.visible = false
 
 		var pants_item: Dictionary = state.equipped_item_data.get("pants", {})
 		for slot_visual in [
