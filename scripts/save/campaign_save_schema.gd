@@ -57,6 +57,22 @@ static func validate_snapshot(snapshot: Variant) -> Dictionary:
 		return {"ok": false, "reason": "unsupported_snapshot_schema", "expected": 2, "actual": snapshot.get("schema_version", null)}
 	if snapshot["active_character_id"].is_empty():
 		return {"ok": false, "reason": "invalid_active_character_id"}
+	var party_ids: Array = snapshot["party_member_ids"]
+	if party_ids.is_empty():
+		return {"ok": false, "reason": "empty_party_roster"}
+	var seen_party_ids: Dictionary = {}
+	for member_value in party_ids:
+		if not member_value is String or String(member_value).is_empty():
+			return {"ok": false, "reason": "invalid_party_member_id"}
+		var member_id := String(member_value)
+		if seen_party_ids.has(member_id):
+			return {"ok": false, "reason": "duplicate_party_member_id", "character_id": member_id}
+		seen_party_ids[member_id] = true
+	var active_index := int(snapshot["active_party_index"])
+	if active_index < 0 or active_index >= party_ids.size():
+		return {"ok": false, "reason": "active_party_index_out_of_range"}
+	if String(party_ids[active_index]) != String(snapshot["active_character_id"]):
+		return {"ok": false, "reason": "active_character_party_mismatch"}
 	return {"ok": true}
 
 
