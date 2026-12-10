@@ -60,10 +60,8 @@ func _run() -> void:
 			var authored_chest: Dictionary = runtime.simulation.world_objects.get_object("silverhart_thieves_guild", "guild_vault_chest")
 			_check(authored_chest.get("container_items", []).size() == 3, "Authored thieves-guild chest contents should be seeded as item instances.")
 			_check(String(authored_chest.get("container_items", [])[0].get("instance_id", "")).begins_with("world_object_silverhart_thieves_guild_guild_vault_chest_"), "Authored chest item instance IDs should be deterministic and stable.")
-			runtime.simulation.free()
 			runtime.free()
 			break
-	recipient.free()
 	if failures > 0:
 		push_error("%d persistent world-object state assertion(s) failed." % failures)
 		quit(1)
