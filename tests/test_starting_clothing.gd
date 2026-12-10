@@ -60,9 +60,9 @@ func _test_player_starting_clothing() -> void:
 	assert(female_companion.gender_presentation == "Feminine", "Female companion body presentation should come from its Ara profile")
 	var simulation := WorldSimulation.new()
 	simulation.register_character(female_companion)
-	assert(String(female_companion.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female companion should receive the completed bikini top in the bra slot")
+	assert(not female_companion.equipped_item_data.has("underTop"), "Zero-weight bikini top must not be auto-equipped on an ordinary female NPC")
 	assert(String(female_companion.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female companion should receive the completed skirt in its own slot")
-	assert(String(female_companion.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female companion should receive fitted briefs")
+	assert(not female_companion.equipped_item_data.has("underBottom"), "Zero-weight bikini bottom must not be auto-equipped on an ordinary female NPC")
 	assert(not female_companion.equipped_item_data.has("shirt") and not female_companion.equipped_item_data.has("shoes"), "Female companion should not layer old Ara clothing over the fitted set")
 
 
