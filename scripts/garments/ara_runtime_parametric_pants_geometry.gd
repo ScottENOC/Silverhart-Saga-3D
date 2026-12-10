@@ -65,16 +65,12 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			# Ara's proximal upper-leg surface can include broad pelvic vertices.
 			# Keep only points close to this leg's actual joint centreline.
 			var axis_centre := _leg_centre_at_y(upper_axis, lower_axis, y)
-			var radial_limit := maxf(0.24, minf(0.42, leg_span * 0.19))
-			var slice_source: Array[Vector3] = []
-			for candidate in source:
-				var radial := Vector2(candidate.x - axis_centre.x, candidate.z - axis_centre.z).length()
-				if radial <= radial_limit:
-					slice_source.append(candidate)
-			var ring := AraRuntimeRingGeometry.hull_ring(slice_source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.12})
+			# Keep the full labelled surface of this leg. The centreline is used
+			# to place the horizontal slice, not as a radial clipping cylinder:
+			# Ara's thigh cross-section can be wider than the joint-axis offset.
+			var ring := AraRuntimeRingGeometry.hull_ring(source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.12})
 			if ring.is_empty():
-				# Widen only the vertical slice, never the leg-centreline radius.
-				ring = AraRuntimeRingGeometry.hull_ring(slice_source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.28})
+				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.28})
 			if ring.is_empty() and not previous.is_empty():
 				var reused: Array[Vector3] = []
 				for previous_point in previous:
