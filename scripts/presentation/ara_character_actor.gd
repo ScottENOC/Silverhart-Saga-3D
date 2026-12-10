@@ -75,7 +75,7 @@ static func is_dev_hidden_npc_equipment_slot(
 ) -> bool:
 	if actor_id.is_empty() or actor_id == "player":
 		return false
-	return (hide_outer_clothing and slot in ["shirt", "pants"]) or (hide_underwear and slot in ["underTop", "underBottom"])
+	return (hide_outer_clothing and slot in ["shirt", "pants", "skirt", "dress", "corset", "cloak"]) or (hide_underwear and slot in ["underTop", "underBottom"])
 
 
 func configure(glb_path: String) -> bool:
@@ -217,7 +217,7 @@ func _clear_garment_attachments() -> void:
 	garment_attachment_signatures.clear()
 
 
-func _set_garment_attachment_visible(garment_id: String, visible: bool, appearance: Dictionary = {}) -> void:
+func _set_garment_attachment_visible(garment_id: String, visible: bool, appearance: Dictionary = {}, render_priority: int = -1) -> void:
 	if garment_id.is_empty() or body_variant not in ["female", "male"]:
 		return
 	if not visible:
@@ -230,9 +230,20 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 			return
 	elif not garment_attachments.has(garment_id) and not _load_garment_attachment(garment_id):
 		return
+	# Render priority orders transparent layers; mesh depth still determines opaque overlap.
+	var layer_priority := render_priority if render_priority >= 0 else GarmentCatalog.get_render_priority_for_visual(garment_id)
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
 			instance.visible = true
+			for surface in range(instance.mesh.get_surface_count() if instance.mesh != null else 0):
+				var source_material: Material = instance.get_active_material(surface)
+				if source_material == null:
+					continue
+				var layered_material := source_material.duplicate() as Material
+				if layered_material == null:
+					continue
+				layered_material.render_priority = layer_priority
+				instance.set_surface_override_material(surface, layered_material)
 
 
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
@@ -408,6 +419,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			hide_npc_underwear = bool(dev_settings.get("hide_npc_underwear"))
 	var visible_garments: Array[String] = []
 	var garment_appearances: Dictionary = {}
+	var garment_render_priorities: Dictionary = {}
 	var weapon_id := ""
 	var offhand_id := ""
 	var helmet_id := ""
@@ -425,11 +437,13 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if not visible_garments.has(garment_id):
 				visible_garments.append(garment_id)
 			garment_appearances[garment_id] = item.get("garment_appearance", {})
+			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
 			"armour":
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
 					if not visible_garments.has("leather_armor"):
 						visible_garments.append("leather_armor")
+					garment_render_priorities["leather_armor"] = GarmentCatalog.get_layer_order_for_item(item)
 			"weapon":
 				weapon_id = item_id
 			"offhand":
@@ -473,7 +487,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		var appearance: Variant = garment_appearances.get(garment_id, {})
-		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {})
+		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {}, int(garment_render_priorities.get(garment_id, -1)))
 		if garment_attachments.has(garment_id):
 			active_replacements.append(garment_id)
 			if appearance is Dictionary and not appearance.is_empty():

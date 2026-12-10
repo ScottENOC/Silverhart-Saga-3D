@@ -132,12 +132,12 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		changed = true
 	# Wren's requested swimwear is her visible outfit. Keep replaced garments
 	# and armour in inventory rather than rendering them over the bikini.
-	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
+	for slot in ["armour", "helmet", "shirt", "pants", "skirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top"]:
-		var slot := "pants" if garment_id == "skirt" else "underTop"
+	for garment_id in ["skirt", "bikini_top", "bikini_bottom"]:
+		var slot := "skirt" if garment_id == "skirt" else ("underTop" if garment_id == "bikini_top" else "underBottom")
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
@@ -150,10 +150,15 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var instance_id := "wren_start_%s" % garment_id
 		var item: Dictionary = {}
 		for index in range(state.inventory.size()):
-			if String(state.inventory[index].get("instance_id", "")) == instance_id:
-				item = state.inventory[index].duplicate(true)
+			var carried: Dictionary = state.inventory[index]
+			var matches_instance := String(carried.get("instance_id", "")) == instance_id
+			var matches_legacy_skirt: bool = garment_id == "skirt" and String(carried.get("id", "")) == "skirt"
+			if matches_instance or matches_legacy_skirt:
+				item = carried.duplicate(true)
+				item["equipment_slot"] = slot
 				item["garment_style_id"] = garment_id
 				item["garment_appearance"] = appearance
+				instance_id = String(item.get("instance_id", instance_id))
 				state.inventory[index] = item.duplicate(true)
 				break
 		if item.is_empty():
@@ -177,8 +182,6 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 
 
 static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
-	# Wren's authored near-black bikini uses ten percent transparency on the top.
-	# Keep this canonical at state creation as well as on later registration.
 	var opacity := 0.9 if garment_id == "bikini_top" else 1.0
 	var regions: Dictionary = {}
 	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body", "waistband"]):
@@ -197,6 +200,14 @@ static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
 	}
 	if garment_id == "skirt":
 		appearance["skirt_length_cm"] = 45
+	elif garment_id == "bikini_bottom":
+		appearance["fit_sliders"] = {
+			"rise": 0.4,
+			"front_coverage": 0.4,
+			"back_coverage": 0.4,
+			"leg_cut": 0.4,
+			"fabric_tension": 0.4
+		}
 	return appearance
 
 
