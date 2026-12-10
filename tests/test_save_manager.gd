@@ -77,6 +77,8 @@ func _run() -> void:
 	if corrupt_file != null:
 		corrupt_file.store_string("not a valid save envelope")
 		corrupt_file.close()
+	var cached_after_corruption := save_manager.get_slot_metadata("test_slot")
+	_check(cached_after_corruption.get("label", "") == "Automated Save Test", "Stale metadata cache should be rejected and rebuilt from the recovery backup")
 	var recovered := save_manager.load_snapshot("test_slot")
 	_check(bool(recovered.get("ok", false)), "A corrupt primary save should recover from its backup")
 	if bool(recovered.get("ok", false)):
@@ -113,8 +115,10 @@ func _run() -> void:
 	var named := save_manager.save_snapshot("slot_01", sample, "Hollowmere Before the Troll")
 	_check(bool(named.get("ok", false)), "A named manual save should be written")
 	_check(save_manager.get_slot_metadata("slot_01").get("label", "") == "Hollowmere Before the Troll", "Manual save metadata should retain the entered filename")
+	_check(FileAccess.file_exists("user://saves/slot_01.meta.json"), "Saving should write a small metadata sidecar for fast slot listing")
 	var deleted := save_manager.delete_slot("slot_01")
 	_check(bool(deleted.get("ok", false)), "A normal manual save should be deletable")
+	_check(not FileAccess.file_exists("user://saves/slot_01.meta.json"), "Deleting a save should also delete its metadata sidecar")
 
 	# Ironman has one durable slot; quick-save aliases that slot.
 	save_manager.configure_run(true, false)
@@ -149,6 +153,9 @@ func _run() -> void:
 	var temporary_path := ProjectSettings.globalize_path(main_path + ".tmp")
 	if FileAccess.file_exists(main_path + ".tmp"):
 		DirAccess.remove_absolute(temporary_path)
+	for cache_path in ["user://saves/test_slot.meta.json", "user://saves/test_slot.meta.json.tmp"]:
+		if FileAccess.file_exists(cache_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path))
 
 	save_manager.free()
 	if _failures > 0:
