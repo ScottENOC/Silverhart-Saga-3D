@@ -55,8 +55,8 @@ func _run() -> void:
 	var hand_before: Variant = registry.call("position", "wren_demo.fingertip_right")
 	_check(hand_before is Vector3, "PoseDirector registers Wren's live right fingertip anchor")
 	_capture("01-ready")
-	for frame in range(42):
-		await process_frame
+	var reached := await _wait_for_owner(pose, &"arm_right", "reach", 120)
+	_check(reached, "reach control becomes active during the choreography")
 	var hand_reaching: Variant = registry.call("position", "wren_demo.fingertip_right")
 	var owners: Dictionary = pose.call("limb_owners")
 	print("WREN_POSE_SCRIPT_LOG_AFTER_REACH " + JSON.stringify(pose.call("script_log")))
@@ -67,8 +67,8 @@ func _run() -> void:
 		var reaching_position: Vector3 = hand_reaching
 		_check(reaching_position.distance_to(before_position) > 0.04, "procedural reach visibly changes the live fingertip position")
 	_capture("02-reaching")
-	for frame in range(28):
-		await process_frame
+	var gripping := await _wait_for_owner(pose, &"hand_right", "grip", 120)
+	_check(gripping, "grip control becomes active during the choreography")
 	owners = pose.call("limb_owners")
 	print("WREN_POSE_SCRIPT_LOG_AFTER_GRIP " + JSON.stringify(pose.call("script_log")))
 	print("WREN_POSE_STATUS_AFTER_GRIP " + JSON.stringify(pose.call("status")))
@@ -83,6 +83,16 @@ func _run() -> void:
 	demo.queue_free()
 	await process_frame
 	_finish()
+
+## Wait for the live pose owner rather than a fixed frame count. CI frame
+## duration varies, so fixed waits can skip over short-lived choreography states.
+func _wait_for_owner(pose: Node, limb: StringName, owner: String, max_frames: int) -> bool:
+	for frame in range(max_frames):
+		var owners: Dictionary = pose.call("limb_owners")
+		if String(owners.get(limb, "")) == owner:
+			return true
+		await process_frame
+	return false
 
 func _capture(name: String) -> void:
 	var absolute_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
