@@ -24,6 +24,7 @@ func _write_metadata_cache(slot_id: String, metadata: Dictionary) -> bool:
 		return false
 	var cache := {
 		"source_modified_time": int(FileAccess.get_modified_time(save_path)),
+		"source_file_size": int(FileAccess.get_file_as_bytes(save_path).size()),
 		"metadata": metadata
 	}
 	var target := _metadata_cache_path(slot_id)
@@ -58,6 +59,8 @@ func _read_metadata_cache(slot_id: String) -> Dictionary:
 	if not parsed is Dictionary or not parsed.get("metadata", {}) is Dictionary:
 		return {}
 	if int(parsed.get("source_modified_time", -1)) != int(FileAccess.get_modified_time(_slot_path(slot_id))):
+		return {}
+	if int(parsed.get("source_file_size", -1)) != int(FileAccess.get_file_as_bytes(_slot_path(slot_id)).size()):
 		return {}
 	return (parsed["metadata"] as Dictionary).duplicate(true)
 
