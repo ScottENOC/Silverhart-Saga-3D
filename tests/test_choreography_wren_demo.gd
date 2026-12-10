@@ -55,7 +55,7 @@ func _run() -> void:
 	var modifier_order := PackedStringArray()
 	for child in skeleton.get_children():
 		if child is SkeletonModifier3D:
-			modifier_order.append("%s(active=%s, enabled=%s)" % [child.name, str(child.active)])
+			modifier_order.append(" %s(active=%s)" % [child.name, str(child.active)])
 	print("WREN_SKELETON_MODIFIER_ORDER " + " -> ".join(modifier_order))
 	var rig_bones: Dictionary = preload("res://scripts/posing/arm_rig_builder.gd").arm_bones(skeleton, &"right")
 	var finger_tip_bone := int(rig_bones.get("finger_tip", -1))
@@ -74,6 +74,8 @@ func _run() -> void:
 	_capture("01-ready")
 	var reached := await _wait_for_owner(pose, &"arm_right", "reach", 120)
 	_check(reached, "reach control becomes active during the choreography")
+	for frame in range(12):
+		await process_frame
 	var hand_reaching: Variant = registry.call("position", "wren_demo.fingertip_right")
 	print("WREN_FINGERTIP_DURING_REACH " + str(hand_reaching))
 	if hand_before is Vector3 and hand_reaching is Vector3:
