@@ -92,7 +92,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 		var loft := AraRuntimeRingGeometry.loft_rings(rings, {"closed_around": true, "tile_u": 0.22, "tile_v": 0.22})
 		if not loft.get("ok", false):
 			return _failure(String(loft.get("error", "Pants leg loft failed.")))
-		var mesh: Dictionary = AraRuntimeRingGeometry.orient_outward(loft.mesh, Vector3(centre_x + float(side) * 0.1, (y_top + y_bottom) * 0.5, 0.0))
+		var mesh: Dictionary = AraRuntimeRingGeometry.orient_outward(loft.mesh, Vector3(float(side) * 0.2, (y_top + y_bottom) * 0.5, 0.0))
 		var skin_at := PackedFloat32Array()
 		skin_at.resize(mesh.positions.size())
 		for offset in range(0, mesh.positions.size(), 3):
