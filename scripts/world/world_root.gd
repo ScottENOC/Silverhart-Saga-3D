@@ -27,8 +27,12 @@ var loading_detail: Label
 var pending_save_data: Dictionary = {}
 var pending_narrative_cutscene: Dictionary = {}
 var _dev_level_grant_sequence: int = 0
+var _startup_profile_started_usec: int = 0
+var _startup_profile_stage_started_usec: int = 0
+var _startup_profile_stage_name: String = ""
 
 func _ready() -> void:
+	_profile_startup_stage("world_root_ready")
 	_create_loading_overlay()
 	if SaveManager.has_pending_load():
 		pending_save_data = SaveManager.consume_pending_load()
@@ -42,9 +46,12 @@ func _ready() -> void:
 			invalid_save_notice.canceled.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
 			invalid_save_notice.popup_centered()
 			return
+	if SaveManager.has_pending_load():
+		pending_save_data = SaveManager.consume_pending_load()
 		loading_layer.visible = true
 		_set_loading_stage("Restoring campaign…", "Rebuilding the base world before applying your saved changes.", 5.0)
 		await get_tree().process_frame
+		_profile_startup_stage("save_restore_campaign_construction")
 		_on_character_created(pending_save_data["player_profile"].duplicate(true))
 		return
 	loading_layer.visible = true
@@ -64,6 +71,7 @@ func _ready() -> void:
 	)
 	await get_tree().process_frame
 
+	_profile_startup_stage("character_creator_setup")
 	var creator := CHARACTER_CREATOR_SCRIPT.new()
 	creator.name = "PlayerCharacterCreator"
 	creator.completed.connect(_on_character_created)
@@ -134,6 +142,22 @@ func _set_loading_stage(message: String, detail: String, progress: float) -> voi
 	loading_detail.text = detail
 	loading_bar.value = progress
 
+func _profile_startup_stage(stage_name: String) -> void:
+	var now := Time.get_ticks_usec()
+	if _startup_profile_started_usec == 0:
+		_startup_profile_started_usec = now
+	if not _startup_profile_stage_name.is_empty():
+		var stage_ms := float(now - _startup_profile_stage_started_usec) / 1000.0
+		var total_ms := float(now - _startup_profile_started_usec) / 1000.0
+		print("[StartupProfile] %s: %.1f ms (total %.1f ms)" % [_startup_profile_stage_name, stage_ms, total_ms])
+	_startup_profile_stage_name = stage_name
+	_startup_profile_stage_started_usec = now
+
+func _profile_startup_finish() -> void:
+	_profile_startup_stage("complete")
+	var total_ms := float(Time.get_ticks_usec() - _startup_profile_started_usec) / 1000.0
+	print("[StartupProfile] campaign ready: %.1f ms" % total_ms)
+
 
 
 func _on_campaign_tailor_open_requested() -> void:
@@ -182,6 +206,7 @@ func _on_dev_tailor_requested(garment_id: String, appearance: Dictionary) -> voi
 		campaign_hud.show_social_notification("Developer tailor created %s." % String(collected[0].get("item", {}).get("name", garment_id)))
 
 func _on_character_created(profile: Dictionary) -> void:
+	_profile_startup_stage("campaign_world_construction")
 	var requested_ironman := bool(profile.get("ironman_mode", false))
 	SaveManager.configure_run(requested_ironman, false)
 	if requested_ironman and pending_save_data.is_empty():
@@ -248,6 +273,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	multistory_runtime_host.configure(simulation)
 	add_child(multistory_runtime_host)
 
+	_profile_startup_stage("location_and_settlement_load")
 	var location_result: Dictionary = LOCATION_LOADER.load_location(
 		self,
 		starting_location_definition,
@@ -260,6 +286,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	if not bool(location_result.get("ok", false)):
 		push_error("Could not load Campaign 2 location %s: %s" % [starting_location_id, location_result])
 		return
+	_profile_startup_stage("npc_and_world_actor_setup")
 	var location_components: Dictionary = location_result.get("components", {})
 	settlement_presentation = location_components.get("settlement") as Node3D
 	tavern = location_components.get("interior_controller") as Node3D
@@ -280,6 +307,7 @@ func _on_character_created(profile: Dictionary) -> void:
 		85.0
 	)
 	await get_tree().process_frame
+	_profile_startup_stage("opening_scene_setup")
 	if tavern.has_method("apply_player_profile"):
 		tavern.apply_player_profile(profile)
 
@@ -313,6 +341,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	)
 	await get_tree().process_frame
 	loading_layer.visible = false
+	_profile_startup_finish()
 
 
 func _on_dev_teleport_to_reyna() -> void:
