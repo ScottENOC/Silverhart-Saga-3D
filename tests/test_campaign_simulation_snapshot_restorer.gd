@@ -54,8 +54,18 @@ func _run() -> void:
 		"location": "Restorer Test Location",
 		"playtime_seconds": 0.0,
 		"player_profile": {"name": "Restored Hero"},
-		"world_flags": {},
-		"camera": {}
+		"world_flags": {
+			"ambient_security": 50,
+			"shakedown_started": false,
+			"shakedown_resolved": false,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
+			"farm_wolves_spawned": false,
+			"farm_wolves_retry_armed": false,
+			"wilderness_steps_since_spawn": 0,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
+		},
+		"camera": {"zoom_distance": 28.0, "rotation": Vector3.ZERO}
 	}, true)
 	snapshot["party_member_ids"] = ["player", "dynamic_test_npc"]
 	snapshot["clock"] = clock
