@@ -59,6 +59,7 @@ func _run() -> void:
 		return
 	var signature := BodyShapeMorph.signature_of([spec])
 	_test_generated_on_shaped_body(pristine, shaped, spec, signature, body_surfaces[0])
+	_test_generated_without_clearance_surface(pristine, spec, body_surfaces[0])
 	_test_generated_on_unshaped_body(pristine, spec, body_surfaces[0])
 	_test_generated_for_another_shaping(pristine, spec, body_surfaces[0])
 	_test_body_clearance(pristine, body_surfaces[0])
@@ -158,6 +159,17 @@ func _test_generated_on_shaped_body(pristine: ArrayMesh, shaped: ArrayMesh, spec
 	var worn_mesh := (shirt["node"] as MeshInstance3D).mesh
 	var moved := _largest_move(made, worn_mesh) if worn_mesh != made else 0.0
 	_check(moved < 0.001, "a garment generated on the shaped body is not reshaped a second time (moved %.2f mm)" % (moved * 1000.0))
+
+
+func _test_generated_without_clearance_surface(pristine: ArrayMesh, spec: Dictionary, surface_index: int) -> void:
+	var chest := Synthetic.shell_base(pristine, surface_index, _chest_region(spec))
+	var made := Synthetic.shell_from(chest, Synthetic.uniform(0.006))
+	# Deliberately omit lower layers: body shaping must still be applied when
+	# triangle clearance cannot be built from nearby surfaces.
+	var fitted := GarmentLayerFit.build(made, Transform3D.IDENTITY, [spec], true, [], true)
+	_check(fitted != null, "body shaping still builds garment geometry without a clearance surface")
+	if fitted != null:
+		_check(_largest_move(made, fitted) > 0.005, "body shaping is retained when clearance geometry is unavailable (%.1f mm)" % (_largest_move(made, fitted) * 1000.0))
 
 
 func _test_generated_on_unshaped_body(pristine: ArrayMesh, spec: Dictionary, surface_index: int) -> void:
