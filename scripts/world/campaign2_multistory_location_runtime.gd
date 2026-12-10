@@ -129,7 +129,7 @@ func has_floor_actor(floor_number: int, character_id: String) -> bool:
 	if group == null:
 		return false
 	for child in group.get_children():
-		if child is Node3D and String(child.get_meta("campaign2_npc_id", "")) == character_id:
+		if child is Node3D and str(child.get_meta("campaign2_npc_id", "")) == character_id:
 			return true
 	return false
 
