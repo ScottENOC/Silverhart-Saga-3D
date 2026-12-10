@@ -16,6 +16,7 @@ var presenter: Node3D
 var camera: Camera3D
 var runtime_images: Dictionary = {}
 var baked_counts := {"forest": 0, "understorey": 0}
+var comparison_metrics: Dictionary = {}
 
 func _initialize() -> void:
 	call_deferred("_run_capture")
@@ -82,6 +83,7 @@ func _run_capture() -> void:
 		"expected_baked_total": 492,
 		"capture_resolution": [1600, 900],
 		"views": VIEW_NAMES,
+		"comparison_metrics": comparison_metrics,
 		"bake_spawn_succeeded": bake_ok,
 		"failures": failures
 	}
@@ -182,6 +184,11 @@ func _spawn_baked_vegetation() -> bool:
 		_record_failure("Bake placements field is not an array")
 		return false
 	var expected_counts: Dictionary = parsed.get("pass_counts", {})
+	if String(parsed.get("settlement_id", "")) != "hollowmere":
+		_record_failure("Bake artifact does not identify Hollowmere")
+	if int(parsed.get("schema_version", 0)) != 1:
+		_record_failure("Unsupported bake schema version: %s" % str(parsed.get("schema_version", 0)))
+	var vegetation_definitions: Dictionary = HOLLOWMERE_PRESENTATION.DEFINITION.get("vegetation", {})
 	var success := true
 	for record in placements:
 		if not record is Dictionary:
@@ -200,6 +207,20 @@ func _spawn_baked_vegetation() -> bool:
 			continue
 		var position := Vector3(float(position_values[0]), float(position_values[1]), float(position_values[2]))
 		var hex := Vector2i(int(record.get("q", 0)), int(record.get("r", 0)))
+		var pass_definition: Dictionary = vegetation_definitions.get(pass_name, {})
+		var candidate_filter := Callable(pass_definition.get("candidate_script"), String(pass_definition.get("candidate_method", ""))).bind(pass_definition.get("candidate_context", {}))
+		var selector := Callable(pass_definition.get("selector_script"), String(pass_definition.get("selector_method", ""))).bind(pass_definition.get("selector_context", {}))
+		var density_offset: Vector2i = pass_definition.get("density_offset", Vector2i.ZERO)
+		var density_roll := WORLD_VEGETATION.stable_noise(hex.x + density_offset.x, hex.y + density_offset.y)
+		if not bool(candidate_filter.call(hex)):
+			_record_failure("Baked %s placement %s fails the current terrain/settlement candidate filter" % [pass_name, String(record.get("name", ""))])
+			success = false
+		if density_roll < float(pass_definition.get("density_threshold", 0.0)):
+			_record_failure("Baked %s placement %s fails the current density threshold" % [pass_name, String(record.get("name", ""))])
+			success = false
+		if String(selector.call(hex, density_roll)) != String(record.get("family", "")):
+			_record_failure("Baked %s placement %s has a family inconsistent with the current biome selector" % [pass_name, String(record.get("name", ""))])
+			success = false
 		var spawned := WORLD_VEGETATION._spawn_model(
 			presenter,
 			String(record.get("family", "")),
@@ -244,6 +265,7 @@ func _make_difference_image(runtime_image: Image, baked_image: Image, view_name:
 			if delta > 0.02:
 				changed_pixels += 1
 			difference.set_pixel(x, y, Color(minf(delta * 8.0, 1.0), minf(delta * 8.0, 1.0), minf(delta * 8.0, 1.0), 1.0))
+	comparison_metrics[view_name] = {"changed_pixels_over_0_02": changed_pixels, "maximum_rgb_delta": maximum_delta}
 	print("[HollowmereVegetationReview] %s changed_pixels=%d max_rgb_delta=%.5f" % [view_name, changed_pixels, maximum_delta])
 	return difference
 
