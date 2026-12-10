@@ -53,6 +53,10 @@ func _run() -> void:
 	snapshot["clock"] = clock
 	snapshot["campaign_journal"] = journal
 	snapshot["persistent_character_relationships"] = relationship_state.to_dict()
+	var incomplete_result: Dictionary = RESTORER.restore(simulation, {"clock": clock})
+	_check(not bool(incomplete_result.get("ok", false)), "Incomplete campaign snapshots must be rejected.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Schema rejection must happen before mutating the live simulation.")
+
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
 	var restored_player := simulation.get_character("player")
