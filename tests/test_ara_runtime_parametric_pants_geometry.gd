@@ -26,7 +26,8 @@ func _run() -> void:
 	labelled_body.side_labels = PackedInt32Array([1])
 	assert(labelled_body._side_for_vertex(0, Vector3(-0.1, 0.0, 0.0)) == 1, "A left-leg vertex may cross X=0 and must retain its skin-bone side label.")
 
-	var body = BODY.new()	body.landmarks = {"hip_y": 0.0, "neck_y": 3.0, "torso_z": 0.0}
+	var body = BODY.new()
+	body.landmarks = {"hip_y": 0.0, "neck_y": 3.0, "torso_z": 0.0}
 	body._joint_positions = {
 		"foot.L____head": Vector3(-0.2, -2.0, 0.0),
 		"foot.R____head": Vector3(0.2, -2.0, 0.0)
