@@ -168,9 +168,7 @@ func _on_session_choice_selected(choice: Dictionary, conversation_id: String) ->
 	var ends_conversation := bool(choice.get("ends_conversation", false))
 	if ends_conversation and session.active and session.conversation_id == conversation_id:
 		session.finish("choice_selected")
-	var resolver_result: Variant = choice_resolver.call(choice)
-	if resolver_result is Signal:
-		await resolver_result
+	await choice_resolver.call(choice)
 	if (
 		not ends_conversation
 		and session.active
