@@ -47,6 +47,7 @@ var multistory_location_states: Dictionary = {}
 var pending_multistory_location_saves: Dictionary = {}
 var camp_simulation: CampSimulation = CampSimulation.new()
 var world_loot: WorldLootSystem = WorldLootSystem.new()
+var world_objects: CampaignWorldObjectState = CampaignWorldObjectState.new()
 var companion_bonds: CompanionBondState = CompanionBondState.new()
 var campaign_dwellings: CampaignDwellingState = CampaignDwellingState.new()
 ## Pending and completed tailor orders are campaign simulation state and save with snapshots.
