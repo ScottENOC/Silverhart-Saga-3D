@@ -8,6 +8,21 @@ func _initialize() -> void:
 		push_error("Character definition registry failed: %s" % registry.validation_errors)
 		quit(1)
 		return
+	var bone_trader := registry.get_character("bone_trader")
+	var legacy_bone_trader := registry.get_character("the_bone_trader_human_male")
+	if bone_trader.is_empty() or legacy_bone_trader.is_empty() or bone_trader != legacy_bone_trader:
+		push_error("The Bone Trader legacy ID must resolve to the same canonical authored profile.")
+		quit(1)
+		return
+	if String(bone_trader.get("id", "")) != "bone_trader" or registry.character_ids().count("the_bone_trader_human_male") != 0:
+		push_error("The Bone Trader must have one canonical registry identity, not two profile entries.")
+		quit(1)
+		return
+	var bone_appearance: Dictionary = bone_trader.get("appearance", {})
+	if String(bone_appearance.get("hair_style", "")) != "long01" or String(bone_appearance.get("eye_colour", "")) != "green":
+		push_error("Merging the Bone Trader alias must preserve the complete source-authored appearance.")
+		quit(1)
+		return
 	var petra := registry.get_character("petra_hollis")
 	var quartermaster := registry.get_character("border_war_quartermaster")
 	var mirabel := registry.get_character("mirabel_quill")
