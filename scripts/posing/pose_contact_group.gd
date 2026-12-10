@@ -32,6 +32,10 @@ func unregister_participant(participant_id: String) -> Dictionary:
 		var contact: Dictionary = _contacts[index]
 		if contact["a"] == participant_id or contact["b"] == participant_id:
 			_contacts.remove_at(index)
+	for index in range(_rebound_contacts.size() - 1, -1, -1):
+		var rebound: Dictionary = _rebound_contacts[index]
+		if rebound["a"] == participant_id or rebound["b"] == participant_id:
+			_rebound_contacts.remove_at(index)
 	return _ok()
 
 func add_contact(first_id: String, second_id: String, minimum_separation_m: float = -1.0) -> Dictionary:
