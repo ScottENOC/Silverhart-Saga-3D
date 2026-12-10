@@ -27,6 +27,9 @@ on:
       - "scripts/dev/choreography_wren_demo.gd"
       - "scenes/dev/choreography_wren_demo.tscn"
       - "tests/test_choreography_wren_demo.gd"
+      - "scripts/dev/choreography_highfive_demo.gd"
+      - "scenes/dev/choreography_highfive_demo.tscn"
+      - "tests/test_choreography_highfive_demo.gd"
       - "scripts/presentation/hex_actor_presentation.gd"
       - "tests/test_hex_actor_presentation.gd"
       - "data/posing/**"
@@ -66,12 +69,12 @@ jobs:
             bash tools/ci/run_godot_checked.sh godot --headless --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
           done
-          echo "::group::Contact-aware high-five integration"
-          xvfb-run -a bash tools/ci/run_godot_checked.sh godot --path . --rendering-method gl_compatibility --script res://tests/test_choreography_highfive_demo.gd
-          echo "::endgroup::"
-          echo "::group::Install virtual display for Wren renders"
+          echo "::group::Install virtual display for choreography renders"
           sudo apt-get update
           sudo apt-get install -y xvfb
+          echo "::endgroup::"
+          echo "::group::Contact-aware high-five integration"
+          xvfb-run -a bash tools/ci/run_godot_checked.sh godot --path . --rendering-method gl_compatibility --script res://tests/test_choreography_highfive_demo.gd
           echo "::endgroup::"
           echo "::group::Wren choreography visual integration"
           xvfb-run -a bash tools/ci/run_godot_checked.sh godot --path . --rendering-method gl_compatibility --script res://tests/test_choreography_wren_demo.gd
