@@ -239,12 +239,16 @@ func _ready() -> void:
 	var restored_from_save := not pending_save_data.is_empty()
 
 	if restored_from_save:
-		_apply_save_data(pending_save_data)
+		var restore_result: Dictionary = _apply_save_data(pending_save_data)
+		if not bool(restore_result.get("ok", false)):
+			_show_restore_failure(restore_result)
+			return
 		var saved_multistory_location := String(pending_save_data.get("active_multistory_location_id", ""))
 		if not saved_multistory_location.is_empty():
 			var restored_location := enter_multistory_location(saved_multistory_location)
 			if not bool(restored_location.get("ok", false)):
-				push_warning("Saved multi-story location could not be restored: %s" % restored_location)
+				_show_restore_failure({"ok": false, "reason": "active_location_restore_failed", "details": restored_location})
+				return
 		pending_save_data.clear()
 	_refresh_dwelling_world_presentation()
 	_restore_abandoned_house_guardian_actors()
@@ -1727,7 +1731,7 @@ func _build_appearance_diffs() -> Dictionary:
 func _build_save_snapshot() -> Dictionary:
 	var active_location_id := String(active_multistory_runtime.definition.get("id", "")) if is_instance_valid(active_multistory_runtime) else ""
 	var snapshot := {
-		"schema_version": 1,
+		"schema_version": 2,
 		"location": "Hollowmere — Hollow Tankard",
 		"player_profile": player_profile.duplicate(true),
 		"world_flags": {
@@ -1760,11 +1764,10 @@ func _build_save_snapshot() -> Dictionary:
 	return snapshot
 
 
-func _apply_save_data(data: Dictionary) -> void:
+func _apply_save_data(data: Dictionary) -> Dictionary:
 	var restore_result := CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER.restore(simulation, data)
 	if not bool(restore_result.get("ok", false)):
-		push_error("Saved campaign simulation state could not be restored: %s" % String(restore_result.get("reason", "unknown error")))
-		return
+		return restore_result
 
 	# Actor appearance and dynamic actor creation remain presentation/world work.
 	var appearance_diffs: Variant = data.get("appearance_diffs", {})
@@ -1833,6 +1836,18 @@ func _apply_save_data(data: Dictionary) -> void:
 		character_panel.set_character(active_character_id)
 	_update_combat_ui()
 	_refresh_resource_visuals()
+	return {"ok": true}
+
+
+func _show_restore_failure(result: Dictionary) -> void:
+	push_error("Campaign save restore failed; the loaded world is being blocked: %s" % result)
+	var notice := AcceptDialog.new()
+	notice.title = "Save could not be loaded"
+	notice.dialog_text = "This save could not be restored completely. No playable session has been started.\n\nReason: %s" % String(result.get("reason", "unknown error"))
+	add_child(notice)
+	notice.confirmed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	notice.canceled.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	notice.popup_centered()
 
 
 func configure_world_interaction_controller(controller: Campaign2WorldInteractionController) -> void:
