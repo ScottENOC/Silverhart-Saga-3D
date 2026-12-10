@@ -1,0 +1,85 @@
+extends SceneTree
+
+const PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
+const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
+const BUILDER = preload("res://scripts/garments/ara_runtime_top_builder.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var ids := PARAMS.slider_ids()
+	assert(ids.size() == PARAMS.SLIDERS.size(), "Every top slider must have a stable id.")
+	assert(ids.size() == ids.duplicate().size(), "Top slider ids must be unique.")
+	var defaults := PARAMS.defaults()
+	for slider in PARAMS.SLIDERS:
+		var key := String(slider.id)
+		assert(float(defaults[key]) >= float(slider.min) and float(defaults[key]) <= float(slider.max))
+		for mark in slider.marks:
+			assert(float(mark) >= float(slider.min) and float(mark) <= float(slider.max))
+	assert(PARAMS.NECKLINES.has(defaults.neckline))
+	var normalized := PARAMS.normalize({
+		"hem_height": 500.0,
+		"neckline": "INVALID",
+		"sleeve_length": "0.8",
+		"looseness": "not-a-number",
+		"unknown": 12.0
+	})
+	assert(float(normalized.hem_height) == 120.0)
+	assert(normalized.neckline == "round")
+	assert(is_equal_approx(float(normalized.sleeve_length), 0.8))
+	assert(is_equal_approx(float(normalized.looseness), float(defaults.looseness)))
+	assert(not normalized.has("unknown"))
+	assert(is_equal_approx(PARAMS.snap_to_mark("hem_height", 43.0), 48.0))
+
+	# Synthetic coordinate model checks ring construction without depending on
+	# a local-only GLB asset. The live-Wren pipeline is covered by the workflow's
+	# full native runtime suite once the builder is wired to the live body loader.
+	var body := BODY.new()
+	body.coords = PackedFloat32Array()
+	body.normals = PackedFloat32Array()
+	body.regions = PackedByteArray()
+	body.face_sizes = PackedByteArray()
+	body.face_verts = PackedInt32Array()
+	body.info = []
+	var side := 24
+	for y_index in range(12):
+		var y := 0.35 + float(y_index) * 0.08
+		for sample in range(side):
+			var angle := TAU * float(sample) / float(side)
+			var radius_x := 0.28 if y_index < 4 else 0.24
+			var radius_z := 0.17 if y_index < 4 else 0.15
+			body.coords.append(cos(angle) * radius_x)
+			body.coords.append(y)
+			body.coords.append(sin(angle) * radius_z)
+			body.normals.append(cos(angle))
+			body.normals.append(0.0)
+			body.normals.append(sin(angle))
+			body.regions.append(BODY.REGION_TORSO if y_index >= 4 else BODY.REGION_HIPS)
+			body.info.append({"region": int(body.regions[body.regions.size() - 1]), "side": 1, "t": 0.5, "theta": angle, "tt": 0.5, "tth": angle, "ax": 0.0})
+	for y_index in range(11):
+		for sample in range(side):
+			var a := y_index * side + sample
+			var b := y_index * side + ((sample + 1) % side)
+			var c := (y_index + 1) * side + ((sample + 1) % side)
+			var d := (y_index + 1) * side + sample
+			body.face_sizes.append(4)
+			body.face_verts.append_array(PackedInt32Array([a, b, c, d]))
+	body.landmarks = {"hip_y": 0.35, "neck_y": 1.23, "torso_z": 0.0, "shoulder_x": 0.24}
+	body._joint_positions = {"foot.L____head": [0.0, 0.0, 0.0], "foot.R____head": [0.0, 0.0, 0.0]}
+	var built: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "sleeve_length": 0.0})
+	assert(built.get("ok", false), String(built.get("error", "synthetic top build failed")))
+	assert(built.parts.size() == 1)
+	assert(built.parts[0].mesh.positions.size() > 300)
+	assert(built.parts[0].mesh.face_sizes.size() > 20)
+	for value in built.parts[0].mesh.positions:
+		assert(is_finite(value))
+	var dress: Dictionary = BUILDER.build(body, {"hem_height": 90.0, "hem_width": 1.4, "sleeve_length": 0.0})
+	assert(dress.get("ok", false), String(dress.get("error", "synthetic dress build failed")))
+	assert(float(dress.hem_y) < float(built.hem_y))
+	assert(dress.parts[0].mesh.positions.size() > built.parts[0].mesh.positions.size())
+
+	print("ARA_NATIVE_TOP_PARAMS_AND_BUILDER_OK")
+	quit(0)
