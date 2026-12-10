@@ -22,7 +22,6 @@ GROUPS = {
         "test_world_cave_entrance_presentation.gd",
     ],
     "campaign": [
-        "test_campaign_ui.gd",
         "test_campaign_content.gd",
         "test_campaign_quest_service.gd",
         "test_campaign_npc_interaction_service.gd",
@@ -48,6 +47,9 @@ GROUPS = {
         "test_spell_rules.gd",
         "test_spell_casting.gd",
         "test_all_spell_effects.gd",
+    ],
+    "ui": [
+        "test_campaign_ui.gd",
     ],
     "presentation": [
         "test_hex_actor_presentation.gd",
@@ -111,7 +113,9 @@ def main() -> int:
             groups.add("characters")
         if "combat" in parts or "spells" in parts:
             groups.add("combat")
-        if parts.intersection({"ui", "presentation"}) or name.startswith("art/ui/"):
+        if "ui" in parts or name.startswith("art/ui/"):
+            groups.add("ui")
+        if "presentation" in parts:
             groups.add("presentation")
         if "core" in parts:
             groups.add("shared")
