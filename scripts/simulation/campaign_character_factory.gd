@@ -136,8 +136,8 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top"]:
-		var slot := "skirt" if garment_id == "skirt" else "underTop"
+	for garment_id in ["skirt", "bikini_top", "bikini_bottom"]:
+		var slot := "skirt" if garment_id == "skirt" else ("underTop" if garment_id == "bikini_top" else "underBottom")
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
