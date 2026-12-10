@@ -18,7 +18,28 @@ func _run() -> void:
 	var sample := {
 		"player_profile": {"name": "Save Test", "body_variant": "female"},
 		"position": Vector3(12.5, 0.0, -4.25),
+		"character_diffs": {},
+		"appearance_diffs": {},
 		"party_member_ids": ["player", "companion_wren_talbot"],
+		"active_character_id": "player",
+		"active_party_index": 0,
+		"active_multistory_location_id": "",
+		"clock": {},
+		"world_weather": {},
+		"campaign_journal": {},
+		"persistent_character_relationships": {},
+		"companion_campaign_runtime": {},
+		"wilderness_resources": {},
+		"multistory_locations": {},
+		"buildings": {},
+		"camp_simulation": {},
+		"world_loot": {},
+		"world_objects": {},
+		"companion_bonds": {},
+		"campaign_dwellings": {},
+		"clothing_orders": [],
+		"clothing_sold_stock": {},
+		"dynamic_campaign_characters": {},
 		"world_seconds": 39600.0
 	}
 	var saved := save_manager.save_snapshot("test_slot", sample, "Automated Save Test")
@@ -45,6 +66,9 @@ func _run() -> void:
 	_check(bool(recovered.get("ok", false)), "A corrupt primary save should recover from its backup")
 	if bool(recovered.get("ok", false)):
 		_check(recovered.get("snapshot", {}).get("player_profile", {}).get("name", "") == "Save Test", "Backup recovery should restore the previous complete save")
+
+	var incomplete := save_manager.save_snapshot("test_slot", {"player_profile": {"name": "Incomplete"}})
+	_check(not bool(incomplete.get("ok", false)), "Incomplete campaign snapshots should be rejected before writing")
 
 	var invalid := save_manager.save_snapshot("slot_99", sample)
 	_check(not bool(invalid.get("ok", false)), "Invalid slot IDs should be rejected")
