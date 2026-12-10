@@ -67,7 +67,59 @@ func participant_ids() -> PackedStringArray:
 	ids.sort()
 	return ids
 
-""
+func contact_count() -> int:
+	return _contacts.size()
+
+
+## Apply a short, deterministic separation impulse after a detected contact.
+## The displacement decays smoothly to zero over duration_s while minimum-separation constraints remain active.
+func trigger_rebound(first_id: String, second_id: String, displacement_m: float = 0.08, duration_s: float = 0.22) -> Dictionary:
+	if not _has_contact(first_id, second_id):
+		return _fail("rebound requires an existing contact edge")
+	if not is_finite(displacement_m) or displacement_m <= 0.0:
+		return _fail("rebound displacement must be finite and positive")
+	if not is_finite(duration_s) or duration_s <= 0.0:
+		return _fail("rebound duration must be finite and positive")
+	var result := solve()
+	if not bool(result.get("ok", false)):
+		return _fail(String(result.get("reason", "could not solve contact before rebound")))
+	var positions: Dictionary = result["positions"]
+	var delta: Vector3 = positions[second_id] - positions[first_id]
+	var normal := delta.normalized() if delta.length_squared() > 1e-10 else Vector3.RIGHT
+	_rebound_contacts.append({"a": first_id, "b": second_id, "normal": normal, "displacement_m": displacement_m, "duration_s": duration_s, "elapsed_s": 0.0})
+	return _ok()
+
+
+func advance_rebounds(delta: float) -> Dictionary:
+	if not is_finite(delta) or delta < 0.0:
+		return _fail("rebound delta must be finite and non-negative")
+	for index in range(_rebound_contacts.size() - 1, -1, -1):
+		var rebound: Dictionary = _rebound_contacts[index]
+		rebound["elapsed_s"] = float(rebound["elapsed_s"]) + delta
+		if float(rebound["elapsed_s"]) >= float(rebound["duration_s"]):
+			_rebound_contacts.remove_at(index)
+	return _ok()
+
+
+func _has_contact(first_id: String, second_id: String) -> bool:
+	for contact in _contacts:
+		if (contact["a"] == first_id and contact["b"] == second_id) or (contact["a"] == second_id and contact["b"] == first_id):
+			return true
+	return false
+
+
+func _rebound_offset(participant_id: String) -> Vector3:
+	var offset := Vector3.ZERO
+	for rebound in _rebound_contacts:
+		var duration := float(rebound["duration_s"])
+		var remaining := clampf(1.0 - float(rebound["elapsed_s"]) / duration, 0.0, 1.0)
+		var envelope := remaining * remaining
+		var impulse: Vector3 = rebound["normal"] * float(rebound["displacement_m"]) * 0.5 * envelope
+		if rebound["a"] == participant_id:
+			offset -= impulse
+		elif rebound["b"] == participant_id:
+			offset += impulse
+	return offset
 ## Solve every participant and contact edge as one group. Mobility is inverse mass: zero stays fixed.
 func solve(iterations: int = DEFAULT_ITERATIONS, tolerance_m: float = DEFAULT_TOLERANCE_M) -> Dictionary:
 	if iterations < 1:
