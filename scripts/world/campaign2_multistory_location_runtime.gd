@@ -746,9 +746,9 @@ func _create_settlement_actor_presentation(npc: Dictionary, world_position: Vect
 	actor.name = "NPC_" + character_id
 	actor.position = world_position
 	actor.set_meta("campaign2_npc_id", character_id)
-	actor.set_meta("dialogue_id", String(npc.get("dialogue_id", "")))
-	actor.set_meta("faction_id", String(npc.get("faction_id", "")))
-	actor.set_meta("side", String(npc.get("side", "neutral")))
+	actor.set_meta("dialogue_id", str(npc.get("dialogue_id", "")))
+	actor.set_meta("faction_id", str(npc.get("faction_id", "")))
+	actor.set_meta("side", str(npc.get("side", "neutral")) )
 	actor.add_to_group("campaign2_npc")
 	return actor
 
