@@ -18,7 +18,7 @@ func _run() -> void:
 	var tree_player := CharacterState.new("tree_test_player", "Tree Test Player", Vector2i(-252, 933))
 	tree_simulation.register_character(tree_player)
 	tree_simulation.map_data.add_cell(Vector2i(-252, 933), 0.0, true, "grass")
-	var tree_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silthandriel", tree_simulation)
+	var tree_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silthandriel", tree_simulation, {}, {"skip_expensive_character_meshes": true})
 	_check(bool(tree_load.get("ok", false)), "Regional player must be able to load Sil'thandriel's source-authored tree interior")
 	var tree_runtime = tree_load.get("runtime")
 	var tree_actor := Node3D.new()
@@ -62,7 +62,7 @@ func _run() -> void:
 	}
 	var runtime_host = MULTISTORY_RUNTIME_HOST.new()
 	root.add_child(runtime_host)
-	runtime_host.configure(simulation)
+	runtime_host.configure(simulation, {"skip_expensive_character_meshes": true})
 	var activated: Dictionary = runtime_host.activate_location("kragmoor", actors_by_id, simulation.get_party_member_ids())
 	_check(bool(activated.get("ok", false)), "World-owned runtime host must load and activate Kragmoor")
 	var runtime = runtime_host.get_active_runtime()
@@ -136,7 +136,7 @@ func _run() -> void:
 	restored_simulation.campaign_journal.complete_quest("deepholds_infestation")
 	_check(restored_simulation.restore_multistory_location_states(saved_locations), "Campaign save adapter must accept multi-story location snapshots")
 	root.add_child(restored_simulation)
-	var restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "kragmoor", restored_simulation, {"multistory_locations": saved_locations})
+	var restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "kragmoor", restored_simulation, {"multistory_locations": saved_locations}, {"skip_expensive_character_meshes": true})
 	_check(bool(restored_load.get("ok", false)), "Shared location loader must restore saved multi-story site state")
 	var restored_runtime = restored_load.get("runtime")
 	_check(restored_runtime.get_current_floor() == -5, "Save/load must restore the current underground floor")
@@ -152,7 +152,7 @@ func _run() -> void:
 	_check(restored_simulation.building_registry.register_door(
 		"grand_hall_front_door", "silverhart_grand_hall", Vector2i(8, -491), false, false
 	), "Palace closed front door must register with shared door authority")
-	var palace_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", restored_simulation)
+	var palace_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", restored_simulation, {}, {"skip_expensive_character_meshes": true})
 	_check(bool(palace_load.get("ok", false)), "Shared location loader must instantiate Silverhart Palace from the source floor registry")
 	var palace_runtime = palace_load.get("runtime")
 	_check(palace_runtime != null and palace_runtime.get_current_floor() == 0, "Silverhart Palace must begin on the Grand Hall floor")
@@ -180,7 +180,7 @@ func _run() -> void:
 		var palace_restored_simulation = SIMULATION.new()
 		_check(palace_restored_simulation.restore_multistory_location_states(palace_saved_locations), "Palace floor state must be accepted by campaign save restoration")
 		root.add_child(palace_restored_simulation)
-		var palace_restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", palace_restored_simulation, {"multistory_locations": palace_saved_locations})
+		var palace_restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", palace_restored_simulation, {"multistory_locations": palace_saved_locations}, {"skip_expensive_character_meshes": true})
 		_check(bool(palace_restored_load.get("ok", false)), "Palace floor state must restore through the shared location loader")
 		var palace_restored_runtime = palace_restored_load.get("runtime")
 		_check(palace_restored_runtime != null and palace_restored_runtime.get_current_floor() == 1, "Save/load must restore the player's current Grand Hall gallery floor")
@@ -188,7 +188,7 @@ func _run() -> void:
 			_check(palace_restored_runtime.is_floor_visible(1), "Restored gallery floor must be the visible presentation")
 		_check(bool(palace_runtime.try_transition_at_stair(0, Vector2i(8, -496)).get("ok", false)), "The gallery stair must return to the Grand Hall")
 
-	var council_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_council_chamber", restored_simulation)
+	var council_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_council_chamber", restored_simulation, {}, {"skip_expensive_character_meshes": true})
 	_check(bool(council_load.get("ok", false)), "Shared location loader must instantiate the source-authored council chamber")
 	var council_runtime = council_load.get("runtime")
 	if council_runtime != null:
@@ -200,7 +200,7 @@ func _run() -> void:
 		"id": "silverhart_thieves_guild_vault",
 		"entrance_hex": Vector2i(21, -426)
 	}), "Guild vault building definition must exist before its concealed door is discovered")
-	var guild_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", restored_simulation)
+	var guild_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", restored_simulation, {}, {"skip_expensive_character_meshes": true})
 	_check(bool(guild_load.get("ok", false)), "Shared location loader must instantiate the source-authored Thieves' Guild")
 	var guild_runtime = guild_load.get("runtime")
 	if guild_runtime != null:
@@ -241,7 +241,7 @@ func _run() -> void:
 			"entrance_hex": Vector2i(21, -426)
 		}), "Restored Guild vault building definition must register before restoring its secret door")
 		root.add_child(guild_restored_simulation)
-		var guild_restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", guild_restored_simulation, {"multistory_locations": guild_save_bundle})
+		var guild_restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", guild_restored_simulation, {"multistory_locations": guild_save_bundle}, {"skip_expensive_character_meshes": true})
 		_check(bool(guild_restored_load.get("ok", false)), "Shared location loader must restore the discovered Guild vault")
 		var guild_restored_runtime = guild_restored_load.get("runtime")
 		_check(guild_restored_runtime != null and guild_restored_runtime.has_floor_object(0, "guild_hidden_vault_door"), "Save/load must keep the secret door revealed")
@@ -250,7 +250,7 @@ func _run() -> void:
 		_check(not guild_restored_simulation.map_data.is_walkable(Vector2i(19, -426)), "Save/load must restore the secret door's closed state")
 		_check(guild_restored_simulation.map_data.is_walkable(Vector2i(20, -426)), "Save/load must restore access to the revealed vault interior")
 
-	var barracks_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_barracks", restored_simulation)
+	var barracks_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_barracks", restored_simulation, {}, {"skip_expensive_character_meshes": true})
 	_check(bool(barracks_load.get("ok", false)), "Shared location loader must instantiate the palace barracks")
 	var barracks_runtime = barracks_load.get("runtime")
 	if barracks_runtime != null:
@@ -260,7 +260,7 @@ func _run() -> void:
 		_check(bool(barracks_runtime.try_transition_at_stair(1, Vector2i(23, -494)).get("ok", false)), "Barracks stair must reach the loft")
 		_check(bool(barracks_runtime.try_transition_at_stair(0, Vector2i(23, -494)).get("ok", false)), "Barracks loft stair must return to the mess hall")
 
-	var wizard_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_wizard_tower", restored_simulation)
+	var wizard_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_wizard_tower", restored_simulation, {}, {"skip_expensive_character_meshes": true})
 	_check(bool(wizard_load.get("ok", false)), "Shared location loader must instantiate the palace wizard tower")
 	var wizard_runtime = wizard_load.get("runtime")
 	if wizard_runtime != null:
@@ -275,7 +275,7 @@ func _run() -> void:
 # Emberlode uses the same multi-story runtime for its surface mine, Working Vein and Old Seam.
 	var mine_simulation = SIMULATION.new()
 	root.add_child(mine_simulation)
-	var mine_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "emberlode_mine", mine_simulation)
+	var mine_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "emberlode_mine", mine_simulation, {}, {"skip_expensive_character_meshes": true})
 	_check(bool(mine_load.get("ok", false)), "Shared location loader must instantiate the source-authored Emberlode Mine")
 	var mine_runtime = mine_load.get("runtime")
 	if mine_runtime != null:

@@ -89,7 +89,8 @@ static func load_multistory_location(
 	parent: Node,
 	location_id: String,
 	simulation: WorldSimulation,
-	save_data: Dictionary = {}
+	save_data: Dictionary = {},
+	presentation_options: Dictionary = {}
 ) -> Dictionary:
 	if parent == null or simulation == null or location_id.strip_edges().is_empty():
 		return {"ok": false, "reason": "invalid_parent_simulation_or_location_id"}
@@ -102,7 +103,7 @@ static func load_multistory_location(
 	var runtime := Campaign2MultiStoryLocationRuntime.new()
 	runtime.name = "MultiStory_" + location_id
 	runtime.configure_location(definition)
-	runtime.configure_campaign(simulation, {}, save_data)
+	runtime.configure_campaign(simulation, presentation_options, save_data)
 	if runtime.location_state == null:
 		runtime.free()
 		return {"ok": false, "reason": "could_not_configure_multistory_runtime"}

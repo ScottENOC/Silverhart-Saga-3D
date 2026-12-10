@@ -1065,6 +1065,46 @@
                 "r": 26
               },
               "light_radius": 0
+            },
+            {
+              "id": "emberlode_bunk_01",
+              "type": "bed",
+              "bed_type": "bunk",
+              "position": {
+                "q": -254,
+                "r": 27
+              },
+              "blanket_colour": "#526b5c"
+            },
+            {
+              "id": "emberlode_bunk_02",
+              "type": "bed",
+              "bed_type": "bunk",
+              "position": {
+                "q": -250,
+                "r": 27
+              },
+              "blanket_colour": "#6d5944"
+            },
+            {
+              "id": "emberlode_bunk_03",
+              "type": "bed",
+              "bed_type": "bunk",
+              "position": {
+                "q": -254,
+                "r": 29
+              },
+              "blanket_colour": "#53677a"
+            },
+            {
+              "id": "emberlode_bunk_04",
+              "type": "bed",
+              "bed_type": "bunk",
+              "position": {
+                "q": -250,
+                "r": 29
+              },
+              "blanket_colour": "#78604f"
             }
           ],
           "actors": [],
@@ -1075,7 +1115,8 @@
       "quest_gates": [],
       "source_notes": [
         "buildEmberlode places the bunkhouse at road-end offset (0,+6), uses carveBuilding half-width 3 and half-height 2, and places the north door at r-2.",
-        "The miner and guild contact are campaign actors and are excluded from this map-only floor definition."
+        "The miner and guild contact are campaign actors and are excluded from this map-only floor definition.",
+        "Four authored bunk-bed visuals provide eight communal sleeping places. The north entrance tile remains clear; the beds are presentation objects and do not independently assign NPC residence or occupancy."
       ]
     },
     {
