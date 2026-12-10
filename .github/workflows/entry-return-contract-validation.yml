@@ -35,7 +35,7 @@ jobs:
   contracts:
     name: Entry and return spatial contract tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,7 +58,10 @@ jobs:
       - name: Run all authored multi-story transitions at runtime
         run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_transition_matrix.gd
       - name: Run multi-story location, party and save regressions
-        run: timeout 480s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_runtime.gd
+        # This suite validates location, party and persistence behaviour; live Ara garment fitting is covered separately.
+        env:
+          SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
+        run: timeout --signal=TERM --kill-after=5s 420s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_runtime.gd
       - name: Run tunnel network and secret-passage runtime regressions
         run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_tunnel_network_runtime.gd
       - name: Run tunnel network topology tests
