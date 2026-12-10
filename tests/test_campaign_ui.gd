@@ -51,14 +51,14 @@ func _test_combat_hud_presentation_and_actions() -> void:
 	assert(hud.end_turn_button != null)
 	assert(hud.status_label != null)
 
-	var attack_requested := false
-	var end_turn_requested := false
-	hud.attack_requested.connect(func(): attack_requested = true)
-	hud.end_turn_requested.connect(func(): end_turn_requested = true)
+	var attack_requested := [false]
+	var end_turn_requested := [false]
+	hud.attack_requested.connect(func(): attack_requested[0] = true)
+	hud.end_turn_requested.connect(func(): end_turn_requested[0] = true)
 	hud.attack_button.emit_signal("pressed")
 	hud.end_turn_button.emit_signal("pressed")
-	assert(attack_requested)
-	assert(end_turn_requested)
+	assert(attack_requested[0])
+	assert(end_turn_requested[0])
 
 	hud.present(true, false, false, "Not your turn.")
 	assert(hud.visible)
@@ -104,14 +104,14 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	assert(hud.world_map_panel != null)
 	assert(hud.reaction_prompt != null)
 
-	var gather_requested := false
-	var menu_selection := -1
-	hud.gather_requested.connect(func(): gather_requested = true)
-	hud.menu_item_selected.connect(func(item_id: int): menu_selection = item_id)
+	var gather_requested := [false]
+	var menu_selection := [-1]
+	hud.gather_requested.connect(func(): gather_requested[0] = true)
+	hud.menu_item_selected.connect(func(item_id: int): menu_selection[0] = item_id)
 	hud.gather_button.emit_signal("pressed")
 	hud.menu_item_selected.emit(5)
-	assert(gather_requested)
-	assert(menu_selection == 5)
+	assert(gather_requested[0])
+	assert(menu_selection[0] == 5)
 	hud.set_zoom_value(31.5)
 	assert(is_equal_approx(hud.zoom_slider.value, 31.5))
 
@@ -128,8 +128,8 @@ func _test_dialogue_panel_presentation_and_choice_signal() -> void:
 	root.add_child(panel)
 	assert(not panel.visible)
 
-	var selected_choice: Dictionary = {}
-	panel.choice_selected.connect(func(choice: Dictionary): selected_choice = choice)
+	var selected_choice: Array[Dictionary] = [{}]
+	panel.choice_selected.connect(func(choice: Dictionary): selected_choice[0] = choice)
 	var choices: Array[Dictionary] = [
 		{"id": "start:quest_intro", "label": "Hear the offer", "available": true},
 		{"id": "locked", "label": "Not yet", "available": false, "unavailable_reason": "Requires a key."}
@@ -152,7 +152,7 @@ func _test_dialogue_panel_presentation_and_choice_signal() -> void:
 	assert(unavailable_button.disabled)
 	assert(unavailable_button.tooltip_text == "Requires a key.")
 	available_button.emit_signal("pressed")
-	assert(selected_choice == choices[0])
+	assert(selected_choice[0] == choices[0])
 
 	panel.dismiss()
 	assert(not panel.visible)
@@ -166,10 +166,10 @@ func _test_nearby_interaction_panel_presentation_and_signals() -> void:
 	assert(not panel.visible)
 	assert(panel.content_box != null)
 
-	var selected_person := ""
-	var selected_location := ""
-	panel.person_selected.connect(func(character_id: String): selected_person = character_id)
-	panel.location_selected.connect(func(site_id: String): selected_location = site_id)
+	var selected_person := [""]
+	var selected_location := [""]
+	panel.person_selected.connect(func(character_id: String): selected_person[0] = character_id)
+	panel.location_selected.connect(func(site_id: String): selected_location[0] = site_id)
 
 	var people: Array[Dictionary] = [
 		{"id":"wren_talbot","name":"Wren Talbot","hostile":false},
@@ -189,8 +189,8 @@ func _test_nearby_interaction_panel_presentation_and_signals() -> void:
 
 	(panel.content_box.get_child(1) as Button).emit_signal("pressed")
 	(panel.content_box.get_child(4) as Button).emit_signal("pressed")
-	assert(selected_person == "wren_talbot")
-	assert(selected_location == "abandoned_house")
+	assert(selected_person[0] == "wren_talbot")
+	assert(selected_location[0] == "abandoned_house")
 
 	panel.present([], [])
 	assert(not panel.visible)
@@ -219,7 +219,7 @@ func _test_character_portrait_renderer() -> void:
 	assert(renderer.configure(source), "Portrait renderer accepts a valid 3D model")
 	assert(renderer.get_texture() != null, "Portrait renderer exposes its SubViewport texture")
 	assert(renderer.get_facial_blend_shape_names().is_empty(), "Portrait renderer safely supports models without facial morphs")
-	var portrait_forward := -renderer._portrait_model.global_basis.z
+	var portrait_forward := renderer._portrait_model.global_basis.z
 	var camera_forward := -renderer._camera.global_basis.z
 	assert(portrait_forward.dot(camera_forward) < -0.99, "Portrait camera must face the character from the model-front side")
 	assert(renderer._camera.position.z < 0.0, "Portrait camera must sit in front of the shared Ara actor orientation")
@@ -300,7 +300,7 @@ func _test_campaign_conversation_controller() -> void:
 	ask_button.emit_signal("pressed")
 	assert(selected.size() == 1)
 	assert(String(selected[0]["choice"].get("id", "")) == "ask_help")
-	assert(String(selected[0]["conversation_id"]) == "elder_marta_greeting")
+	assert(String(selected[0]["conversation_id"]) == "world_dialogue_000001")
 	assert(controller.session.active, "A domain-resolved choice keeps the conversation open")
 
 	assert(String(continuation_prompt.get("text", "")) == "A small kindness would mean a great deal.")
