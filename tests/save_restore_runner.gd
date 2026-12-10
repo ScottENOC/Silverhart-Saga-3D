@@ -80,9 +80,12 @@ func _run() -> void:
 			"ambient_security": 3,
 			"shakedown_started": true,
 			"shakedown_resolved": true,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
 			"farm_wolves_spawned": true,
 			"farm_wolves_retry_armed": false,
-			"wilderness_steps_since_spawn": 4
+			"wilderness_steps_since_spawn": 4,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
 		},
 		"camera": {
 			"zoom_distance": 22.0,
