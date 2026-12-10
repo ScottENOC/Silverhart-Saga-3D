@@ -143,13 +143,6 @@ func _merge_supplemental_character_profile(value: Variant) -> void:
 	_characters[character_id] = merged
 
 
-func _has_character_alias(canonical_id: String) -> bool:
-	for alias_id in CHARACTER_ID_ALIASES:
-		if String(CHARACTER_ID_ALIASES[alias_id]) == canonical_id:
-			return true
-	return false
-
-
 func _register_character(value: Variant) -> void:
 	if not value is Dictionary:
 		validation_errors.append("Character catalogue entries must be objects.")
