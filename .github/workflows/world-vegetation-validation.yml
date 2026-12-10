@@ -1,11 +1,17 @@
 name: World vegetation validation
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [dev]
     paths:
       - "art/environment/trees/cosmo_generated/**"
       - "scripts/world/world_vegetation_generator.gd"
+      - "data/settlements/hollowmere/presentation.gd"
+      - "data/settlements/hollowmere/terrain.gd"
+      - "data/world/regions/silverhart_heartland/biomes.gd"
+      - "tools/ci/bake_hollowmere_vegetation.gd"
+      - "tests/capture_hollowmere_vegetation_comparison.gd"
       - "scripts/world/hollowmere_village.gd"
       - "scripts/world/hollow_tankard.gd"
       - "tests/test_world_vegetation.gd"
@@ -20,6 +26,7 @@ on:
       - "scripts/world/hollow_tankard.gd"
       - "tests/test_world_vegetation.gd"
       - "tests/test_hollowmere_village.gd"
+      - "tests/capture_hollowmere_vegetation_comparison.gd"
       - ".github/workflows/world-vegetation-validation.yml"
 
 permissions:
@@ -27,7 +34,7 @@ permissions:
 
 concurrency:
   group: world-vegetation-validation-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   vegetation:
@@ -47,3 +54,27 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_vegetation.gd
       - name: Test Hollowmere vegetation integration
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_hollowmere_village.gd
+      - name: Export deterministic Hollowmere vegetation bake
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tools/ci/bake_hollowmere_vegetation.gd
+      - name: Install screenshot capture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Capture runtime and baked Hollowmere vegetation comparison
+        run: |
+          mkdir -p build_artifacts/hollowmere_vegetation_review
+          timeout --signal=TERM --kill-after=10s 300s xvfb-run -a godot \
+            --path . \
+            --rendering-method gl_compatibility \
+            --resolution 1600x900 \
+            --script res://tests/capture_hollowmere_vegetation_comparison.gd
+      - name: Upload bake and visual diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hollowmere-vegetation-review
+          path: |
+            build_artifacts/hollowmere_vegetation_placements.json
+            build_artifacts/hollowmere_vegetation_review/
+          if-no-files-found: warn
+          retention-days: 14
