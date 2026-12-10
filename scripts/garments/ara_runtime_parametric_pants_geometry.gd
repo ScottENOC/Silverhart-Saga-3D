@@ -52,16 +52,29 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 				source.append(body.p(i))
 		if source.size() < 8:
 			return _failure("Pants builder could not isolate both leg surfaces.")
+		var upper_axis := body.axis(AraRuntimeBody.REGION_UPPERLEG, side)
+		var lower_axis := body.axis(AraRuntimeBody.REGION_LOWERLEG, side)
+		if upper_axis.size() != 2 or lower_axis.size() != 2:
+			return _failure("Pants builder could not resolve the wearer's leg centreline.")
 		var rings: Array = []
 		var previous: Array[Vector3] = []
 		for row_index in range(rows_count + 1):
 			var u := float(row_index) / float(rows_count)
 			var y := lerpf(y_top, y_bottom, u)
-			var ring := AraRuntimeRingGeometry.hull_ring(source, {"origin": Vector3(0.0, y, 0.0), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.12})
+			# Region + left/right labels alone are not enough near the crotch:
+			# Ara's proximal upper-leg surface can include broad pelvic vertices.
+			# Keep only points close to this leg's actual joint centreline.
+			var axis_centre := _leg_centre_at_y(upper_axis, lower_axis, y)
+			var radial_limit := maxf(0.24, minf(0.42, leg_span * 0.19))
+			var slice_source: Array[Vector3] = []
+			for candidate in source:
+				var radial := Vector2(candidate.x - axis_centre.x, candidate.z - axis_centre.z).length()
+				if radial <= radial_limit:
+					slice_source.append(candidate)
+			var ring := AraRuntimeRingGeometry.hull_ring(slice_source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.12})
 			if ring.is_empty():
-				# Widen the horizontal slice slightly; never select distant points
-				# from the entire leg to fabricate a ring.
-				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": Vector3(0.0, y, 0.0), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.28})
+				# Widen only the vertical slice, never the leg-centreline radius.
+				ring = AraRuntimeRingGeometry.hull_ring(slice_source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.28})
 			if ring.is_empty() and not previous.is_empty():
 				var reused: Array[Vector3] = []
 				for previous_point in previous:
@@ -101,6 +114,21 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			skin_at[offset + 2] = mesh.positions[offset + 2]
 		parts.append({"mesh": mesh, "skin_at": skin_at, "side": side})
 	return {"ok": true, "parts": parts, "diagnostics": {"length_ratio": length, "top": top, "rows": rows_count + 1, "elasticity": elasticity, "back_ruching": ruching}}
+
+static func _leg_centre_at_y(upper_axis: Array[Vector3], lower_axis: Array[Vector3], y: float) -> Vector3:
+	var chain: Array[Vector3] = [upper_axis[0], upper_axis[1], lower_axis[1]]
+	for index in range(chain.size() - 1):
+		var a: Vector3 = chain[index]
+		var b: Vector3 = chain[index + 1]
+		var low := minf(a.y, b.y)
+		var high := maxf(a.y, b.y)
+		if y >= low and y <= high and not is_equal_approx(a.y, b.y):
+			return a.lerp(b, clampf((y - a.y) / (b.y - a.y), 0.0, 1.0))
+	var nearest := chain[0]
+	for point in chain:
+		if absf(point.y - y) < absf(nearest.y - y):
+			nearest = point
+	return Vector3(nearest.x, y, nearest.z)
 
 static func _failure(message: String) -> Dictionary:
 	return {"ok": false, "error": message}
