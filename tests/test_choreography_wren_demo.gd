@@ -51,6 +51,22 @@ func _run() -> void:
 	_check(not animation_player.current_animation.is_empty() and animation_player.is_playing(), "choreography starts an authored Ara animation clip")
 	for frame in range(12):
 		await process_frame
+	# Diagnose the live skeleton modifier chain and the exact fingertip hierarchy.
+	var modifier_order := PackedStringArray()
+	for child in skeleton.get_children():
+		if child is SkeletonModifier3D:
+			modifier_order.append("%s(active=%s, enabled=%s)" % [child.name, str(child.active), str(child.is_enabled())])
+	print("WREN_SKELETON_MODIFIER_ORDER " + " -> ".join(modifier_order))
+	var rig_bones: Dictionary = preload("res://scripts/posing/arm_rig_builder.gd").arm_bones(skeleton, &"right")
+	var finger_tip_bone := int(rig_bones.get("finger_tip", -1))
+	var hierarchy := PackedStringArray()
+	var cursor := finger_tip_bone
+	while cursor >= 0:
+		hierarchy.append("%d:%s" % [cursor, skeleton.get_bone_name(cursor)])
+		cursor = skeleton.get_bone_parent(cursor)
+	print("WREN_RIGHT_FINGERTIP_ANCESTRY " + " <- ".join(hierarchy))
+	var recorder: Node = pose.get("anchor_recorder")
+	print("WREN_RECORDER_STATE " + str(recorder.get("bones")) + " poses=" + str(recorder.get("poses")))
 	var registry: RefCounted = pose.get("registry")
 	var hand_before: Variant = registry.call("position", "wren_demo.fingertip_right")
 	print("WREN_FINGERTIP_BEFORE " + str(hand_before))
