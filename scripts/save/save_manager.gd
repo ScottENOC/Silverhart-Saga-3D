@@ -1,7 +1,8 @@
 extends Node
 ## Versioned campaign save storage. Runtime game systems provide plain-data snapshots;
 ## this service owns slot metadata, validation, safe writes and rotation.
-const FORMAT_VERSION := 1
+const FORMAT_VERSION := 2
+const CAMPAIGN_SAVE_SCHEMA := preload("res://scripts/save/campaign_save_schema.gd")
 const SAVE_ROOT := "user://saves"
 const MANUAL_SLOT_COUNT := 8
 const QUICK_SLOT := "quicksave"
@@ -66,6 +67,9 @@ func save_snapshot(slot_id: String, snapshot: Dictionary, label: String = "Manua
 		return {"ok": false, "reason": "invalid_slot"}
 	if snapshot.is_empty():
 		return {"ok": false, "reason": "empty_snapshot"}
+	var schema_result: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(snapshot)
+	if not bool(schema_result.get("ok", false)):
+		return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
 	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_ROOT))
 	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
 		return {"ok": false, "reason": "directory_error", "error": directory_error}
@@ -147,7 +151,12 @@ func _valid_envelope(value: Variant) -> bool:
 		return false
 	var metadata: Variant = value.get("metadata", {})
 	var snapshot: Variant = value.get("snapshot", {})
-	return metadata is Dictionary and snapshot is Dictionary
+	if not metadata is Dictionary or not snapshot is Dictionary:
+		return false
+	if int(metadata.get("format_version", 0)) != FORMAT_VERSION:
+		return false
+	var schema_result: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(snapshot)
+	return bool(schema_result.get("ok", false))
 
 func load_snapshot(slot_id: String) -> Dictionary:
 	if slot_id == IRONMAN_SLOT and is_ironman_run_ended():
@@ -170,7 +179,7 @@ func load_snapshot(slot_id: String) -> Dictionary:
 		return {"ok": false, "reason": "corrupt_save"}
 	var metadata: Dictionary = envelope["metadata"]
 	var version := int(metadata.get("format_version", 0))
-	if version > FORMAT_VERSION or version < 1:
+	if version != FORMAT_VERSION:
 		return {"ok": false, "reason": "unsupported_save_version", "version": version}
 	return {"ok": true, "metadata": metadata.duplicate(true), "snapshot": envelope["snapshot"].duplicate(true)}
 
