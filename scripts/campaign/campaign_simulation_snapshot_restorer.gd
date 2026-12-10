@@ -73,6 +73,44 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	if restored_party_ids[active_index] != String(data["active_character_id"]):
 		return {"ok": false, "reason": "active_character_party_mismatch"}
 
+	# Validate the remaining data-bearing subsystems against detached candidates
+	# before changing the live campaign. This keeps malformed payloads from
+	# partially applying character, party, or subsystem state.
+	var weather_candidate := WorldWeatherState.new()
+	if not data["world_weather"].is_empty() and not weather_candidate.load_dict(data["world_weather"]):
+		return {"ok": false, "reason": "invalid_section", "section": "world_weather"}
+	var loot_candidate := WorldLootSystem.new()
+	if not data["world_loot"].is_empty() and not loot_candidate.from_dict(data["world_loot"]):
+		return {"ok": false, "reason": "invalid_section", "section": "world_loot"}
+	var camp_candidate := CampSimulation.new()
+	if not data["camp_simulation"].is_empty() and not camp_candidate.from_dict(data["camp_simulation"]):
+		return {"ok": false, "reason": "invalid_section", "section": "camp_simulation"}
+	var dwelling_candidate := CampaignDwellingState.new()
+	if not data["campaign_dwellings"].is_empty() and not dwelling_candidate.from_dict(data["campaign_dwellings"]):
+		return {"ok": false, "reason": "invalid_section", "section": "campaign_dwellings"}
+	var bond_candidate := CompanionBondState.new()
+	if not data["companion_bonds"].is_empty() and not bond_candidate.from_dict(data["companion_bonds"]):
+		return {"ok": false, "reason": "invalid_section", "section": "companion_bonds"}
+	var object_candidate := CampaignWorldObjectState.new()
+	if not data["world_objects"].is_empty() and not object_candidate.from_dict(data["world_objects"]):
+		return {"ok": false, "reason": "invalid_section", "section": "world_objects"}
+	for location_id_value in data["multistory_locations"]:
+		if String(location_id_value).strip_edges().is_empty() or not data["multistory_locations"][location_id_value] is Dictionary:
+			return {"ok": false, "reason": "invalid_multistory_location_record", "location_id": String(location_id_value)}
+	for order in data["clothing_orders"]:
+		if not order is Dictionary:
+			return {"ok": false, "reason": "invalid_clothing_order"}
+
+	var staged_simulation := WorldSimulation.new()
+	staged_simulation.campaign_journal.load_dict(data["campaign_journal"])
+	if not PERSISTENT_RELATIONSHIP_STORE.restore(staged_simulation, data["persistent_character_relationships"]):
+		staged_simulation.free()
+		return {"ok": false, "reason": "invalid_section", "section": "persistent_character_relationships"}
+	if not COMPANION_RUNTIME_STORE.restore(staged_simulation, data["companion_campaign_runtime"]):
+		staged_simulation.free()
+		return {"ok": false, "reason": "invalid_section", "section": "companion_campaign_runtime"}
+	staged_simulation.free()
+
 	# All character and roster records have been parsed and cross-checked before
 	# touching the live simulation. Commit the validated character batch together.
 	simulation.reset_transient_combat_state()
