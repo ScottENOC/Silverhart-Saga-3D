@@ -23,7 +23,7 @@ on:
       - ".github/workflows/**"
   workflow_dispatch:
   push:
-    branches: ["world/**"]
+    branches: ["world/**", "feat/**"]
 
 permissions:
   contents: read
