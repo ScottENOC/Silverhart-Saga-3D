@@ -59,6 +59,8 @@ func _run() -> void:
 		await process_frame
 	var hand_reaching: Variant = registry.call("position", "wren_demo.fingertip_right")
 	var owners: Dictionary = pose.call("limb_owners")
+	print("WREN_POSE_SCRIPT_LOG_AFTER_REACH " + JSON.stringify(pose.call("script_log")))
+	print("WREN_POSE_STATUS_AFTER_REACH " + JSON.stringify(pose.call("status")))
 	_check(owners.get(&"arm_right", "") == "reach", "choreography dispatches right-arm reach on the live rig")
 	if hand_before is Vector3 and hand_reaching is Vector3:
 		var before_position: Vector3 = hand_before
@@ -68,6 +70,8 @@ func _run() -> void:
 	for frame in range(28):
 		await process_frame
 	owners = pose.call("limb_owners")
+	print("WREN_POSE_SCRIPT_LOG_AFTER_GRIP " + JSON.stringify(pose.call("script_log")))
+	print("WREN_POSE_STATUS_AFTER_GRIP " + JSON.stringify(pose.call("status")))
 	_check(owners.get(&"hand_right", "") == "grip", "the hand closes under procedural finger control")
 	_capture("03-grasp")
 	for frame in range(100):
