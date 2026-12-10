@@ -1,41 +1,40 @@
 extends Node3D
-## Multi-character proof of reusable Ara choreography.
-## Wren and Reyna move around Aldric on one shared timeline; press R to replay.
+## Standalone visual proof that Ara animation, procedural posing and the
+## choreography timeline can drive one real character together.
+## Open this scene and press R to replay.
 
 const ARA_ACTOR := preload("res://scripts/presentation/ara_character_actor.gd")
 const POSE_DIRECTOR := preload("res://scripts/posing/pose_director.gd")
 const CHOREOGRAPHY_DIRECTOR := preload("res://scripts/posing/choreography_director.gd")
-const ACTOR_CONFIG := {
-	"wren": {"body": "res://art/characters/ara_runtime/ara_player_female_body.glb", "variant": "female", "start": Vector3(-1.8, 0.0, 0.0)},
-	"reyna": {"body": "res://art/characters/ara_runtime/ara_player_female_body.glb", "variant": "female", "start": Vector3(1.8, 0.0, 0.0)},
-	"aldric": {"body": "res://art/characters/ara_runtime/ara_player_male_body.glb", "variant": "male", "start": Vector3(0.0, 0.0, 0.0)},
-}
+const WREN_BODY_PATH := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 
 var character_actor: Node3D
 var pose_director: Node
 var choreography_director: Node
 var status_label: Label
-var actors: Dictionary = {}
-var pose_directors: Dictionary = {}
-var animation_clip_names: Dictionary = {}
 var _demo_ready := false
 var _demo_error := ""
+var animation_clip_name := ""
 var _demo_sequence: Dictionary = {}
 
 func _ready() -> void:
 	_create_stage()
-	call_deferred("_setup_characters")
+	call_deferred("_setup_character")
 
 func _process(_delta: float) -> void:
 	if status_label == null:
 		return
 	if not _demo_ready:
-		status_label.text = "MULTI-CHARACTER CHOREOGRAPHY\n" + (_demo_error if not _demo_error.is_empty() else "Loading three Ara characters…")
+		status_label.text = "WREN CHOREOGRAPHY TEST\n" + (_demo_error if not _demo_error.is_empty() else "Loading Ara character…")
 		return
-	status_label.text = "WREN + REYNA / ALDRIC\nR: replay    Timeline: %s  %.2fs\nActors: %s" % [
+	var owners: Dictionary = pose_director.call("limb_owners")
+	var owner_names := PackedStringArray()
+	for owner in owners.keys():
+		owner_names.append(String(owner))
+	status_label.text = "WREN — REACH & GRASP\nR: replay    Timeline: %s  %.2fs\nActive controls: %s" % [
 		String(choreography_director.call("state")),
 		float(choreography_director.call("sequence_time")),
-		", ".join(PackedStringArray(choreography_director.call("registered_actor_ids")))
+		", ".join(owner_names)
 	]
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -48,143 +47,100 @@ func is_demo_ready() -> bool:
 func get_demo_error() -> String:
 	return _demo_error
 
-func get_character_actor() -> Node3D:
-	return character_actor
-
-func get_pose_director() -> Node:
-	return pose_director
-
-func get_choreography_director() -> Node:
-	return choreography_director
-
-func get_actor(actor_id: String) -> Node3D:
-	return actors.get(actor_id) as Node3D
-
-func get_pose(actor_id: String) -> Node:
-	return pose_directors.get(actor_id) as Node
-
 func replay() -> void:
 	if not _demo_ready:
 		return
-	for pose in pose_directors.values():
-		pose.call("stop_script")
-		pose.call("relax")
+	pose_director.call("stop_script")
+	pose_director.call("relax")
+	character_actor.call("play_idle")
 	var result: Dictionary = choreography_director.call("start", _demo_sequence)
 	if not bool(result.get("ok", false)):
 		_demo_error = "Could not start choreography: " + str(result)
 		push_error(_demo_error)
 
-func _setup_characters() -> void:
+func _setup_character() -> void:
+	character_actor = ARA_ACTOR.new() as Node3D
+	character_actor.name = "Wren"
+	character_actor.set("character_id", "wren")
+	character_actor.set("body_variant", "female")
+	add_child(character_actor)
+	if not bool(character_actor.call("configure", WREN_BODY_PATH)):
+		_fail("Ara could not load Wren's female character body.")
+		return
+	await get_tree().process_frame
+	var model_root: Node3D = character_actor.get("model_root")
+	if not is_instance_valid(model_root):
+		_fail("Ara character loaded without a model root.")
+		return
+	var skeleton := _find_skeleton(model_root)
+	if skeleton == null:
+		_fail("Ara character body has no Skeleton3D.")
+		return
+	pose_director = POSE_DIRECTOR.new() as Node
+	pose_director.name = "WrenPoseDirector"
+	character_actor.add_child(pose_director)
+	var capabilities: Dictionary = pose_director.call("setup", skeleton, {"id": "wren_demo"})
+	if not bool(capabilities.get("reach_right", false)):
+		_fail("Wren's Ara rig does not expose a usable right-arm reach: " + str(capabilities))
+		return
 	choreography_director = CHOREOGRAPHY_DIRECTOR.new() as Node
-	choreography_director.name = "ChoreographyDirector"
+	choreography_director.name = "WrenChoreographyDirector"
 	add_child(choreography_director)
-	for actor_id in ["aldric", "wren", "reyna"]:
-		if not await _setup_actor(actor_id):
-			return
-	character_actor = actors["wren"]
-	pose_director = pose_directors["wren"]
+	var registered: Dictionary = choreography_director.call(
+		"register_actor", "wren", character_actor, pose_director, character_actor
+	)
+	if not bool(registered.get("ok", false)):
+		_fail("Could not register Wren with choreography: " + str(registered))
+		return
 	_demo_sequence = _sequence_data()
 	if _demo_sequence.is_empty():
-		_fail(_demo_error if not _demo_error.is_empty() else "Could not build the multi-character sequence.")
+		_fail(_demo_error if not _demo_error.is_empty() else "Could not build the Wren demo sequence.")
 		return
 	_demo_ready = true
 	replay()
 
-func _setup_actor(actor_id: String) -> bool:
-	var config: Dictionary = ACTOR_CONFIG[actor_id]
-	var actor := ARA_ACTOR.new() as Node3D
-	actor.name = actor_id.capitalize()
-	actor.set("character_id", actor_id)
-	actor.set("body_variant", config["variant"])
-	actor.position = config["start"]
-	add_child(actor)
-	if not bool(actor.call("configure", String(config["body"]))):
-		_fail("Ara could not load the %s body for %s." % [config["variant"], actor_id])
-		return false
-	await get_tree().process_frame
-	var model_root: Node3D = actor.get("model_root")
-	if not is_instance_valid(model_root):
-		_fail("%s loaded without an Ara model root." % actor_id.capitalize())
-		return false
-	var skeleton := _find_skeleton(model_root)
-	if skeleton == null:
-		_fail("%s Ara body has no Skeleton3D." % actor_id.capitalize())
-		return false
-	var pose := POSE_DIRECTOR.new() as Node
-	pose.name = actor_id.capitalize() + "PoseDirector"
-	actor.add_child(pose)
-	var capabilities: Dictionary = pose.call("setup", skeleton, {"id": actor_id + "_choreography_demo"})
-	if not bool(capabilities.get("reach_right", false)) or not bool(capabilities.get("reach_left", false)):
-		_fail("%s rig does not expose both arm reaches: %s" % [actor_id.capitalize(), str(capabilities)])
-		return false
-	var registered: Dictionary = choreography_director.call("register_actor", actor_id, actor, pose, actor)
-	if not bool(registered.get("ok", false)):
-		_fail("Could not register %s with choreography: %s" % [actor_id, str(registered)])
-		return false
-	var clip := _find_idle_clip(actor)
-	if clip.is_empty():
-		_fail("%s animation carrier has no usable idle/standing clip." % actor_id.capitalize())
-		return false
-	actors[actor_id] = actor
-	pose_directors[actor_id] = pose
-	animation_clip_names[actor_id] = clip
-	return true
-
-func _find_idle_clip(actor: Node3D) -> String:
-	var animation_player: AnimationPlayer = actor.get("animation_player")
-	if animation_player == null:
-		return ""
-	for clip_value in animation_player.get_animation_list():
-		var normalized := String(clip_value).to_lower().replace("_", "").replace("-", "").replace(" ", "")
-		if normalized.contains("idle") or normalized.contains("standing"):
-			return String(clip_value)
-	if not animation_player.get_animation_list().is_empty():
-		return String(animation_player.get_animation_list()[0])
-	return ""
-
 func _sequence_data() -> Dictionary:
-	var wren_pose := {
-		"name": "Wren reaches toward Reyna",
-		"duration": 2.65,
+	var animation_player: AnimationPlayer = character_actor.get("animation_player")
+	var idle_clip := ""
+	if animation_player != null:
+		for clip_value in animation_player.get_animation_list():
+			var normalized := String(clip_value).to_lower().replace("_", "").replace("-", "").replace(" ", "")
+			if normalized.contains("idle") or normalized.contains("standing"):
+				idle_clip = String(clip_value)
+				break
+		if idle_clip.is_empty() and not animation_player.get_animation_list().is_empty():
+			idle_clip = String(animation_player.get_animation_list()[0])
+	if idle_clip.is_empty():
+		_demo_error = "Ara's animation carrier has no usable animation clips."
+		return {}
+	animation_clip_name = idle_clip
+	var pose_script := {
+		"name": "Wren reach and grasp",
+		"duration": 2.55,
 		"steps": [
 			{"at": 0.0, "do": "look_at", "target": [0.0, 1.55, -2.5]},
-			{"at": 0.18, "do": "lean", "forward_deg": 4.0, "side_deg": -2.0, "twist_deg": -3.0},
-			{"at": 0.35, "do": "reach", "side": "right", "target": [0.0, 1.30, -0.55]},
-			{"at": 1.0, "do": "grip", "side": "right", "amount": 0.75},
-			{"at": 1.75, "do": "release_grip", "side": "right"},
-			{"at": 1.9, "do": "stop_reach", "side": "right"},
-			{"at": 2.15, "do": "lean", "forward_deg": 0.0, "side_deg": 0.0, "twist_deg": 0.0},
-			{"at": 2.4, "do": "stop_looking"},
-			{"at": 2.45, "do": "relax"}
+			{"at": 0.18, "do": "lean", "forward_deg": 5.0, "side_deg": 0.0, "twist_deg": -3.0},
+			{"at": 0.35, "do": "reach", "side": "right", "target": [0.42, 1.30, -0.55]},
+			{"at": 0.95, "do": "grip", "side": "right", "amount": 0.85},
+			{"at": 1.55, "do": "release_grip", "side": "right"},
+			{"at": 1.7, "do": "stop_reach", "side": "right"},
+			{"at": 2.0, "do": "lean", "forward_deg": 0.0, "side_deg": 0.0, "twist_deg": 0.0},
+			{"at": 2.2, "do": "stop_looking"},
+			{"at": 2.25, "do": "relax"}
 		]
 	}
-	var reyna_pose := {
-		"name": "Reyna answers Wren",
-		"duration": 2.65,
-		"steps": [
-			{"at": 0.0, "do": "look_at", "target": [-0.85, 1.55, -2.5]},
-			{"at": 0.3, "do": "lean", "forward_deg": 3.0, "side_deg": 1.0, "twist_deg": 3.0},
-			{"at": 0.5, "do": "reach", "side": "left", "target": [0.0, 1.30, -0.55]},
-			{"at": 1.1, "do": "grip", "side": "left", "amount": 0.65},
-			{"at": 1.8, "do": "release_grip", "side": "left"},
-			{"at": 1.95, "do": "stop_reach", "side": "left"},
-			{"at": 2.2, "do": "lean", "forward_deg": 0.0, "side_deg": 0.0, "twist_deg": 0.0},
-			{"at": 2.45, "do": "stop_looking"},
-			{"at": 2.5, "do": "relax"}
+	return {
+		"name": "wren-reach-and-grasp",
+		"duration": 2.7,
+		"events": [
+			{"at": 0.0, "actor": "wren", "action": "play_clip", "payload": {"tokens": [idle_clip], "fade": 0.15}},
+			{"at": 0.0, "actor": "wren", "action": "pose_script", "payload": {"script": pose_script}}
 		]
 	}
-	var events: Array[Dictionary] = []
-	for actor_id in ["aldric", "wren", "reyna"]:
-		events.append({"at": 0.0, "actor": actor_id, "action": "play_clip", "payload": {"tokens": [animation_clip_names[actor_id]], "fade": 0.18}})
-	events.append({"at": 0.0, "actor": "wren", "action": "set_root_relative", "payload": {"target_actor": "aldric", "offset": [-0.85, 0.0, 0.0], "duration": 0.8, "easing": "smoothstep"}})
-	events.append({"at": 0.0, "actor": "reyna", "action": "set_root_relative", "payload": {"target_actor": "aldric", "offset": [0.85, 0.0, 0.0], "duration": 0.8, "easing": "smoothstep"}})
-	events.append({"at": 0.15, "actor": "wren", "action": "pose_script", "payload": {"script": wren_pose}})
-	events.append({"at": 0.15, "actor": "reyna", "action": "pose_script", "payload": {"script": reyna_pose}})
-	return {"name": "wren-reyna-aldric-three-person-interaction", "duration": 3.2, "events": events}
 
 func _fail(reason: String) -> void:
 	_demo_error = reason
-	push_error("Multi-character choreography demo: " + reason)
+	push_error("Wren choreography demo: " + reason)
 
 func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
@@ -214,12 +170,12 @@ func _create_stage() -> void:
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-2.0, 2.3, -1.8)
 	fill.light_energy = 1.0
-	fill.omni_range = 8.0
+	fill.omni_range = 6.0
 	fill.shadow_enabled = false
 	add_child(fill)
 	var floor := MeshInstance3D.new()
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(7.0, 7.0)
+	floor_mesh.size = Vector2(6.0, 6.0)
 	floor.mesh = floor_mesh
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color("#42484d")
@@ -229,11 +185,11 @@ func _create_stage() -> void:
 	add_child(floor)
 	var camera := Camera3D.new()
 	camera.name = "DemoCamera"
-	camera.position = Vector3(0.0, 1.9, -5.4)
-	camera.fov = 42.0
+	camera.position = Vector3(1.35, 1.65, -3.65)
+	camera.fov = 38.0
 	camera.current = true
 	add_child(camera)
-	camera.look_at(Vector3(0.0, 0.95, 0.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, 0.9, 0.0), Vector3.UP)
 	var overlay := CanvasLayer.new()
 	add_child(overlay)
 	status_label = Label.new()
