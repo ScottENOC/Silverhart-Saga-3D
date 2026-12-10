@@ -20,7 +20,8 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
-		return _apply_companion_overrides(state) or wren_changed
+		var wren_override_changed := _apply_companion_overrides(state)
+		return wren_changed or wren_override_changed
 	# PR #821 could persist clothing_loadout_authored on every legacy Ara profile,
 	# including NPCs whose only clothing data was default "none". Migrate those
 	# empty saved states unless they carry the new explicit-unclothed marker.
@@ -42,14 +43,14 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	var changed := false
 	# Do not layer legacy Ara shirts or shoes over the generated female set.
 	# Actual armour, helmets and combat equipment remain untouched.
-	for slot in ["shirt", "shoes"]:
+	for slot in ["shirt", "pants", "shoes"]:
 		changed = state.unequip_equipment_slot(slot) or changed
-	for slot in ["underBottom", "underTop", "pants"]:
+	for slot in ["underBottom", "underTop", "skirt"]:
 		changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
 
 static func _has_equipped_clothing(state: CharacterState) -> bool:
-	for slot in ["shirt", "pants", "shoes", "underTop", "underBottom", "armour", "helmet"]:
+	for slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"]:
 		if state.equipped_item_data.has(slot):
 			return true
 	return false
@@ -82,7 +83,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 			preferred_style = "bikini_top"
 		elif body_variant == "female" and slot == "underBottom":
 			preferred_style = "bikini_bottom"
-		elif body_variant == "female" and slot == "pants":
+		elif body_variant == "female" and slot == "skirt":
 			preferred_style = "skirt"
 		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
 		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
@@ -101,7 +102,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 			continue
 		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_bottom":
 			continue
-		if body_variant == "female" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) != "skirt":
+		if body_variant == "female" and slot == "skirt" and String(item.get("garment_style_id", item.get("id", ""))) != "skirt":
 			continue
 		var item_category := String(item.get("npc_wear_category", "unisex"))
 		if item_category != "unisex" and item_category != wearer_category:

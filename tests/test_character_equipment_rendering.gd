@@ -11,10 +11,9 @@ func _run() -> void:
 	state.gender_presentation = "Feminine"
 	state.progression_mode = "npc"
 	simulation.register_character(state)
-	# NPC allocation must only choose positively weighted catalogue styles.
-	# Bikini top and bottom are intentionally weighted NPC garments in the current
-	# catalogue; the old test incorrectly assumed those two entries had weight 0.
-	for slot in ["underBottom", "underTop", "pants"]:
+	# NPC allocation must only choose positively weighted catalogue styles. The
+	# bikini styles are deliberately excluded from procedural NPC loadouts.
+	for slot in ["underBottom", "underTop", "skirt"]:
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if equipped.is_empty():
 			continue
@@ -25,7 +24,7 @@ func _run() -> void:
 	# The procedural allocator owns only these three fitted female slots.
 	# Shirts and shoes are intentionally left unequipped; the wider catalogue
 	# containing styles for a slot does not mean the allocator owns that slot.
-	for slot in ["underBottom", "underTop", "pants"]:
+	for slot in ["underBottom", "underTop", "skirt"]:
 		var available := GarmentCatalog.get_garments_for_slot(slot, "female", "female")
 		if not available.is_empty():
 			assert(state.equipped_item_data.has(slot), "Registered female NPC should receive an installed fitted garment in %s" % slot)
@@ -75,7 +74,7 @@ func _run() -> void:
 	var baked_tunic_material := baked_tunic.get_active_material(0) as StandardMaterial3D
 	assert(baked_tunic_material != null and is_zero_approx(baked_tunic_material.albedo_color.a), "Unequipped baked tunic must be hidden")
 	var attachments: Dictionary = model.get("garment_attachments")
-	for slot in ["underTop", "underBottom", "shirt", "pants", "shoes"]:
+	for slot in ["underTop", "underBottom", "shirt", "pants", "skirt", "shoes"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
 		var asset_path := GarmentCatalog.get_asset_path(visual, "female")
