@@ -176,7 +176,8 @@ func _test_generated_on_unshaped_body(pristine: ArrayMesh, spec: Dictionary, sur
 
 func _test_generated_for_another_shaping(pristine: ArrayMesh, spec: Dictionary, surface_index: int) -> void:
 	var model := _model(pristine)
-	var made := Synthetic.shell_from(Synthetic.shell_base(pristine, surface_index, Synthetic.CHEST), Synthetic.uniform(0.006))
+	var chest := Synthetic.shell_base(pristine, surface_index, _chest_region(spec))
+	var made := Synthetic.shell_from(chest, Synthetic.uniform(0.006))
 	var shirt := _garment(model, made, "shirt", "shirt", ["underTop"], {}, "some other shaping", true)
 	var stale: Array[String] = OutfitFit.refresh(model["root"], [model["body"]], [_shaper(model, spec), shirt])
 	_check(stale == ["shirt"], "a garment generated for another shaping is reported for regeneration: %s" % [stale])
