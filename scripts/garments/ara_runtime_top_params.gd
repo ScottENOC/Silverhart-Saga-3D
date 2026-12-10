@@ -36,7 +36,7 @@ static func normalize(partial: Dictionary) -> Dictionary:
 		if not partial.has(key):
 			continue
 		var value: Variant = partial[key]
-		var parsed := _number(value)
+		var parsed: Variant = _number(value)
 		if parsed == null:
 			continue
 		result[key] = clampf(float(parsed), float(slider.min), float(slider.max))
