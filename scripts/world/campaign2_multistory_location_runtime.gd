@@ -717,6 +717,7 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		var character_id := String(actor_data.get("character_id", actor_data.get("id", ""))).strip_edges()
 		if character_id.is_empty():
 			continue
+		character_id = character_registry.canonical_character_id(character_id)
 		var character_definition := character_registry.get_npc_definition(character_id)
 		if character_definition.is_empty():
 			push_warning("Multi-story location %s references missing character %s." % [String(definition.get("id", "")), character_id])
