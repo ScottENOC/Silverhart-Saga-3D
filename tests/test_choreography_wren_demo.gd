@@ -53,11 +53,15 @@ func _run() -> void:
 		await process_frame
 	var registry: RefCounted = pose.get("registry")
 	var hand_before: Variant = registry.call("position", "wren_demo.fingertip_right")
+	print("WREN_FINGERTIP_BEFORE " + str(hand_before))
 	_check(hand_before is Vector3, "PoseDirector registers Wren's live right fingertip anchor")
 	_capture("01-ready")
 	var reached := await _wait_for_owner(pose, &"arm_right", "reach", 120)
 	_check(reached, "reach control becomes active during the choreography")
 	var hand_reaching: Variant = registry.call("position", "wren_demo.fingertip_right")
+	print("WREN_FINGERTIP_DURING_REACH " + str(hand_reaching))
+	if hand_before is Vector3 and hand_reaching is Vector3:
+		print("WREN_FINGERTIP_REACH_DELTA " + str((hand_reaching as Vector3).distance_to(hand_before as Vector3)))
 	var owners: Dictionary = pose.call("limb_owners")
 	print("WREN_POSE_SCRIPT_LOG_AFTER_REACH " + JSON.stringify(pose.call("script_log")))
 	print("WREN_POSE_STATUS_AFTER_REACH " + JSON.stringify(pose.call("status")))
