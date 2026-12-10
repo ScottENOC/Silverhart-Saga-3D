@@ -1,0 +1,59 @@
+class_name CampaignSaveSchema
+extends RefCounted
+## Canonical required shape for the campaign snapshot shared by the world adapter
+## and CampaignSimulationSnapshotBuilder. Save/load must reject incomplete state.
+
+const REQUIRED_DICTIONARIES := [
+	"character_diffs",
+	"appearance_diffs",
+	"active_multistory_location_id",
+	"clock",
+	"world_weather",
+	"campaign_journal",
+	"persistent_character_relationships",
+	"companion_campaign_runtime",
+	"wilderness_resources",
+	"multistory_locations",
+	"buildings",
+	"camp_simulation",
+	"world_loot",
+	"world_objects",
+	"companion_bonds",
+	"campaign_dwellings",
+	"clothing_sold_stock",
+	"dynamic_campaign_characters"
+]
+const REQUIRED_ARRAYS := ["party_member_ids", "clothing_orders"]
+const REQUIRED_STRINGS := ["active_character_id"]
+
+
+static func validate_snapshot(snapshot: Variant) -> Dictionary:
+	if not snapshot is Dictionary:
+		return {"ok": false, "reason": "snapshot_not_dictionary"}
+	for key in REQUIRED_DICTIONARIES:
+		if not snapshot.has(key):
+			return {"ok": false, "reason": "missing_required_section", "section": key}
+		if not snapshot[key] is Dictionary:
+			return {"ok": false, "reason": "invalid_required_section_type", "section": key, "expected": "Dictionary"}
+	for key in REQUIRED_ARRAYS:
+		if not snapshot.has(key):
+			return {"ok": false, "reason": "missing_required_section", "section": key}
+		if not snapshot[key] is Array:
+			return {"ok": false, "reason": "invalid_required_section_type", "section": key, "expected": "Array"}
+	for key in REQUIRED_STRINGS:
+		if not snapshot.has(key):
+			return {"ok": false, "reason": "missing_required_section", "section": key}
+		if not snapshot[key] is String:
+			return {"ok": false, "reason": "invalid_required_section_type", "section": key, "expected": "String"}
+	if not snapshot.has("active_party_index") or not snapshot["active_party_index"] is int:
+		return {"ok": false, "reason": "invalid_required_section_type", "section": "active_party_index", "expected": "int"}
+	if snapshot["active_character_id"].is_empty():
+		return {"ok": false, "reason": "invalid_active_character_id"}
+	return {"ok": true}
+
+
+static func required_sections() -> Array[String]:
+	var result: Array[String] = []
+	for key in REQUIRED_DICTIONARIES + REQUIRED_ARRAYS + REQUIRED_STRINGS + ["active_party_index"]:
+		result.append(String(key))
+	return result
