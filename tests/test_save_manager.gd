@@ -75,6 +75,11 @@ func _run() -> void:
 	var incomplete := save_manager.save_snapshot("test_slot", {"player_profile": {"name": "Incomplete"}})
 	_check(not bool(incomplete.get("ok", false)), "Incomplete campaign snapshots should be rejected before writing")
 
+	var invalid_active_party := sample.duplicate(true)
+	invalid_active_party["active_party_index"] = 1
+	var invalid_roster := save_manager.save_snapshot("test_slot", invalid_active_party)
+	_check(not bool(invalid_roster.get("ok", false)), "The active character and active party index must agree")
+
 	var invalid := save_manager.save_snapshot("slot_99", sample)
 	_check(not bool(invalid.get("ok", false)), "Invalid slot IDs should be rejected")
 
