@@ -18,13 +18,21 @@ func _slot_path(slot_id: String) -> String:
 func _metadata_cache_path(slot_id: String) -> String:
 	return "%s/%s.meta.json" % [SAVE_ROOT, slot_id]
 
+func _save_file_size(path: String) -> int:
+	var source := FileAccess.open(path, FileAccess.READ)
+	if source == null:
+		return -1
+	var size := source.get_length()
+	source.close()
+	return int(size)
+
 func _write_metadata_cache(slot_id: String, metadata: Dictionary) -> bool:
 	var save_path := _slot_path(slot_id)
 	if not FileAccess.file_exists(save_path):
 		return false
 	var cache := {
 		"source_modified_time": int(FileAccess.get_modified_time(save_path)),
-		"source_file_size": int(FileAccess.get_file_as_bytes(save_path).size()),
+		"source_file_size": _save_file_size(save_path),
 		"metadata": metadata
 	}
 	var target := _metadata_cache_path(slot_id)
@@ -60,7 +68,7 @@ func _read_metadata_cache(slot_id: String) -> Dictionary:
 		return {}
 	if int(parsed.get("source_modified_time", -1)) != int(FileAccess.get_modified_time(_slot_path(slot_id))):
 		return {}
-	if int(parsed.get("source_file_size", -1)) != int(FileAccess.get_file_as_bytes(_slot_path(slot_id)).size()):
+	if int(parsed.get("source_file_size", -1)) != _save_file_size(_slot_path(slot_id)):
 		return {}
 	return (parsed["metadata"] as Dictionary).duplicate(true)
 
