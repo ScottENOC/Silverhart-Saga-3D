@@ -8,6 +8,9 @@ on:
       - "scripts/dev/choreography_wren_demo.gd"
       - "scenes/dev/choreography_wren_demo.tscn"
       - "tests/test_choreography_wren_demo.gd"
+      - "scripts/dev/choreography_highfive_demo.gd"
+      - "scenes/dev/choreography_highfive_demo.tscn"
+      - "tests/test_choreography_highfive_demo.gd"
       - "scripts/presentation/garrick_bar_wipe_*.gd"
       - "scripts/presentation/hex_actor_presentation.gd"
       - "scripts/world/hollow_tankard.gd"
@@ -47,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check indentation
-        run: python tools/ci/check_gdscript_indentation.py scripts/posing/*.gd scripts/presentation/garrick_bar_wipe_*.gd scripts/world/hollow_tankard.gd scripts/presentation/hex_actor_presentation.gd tests/posing_*.gd tests/test_posing_*.gd tests/test_hex_actor_presentation.gd tests/test_choreography_wren_demo.gd tests/test_pose_contact_group.gd scripts/dev/choreography_wren_demo.gd data/posing/*.json
+        run: python tools/ci/check_gdscript_indentation.py scripts/posing/*.gd scripts/presentation/garrick_bar_wipe_*.gd scripts/world/hollow_tankard.gd scripts/presentation/hex_actor_presentation.gd tests/posing_*.gd tests/test_posing_*.gd tests/test_hex_actor_presentation.gd tests/test_choreography_wren_demo.gd tests/test_pose_contact_group.gd tests/test_choreography_highfive_demo.gd scripts/dev/choreography_wren_demo.gd scripts/dev/choreography_highfive_demo.gd data/posing/*.json
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
@@ -63,6 +66,9 @@ jobs:
             bash tools/ci/run_godot_checked.sh godot --headless --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
           done
+          echo "::group::Contact-aware high-five integration"
+          xvfb-run -a bash tools/ci/run_godot_checked.sh godot --path . --rendering-method gl_compatibility --script res://tests/test_choreography_highfive_demo.gd
+          echo "::endgroup::"
           echo "::group::Install virtual display for Wren renders"
           sudo apt-get update
           sudo apt-get install -y xvfb
@@ -75,6 +81,15 @@ jobs:
             bash tools/ci/run_godot_checked.sh godot --headless --fixed-fps 60 --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
           done
+
+      - name: Upload contact-aware high-five renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: contact-aware-highfive-preview
+          path: build/choreography-highfive-preview/*.png
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload Wren choreography preview renders
         if: always()
