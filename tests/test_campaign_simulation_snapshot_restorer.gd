@@ -65,6 +65,12 @@ func _run() -> void:
 	_check(not bool(incomplete_result.get("ok", false)), "Incomplete campaign snapshots must be rejected.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Schema rejection must happen before mutating the live simulation.")
 
+	var collision_snapshot := snapshot.duplicate(true)
+	collision_snapshot["dynamic_campaign_characters"]["player"] = player.to_dict()
+	var collision_result: Dictionary = RESTORER.restore(simulation, collision_snapshot)
+	_check(not bool(collision_result.get("ok", false)), "Dynamic character ID collisions must be rejected.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Character collision rejection must not partially mutate the live simulation.")
+
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
 	var restored_player := simulation.get_character("player")
