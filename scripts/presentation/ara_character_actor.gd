@@ -265,8 +265,14 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
 			instance.visible = true
-			if instance is GeometryInstance3D:
-				instance.render_priority = layer_priority
+			if instance is MeshInstance3D and instance.mesh != null:
+				for surface_index in range(instance.mesh.get_surface_count()):
+					var source_material := instance.get_active_material(surface_index)
+					if source_material == null:
+						continue
+					var layered_material := source_material.duplicate() as Material
+					layered_material.render_priority = layer_priority
+					instance.set_surface_override_material(surface_index, layered_material)
 
 
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
