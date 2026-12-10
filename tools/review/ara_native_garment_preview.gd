@@ -210,7 +210,19 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 		var shorts_definition := GarmentCatalog.get_garment("shorts")
 		shorts_item["garment_style_id"] = "shorts"
 		shorts_item["garment_visual"] = "shorts"
-		shorts_item["garment_appearance"] = NPC_GARMENT_ALLOCATOR.make_starting_appearance(shorts_definition, character_id)
+		var shorts_appearance: Dictionary = NPC_GARMENT_ALLOCATOR.make_starting_appearance(shorts_definition, character_id)
+		# Diagnostic-only tint: bright green makes the generated shorts easy to
+		# distinguish from the underlying bikini-bottom layer in the preview.
+		shorts_appearance["colour_id"] = "diagnostic_green"
+		shorts_appearance["colour"] = "#00FF38"
+		var shorts_regions: Dictionary = shorts_appearance.get("regions", {})
+		for region_value in shorts_regions.keys():
+			var region_data: Dictionary = shorts_regions[region_value]
+			region_data["colour_id"] = "diagnostic_green"
+			region_data["colour"] = "#00FF38"
+			shorts_regions[region_value] = region_data
+		shorts_appearance["regions"] = shorts_regions
+		shorts_item["garment_appearance"] = shorts_appearance
 		if not state.add_inventory_item(shorts_item) or not state.equip_inventory_item("preview_companion_dagna_shorts"):
 			_fail("Could not equip preview shorts on Dagna.")
 			return null
