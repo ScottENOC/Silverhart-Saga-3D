@@ -4,7 +4,7 @@ on:
   push:
     branches: [feature/native-garment-engine-adapter]
   pull_request:
-    branches: [dev]
+    branches: [feat/garment-slots-coverage-layers-20261209]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
       - "tests/test_ara_runtime_skinning.gd"
@@ -18,6 +18,11 @@ on:
       - "tests/test_ara_runtime_skirt_geometry.gd"
       - "tests/test_ara_runtime_bikini_bottom_geometry.gd"
       - "tests/test_ara_runtime_bikini_top_geometry.gd"
+      - "tests/test_ara_runtime_parametric_pants_geometry.gd"
+      - "tests/test_campaign_clothing_service.gd"
+      - "scripts/simulation/campaign_clothing_service.gd"
+      - "scripts/ui/dev_tailor_panel.gd"
+      - "scripts/ui/campaign_hud.gd"
       - "tests/test_ara_runtime_cord_geometry.gd"
       - "tests/test_ara_runtime_mesh_adapter.gd"
       - "tests/test_ara_runtime_skin_bind_names.gd"
