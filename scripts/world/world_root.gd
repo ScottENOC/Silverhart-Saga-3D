@@ -46,8 +46,6 @@ func _ready() -> void:
 			invalid_save_notice.canceled.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
 			invalid_save_notice.popup_centered()
 			return
-	if SaveManager.has_pending_load():
-		pending_save_data = SaveManager.consume_pending_load()
 		loading_layer.visible = true
 		_set_loading_stage("Restoring campaign…", "Rebuilding the base world before applying your saved changes.", 5.0)
 		await get_tree().process_frame
