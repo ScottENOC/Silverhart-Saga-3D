@@ -2,13 +2,31 @@ extends SceneTree
 
 const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
 const PANTS = preload("res://scripts/garments/ara_runtime_parametric_pants_geometry.gd")
+const BODY_SURFACE = preload("res://scripts/garments/ara_runtime_body_surface_assembler.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var body = BODY.new()
-	body.landmarks = {"hip_y": 0.0, "neck_y": 3.0, "torso_z": 0.0}
+	var side_surface := {
+		"coords": PackedFloat32Array([0.1, 0.0, 0.0, -0.1, 0.0, 0.0]),
+		"skeletonBoneIndices": PackedInt32Array([0, 1, 0, 1]),
+		"weights": PackedFloat32Array([0.9, 0.1, 0.1, 0.9]),
+		"influencesPerVertex": 2
+	}
+	var weighted_sides := BODY_SURFACE._weighted_sides(
+		side_surface,
+		PackedStringArray(["mixamorig:LeftUpLeg", "mixamorig:RightUpLeg"]),
+		PackedByteArray([AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_UPPERLEG])
+	)
+	assert(weighted_sides[0] == 1 and weighted_sides[1] == -1, "Leg side labels must follow dominant left/right deform-bone weights, not vertex X.")
+	var labelled_body = BODY.new()
+	labelled_body.coords = PackedFloat32Array([-0.1, 0.0, 0.0])
+	labelled_body.regions = PackedByteArray([AraRuntimeBody.REGION_UPPERLEG])
+	labelled_body.side_labels = PackedInt32Array([1])
+	assert(labelled_body._side_for_vertex(0, Vector3(-0.1, 0.0, 0.0)) == 1, "A left-leg vertex may cross X=0 and must retain its skin-bone side label.")
+
+	var body = BODY.new()	body.landmarks = {"hip_y": 0.0, "neck_y": 3.0, "torso_z": 0.0}
 	body._joint_positions = {
 		"foot.L____head": Vector3(-0.2, -2.0, 0.0),
 		"foot.R____head": Vector3(0.2, -2.0, 0.0)
