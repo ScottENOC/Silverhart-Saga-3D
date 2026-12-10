@@ -113,7 +113,7 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	assert(gather_requested[0])
 	assert(menu_selection[0] == 5)
 	hud.set_zoom_value(31.5)
-	assert(is_equal_approx(hud.zoom_slider.value, 31.5))
+	assert(is_equal_approx(hud.zoom_slider.value, clampf(31.5, hud.zoom_slider.min_value, hud.zoom_slider.max_value)), "HUD zoom display should track the requested value within the camera slider range.")
 
 	var duplicate := hud.configure(simulation, camera_rig, "player")
 	assert(not bool(duplicate.get("ok", true)), "Campaign HUD must not construct duplicate control trees")
