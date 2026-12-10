@@ -102,7 +102,7 @@ jobs:
           python tools/ci/run_targeted_godot_tests.py
 
   piercing-regression:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     name: Wren runtime piercing fit
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -235,7 +235,7 @@ jobs:
             test_wren_runtime_piercing.gd
 
   world-map-regression:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     name: Campaign world-map and party-travel regressions
     runs-on: ubuntu-latest
     timeout-minutes: 20
