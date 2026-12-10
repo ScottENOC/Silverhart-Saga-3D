@@ -153,8 +153,7 @@ func _valid_envelope(value: Variant) -> bool:
 	var snapshot: Variant = value.get("snapshot", {})
 	if not metadata is Dictionary or not snapshot is Dictionary:
 		return false
-	var schema_result: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(snapshot)
-	return bool(schema_result.get("ok", false))
+	return true
 
 func load_snapshot(slot_id: String) -> Dictionary:
 	if slot_id == IRONMAN_SLOT and is_ironman_run_ended():
@@ -179,6 +178,23 @@ func load_snapshot(slot_id: String) -> Dictionary:
 	var version := int(metadata.get("format_version", 0))
 	if version != FORMAT_VERSION:
 		return {"ok": false, "reason": "unsupported_save_version", "version": version}
+	var schema_result: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(envelope["snapshot"])
+	if not bool(schema_result.get("ok", false)):
+		if FileAccess.file_exists(path + ".bak"):
+			var backup_envelope: Variant = _read_envelope(path + ".bak")
+			if _valid_envelope(backup_envelope):
+				var backup_metadata: Dictionary = backup_envelope["metadata"]
+				var backup_version := int(backup_metadata.get("format_version", 0))
+				var backup_schema: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(backup_envelope["snapshot"])
+				if backup_version == FORMAT_VERSION and bool(backup_schema.get("ok", false)):
+					envelope = backup_envelope
+					metadata = backup_metadata
+				else:
+					return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
+			else:
+				return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
+		else:
+			return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
 	return {"ok": true, "metadata": metadata.duplicate(true), "snapshot": envelope["snapshot"].duplicate(true)}
 
 func get_slot_metadata(slot_id: String) -> Dictionary:
