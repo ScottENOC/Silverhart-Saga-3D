@@ -12,7 +12,10 @@ func _initialize() -> void:
 func _run() -> void:
 	var ids := PARAMS.slider_ids()
 	assert(ids.size() == PARAMS.SLIDERS.size(), "Every top slider must have a stable id.")
-	assert(ids.size() == ids.duplicate().size(), "Top slider ids must be unique.")
+	var seen_ids: Dictionary = {}
+	for slider_id in ids:
+		assert(not seen_ids.has(slider_id), "Top slider ids must be unique.")
+		seen_ids[slider_id] = true
 	var defaults := PARAMS.defaults()
 	for slider in PARAMS.SLIDERS:
 		var key := String(slider.id)
