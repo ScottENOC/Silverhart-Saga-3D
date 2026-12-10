@@ -27,6 +27,17 @@ const REQUIRED_DICTIONARIES := [
 ]
 const REQUIRED_ARRAYS := ["party_member_ids", "clothing_orders"]
 const REQUIRED_NUMBERS := ["playtime_seconds"]
+const REQUIRED_WORLD_FLAGS := [
+	"ambient_security",
+	"shakedown_started",
+	"shakedown_resolved",
+	"abandoned_house_journal_read",
+	"elder_locket_collected",
+	"farm_wolves_spawned",
+	"farm_wolves_retry_armed",
+	"wilderness_steps_since_spawn",
+	"rowan_roaming_hex"
+]
 const REQUIRED_STRINGS := ["location", "active_character_id", "active_multistory_location_id"]
 
 
@@ -55,6 +66,27 @@ static func validate_snapshot(snapshot: Variant) -> Dictionary:
 			return {"ok": false, "reason": "invalid_required_section_type", "section": key, "expected": "number"}
 	if not snapshot.has("schema_version") or not snapshot["schema_version"] is int or snapshot["schema_version"] != 2:
 		return {"ok": false, "reason": "unsupported_snapshot_schema", "expected": 2, "actual": snapshot.get("schema_version", null)}
+	if String(snapshot["location"]).strip_edges().is_empty():
+		return {"ok": false, "reason": "invalid_location"}
+	if not snapshot["player_profile"].has("name") or String(snapshot["player_profile"].get("name", "")).strip_edges().is_empty():
+		return {"ok": false, "reason": "invalid_player_profile"}
+	var world_flags: Dictionary = snapshot["world_flags"]
+	for key in REQUIRED_WORLD_FLAGS:
+		if not world_flags.has(key):
+			return {"ok": false, "reason": "missing_world_flag", "section": String(key)}
+	for key in ["shakedown_started", "shakedown_resolved", "abandoned_house_journal_read", "elder_locket_collected", "farm_wolves_spawned", "farm_wolves_retry_armed"]:
+		if not world_flags[key] is bool:
+			return {"ok": false, "reason": "invalid_world_flag_type", "section": String(key), "expected": "bool"}
+	for key in ["ambient_security", "wilderness_steps_since_spawn"]:
+		if not world_flags[key] is int:
+			return {"ok": false, "reason": "invalid_world_flag_type", "section": String(key), "expected": "int"}
+	if not world_flags["rowan_roaming_hex"] is Vector2i:
+		return {"ok": false, "reason": "invalid_world_flag_type", "section": "rowan_roaming_hex", "expected": "Vector2i"}
+	var camera: Dictionary = snapshot["camera"]
+	if not camera.has("zoom_distance") or not (camera["zoom_distance"] is int or camera["zoom_distance"] is float):
+		return {"ok": false, "reason": "invalid_camera_zoom"}
+	if not camera.has("rotation") or not camera["rotation"] is Vector3:
+		return {"ok": false, "reason": "invalid_camera_rotation"}
 	if snapshot["active_character_id"].is_empty():
 		return {"ok": false, "reason": "invalid_active_character_id"}
 	var party_ids: Array = snapshot["party_member_ids"]
