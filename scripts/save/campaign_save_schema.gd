@@ -6,7 +6,6 @@ extends RefCounted
 const REQUIRED_DICTIONARIES := [
 	"character_diffs",
 	"appearance_diffs",
-	"active_multistory_location_id",
 	"clock",
 	"world_weather",
 	"campaign_journal",
@@ -24,7 +23,7 @@ const REQUIRED_DICTIONARIES := [
 	"dynamic_campaign_characters"
 ]
 const REQUIRED_ARRAYS := ["party_member_ids", "clothing_orders"]
-const REQUIRED_STRINGS := ["active_character_id"]
+const REQUIRED_STRINGS := ["active_character_id", "active_multistory_location_id"]
 
 
 static func validate_snapshot(snapshot: Variant) -> Dictionary:
