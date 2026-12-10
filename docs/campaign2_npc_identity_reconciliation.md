@@ -153,3 +153,28 @@ The identity key is more deeply embedded than the profile registry alone:
 - The snapshot restorer recreates full records using their saved IDs, restores delta records against the exact same ID, and restores party membership from saved ID strings. Persistent relationship and companion runtime stores are also part of the save snapshot.
 
 This means a lookup-only alias is not enough to make two actor IDs one identity. If two aliases are spawned, the simulation can hold two CharacterState records; if an ID is renamed without migration, old save diffs or party IDs may no longer resolve. Any future alias implementation must normalise IDs **before** actor-cache lookup and state creation, and must include an explicit save-version migration (or a proven backward-compatible resolver) for character diffs, dynamic records, party membership, relationship state and actor appearance. Do not change persisted IDs in this documentation-only step.
+
+## Follow-up reference ledger: verified call-site detail
+
+The focused source pass now includes the live loader and quest compatibility paths. It narrows several of the earlier candidate relationships:
+
+| ID(s) | Verified runtime use | Decision |
+|---|---|---|
+| `hendra_wells`, `tam_wells`, `renn_ashby` | Registry tests explicitly load these supplemental definitions as quest profiles without settlement positions. | Keep these as active supplemental IDs. Do not rewrite them to the legacy roster keys merely because names match. |
+| `dwarf_king` | Used by the Kragmoor multi-story placement. `DeepholdsQuestContent.dialogue_for_npc()` explicitly accepts `dwarf_king` and legacy-style Balrik key/name variants. | The supplemental ID is active. Quest compatibility is a hand-written dialogue condition, not registry aliasing. |
+| `deepholds_foreman`, `deepholds_runesmith` | Used by the Kragmoor multi-story placement. The quest content directly names both supplemental IDs; it also accepts the foreman's name-derived variants. | Keep the supplemental IDs active. |
+| `hall_guard_01`, `hall_guard_02` | Used by Kragmoor placement; registry tests preserve the female identity of `hall_guard_02`. Profiles distinguish male and female guards. | Preserve as two distinct actors. They are role labels, not a same-person alias pair. |
+| `northwatch_commander` | Appears in settlement layout; registry tests check its authored position, equipment/profile and dialogue route. | Active world identity; don't collapse into roster key. |
+| `queen_seraphine_corrin` | Appears in settlement layout and palace multi-story placement; registry test checks floor, dialogue ID and authored hex. | Active world identity; don't collapse into roster key. |
+| `sylvan_bowmaster` | Supplemental source explicitly records legacy key `bowmaster_ellandrie_elf_female`; registry test checks the supplemental ID's dialogue, equipment, faction and appearance. | Strong source-level identity relationship, but supplemental key remains active. A migration must update its live dialogue and placement callers. |
+| `bone_trader`, `the_bone_trader_human_male` | Both profiles are loaded as separate registry keys. Both share the same display name/dialogue route. The barrow placement uses `bone_trader`; the registry test checks both IDs and the legacy-key dialogue route. | Confirmed duplicate runtime identity candidate. Neither key is currently obsolete; choose a canonical key only as part of a caller + save migration. |
+
+### Scope correction
+
+The multi-story placement evidence is in `data/world/campaign2_multistory_locations.json`, not solely in `data/campaign/campaign2_named_npc_placements.json`. The latter registry is a separate location/floor actor-placement source. The two placement systems must both be included in the final ledger.
+
+The current loader checks for `data/characters/campaign2_characters.json`, but that catalogue is absent from the current `dev` tree. It therefore falls back to settlement-layout NPC records, then merges supplemental profiles by exact ID. The 98-record `legacy_named_npcs.json` file remains an audit/source inventory and is not loaded by this registry.
+
+### What is not yet proven
+
+This pass is not an exhaustive repository-wide string scan. It confirms the runtime references listed above and the relevant registry/quest contracts, but it does not establish that every proposed pair is unused in every asset manifest, interaction table, event payload, or save fixture. The remaining candidate pairs (Sylwen, Ingra, Thrain, Dornik, Ysolde and Nessa Wren) must stay as source-level candidates until those references are enumerated. In particular, matching name/race/gender is evidence of identity but not sufficient proof that either runtime key can be retired.
