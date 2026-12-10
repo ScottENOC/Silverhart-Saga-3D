@@ -3,6 +3,8 @@ extends SceneTree
 const CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 const CHARACTER_STATE = preload("res://scripts/simulation/character_state.gd")
 
+var _failure_count := 0
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -11,6 +13,10 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_player_starting_clothing()
 	_test_npc_clothing_inventory()
+	if _failure_count > 0:
+		push_error("STARTING_CLOTHING_TEST: %d assertion(s) failed" % _failure_count)
+		quit(1)
+		return
 	print("STARTING_CLOTHING_TEST: PASS")
 	quit(0)
 
@@ -24,7 +30,7 @@ func _test_player_starting_clothing() -> void:
 		"gender_presentation": "Feminine"
 	}
 	var female := CREATION_RULES.create_player_state(female_profile, "test_female", Vector2i.ZERO)
-	assert(female.equipped_item_data.has("underTop"), "Female player should start with a bra equipped")
+	_check(female.equipped_item_data.has("underTop"), "Female player should start with a bra equipped")
 	assert(String(female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs")
 	assert(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	assert(not female.equipped_item_data.has("shirt"), "Female player should start without an outer shirt over the bikini top")
@@ -76,3 +82,10 @@ func _test_npc_clothing_inventory() -> void:
 	assert(String(npc.equipped_item_data.get("skirt", {}).get("garment_style_id", "")) == "skirt", "NPC skirt should be equipped from its garment catalogue")
 	assert(not npc.equipped_item_data.has("shirt") and not npc.equipped_item_data.has("shoes"), "Female NPCs should not retain generic Ara outer clothing")
 	assert(npc.inventory.is_empty(), "Equipped NPC clothing should no longer remain in carried inventory")
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	_failure_count += 1
+	push_error("STARTING_CLOTHING_TEST: " + message)
