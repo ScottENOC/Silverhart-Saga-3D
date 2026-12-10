@@ -153,8 +153,6 @@ func _valid_envelope(value: Variant) -> bool:
 	var snapshot: Variant = value.get("snapshot", {})
 	if not metadata is Dictionary or not snapshot is Dictionary:
 		return false
-	if int(metadata.get("format_version", 0)) != FORMAT_VERSION:
-		return false
 	var schema_result: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(snapshot)
 	return bool(schema_result.get("ok", false))
 
