@@ -2,7 +2,7 @@ name: Native Ara garment generator
 
 on:
   push:
-    branches: [feature/native-garment-engine-adapter, feature/native-ara-top-dress-builder-20261211]
+    branches: [feature/native-garment-engine-adapter]
   pull_request:
     branches: [dev]
     paths:
@@ -55,7 +55,9 @@ jobs:
         run: chmod +x "$(command -v godot)"
       - name: Import the project
         run: godot --headless --editor --path . --quit
-      - name: Test native Ara top and dress builder\n        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_builder.gd\n      - name: Test native Ara body coordinate model
+      - name: Test native Ara top and dress builder
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_builder.gd
+      - name: Test native Ara body coordinate model
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_body.gd
       - name: Test native mesh assembly and angle-weighted normals
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_assembler.gd
