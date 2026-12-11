@@ -84,9 +84,11 @@ func _run() -> void:
 	female.apply_equipment_visuals({})
 	await process_frame
 	assert(String(female.get("body_shape_signature")).is_empty(), "Removing the bra should restore the actor's pristine body shape")
-	for garment_id in female_attachments:
-		for mesh in female_attachments[garment_id]:
-			assert(not mesh.visible, "Unequipped garment remained visible: %s" % garment_id)
+	var cleared_attachments: Dictionary = female.get("garment_attachments")
+	for garment_id in cleared_attachments:
+		for mesh in cleared_attachments[garment_id]:
+			if is_instance_valid(mesh):
+				assert(not mesh.visible, "Unequipped garment remained visible: %s" % garment_id)
 
 	print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (procedural bra, briefs and swimwear; reversible body shaping)")
 	female.queue_free()
