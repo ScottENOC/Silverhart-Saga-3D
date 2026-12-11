@@ -21,7 +21,8 @@ func _run() -> void:
 	body.regions = PackedByteArray()
 	body.face_sizes = PackedByteArray()
 	body.face_verts = PackedInt32Array()
-	body.info = []
+	# AraRuntimeBody.info is already an Array[Dictionary]; append the
+	# synthetic coordinate metadata below rather than replacing its typed array.
 	body.landmarks = {"hip_y": 0.0, "neck_y": 1.0, "torso_z": 0.0}
 	for y in range(side):
 		for x in range(side):
