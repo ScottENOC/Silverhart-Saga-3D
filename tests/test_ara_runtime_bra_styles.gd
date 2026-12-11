@@ -63,6 +63,11 @@ func _run() -> void:
 	assert(assembled.get("ok", false), "Could not assemble Wren's live body for bra pattern controls")
 	var body_result := AraRuntimeBody.create(assembled.surface)
 	assert(body_result.get("ok", false), "Could not create Wren's live body for bra pattern controls")
+	var crescent := AraRuntimeBraGeometry.build(body_result.body, "female", {"fit_sliders": {"coverage": 0.05, "cup_thickness_cm": 0.0}})
+	var full_coverage := AraRuntimeBraGeometry.build(body_result.body, "female", {"fit_sliders": {"coverage": 0.95, "cup_thickness_cm": 0.0}})
+	assert(crescent.get("ok", false), "Small-crescent bra coverage failed on Wren")
+	assert(full_coverage.get("ok", false), "Full-cup bra coverage failed on Wren")
+	assert(crescent.parts[0].mesh.positions != full_coverage.parts[0].mesh.positions, "Cup coverage slider must change the generated cup silhouette")
 	var fit := {"coverage": 0.84, "cup_thickness_cm": 1.4, "back_strap_cm": 4.8, "shoulder_strap_cm": 2.0, "support": 0.85, "compression": 0.25, "firmness": 0.55, "strapless": true}
 	var fitted := AraRuntimeBraGeometry.build(body_result.body, "female", {"fit_sliders": fit})
 	assert(fitted.get("ok", false), "Parametric strapless bra failed on Wren: " + String(fitted.get("error", "")))
