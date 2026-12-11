@@ -154,7 +154,7 @@ func _run() -> void:
 			report["renders"].append(filename)
 			print("ARA_EQUIPPED_GARMENT_RENDER_OK wearer=%s view=%s path=%s" % [String(wearer_data.id), view, filename])
 		if String(wearer_data.id) == "companion_dagna":
-			await _capture_dagna_attachment_isolation(actor)
+			await _capture_dagna_attachment_isolation(actor, state)
 		camera.queue_free()
 		camera = null
 		actor.queue_free()
@@ -172,35 +172,56 @@ func _run() -> void:
 	quit(0)
 
 
-## Isolate every generated attachment on Dagna's real production body. This tells
-## us whether a flared silhouette belongs to shorts, underwear, or another slot.
-func _capture_dagna_attachment_isolation(actor: AraCharacterActor) -> void:
+## Capture only attachments that were visible for Dagna's actual equipped state.
+## Cached-but-unequipped meshes are recorded, never exposed as if they were worn.
+func _capture_dagna_attachment_isolation(actor: AraCharacterActor, state: CharacterState) -> void:
 	var attachment_ids: Array = actor.garment_attachments.keys()
+	var original_visibility: Dictionary = {}
+	var equipped_visuals: Dictionary = {}
+	for slot_value in state.equipped_item_data.keys():
+		var item: Dictionary = state.equipped_item_data[slot_value]
+		var visual := String(item.get("garment_visual", ""))
+		if not visual.is_empty():
+			equipped_visuals[visual] = String(slot_value)
+	for garment_id_value in attachment_ids:
+		var garment_id := String(garment_id_value)
+		var visibility: Array[bool] = []
+		for mesh_value in actor.garment_attachments[garment_id_value]:
+			var mesh := mesh_value as MeshInstance3D
+			visibility.append(mesh != null and mesh.visible)
+		original_visibility[garment_id] = visibility
 	report["dagna_attachment_isolation"] = {
 		"attachment_ids": attachment_ids,
-		"visible_parts": {}
+		"equipped_visuals": equipped_visuals,
+		"original_visibility": original_visibility,
+		"isolated_equipped_parts": {}
 	}
 	for garment_id_value in attachment_ids:
 		var garment_id := String(garment_id_value)
 		var meshes: Array = actor.garment_attachments[garment_id_value]
+		var was_equipped_and_visible := false
+		for part_visible in original_visibility[garment_id]:
+			was_equipped_and_visible = was_equipped_and_visible or bool(part_visible)
+		if not was_equipped_and_visible:
+			continue
 		for other_id_value in attachment_ids:
 			var other_id := String(other_id_value)
-			for mesh_value in actor.garment_attachments[other_id_value]:
-				var mesh := mesh_value as MeshInstance3D
+			for part_index in range(actor.garment_attachments[other_id_value].size()):
+				var mesh := actor.garment_attachments[other_id_value][part_index] as MeshInstance3D
 				if mesh != null:
-					mesh.visible = other_id == garment_id
-		report["dagna_attachment_isolation"]["visible_parts"][garment_id] = meshes.size()
+					mesh.visible = other_id == garment_id and bool(original_visibility[other_id][part_index])
+		report["dagna_attachment_isolation"]["isolated_equipped_parts"][garment_id] = meshes.size()
 		_position_camera("front")
 		await process_frame
 		await process_frame
 		var image := root.get_texture().get_image()
-		var filename := "companion_dagna-isolate-%s.png" % garment_id
+		var filename := "companion_dagna-isolate-equipped-%s.png" % garment_id
 		var save_error := image.save_png(ProjectSettings.globalize_path(OUTPUT_DIR).path_join(filename))
 		if save_error != OK:
-			_fail("Could not save Dagna attachment isolation image for %s." % garment_id)
+			_fail("Could not save Dagna equipped attachment isolation image for %s." % garment_id)
 			return
 		report["renders"].append(filename)
-	# Final control: hide every generated attachment, leaving the body/source GLB.
+	# Body-only control: hide every generated attachment, including cached meshes.
 	for garment_id_value in attachment_ids:
 		for mesh_value in actor.garment_attachments[garment_id_value]:
 			var mesh := mesh_value as MeshInstance3D
