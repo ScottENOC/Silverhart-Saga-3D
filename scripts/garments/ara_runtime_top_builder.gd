@@ -33,12 +33,14 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 	# only in the upper yoke rings so the garment grows over the shoulder rather
 	# than ending as a narrow tube below it. The sleeve caps overlap this yoke
 	# at the shoulder seam; lower torso rings remain derived from the trunk only.
+	var has_sleeves := float(params.sleeve_length) > 0.001
 	var shoulder_points: Array[Vector3] = []
-	for vertex in body.verts(BODY.REGION_UPPERARM):
-		shoulder_points.append(body.p(vertex))
+	if has_sleeves:
+		for vertex in body.verts(BODY.REGION_UPPERARM):
+			shoulder_points.append(body.p(vertex))
 	var upper_yoke_points := trunk_points.duplicate()
 	upper_yoke_points.append_array(shoulder_points)
-	var shoulder_transition := lerpf(0.18, 0.34, float(params.armhole))
+	var shoulder_transition := lerpf(0.18, 0.34, float(params.armhole)) if has_sleeves else 0.0
 	var ring_count := maxi(8, ceili((top_y - hem_y) / 0.12))
 	var rings: Array = []
 	var shoulder_span := 0.0
@@ -50,7 +52,11 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		var flare := lerpf(1.0, float(params.hem_width), flare_progress)
 		var looseness_dm := float(params.looseness) * 0.01 * (1.0 - float(params.stretch) * 0.65)
 		var offset := 0.055 + looseness_dm + (flare - 1.0) * 0.12
-		var ring_points: Array[Vector3] = upper_yoke_points if progress <= shoulder_transition and not shoulder_points.is_empty() else trunk_points
+		# Sleeveless patterns must not inherit the full upper-arm hull: it creates
+		# broad wing-like extensions where a dress should have a clean shoulder edge.
+		# Sleeve-bearing patterns use the upper-arm surface to carry the yoke into
+		# the independently lofted sleeve caps.
+		var ring_points: Array[Vector3] = upper_yoke_points if has_sleeves and progress <= shoulder_transition else trunk_points
 		var ring := _adaptive_ring(ring_points, Vector3(0.0, y, float(body.landmarks.torso_z)), {
 			"samples": RING_SAMPLES,
 			"offset": offset,
