@@ -45,6 +45,31 @@ static func normalize(partial: Dictionary) -> Dictionary:
 	return result
 
 
+## Returns normalized, style-aware defaults for an authored runtime garment visual.
+static func for_garment(garment_id: String, partial: Dictionary = {}) -> Dictionary:
+	var values := partial.duplicate(true)
+	var default_hem := 48.0
+	var default_sleeve := 0.8
+	match garment_id:
+		"tunic":
+			default_sleeve = 0.35
+		"long_tunic":
+			default_hem = 70.0
+			default_sleeve = 1.0
+		"uniform_shirt", "fatigue_shirt":
+			default_sleeve = 1.0
+		"tattered_shirt":
+			default_hem = 42.0
+			default_sleeve = 0.25
+		"dress":
+			default_hem = 95.0
+			default_sleeve = 0.0
+	if not values.has("hem_height"):
+		values["hem_height"] = default_hem
+	if not values.has("sleeve_length"):
+		values["sleeve_length"] = default_sleeve
+	return normalize(values)
+
 static func snap_to_mark(slider_id: String, value: float) -> float:
 	for slider in SLIDERS:
 		if String(slider.id) != slider_id:
