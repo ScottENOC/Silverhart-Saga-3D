@@ -33,15 +33,19 @@ func _run() -> void:
 	var cache: Dictionary = {}
 
 	for config in [
-		{"hem_height": 42.0, "sleeve_length": 0.0, "neckline": "round"},
+		{"hem_height": 42.0, "sleeve_length": 0.35, "neckline": "round"},
 		{"hem_height": 75.0, "sleeve_length": 0.0, "hem_width": 1.35, "neckline": "scoop"}
 	]:
 		var built: Dictionary = BUILDER.build(body, config)
 		assert(built.get("ok", false), String(built.get("error", "live Wren top build failed")))
 		var parts: Array = built.parts
-		assert(int(built.get("shoulder_point_count", 0)) > 0, "Live top builder must use the wearer's actual upper-arm/shoulder surface.")
-		assert(float(built.get("shoulder_span", 0.0)) >= float(body.landmarks.shoulder_x) * 0.65, "Upper yoke must extend across the live shoulder caps.")
-		assert(float(built.get("shoulder_transition", 0.0)) > 0.0)
+		if float(config.get("sleeve_length", 0.0)) > 0.001:
+			assert(int(built.get("shoulder_point_count", 0)) > 0, "Sleeved tops must use the wearer's actual upper-arm/shoulder surface.")
+			assert(float(built.get("shoulder_span", 0.0)) >= float(body.landmarks.shoulder_x) * 0.65, "Upper yoke must extend across the live shoulder caps.")
+			assert(float(built.get("shoulder_transition", 0.0)) > 0.0)
+		else:
+			assert(int(built.get("shoulder_point_count", 0)) == 0, "Sleeveless dresses must not inherit the full upper-arm hull.")
+			assert(is_zero_approx(float(built.get("shoulder_transition", 0.0))), "Sleeveless dress must not create a sleeve yoke transition.")
 		var transfer: Dictionary = SKINNING.transfer_runtime_skin_weights(parts, source, cache)
 		assert(transfer.get("ok", false), String(transfer.get("error", "live Wren skin transfer failed")))
 		assert(transfer.get("garment_vertex_count", 0) > 0)
