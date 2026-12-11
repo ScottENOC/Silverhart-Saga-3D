@@ -46,9 +46,11 @@ static func attach_equipped_garments(
 		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "briefs", "lace_briefs", "fishnet_briefs", "skirt"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
+	var body_shape_signature := String(model_root.get_meta("ara_body_shape_signature", ""))
 	var cache_matches := (
 		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
 		and String(cache.get("body_variant", "")) == body_variant
+		and String(cache.get("body_shape_signature", "")) == body_shape_signature
 		and cache.has("extracted") and cache.has("assembled")
 	)
 	var extracted: Dictionary
@@ -70,6 +72,7 @@ static func attach_equipped_garments(
 			return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
 		cache["model_root_id"] = model_root.get_instance_id()
 		cache["body_variant"] = body_variant
+		cache["body_shape_signature"] = body_shape_signature
 		cache["extracted"] = extracted
 		cache["assembled"] = assembled
 		cache["skinning_spatial"] = {}
