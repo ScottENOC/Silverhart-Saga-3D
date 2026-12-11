@@ -122,10 +122,10 @@ func _setup_demo() -> void:
 		return
 	var wren_goal := func() -> Vector3: return Vector3(0.0, 1.45, 0.0)
 	var reyna_goal := func() -> Vector3: return Vector3(0.0, 1.45, 0.0)
-	# Fingertip anchors are points, not palm-sized collision volumes. Keep only a 5 mm
-	# tolerance per tip so the solver brings the actual IK goals within 1 cm.
-	var first: Dictionary = contact_group.call("register_participant", "wren.right", wren_goal, 0.005)
-	var second: Dictionary = contact_group.call("register_participant", "reyna.right", reyna_goal, 0.005)
+	# Fingertip anchors are points, not palm-sized collision volumes. A 1 mm radius per tip
+	# leaves a 2 mm target separation; live-bone contact is independently checked within 5 mm.
+	var first: Dictionary = contact_group.call("register_participant", "wren.right", wren_goal, 0.001)
+	var second: Dictionary = contact_group.call("register_participant", "reyna.right", reyna_goal, 0.001)
 	if not bool(first.get("ok", false)) or not bool(second.get("ok", false)):
 		_fail("Could not register high-five contact anchors: " + str([first, second]))
 		return
@@ -134,7 +134,7 @@ func _setup_demo() -> void:
 		_fail("Could not create high-five contact constraint: " + str(edge))
 		return
 	shared_registry.call("set_getter", "highfive.wren_right", contact_group.call("target", "wren.right"))
-	shared_registry.call("set_getter", "highfive.reyna_left", contact_group.call("target", "reyna.left"))
+	shared_registry.call("set_getter", "highfive.reyna_right", contact_group.call("target", "reyna.right"))
 	_demo_sequence = _build_sequence()
 	if _demo_sequence.is_empty():
 		_fail("Could not build the high-five choreography sequence.")
@@ -210,14 +210,14 @@ func _build_sequence() -> Dictionary:
 	}
 	var reyna_pose := {
 		"name": "Reyna high-five reach",
-		"duration": 2.35,
+		"duration": 4.45,
 		"steps": [
 			{"at": 0.0, "do": "look_at", "target": "wren_highfive.head"},
-			{"at": 0.12, "do": "lean", "forward_deg": 3.0, "side_deg": 0.0, "twist_deg": 2.0},
-			{"at": 0.2, "do": "reach", "side": "left", "target": "highfive.reyna_left"},
-			{"at": 1.65, "do": "stop_reach", "side": "left"},
-			{"at": 1.8, "do": "lean", "forward_deg": 0.0, "side_deg": 0.0, "twist_deg": 0.0},
-			{"at": 2.0, "do": "stop_looking"}
+			{"at": 0.3, "do": "lean", "forward_deg": 3.0, "side_deg": 0.0, "twist_deg": 2.0},
+			{"at": 0.55, "do": "reach", "side": "right", "target": "highfive.reyna_right"},
+			{"at": 3.55, "do": "stop_reach", "side": "right"},
+			{"at": 3.9, "do": "lean", "forward_deg": 0.0, "side_deg": 0.0, "twist_deg": 0.0},
+			{"at": 4.2, "do": "stop_looking"}
 		]
 	}
 	var events: Array[Dictionary] = [
@@ -236,7 +236,7 @@ func _check_for_hand_contact() -> void:
 	if distance < 0.0 or distance > 0.005:
 		return
 	_contact_distance_at_impact = distance
-	var result: Dictionary = contact_group.call("trigger_rebound", "wren.right", "reyna.left", 0.05, 0.22)
+	var result: Dictionary = contact_group.call("trigger_rebound", "wren.right", "reyna.right", 0.04, 0.35)
 	if bool(result.get("ok", false)):
 		_rebound_triggered = true
 	else:
