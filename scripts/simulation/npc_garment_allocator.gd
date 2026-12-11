@@ -44,7 +44,8 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	# Replace legacy outer shirts, trousers and shoes with the fitted set.
 	# Future tights use their own slot and are not implicitly removed here.
 	# Armour, helmets and combat equipment remain untouched.
-	for slot in ["shirt", "pants", "shoes"]:
+	var legacy_slots := ["shirt", "pants", "shoes"] if body_variant == "female" else ["shirt", "shoes"]
+	for slot in legacy_slots:
 		changed = state.unequip_equipment_slot(slot) or changed
 	if body_variant == "female":
 		# Female NPCs get one outer bottom, not both a trousers slot and skirt slot.
