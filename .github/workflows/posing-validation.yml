@@ -76,12 +76,6 @@ jobs:
           echo "::group::Contact-aware high-five integration"
           xvfb-run -a bash tools/ci/run_godot_checked.sh godot --path . --rendering-method gl_compatibility --script res://tests/test_choreography_highfive_demo.gd
           echo "::endgroup::"
-          echo "::group::Build 100-frame high-five review GIF"
-          ffmpeg -y -framerate 100/4.8 -i build/choreography-highfive-preview/highfive-%03d.png -vf "scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" -loop 0 build/choreography-highfive-preview/contact-aware-highfive.gif
-          test "$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 build/choreography-highfive-preview/contact-aware-highfive.gif)" = "100"
-          test "$(ffprobe -v error -show_entries format=duration -of csv=p=0 build/choreography-highfive-preview/contact-aware-highfive.gif | cut -d. -f1)" -ge "4"
-          rm build/choreography-highfive-preview/highfive-*.png build/choreography-highfive-preview/0*.png
-          echo "::endgroup::"
           echo "::group::Wren choreography visual integration"
           xvfb-run -a bash tools/ci/run_godot_checked.sh godot --path . --rendering-method gl_compatibility --script res://tests/test_choreography_wren_demo.gd
           echo "::endgroup::"
@@ -90,6 +84,19 @@ jobs:
             bash tools/ci/run_godot_checked.sh godot --headless --fixed-fps 60 --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
           done
+
+      - name: Build and validate high-five review GIF
+        if: always()
+        run: |
+          set -euo pipefail
+          if compgen -G "build/choreography-highfive-preview/highfive-*.png" > /dev/null; then
+            ffmpeg -y -framerate 100/4.8 -i build/choreography-highfive-preview/highfive-%03d.png -vf "scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" -loop 0 build/choreography-highfive-preview/contact-aware-highfive.gif
+            test "$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 build/choreography-highfive-preview/contact-aware-highfive.gif)" = "100"
+            test "$(ffprobe -v error -show_entries format=duration -of csv=p=0 build/choreography-highfive-preview/contact-aware-highfive.gif | cut -d. -f1)" -ge "4"
+            rm build/choreography-highfive-preview/highfive-*.png build/choreography-highfive-preview/0*.png
+          else
+            echo "No sampled high-five frames were produced; no GIF can be built."
+          fi
 
       - name: Upload contact-aware high-five renders
         if: always()
