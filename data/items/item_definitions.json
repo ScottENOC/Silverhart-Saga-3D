@@ -1,6 +1,6 @@
 {
   "source": "ScottENOC/Hex-crpg equipment.js, with partyInventory.js runtime weight/container rules",
-  "item_count": 89,
+  "item_count": 92,
   "icon_atlas": {
     "path": "res://art/ui/item_icon_atlas.svg",
     "columns": 8,
@@ -1037,6 +1037,26 @@
       "weight": 0,
       "icon_key": "ashen_fang",
       "icon_index": 54
+    },
+    "tights": {
+      "id": "tights",
+      "name": "Tights",
+      "type": "clothing",
+      "equipment_slot": "legwear",
+      "garment_visual": "trousers",
+      "npc_wear_category": "female",
+      "weight": 0.8,
+      "description": "Close-fitting full-length legwear worn beneath a skirt."
+    },
+    "short_tights": {
+      "id": "short_tights",
+      "name": "Short tights",
+      "type": "clothing",
+      "equipment_slot": "legwear",
+      "garment_visual": "shorts",
+      "npc_wear_category": "female",
+      "weight": 0.6,
+      "description": "Close-fitting short legwear worn beneath a skirt."
     }
   }
 }
