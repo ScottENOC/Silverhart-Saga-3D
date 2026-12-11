@@ -33,11 +33,26 @@ func _run() -> void:
 	var mesh: Dictionary = full.parts[0].mesh
 	assert(_boundary_loops(mesh) == 3, "Only the waist and two hems may be open; no seat or crotch gaps.")
 	assert(float(full.diagnostics.waist_y) > 0.0, "The waistband must sit above the hip joint.")
+	assert(full.parts[0].skin_at.size() == mesh.positions.size(), "Every generated vertex must retain a skin-transfer coordinate.")
+	for coordinate in mesh.positions:
+		assert(is_finite(coordinate), "Connected pants geometry must contain only finite coordinates.")
+	var split_y := float(full.diagnostics.crotch_y) + AraRuntimeParametricPantsGeometry.SEAM_DROP
+	var pelvis_rows := maxi(4, ceili((float(full.diagnostics.waist_y) - split_y) / AraRuntimeParametricPantsGeometry.ROW_HEIGHT))
+	var leg_rows := maxi(2, ceili((split_y - float(full.diagnostics.hem_y)) / AraRuntimeParametricPantsGeometry.ROW_HEIGHT))
+	var first_leg_start := (pelvis_rows + 1) * AraRuntimeParametricPantsGeometry.AROUND + (AraRuntimeParametricPantsGeometry.AROUND / 2 - 1)
+	var first_leg_radius := _mean_ring_radius(mesh.positions, first_leg_start, 0.9)
+	var last_leg_radius := _mean_ring_radius(mesh.positions, first_leg_start + (leg_rows - 1) * AraRuntimeParametricPantsGeometry.AROUND, 0.9)
+	assert(last_leg_radius < first_leg_radius * 0.8, "Trouser hem must follow the narrower lower-leg surface, not repeat a broad thigh hull.")
+	var left_centre := _mean_ring_x(mesh.positions, first_leg_start, leg_rows)
+	var right_start := first_leg_start + leg_rows * AraRuntimeParametricPantsGeometry.AROUND
+	var right_centre := _mean_ring_x(mesh.positions, right_start, leg_rows)
+	assert(left_centre > 0.2 and right_centre < -0.2, "The two trouser legs must remain on their own body sides.")
 	var shorts := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 0.3}})
 	assert(bool(shorts.get("ok", false)), String(shorts.get("error", "shorts build failed")))
 	assert(float(shorts.diagnostics.hem_y) > float(full.diagnostics.hem_y), "Shorts must end above trousers.")
 	assert(_boundary_loops(shorts.parts[0].mesh) == 3)
 	var ruched := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 1.0}, "back_ruching": 1.0})
+	assert(bool(ruched.get("ok", false)), String(ruched.get("error", "ruched trouser build failed")))
 	var gathered: PackedFloat32Array = ruched.parts[0].mesh.positions
 	var smooth: PackedFloat32Array = mesh.positions
 	var moved_back := false
@@ -54,7 +69,7 @@ func _synthetic_body() -> AraRuntimeBody:
 	var body := AraRuntimeBody.new()
 	_tube(body, Vector2.ZERO, 1.6, -1.0, 4.0, AraRuntimeBody.REGION_HIPS)
 	for x in [-0.9, 0.9]:
-		_tube(body, Vector2(x, 0.0), 0.7, -8.5, -0.9, AraRuntimeBody.REGION_UPPERLEG)
+		_tapered_leg(body, Vector2(x, 0.0), -8.5, -0.9)
 	body.landmarks = {"hip_y": 0.0, "neck_y": 5.0}
 	body._joint_positions = {
 		"foot.L____head": Vector3(0.9, -8.0, 0.0), "foot.R____head": Vector3(-0.9, -8.0, 0.0),
@@ -74,6 +89,40 @@ func _tube(body: AraRuntimeBody, centre: Vector2, radius: float, low: float, hig
 		var next := (k + 1) % 48
 		body.face_sizes.append(4)
 		body.face_verts.append_array(PackedInt32Array([first + k, first + next, first + 48 + next, first + 48 + k]))
+
+func _tapered_leg(body: AraRuntimeBody, centre: Vector2, low: float, high: float) -> void:
+	var layers := 25
+	var first := body.regions.size()
+	for layer in range(layers):
+		var y := lerpf(low, high, float(layer) / float(layers - 1))
+		var radius := 0.7 if y >= -3.0 else lerpf(0.7, 0.32, clampf((-3.0 - y) / 5.5, 0.0, 1.0))
+		var region := AraRuntimeBody.REGION_UPPERLEG if y >= -3.0 else AraRuntimeBody.REGION_LOWERLEG
+		for k in range(48):
+			var angle := TAU * float(k) / 48.0
+			body.coords.append_array(PackedFloat32Array([centre.x + sin(angle) * radius, y, centre.y + cos(angle) * radius]))
+			body.regions.append(region)
+			body.info.append({"region": region})
+	for layer in range(layers - 1):
+		var lower := first + layer * 48
+		var upper := lower + 48
+		for k in range(48):
+			var next := (k + 1) % 48
+			body.face_sizes.append(4)
+			body.face_verts.append_array(PackedInt32Array([lower + k, lower + next, upper + next, upper + k]))
+
+func _mean_ring_radius(positions: PackedFloat32Array, start: int, centre_x: float) -> float:
+	var total := 0.0
+	for sample in range(AraRuntimeParametricPantsGeometry.AROUND):
+		var offset := (start + sample) * 3
+		total += Vector2(positions[offset] - centre_x, positions[offset + 2]).length()
+	return total / float(AraRuntimeParametricPantsGeometry.AROUND)
+
+func _mean_ring_x(positions: PackedFloat32Array, start: int, rows: int) -> float:
+	var total := 0.0
+	var count := rows * AraRuntimeParametricPantsGeometry.AROUND
+	for index in range(count):
+		total += positions[(start * 3) + index * 3]
+	return total / float(count)
 
 func _boundary_loops(mesh: Dictionary) -> int:
 	var uses: Dictionary = {}
