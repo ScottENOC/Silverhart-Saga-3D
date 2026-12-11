@@ -115,7 +115,7 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 			if not state.equip_inventory_item(String(item.instance_id)):
 				push_error("Could not equip starting item: %s" % item_id)
 	if feminine_body:
-		# Keep the requested bikini top and skirt as the visible starting outfit. Other
+		# Keep the requested standard bra and skirt as the visible starting outfit. Other
 		# clothing/armour remains in inventory and can be equipped later.
 		for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
 			state.unequip_equipment_slot(slot)

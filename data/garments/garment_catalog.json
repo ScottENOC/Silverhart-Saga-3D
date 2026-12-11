@@ -473,7 +473,7 @@
 				"female": "female_bra.glb"
 			},
 			"default_material": "solid",
-			"npc_weight": 0,
+			"npc_weight":  80,
 			"regions": [
 				"cups",
 				"gore",
@@ -692,7 +692,7 @@
 				"female": "female_bikini_top.glb"
 			},
 			"default_material": "solid",
-			"npc_weight": 100,
+			"npc_weight":  20,
 			"regions": [
 				"cups",
 				"straps"

@@ -139,7 +139,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	for garment_id in ["skirt", "bra"]:
 		var slot := "skirt" if garment_id == "skirt" else "underTop"
 		var style_id: String = "standard_bra" if garment_id == "bra" else garment_id
-		var appearance := _wren_bikini_appearance(garment_id)
+		var appearance := _wren_starting_garment_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
 			if equipped.get("garment_appearance", {}) != appearance or String(equipped.get("garment_style_id", "")) != style_id:
@@ -183,7 +183,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	return changed
 
 
-static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
+static func _wren_starting_garment_appearance(garment_id: String) -> Dictionary:
 	var opacity := 0.9 if garment_id == "bra" else 1.0
 	var regions: Dictionary = {}
 	for region_id in (["cups", "gore", "band", "straps", "clip"] if garment_id == "bra" else ["body", "waistband"]):

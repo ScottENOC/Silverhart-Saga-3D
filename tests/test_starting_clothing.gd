@@ -13,6 +13,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_player_starting_clothing()
 	_test_legacy_player_bra_migration()
+	_test_wren_starting_bra()
 	_test_npc_clothing_inventory()
 	if _failure_count > 0:
 		push_error("STARTING_CLOTHING_TEST: %d assertion(s) failed" % _failure_count)
@@ -114,6 +115,13 @@ func _test_legacy_player_bra_migration() -> void:
 	authored_npc_data["side"] = "neutral"
 	var authored_npc: CharacterState = CHARACTER_STATE.from_dict(authored_npc_data)
 	assert(String(authored_npc.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Other authored NPC outfits must remain unchanged")
+
+
+func _test_wren_starting_bra() -> void:
+	var wren := CampaignCharacterFactory.create_npc_state("wren_talbot", "Wren Talbot", Vector2i.ZERO, {"params": {"gender": 0}}, {})
+	var equipped_bra: Dictionary = wren.equipped_item_data.get("underTop", {})
+	_check(String(equipped_bra.get("id", "")) == "bra", "Wren should start with the runtime bra item, not the bikini top")
+	_check(String(equipped_bra.get("garment_style_id", "")) == "standard_bra", "Wren should start in the standard bra style")
 
 
 func _test_npc_clothing_inventory() -> void:
