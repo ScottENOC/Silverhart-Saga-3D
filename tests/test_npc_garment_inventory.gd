@@ -82,6 +82,24 @@ func _run() -> void:
 		_check(slider_value >= 0.4 and slider_value <= 0.7, "Female NPC brief slider %s should be between 0.4 and 0.7" % slider_name)
 	_check(String(female_bottom.get("garment_appearance", {}).get("material_id", "")) in material_ids, "Female NPC briefs should select a catalogue fabric")
 
+	# Some skirt-wearing female NPCs receive a distinct legwear slot. It must
+	# never replace or double-equip the outer bottom.
+	var legwear_count := 0
+	for index in range(48):
+		var layered := CharacterState.new("female_layer_test_%02d" % index, "Layer Test %02d" % index, Vector2i(index, 3))
+		layered.gender_presentation = "Feminine"
+		layered.progression_mode = "npc"
+		simulation.register_character(layered)
+		_check(layered.equipped_item_data.has("pants") != layered.equipped_item_data.has("skirt"), "Layer test NPC should have exactly one outer bottom")
+		if layered.equipped_item_data.has("legwear"):
+			legwear_count += 1
+			_check(layered.equipped_item_data.has("skirt"), "Tights should only be added beneath a skirt")
+			var legwear: Dictionary = layered.equipped_item_data["legwear"]
+			_check(String(legwear.get("garment_style_id", "")) in ["tights", "short_tights"], "Independent legwear should be full tights or short tights")
+			_check(String(legwear.get("equipment_slot", "")) == "legwear", "Tights should occupy their own equipment slot")
+	_check(legwear_count > 0, "Deterministic NPC sampling should produce some skirt-and-tights combinations")
+
+
 	var dwarf_female := CharacterState.new("dwarf_female_test", "Dwarf Test", Vector2i.ZERO)
 	dwarf_female.race = "dwarf"
 	dwarf_female.gender_presentation = "Feminine"
