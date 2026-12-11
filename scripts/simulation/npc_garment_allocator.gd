@@ -56,8 +56,36 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	# over it and remains an ordinary owned/equipped inventory item.
 	if not state.equipped_item_data.has("shirt"):
 		changed = _ensure_slot(state, "shirt", "unisex", body_variant, rng) or changed
+	changed = _randomize_outer_shirt_appearance(state) or changed
 	return _apply_companion_overrides(state) or changed
 
+
+
+static func _randomize_outer_shirt_appearance(state: CharacterState) -> bool:
+	var equipped_value: Variant = state.equipped_item_data.get("shirt", {})
+	if not equipped_value is Dictionary:
+		return false
+	var item: Dictionary = equipped_value.duplicate(true)
+	var visual := String(item.get("garment_visual", item.get("id", "")))
+	var style_id := String(item.get("garment_style_id", item.get("id", visual)))
+	var garment := GarmentCatalog.get_garment(style_id)
+	if garment.is_empty():
+		garment = GarmentCatalog.get_garment_for_visual(visual)
+	if garment.is_empty():
+		return false
+	# Re-seed by stable character identity so a save/load or repeated registration
+	# cannot reroll an NPC's fabric, colour or opacity.
+	var appearance := make_starting_appearance(garment, _garment_identity_for_state(state) + ":outer-shirt")
+	item["garment_visual"] = visual
+	item["garment_style_id"] = style_id
+	item["garment_appearance"] = appearance
+	state.equipped_item_data["shirt"] = item
+	var instance_id := String(item.get("instance_id", ""))
+	for index in range(state.inventory.size()):
+		if String(state.inventory[index].get("instance_id", "")) == instance_id:
+			state.inventory[index] = item.duplicate(true)
+			break
+	return true
 
 static func _ensure_wren_shirt(state: CharacterState, npc_profile: Dictionary) -> bool:
 	var appearance := _wren_shirt_appearance(state, npc_profile)
