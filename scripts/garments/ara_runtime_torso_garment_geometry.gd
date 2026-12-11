@@ -47,11 +47,15 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var mesh: Dictionary = built.mesh
 	if mesh.get("positions", PackedFloat32Array()).is_empty() or mesh.get("ref", PackedInt32Array()).size() != mesh.get("positions", PackedFloat32Array()).size() / 3:
 		return _failure("Torso garment shell did not preserve source-vertex skin references.")
+	var covered_faces := 0
+	for value in built.get("covered", PackedByteArray()):
+		if int(value) > 0:
+			covered_faces += 1
 	return {
 		"ok": true,
 		"mesh": mesh,
 		"diagnostics": {
-			"covered_faces": int((built.get("covered", PackedByteArray()).filter(func(value: int) -> bool: return value > 0)).size()),
+			"covered_faces": covered_faces,
 			"ease_dm": float(p.ease_dm),
 			"lower_y": lower_y,
 			"upper_y": upper_y,
