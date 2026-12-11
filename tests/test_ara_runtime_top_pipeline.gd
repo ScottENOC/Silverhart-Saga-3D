@@ -39,6 +39,9 @@ func _run() -> void:
 		var built: Dictionary = BUILDER.build(body, config)
 		assert(built.get("ok", false), String(built.get("error", "live Wren top build failed")))
 		var parts: Array = built.parts
+		assert(int(built.get("shoulder_point_count", 0)) > 0, "Live top builder must use the wearer's actual upper-arm/shoulder surface.")
+		assert(float(built.get("shoulder_span", 0.0)) >= float(body.landmarks.shoulder_x) * 0.65, "Upper yoke must extend across the live shoulder caps.")
+		assert(float(built.get("shoulder_transition", 0.0)) > 0.0)
 		var transfer: Dictionary = SKINNING.transfer_runtime_skin_weights(parts, source, cache)
 		assert(transfer.get("ok", false), String(transfer.get("error", "live Wren skin transfer failed")))
 		assert(transfer.get("garment_vertex_count", 0) > 0)
