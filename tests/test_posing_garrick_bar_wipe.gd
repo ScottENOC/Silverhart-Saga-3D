@@ -3,6 +3,7 @@ extends SceneTree
 
 const ARA_ACTOR := preload("res://scripts/presentation/ara_character_actor.gd")
 const WIPE_CONTROLLER := preload("res://scripts/presentation/garrick_bar_wipe_controller.gd")
+const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
 
 const STATION := Vector3(1.875, 0.0, -3.248)
 const WIPE_START := Vector3(1.25, 1.38, -4.05)
@@ -59,7 +60,7 @@ func _start() -> void:
 	var reach_modifier: SkeletonModifier3D = controller.pose_director.reach_layer.chain_nodes()[0]
 	var forearm_bone := int(controller.pose_director.reach_layer.result(&"right").get("forearm_bone", -1))
 	if forearm_bone < 0:
-		var bones := preload("res://scripts/posing/arm_rig_builder.gd").arm_bones(skeleton, &"right")
+		var bones: Dictionary = ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
 		forearm_bone = int(bones.get("fore", -1))
 	_check(forearm_bone >= 0, "the real Garrick rig exposes a right forearm bone")
 	if forearm_bone < 0:
