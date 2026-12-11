@@ -57,6 +57,8 @@ func _run() -> void:
 	await process_frame
 	var min_hand_distance := INF
 	var contact_seen := false
+	var contact_render_captured := false
+	var rebound_render_captured := false
 	var rebound_max := 0.0
 	var captured_frames := 0
 	var absolute_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
@@ -68,7 +70,13 @@ func _run() -> void:
 			min_hand_distance = minf(min_hand_distance, distance)
 		if bool(demo.call("is_rebound_triggered")):
 			contact_seen = true
+			if not contact_render_captured:
+				_capture("02-contact", failures)
+				contact_render_captured = true
 			rebound_max = maxf(rebound_max, distance)
+			if not rebound_render_captured and distance > float(demo.call("get_contact_distance_at_impact")) + 0.015:
+				_capture("03-rebound", failures)
+				rebound_render_captured = true
 		# 100 samples distributed uniformly across 288 rendered simulation frames.
 		if int(float(tick + 1) * 100.0 / 288.0) > int(float(tick) * 100.0 / 288.0):
 			var image := root.get_texture().get_image()
@@ -85,8 +93,8 @@ func _run() -> void:
 	var impact_distance := float(demo.call("get_contact_distance_at_impact"))
 	_check(impact_distance >= 0.0 and impact_distance <= 0.005, "rebound triggers only after live fingertips reach within 5 mm")
 	_check(rebound_max > impact_distance + 0.015, "hands visibly separate after impact instead of sticking together")
-	_capture("02-contact", failures)
-	_capture("03-rebound", failures)
+	_check(contact_render_captured, "captured a render at the actual contact event")
+	_check(rebound_render_captured, "captured a render after measurable rebound separation")
 	var wren_owners: Dictionary = wren_pose.call("limb_owners")
 	var reyna_owners: Dictionary = reyna_pose.call("limb_owners")
 	_check(wren_owners.is_empty(), "Wren releases procedural limb ownership after recovery")
