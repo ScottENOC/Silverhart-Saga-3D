@@ -420,6 +420,11 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 
 ## Render the actual equipped item instances from CharacterState.
 func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
+	var profile_enabled := OS.get_environment("SILVERHART_PROFILE_GARMENT_EQUIPMENT") == "1"
+	var profile_started := Time.get_ticks_usec() if profile_enabled else 0
+	var profile_morph_usec := 0
+	var profile_generator_usec := 0
+	var profile_outfit_usec := 0
 	_last_equipped_item_data = equipped_item_data.duplicate(true)
 	var hide_npc_outer := false
 	var hide_npc_underwear := false
@@ -472,7 +477,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# generating any clothing. Removing or changing the bra restores the pristine
 	# body first, so displacements are never accumulated or applied twice.
 	if model_root != null and is_instance_valid(model_root):
+		var morph_started := Time.get_ticks_usec() if profile_enabled else 0
 		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
+		if profile_enabled:
+			profile_morph_usec = Time.get_ticks_usec() - morph_started
 		var stored_specs: Variant = model_root.get_meta("ara_body_shape_specs", [])
 		var stored_by_garment: Variant = model_root.get_meta("ara_body_shape_specs_by_garment", {})
 		body_shape_specs = stored_specs.duplicate(true) if stored_specs is Array else []
@@ -496,11 +504,14 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
 	if not runtime_requests.is_empty():
+		var generator_started := Time.get_ticks_usec() if profile_enabled else 0
 		var fitting_cache: Dictionary = get_meta("ara_runtime_garment_fitting_cache", {})
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
 			model_root, body_variant, runtime_requests, fitting_cache
 		)
 		set_meta("ara_runtime_garment_fitting_cache", fitting_cache)
+		if profile_enabled:
+			profile_generator_usec = Time.get_ticks_usec() - generator_started
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
@@ -526,7 +537,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if appearance is Dictionary and not appearance.is_empty():
 				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+	var outfit_started := Time.get_ticks_usec() if profile_enabled else 0
 	_refresh_outfit_fit(visible_garments, garment_appearances)
+	if profile_enabled:
+		profile_outfit_usec = Time.get_ticks_usec() - outfit_started
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
@@ -573,6 +587,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for slot in equipment_prop_ids:
 		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
 	refresh_portrait()
+	if profile_enabled:
+		print("GARMENT_EQUIPMENT_PROFILE character=%s body=%s garments=%s morph_ms=%.3f generator_ms=%.3f outfit_fit_ms=%.3f total_ms=%.3f" % [character_id, body_variant, ",".join(visible_garments), profile_morph_usec / 1000.0, profile_generator_usec / 1000.0, profile_outfit_usec / 1000.0, (Time.get_ticks_usec() - profile_started) / 1000.0])
 
 
 func _refresh_outfit_fit(visible_garments: Array[String], garment_appearances: Dictionary) -> void:
