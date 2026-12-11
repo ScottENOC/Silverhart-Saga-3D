@@ -24,11 +24,6 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 			_clear_shape_metadata(model_root)
 		return ""
 	_clear_shape_metadata(model_root)
-	model_root.set_meta("ara_body_shape_specs", [])
-	model_root.set_meta("ara_body_shape_specs_by_garment", {})
-	model_root.set_meta("ara_body_shape_joint_positions", {})
-	model_root.set_meta("ara_body_reference_mesh", null)
-	model_root.set_meta("ara_body_reference_surface_indices", [])
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh in meshes:
@@ -169,7 +164,8 @@ static func _clear_shape_metadata(model_root: Node3D) -> void:
 		"ara_body_reference_mesh",
 		"ara_body_reference_surface_indices"
 	]:
-		model_root.set_meta(key, "" if key == "ara_body_shape_signature" else null if key == "ara_body_reference_mesh" else [] if key == "ara_body_shape_specs" or key == "ara_body_reference_surface_indices" else {})
+		if model_root.has_meta(key):
+			model_root.remove_meta(key)
 
 
 static func make_spec(surface: Dictionary, support: float, compression: float, firmness: float = 0.5) -> Dictionary:
