@@ -71,15 +71,6 @@ func _run() -> void:
 				"proportions": 0.5
 			})
 		actor.apply_equipment_visuals(state.equipped_item_data)
-		if String(wearer_data.id) == "companion_dagna":
-			# This render is a shorts-shape diagnostic, not an underwear preview.
-			# Hide the separate bikini-bottom attachment so its current oversized
-			# white surface cannot be mistaken for the generated shorts silhouette.
-			for under_mesh_value in actor.garment_attachments.get("bikini_bottom", []):
-				var under_mesh := under_mesh_value as MeshInstance3D
-				if under_mesh != null:
-					under_mesh.visible = false
-
 		var pants_item: Dictionary = state.equipped_item_data.get("pants", {})
 		for slot_visual in [
 			{"slot": "underTop", "visual": "bikini_top"},
@@ -108,8 +99,9 @@ func _run() -> void:
 				if mesh == null or mesh.mesh == null or mesh.skin == null or mesh.skeleton.is_empty():
 					_fail("%s %s attachment is not bound to the wearer's live Skeleton3D/Skin." % [String(wearer_data.name), visual])
 					return
-				if not mesh.visible:
-					_fail("%s %s attachment was not made visible from equipped state." % [String(wearer_data.name), visual])
+				var covered := visual == "bikini_bottom" and String(pants_item.get("garment_visual", "")) in ["trousers", "shorts"] and AraCharacterActor.is_opaque_fabric(pants_item.get("garment_appearance", {}))
+				if mesh.visible == covered:
+					_fail("%s %s attachment has the wrong visibility for the equipped outfit." % [String(wearer_data.name), visual])
 					return
 			if not _appearance_is_applied(meshes[0], item.get("garment_appearance", {})):
 				var failed_mesh := meshes[0] as MeshInstance3D
