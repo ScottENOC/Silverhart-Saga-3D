@@ -88,8 +88,15 @@ static func _ensure_one_female_outer_bottom(state: CharacterState, rng: RandomNu
 	var skirt_candidates := GarmentCatalog.get_garments_for_slot("skirt", "female", "female")
 	var pants_candidates := GarmentCatalog.get_garments_for_slot("pants", "female", "female")
 	var candidates: Array[Dictionary] = []
-	candidates.append_array(skirt_candidates)
-	candidates.append_array(pants_candidates)
+	for candidate in skirt_candidates:
+		if String(candidate.get("garment_visual", "")) == "skirt":
+			candidates.append(candidate)
+	for candidate in pants_candidates:
+		# The live runtime generator currently supports these shared parametric
+		# visuals. Legacy catalogue styles such as fatigue_pants are not valid
+		# candidates for this new default allocation path.
+		if String(candidate.get("garment_visual", "")) in ["trousers", "shorts"]:
+			candidates.append(candidate)
 	if candidates.is_empty():
 		return false
 	var selected := _weighted_pick(candidates, rng, "npc_weight")
