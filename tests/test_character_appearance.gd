@@ -3,11 +3,17 @@ extends SceneTree
 func _initialize() -> void:
 	await _test_player_male_anatomy_creation_save_restore()
 	await _test_creator_preview_faces_camera()
-	_test_appearance_save_reload_and_material_application()
+	await _test_appearance_save_reload_and_material_application()
 	await _test_materials_are_not_shared_between_characters()
-	_test_accessory_socket_attach_and_remove()
-	_test_campaign_character_actor_factory()
-	_test_shared_ara_npc_models_and_wren_appearance()
+	await _test_accessory_socket_attach_and_remove()
+	await _test_campaign_character_actor_factory()
+	await _test_shared_ara_npc_models_and_wren_appearance()
+	# Let deferred frees and SubViewport render-target releases complete before
+	# the test process exits; otherwise their texture RIDs are reported leaked.
+	await process_frame
+	await RenderingServer.frame_post_draw
+	await process_frame
+	await RenderingServer.frame_post_draw
 	print("Character appearance, player anatomy customisation and accessory tests passed.")
 	quit()
 
@@ -69,9 +75,9 @@ func _test_player_male_anatomy_creation_save_restore() -> void:
 		var applied: Dictionary = actor.get_meta("male_anatomy_size_scales", {})
 		assert(is_equal_approx(float(applied.get("length", 0.0)), expected_length), "Saved length choice must reach the male anatomy rig")
 		assert(is_equal_approx(float(applied.get("girth", 0.0)), expected_girth), "Saved circumference choice must reach the male anatomy rig")
-		actor.queue_free()
+		await _release_test_node(actor)
 
-	restored.queue_free()
+	await _release_test_node(restored)
 	await process_frame
 	if previous_save_exists:
 		var restore_file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -93,7 +99,7 @@ func _test_creator_preview_faces_camera() -> void:
 	creator._rotate_preview(30.0)
 	assert(absf(angle_difference(creator.preview_actor.rotation.y, PI + deg_to_rad(30.0))) < 0.001,
 		"Preview rotation controls must rotate relative to the camera-facing starting pose")
-	creator.queue_free()
+	await _release_test_node(creator)
 	await process_frame
 
 
@@ -190,7 +196,7 @@ func _test_appearance_save_reload_and_material_application() -> void:
 	assert(is_equal_approx(after_reload.albedo_color.a, 0.35))
 	assert(not shirt.visible)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	body.queue_free()
+	await _release_test_node(body)
 	await process_frame
 
 func _test_materials_are_not_shared_between_characters() -> void:
@@ -219,8 +225,8 @@ func _test_materials_are_not_shared_between_characters() -> void:
 	assert((a.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(Color.RED))
 	assert((b.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(Color.BLUE))
 	assert(shared_material.albedo_color.is_equal_approx(Color.WHITE))
-	root_a.queue_free()
-	root_b.queue_free()
+	await _release_test_node(root_a)
+	await _release_test_node(root_b)
 	await process_frame
 
 func _test_accessory_socket_attach_and_remove() -> void:
@@ -265,7 +271,7 @@ func _test_accessory_socket_attach_and_remove() -> void:
 		assert(piercing.has_meta("body_surface_point"), "Piercing fit must record its measured body contact point")
 		assert(str(piercing.get_meta("accessory_id")) == piercing_id)
 		assert(AccessoryAttachment.remove_by_id(character, piercing_id))
-	character.queue_free()
+	await _release_test_node(character)
 	await process_frame
 
 
@@ -299,7 +305,7 @@ func _test_campaign_character_actor_factory() -> void:
 	var original_hair_count := model.hair_instances.size()
 	assert(model.set_hairstyle("res://art/characters/ara_runtime/hair/female_short02.glb"))
 	assert(model.hair_instances.size() == original_hair_count, "Replacing a hairstyle must not stack duplicate meshes")
-	actor.free()
+	await _release_test_node(actor)
 
 
 func _test_shared_ara_npc_models_and_wren_appearance() -> void:
@@ -328,7 +334,7 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 		var applied_size: Dictionary = male_model.get_meta("male_anatomy_size_scales", {})
 		assert(is_equal_approx(float(applied_size.get("length", 0.0)), 1.10))
 		assert(is_equal_approx(float(applied_size.get("girth", 0.0)), 1.10))
-		male_actor.free()
+		male_await _release_test_node(actor)
 
 		var aldric_state := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i.ZERO)
 		var aldric_profile := {
@@ -345,7 +351,7 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 		var aldric_size: Dictionary = aldric_model.get_meta("male_anatomy_size_requested", {})
 		assert(is_equal_approx(float(aldric_size.get("length_scale", 0.0)), 1.10))
 		assert(is_equal_approx(float(aldric_size.get("girth_scale", 0.0)), 1.10))
-		aldric_actor.free()
+		aldric_await _release_test_node(actor)
 
 		var settlement_state := CharacterState.new("rurik_test", "Rurik", Vector2i.ZERO)
 		var settlement_actor := CampaignCharacterActorFactory.create_settlement_actor({
@@ -362,7 +368,7 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 		var settlement_model := settlement_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 		assert(settlement_model != null)
 		assert(settlement_model.loaded_asset_path == "res://art/characters/ara_runtime/ara_player_male_body.glb")
-		settlement_actor.free()
+		settlement_await _release_test_node(actor)
 	
 	else:
 		print("CAMPAIGN_MALE_CHARACTER_TEST: SKIPPED (generated male player body is not installed yet)")
@@ -397,7 +403,17 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 	assert(not wren_model.has_meta("skin_surfaces_tinted"), "Approved Wren complexion must remain baked into her accepted model")
 	CampaignCharacterActorFactory.apply_npc_parameters(wren_model, {"gender": 0, "skinTint": "#ffffff", "hairTint": "#ffffff"})
 	assert(not wren_model.has_meta("body_parameters"), "Generic NPC updates must not overwrite the approved Wren build")
-	wren_actor.free()
+	wren_await _release_test_node(actor)
+
+
+func _release_test_node(node: Node) -> void:
+	if is_instance_valid(node):
+		if node.is_inside_tree():
+			node.queue_free()
+		else:
+			node.free()
+	await process_frame
+	await RenderingServer.frame_post_draw
 
 
 func _collect_blend_shape_names(node: Node, output: Array[String]) -> void:
