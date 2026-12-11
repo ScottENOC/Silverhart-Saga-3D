@@ -227,7 +227,7 @@ static func _build_garment_parts(
 			var expected_top_parts: int = top.get("cups", []).size() + top.get("piping", []).size() + top.get("strings", []).size()
 			if output.size() - top_part_start != expected_top_parts:
 				return _failure("Bikini top mesh assembly omitted one or more generated components.")
-		"bikini_bottom":
+		"bikini_bottom", "briefs", "lace_briefs", "fishnet_briefs":
 			var bottom_part_start := output.size()
 			var fit: Dictionary = appearance.get("fit_sliders", {})
 			var options := {
@@ -237,7 +237,7 @@ static func _build_garment_parts(
 				"back_coverage": float(fit.get("back_coverage", 0.5)),
 				"leg_cut": float(fit.get("leg_cut", 0.2)),
 				"fabric_tension": float(fit.get("fabric_tension", appearance.get("fabric_tension", 0.6))),
-				"bottom_cut": String(appearance.get("bottom_cut", "string"))
+				"bottom_cut": String(appearance.get("bottom_cut", "brief" if garment_id in ["briefs", "lace_briefs", "fishnet_briefs"] else "string"))
 			}
 			var bottom := AraRuntimeBikiniBottomGeometry.build(body, options)
 			if not bottom.get("ok", false):
