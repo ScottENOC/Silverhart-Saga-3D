@@ -48,10 +48,10 @@ func _run() -> void:
 	_check(group.call("participant_ids").size() == 2, "high-five registers two participants in the unrestricted contact group")
 	_check(group.call("contact_count") == 1, "high-five uses one pairwise contact constraint")
 	_check(registry.call("has", "wren_highfive.fingertip_right"), "shared registry exposes Wren's live fingertip")
-	_check(registry.call("has", "reyna_highfive.fingertip_left"), "shared registry exposes Reyna's live fingertip")
+	_check(registry.call("has", "reyna_highfive.fingertip_right"), "shared registry exposes Reyna's live fingertip")
 	_capture("01-ready", failures)
 	# Restart from a clean timeline, then record exactly 100 evenly sampled frames
-	# across the full 2.65-second in-game choreography at a 60 Hz simulation cadence.
+	# across the full 4.8-second in-game choreography at a 60 Hz simulation cadence.
 	demo.call("replay")
 	await process_frame
 	var min_hand_distance := INF
@@ -60,7 +60,7 @@ func _run() -> void:
 	var captured_frames := 0
 	var absolute_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
 	DirAccess.make_dir_recursive_absolute(absolute_dir)
-	for tick in range(160):
+	for tick in range(288):
 		await process_frame
 		var distance := float(demo.call("current_hand_distance"))
 		if bool(demo.call("are_both_hands_reaching")) and distance >= 0.0:
@@ -69,7 +69,7 @@ func _run() -> void:
 			contact_seen = true
 			rebound_max = maxf(rebound_max, distance)
 		# 100 samples distributed uniformly across 160 rendered simulation frames.
-		if int(float(tick + 1) * 100.0 / 160.0) > int(float(tick) * 100.0 / 160.0):
+		if int(float(tick + 1) * 100.0 / 288.0) > int(float(tick) * 100.0 / 288.0):
 			var image := root.get_texture().get_image()
 			_check(image != null and not image.is_empty(), "captured high-five animation frame")
 			if image != null and not image.is_empty():
@@ -80,9 +80,9 @@ func _run() -> void:
 	_check(captured_frames == 100, "exactly 100 frames captured for the review GIF")
 	_check(contact_seen, "both live hands reach contact and trigger the rebound response")
 	print("HIGHFIVE_MIN_LIVE_FINGERTIP_DISTANCE_M %.4f" % min_hand_distance)
-	_check(min_hand_distance <= 0.03, "live skeleton fingertips reach genuine high-five contact within 3 cm")
+	_check(min_hand_distance <= 0.005, "live skeleton fingertips reach genuine high-five contact within 5 mm")
 	var impact_distance := float(demo.call("get_contact_distance_at_impact"))
-	_check(impact_distance >= 0.0 and impact_distance <= 0.03, "rebound triggers only after live fingertips reach within 3 cm")
+	_check(impact_distance >= 0.0 and impact_distance <= 0.005, "rebound triggers only after live fingertips reach within 3 cm")
 	_check(rebound_max > impact_distance + 0.015, "hands visibly separate after impact instead of sticking together")
 	_capture("02-contact", failures)
 	_capture("03-rebound", failures)
