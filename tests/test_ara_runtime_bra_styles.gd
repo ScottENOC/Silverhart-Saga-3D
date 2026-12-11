@@ -29,7 +29,10 @@ func _run() -> void:
 		assert(not entry.is_empty(), "Bra style is missing from the catalogue: " + style_id)
 		var appearance := _make_appearance(entry, material_id, String(style.colour))
 		assert(String(appearance.get("material_id", "")) == material_id, "Style appearance lost its selected fabric: " + style_id)
-		var item := {"id": String(entry.get("item_id", style_id)), "garment_visual": "bra", "garment_style_id": style_id, "garment_appearance": appearance}
+		var item := ItemCatalog.create_instance(String(entry.get("item_id", style_id)), "bra_style_%s" % style_id)
+		assert(not item.is_empty(), "Could not create the actual inventory item for " + style_id)
+		item["garment_style_id"] = style_id
+		item["garment_appearance"] = appearance
 		actor.apply_equipment_visuals({"underTop": item})
 		await process_frame
 		await process_frame
