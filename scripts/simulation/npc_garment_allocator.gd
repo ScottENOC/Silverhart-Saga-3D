@@ -19,11 +19,22 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
 		wren_changed = _apply_wren_tights(state) or wren_changed
 		return _apply_companion_overrides(state) or wren_changed
-	# Authored clothing is authoritative, including explicitly empty slots. The
-	# procedural allocator must never fill gaps or replace a specified outfit.
+	var body_variant := _body_variant_for(state, npc_profile)
+	# Preserve authored outfits, but guarantee a lower-body garment for female
+	# characters when their profile explicitly leaves the outer-bottom slot empty.
+	# This is a narrow fallback: it does not invent tops, underwear, shoes or armour.
+	if body_variant == "female" and not state.tags.has("clothing_loadout_locked"):
+		var authored_bottom := String(npc_profile.get("params", {}).get("bottom", npc_profile.get("bottom", ""))).to_lower()
+		if authored_bottom in ["", "none", "null"]:
+			var fallback_rng := RandomNumberGenerator.new()
+			fallback_rng.seed = _stable_seed(state.id + "_outer_bottom")
+			var fallback_changed := _ensure_one_female_outer_bottom(state, fallback_rng)
+			if state.tags.has("clothing_loadout_authored") or _profile_declares_clothing(npc_profile):
+				return fallback_changed
+	# Authored clothing is otherwise authoritative, including explicitly empty
+	# non-bottom slots. Locked outfits remain untouched.
 	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or _profile_declares_clothing(npc_profile):
 		return false
-	var body_variant := _body_variant_for(state, npc_profile)
 	# Lower-body trousers/shorts are unisex. Female underwear and skirt allocation
 	# remains separate and only runs for female fitting bodies.
 	var rng := RandomNumberGenerator.new()
@@ -39,6 +50,49 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		for slot in ["underBottom", "underTop", "skirt"]:
 			changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
+
+
+## A female NPC wears exactly one default outer bottom. Tights are a separate
+## future layer; they must not compete with skirts/shorts/trousers in this choice.
+static func _ensure_one_female_outer_bottom(state: CharacterState, rng: RandomNumberGenerator) -> bool:
+	var has_pants := state.equipped_item_data.has("pants")
+	var has_skirt := state.equipped_item_data.has("skirt")
+	if has_pants and has_skirt:
+		# Existing authored outerwear wins over a random duplicate. Keep the
+		# explicit skirt if its slot was authored; otherwise retain the trousers.
+		var keep_slot := "skirt" if String(state.equipped_item_data.get("skirt", {}).get("garment_visual", "")) == "skirt" else "pants"
+		var remove_slot := "pants" if keep_slot == "skirt" else "skirt"
+		return state.unequip_equipment_slot(remove_slot)
+	if has_pants or has_skirt:
+		return false
+	var skirt_candidates := GarmentCatalog.get_garments_for_slot("skirt", "female", "female")
+	var pants_candidates := GarmentCatalog.get_garments_for_slot("pants", "female", "female")
+	var candidates: Array[Dictionary] = []
+	candidates.append_array(skirt_candidates)
+	candidates.append_array(pants_candidates)
+	if candidates.is_empty():
+		return false
+	var selected := _weighted_pick(candidates, rng, "npc_weight")
+	if selected.is_empty():
+		return false
+	var slot := String(selected.get("slot", ""))
+	if slot.is_empty():
+		return false
+	var item_id := String(selected.get("item_id", ""))
+	var instance_id := "npc_%s_%s" % [state.id, slot]
+	var item := ItemCatalog.create_instance(item_id, instance_id)
+	if item.is_empty():
+		return false
+	item["garment_visual"] = String(selected.get("garment_visual", item.get("garment_visual", "")))
+	item["garment_style_id"] = String(selected.get("id", ""))
+	item["npc_wear_category"] = String(selected.get("wear_category", "female"))
+	item["garment_appearance"] = _make_appearance(selected, rng, _garment_identity_for_state(state))
+	if not state.add_inventory_item(item):
+		return false
+	if not state.equip_inventory_item(instance_id):
+		state.remove_inventory_item(instance_id)
+		return false
+	return true
 
 
 static func _apply_wren_tights(state: CharacterState) -> bool:
