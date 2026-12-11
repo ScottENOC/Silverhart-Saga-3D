@@ -36,6 +36,7 @@ func _run() -> void:
 		var attachments: Array = actor.garment_attachments.get("bra", [])
 		assert(not attachments.is_empty(), "No runtime bra meshes attached for " + style_id)
 		var checked_parts := 0
+		var seen_regions: Array[String] = []
 		for mesh_value in attachments:
 			var mesh := mesh_value as MeshInstance3D
 			assert(mesh != null and is_instance_valid(mesh), "Invalid generated bra mesh for " + style_id)
@@ -46,10 +47,15 @@ func _run() -> void:
 			assert(material.albedo_texture != null, "Generated bra part has no fabric pattern for " + style_id)
 			var expected_texture := GarmentFabricPatterns.get_texture(material_id)
 			assert(material.albedo_texture == expected_texture, "Wrong fabric texture applied to " + style_id)
+			var region := String(mesh.get_meta("garment_region", ""))
+			if not seen_regions.has(region):
+				seen_regions.append(region)
 			if material_id in ["open_lace", "fishnet"]:
 				assert(material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "Openwork fabric must retain alpha for " + style_id)
 			checked_parts += 1
 		assert(checked_parts >= 6, "Expected separate cups, gore, band, clasp and straps for " + style_id)
+		for required_region in ["cups", "gore", "band", "clip", "straps"]:
+			assert(seen_regions.has(required_region), "Bra geometry is missing its %s component for %s" % [required_region, style_id])
 		print("ARA_RUNTIME_BRA_STYLE_OK style=%s material=%s parts=%d" % [style_id, material_id, checked_parts])
 	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(actor.model_root, "female")
 	assert(extracted.get("ok", false), "Could not extract Wren's live body for bra pattern controls")
@@ -59,13 +65,13 @@ func _run() -> void:
 	assert(body_result.get("ok", false), "Could not create Wren's live body for bra pattern controls")
 	var fit := {"coverage": 0.84, "cup_thickness_cm": 1.4, "back_strap_cm": 4.8, "shoulder_strap_cm": 2.0, "support": 0.85, "compression": 0.25, "firmness": 0.55, "strapless": true}
 	var fitted := AraRuntimeBraGeometry.build(body_result.body, "female", {"fit_sliders": fit})
-	assert(fitted.get("ok", false), "Parametric strapless/push-up bra failed on Wren: " + String(fitted.get("error", "")))
+	assert(fitted.get("ok", false), "Parametric strapless bra failed on Wren: " + String(fitted.get("error", "")))
 	var diagnostics: Dictionary = fitted.get("diagnostics", {})
 	assert(is_equal_approx(float(diagnostics.get("coverage", -1.0)), 0.84), "Cup coverage control was not applied")
 	assert(is_equal_approx(float(diagnostics.get("padding_cm", -1.0)), 1.4), "Cup padding control was not applied")
 	assert(is_equal_approx(float(diagnostics.get("band_cm", -1.0)), 4.8), "Underband-width control was not applied")
 	assert(is_equal_approx(float(diagnostics.get("strap_cm", -1.0)), 2.0), "Shoulder-strap-width control was not applied")
-	assert(is_equal_approx(float(diagnostics.get("support", -1.0)), 0.85), "Push-up/support control was not applied")
+	assert(is_equal_approx(float(diagnostics.get("support", -1.0)), 0.85), "Support control was not applied")
 	assert(bool(diagnostics.get("strapless", false)), "Strapless control was not applied")
 	for part in fitted.get("parts", []):
 		assert(String(part.get("region", "")) != "straps", "Strapless bra must not generate shoulder straps")
