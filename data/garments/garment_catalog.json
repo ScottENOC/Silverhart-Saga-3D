@@ -936,6 +936,32 @@
 			],
 			"layer_role": "outer",
 			"layer_order": 30
+		},
+		{
+			"id": "dress",
+			"name": "Plain dress",
+			"item_id": "dress",
+			"garment_type": "dress",
+			"slot": "shirt",
+			"wear_category": "unisex",
+			"garment_visual": "dress",
+			"assets": {
+				"female": "",
+				"male": ""
+			},
+			"default_material": "solid",
+			"npc_weight": 18,
+			"regions": [
+				"body"
+			],
+			"material_selection": "npc_weighted",
+			"coverage_regions": [
+				"torso",
+				"hips",
+				"upper_legs"
+			],
+			"layer_role": "outer",
+			"layer_order": 30
 		}
 	],
 	"recipes": {
