@@ -46,6 +46,23 @@ func _run() -> void:
 		for mesh in female_attachments[garment_id]:
 			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Garment is not visibly skinned: %s" % garment_id)
 
+	# Changing support/compression must invalidate the cached live surface and
+	# rebuild the bra against the newly shaped chest, not the pristine body.
+	female.apply_equipment_visuals({
+		"underTop": {
+			"id": "bra",
+			"garment_visual": "bra",
+			"garment_style_id": "standard_bra",
+			"garment_appearance": {"fit_sliders": {"support": 0.9, "compression": 0.35, "firmness": 0.5}}
+		},
+		"underBottom": {"id": "briefs", "garment_visual": "briefs"}
+	})
+	await process_frame
+	var shaped_signature := String(female.get("body_shape_signature"))
+	assert(not shaped_signature.is_empty(), "Equipped bra support/compression should shape the live actor body")
+	var fitting_cache: Dictionary = female.get_meta("ara_runtime_garment_fitting_cache", {})
+	assert(String(fitting_cache.get("body_shape_signature", "")) == shaped_signature, "Bra body-shape changes must invalidate and refresh the cached fitting surface")
+
 	# The requested player/Wren swimwear uses the same separate fitted assets.
 	female.apply_equipment_visuals({
 		"underTop": {"id": "bikini_top", "garment_visual": "bikini_top", "garment_appearance": {"material_id": "solid", "colour": "#55565A"}},
@@ -89,6 +106,7 @@ func _run() -> void:
 
 	female.apply_equipment_visuals({})
 	await process_frame
+	assert(String(female.get("body_shape_signature")).is_empty(), "Removing the bra should restore the actor's pristine body shape")
 	for garment_id in female_attachments:
 		for mesh in female_attachments[garment_id]:
 			assert(not mesh.visible, "Unequipped garment remained visible: %s" % garment_id)
