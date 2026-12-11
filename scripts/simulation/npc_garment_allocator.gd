@@ -20,6 +20,7 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
+		wren_changed = _ensure_wren_shirt(state, npc_profile) or wren_changed
 		var wren_override_changed := _apply_companion_overrides(state)
 		return wren_changed or wren_override_changed
 	# PR #821 could persist clothing_loadout_authored on every legacy Ara profile,
@@ -31,28 +32,101 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	if state.tags.has("clothing_loadout_locked"):
 		return false
 	var body_variant := _body_variant_for(state, npc_profile)
-	# This allocator currently owns only fitted female underwear and (for
-	# procedural/default outfits) a skirt. Authored Ara clothing remains intact:
-	# fill only missing underwear slots and never replace its outer garments.
-	if body_variant != "female":
-		return false
+	# Backfill a shirt/dress for every supported humanoid body. Female underwear
+	# remains a separate, female-only concern; existing authored outer clothing
+	# is preserved and only a genuinely empty shirt slot is filled.
 	var has_authored_outfit := state.tags.has("clothing_loadout_authored") or CAMPAIGN_CHARACTER_FACTORY.profile_declares_authored_clothing(npc_profile)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
 	var changed := false
-	if not has_authored_outfit:
-		# Default Ara "none" values are unspecified. Give these NPCs the complete
-		# fitted baseline and remove unsupported legacy outer layers.
-		for slot in ["shirt", "pants", "shoes"]:
-			changed = state.unequip_equipment_slot(slot) or changed
-		for slot in ["underBottom", "underTop", "skirt"]:
-			changed = _ensure_slot(state, slot, "female", "female", rng) or changed
-	else:
-		# Preserve every authored slot and only backfill genuinely absent underwear.
-		for slot in ["underBottom", "underTop"]:
-			if not state.equipped_item_data.has(slot):
+	if body_variant == "female":
+		if not has_authored_outfit:
+			# Default Ara "none" values are unspecified. Give these NPCs the
+			# fitted underwear baseline and remove unsupported legacy outer layers.
+			for slot in ["shirt", "pants", "shoes"]:
+				changed = state.unequip_equipment_slot(slot) or changed
+			for slot in ["underBottom", "underTop", "skirt"]:
 				changed = _ensure_slot(state, slot, "female", "female", rng) or changed
+		else:
+			# Preserve every authored slot and only backfill genuinely absent underwear.
+			for slot in ["underBottom", "underTop"]:
+				if not state.equipped_item_data.has(slot):
+					changed = _ensure_slot(state, slot, "female", "female", rng) or changed
+	# This call runs after the underwear backstop, so the outer shirt is layered
+	# over it and remains an ordinary owned/equipped inventory item.
+	if not state.equipped_item_data.has("shirt"):
+		changed = _ensure_slot(state, "shirt", "unisex", body_variant, rng) or changed
 	return _apply_companion_overrides(state) or changed
+
+
+static func _ensure_wren_shirt(state: CharacterState, npc_profile: Dictionary) -> bool:
+	var appearance := _wren_shirt_appearance(state, npc_profile)
+	var instance_id := "wren_start_fatigue_shirt"
+	var item: Dictionary = {}
+	for carried_value in state.inventory:
+		if not carried_value is Dictionary:
+			continue
+		var carried: Dictionary = carried_value
+		if String(carried.get("instance_id", "")) == instance_id or String(carried.get("id", "")) == "fatigue_shirt":
+			item = carried.duplicate(true)
+			instance_id = String(item.get("instance_id", instance_id))
+			break
+	if item.is_empty():
+		item = ItemCatalog.create_instance("fatigue_shirt", instance_id)
+	if item.is_empty():
+		push_error("Wren starting shirt item definition is missing.")
+		return false
+	item["garment_visual"] = "fatigue_shirt"
+	item["garment_style_id"] = "fatigue_shirt"
+	item["npc_wear_category"] = "unisex"
+	item["garment_appearance"] = appearance
+	var existing_inventory_index := -1
+	for index in range(state.inventory.size()):
+		if String(state.inventory[index].get("instance_id", "")) == instance_id:
+			existing_inventory_index = index
+			break
+	if existing_inventory_index >= 0:
+		state.inventory[existing_inventory_index] = item.duplicate(true)
+	elif not state.add_inventory_item(item):
+		return false
+	if state.equipped_item_data.has("shirt"):
+		var equipped: Dictionary = state.equipped_item_data["shirt"]
+		if String(equipped.get("instance_id", "")) == instance_id and equipped.get("garment_appearance", {}) == appearance:
+			return false
+	if not state.equip_inventory_item(instance_id):
+		return false
+	return true
+
+
+static func _wren_shirt_appearance(state: CharacterState, npc_profile: Dictionary) -> Dictionary:
+	var pants_appearance: Dictionary = {}
+	for item_value in state.inventory:
+		if not item_value is Dictionary:
+			continue
+		var item: Dictionary = item_value
+		if String(item.get("equipment_slot", "")) == "pants" or String(item.get("id", "")) == "fatigue_pants":
+			var candidate: Variant = item.get("garment_appearance", {})
+			if candidate is Dictionary and not candidate.is_empty():
+				pants_appearance = candidate.duplicate(true)
+				break
+	if pants_appearance.is_empty():
+		var params: Dictionary = npc_profile.get("params", {})
+		var styles: Dictionary = params.get("garmentStyles", {})
+		var pants_style: Dictionary = styles.get("fatigue_pants", {})
+		var material_id := String(pants_style.get("pattern", "solid"))
+		var colour := String(pants_style.get("color", "#29292d"))
+		pants_appearance = {"material_id": material_id, "colour_id": colour.to_lower(), "colour": colour, "opacity": 1.0}
+	var material_id := String(pants_appearance.get("material_id", "solid"))
+	var colour := String(pants_appearance.get("colour", "#29292d"))
+	var opacity := clampf(float(pants_appearance.get("opacity", 1.0)), 0.0, 1.0)
+	return {
+		"recipe_id": "",
+		"material_id": material_id,
+		"colour_id": String(pants_appearance.get("colour_id", colour.to_lower())),
+		"colour": colour,
+		"opacity": opacity,
+		"regions": {"body": {"material_id": material_id, "colour_id": String(pants_appearance.get("colour_id", colour.to_lower())), "colour": colour, "opacity": opacity}}
+	}
 
 static func _has_equipped_clothing(state: CharacterState) -> bool:
 	for slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"]:
