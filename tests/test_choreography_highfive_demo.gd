@@ -51,9 +51,8 @@ func _run() -> void:
 	_check(registry.call("has", "reyna_highfive.fingertip_right"), "shared registry exposes Reyna's live fingertip")
 	_check(registry.call("has", "wren_highfive.fingertip_right") and registry.call("has", "reyna_highfive.fingertip_right"), "contact measurement uses the PoseDirector post-modifier fingertip anchors")
 	await _capture("01-ready", failures)
-	# Restart from a clean timeline, then record exactly 100 evenly sampled frames
-	# across the full 4.8-second in-game choreography at a 60 Hz simulation cadence.
-	demo.call("replay")
+	# The demo starts its choreography as soon as both actors are ready. Observe that
+	# live sequence directly; restarting here would collide with the active director.
 	await process_frame
 	var min_hand_distance := INF
 	var contact_seen := false
