@@ -90,6 +90,8 @@ func get_contact_distance_at_impact() -> float:
 func current_hand_distance() -> float:
 	if shared_registry == null:
 		return -1.0
+	# Measure the PoseDirector's post-modifier fingertip anchors, never the desired
+	# contact targets. The latter can be coincident while the rendered hands remain apart.
 	var a: Variant = shared_registry.call("position", "wren_highfive.fingertip_right")
 	var b: Variant = shared_registry.call("position", "reyna_highfive.fingertip_right")
 	if not (a is Vector3) or not (b is Vector3):
