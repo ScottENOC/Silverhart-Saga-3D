@@ -50,7 +50,7 @@ func _run() -> void:
 	_check(registry.call("has", "wren_highfive.fingertip_right"), "shared registry exposes Wren's live fingertip")
 	_check(registry.call("has", "reyna_highfive.fingertip_right"), "shared registry exposes Reyna's live fingertip")
 	_check(registry.call("has", "wren_highfive.fingertip_right") and registry.call("has", "reyna_highfive.fingertip_right"), "contact measurement uses the PoseDirector post-modifier fingertip anchors")
-	_capture("01-ready", failures)
+	await _capture("01-ready", failures)
 	# Restart from a clean timeline, then record exactly 100 evenly sampled frames
 	# across the full 4.8-second in-game choreography at a 60 Hz simulation cadence.
 	demo.call("replay")
@@ -71,11 +71,11 @@ func _run() -> void:
 		if bool(demo.call("is_rebound_triggered")):
 			contact_seen = true
 			if not contact_render_captured:
-				_capture("02-contact", failures)
+				await _capture("02-contact", failures)
 				contact_render_captured = true
 			rebound_max = maxf(rebound_max, distance)
 			if not rebound_render_captured and distance > float(demo.call("get_contact_distance_at_impact")) + 0.015:
-				_capture("03-rebound", failures)
+				await _capture("03-rebound", failures)
 				rebound_render_captured = true
 		# 100 samples distributed uniformly across 288 rendered simulation frames.
 		if int(float(tick + 1) * 100.0 / 288.0) > int(float(tick) * 100.0 / 288.0):
@@ -99,12 +99,15 @@ func _run() -> void:
 	var reyna_owners: Dictionary = reyna_pose.call("limb_owners")
 	_check(wren_owners.is_empty(), "Wren releases procedural limb ownership after recovery")
 	_check(reyna_owners.is_empty(), "Reyna releases procedural limb ownership after recovery")
-	_capture("04-recovered", failures)
+	await _capture("04-recovered", failures)
 	demo.queue_free()
 	await process_frame
 	_finish()
 
 func _capture(name: String, _unused: Array) -> void:
+	# Wait for the next completed render, not merely the process-frame callback.
+	# Otherwise two event captures can read the same previously presented viewport.
+	await RenderingServer.frame_post_draw
 	var absolute_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
 	DirAccess.make_dir_recursive_absolute(absolute_dir)
 	var image := root.get_texture().get_image()
