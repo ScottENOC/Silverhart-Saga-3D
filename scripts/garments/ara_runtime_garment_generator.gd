@@ -185,8 +185,8 @@ static func _build_garment_parts(
 				return pants
 			for leg in pants.get("parts", []):
 				_append_mesh(output, leg.get("mesh", {}), "body", garment_id, leg.get("skin_at", PackedFloat32Array()), appearance)
-			if output.size() - pants_part_start != 2:
-				return _failure("Parametric pants assembly omitted one or both leg surfaces.")
+			if output.size() - pants_part_start != 1:
+				return _failure("Parametric pants assembly produced no garment surface.")
 		"skirt":
 			var skirt_part_start := output.size()
 			var skirt := AraRuntimeParametricSkirtGeometry.build(body, appearance)
