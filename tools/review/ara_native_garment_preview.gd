@@ -71,11 +71,14 @@ func _run() -> void:
 				"proportions": 0.5
 			})
 		actor.apply_equipment_visuals(state.equipped_item_data)
-		var pants_item: Dictionary = state.equipped_item_data.get("pants", {})
+		# Female NPC defaults may be a skirt, shorts or trousers. Validate the
+		# actual outer-bottom slot instead of requiring every wearer to use pants.
+		var outer_slot := "pants" if state.equipped_item_data.has("pants") else "skirt"
+		var outer_item: Dictionary = state.equipped_item_data.get(outer_slot, {})
 		for slot_visual in [
 			{"slot": "underTop", "visual": "bikini_top"},
 			{"slot": "underBottom", "visual": "bikini_bottom"},
-			{"slot": "pants", "visual": String(pants_item.get("garment_visual", ""))}
+			{"slot": outer_slot, "visual": String(outer_item.get("garment_visual", ""))}
 		]:
 			var slot := String(slot_visual.slot)
 			var visual := String(slot_visual.visual)
@@ -99,7 +102,7 @@ func _run() -> void:
 				if mesh == null or mesh.mesh == null or mesh.skin == null or mesh.skeleton.is_empty():
 					_fail("%s %s attachment is not bound to the wearer's live Skeleton3D/Skin." % [String(wearer_data.name), visual])
 					return
-				var covered := visual == "bikini_bottom" and String(pants_item.get("garment_visual", "")) in ["trousers", "shorts"] and AraCharacterActor.is_opaque_fabric(pants_item.get("garment_appearance", {}))
+				var covered := visual == "bikini_bottom" and outer_slot == "pants" and String(outer_item.get("garment_visual", "")) in ["trousers", "shorts"] and AraCharacterActor.is_opaque_fabric(outer_item.get("garment_appearance", {}))
 				if mesh.visible == covered:
 					_fail("%s %s attachment has the wrong visibility for the equipped outfit." % [String(wearer_data.name), visual])
 					return
@@ -115,7 +118,7 @@ func _run() -> void:
 
 		var equipped_top: Dictionary = state.equipped_item_data.get("underTop", {})
 		var equipped_bottom: Dictionary = state.equipped_item_data.get("underBottom", {})
-		var equipped_skirt: Dictionary = state.equipped_item_data.get("pants", {})
+		var equipped_skirt: Dictionary = outer_item
 		report["wearers"].append({
 			"id": wearer_data.id,
 			"name": wearer_data.name,
@@ -124,16 +127,17 @@ func _run() -> void:
 			"equipped": {
 				"underTop": equipped_top.get("id", ""),
 				"underBottom": equipped_bottom.get("id", ""),
-				"pants": equipped_skirt.get("id", "")
+				"outer_bottom_slot": outer_slot,
+				"outer_bottom": equipped_skirt.get("id", "")
 			},
-			"pants_visual": String(equipped_skirt.get("garment_visual", "")),
-			"pants_instance_id": String(equipped_skirt.get("instance_id", "")),
-			"pants_style_id": String(equipped_skirt.get("garment_style_id", "")),
-			"pants_appearance": equipped_skirt.get("garment_appearance", {}).duplicate(true),
+			"outer_bottom_visual": String(equipped_skirt.get("garment_visual", "")),
+			"outer_bottom_instance_id": String(equipped_skirt.get("instance_id", "")),
+			"outer_bottom_style_id": String(equipped_skirt.get("garment_style_id", "")),
+			"outer_bottom_appearance": equipped_skirt.get("garment_appearance", {}).duplicate(true),
 			"runtime_parts": {
 				"bikini_top": actor.garment_attachments.bikini_top.size(),
 				"bikini_bottom": actor.garment_attachments.bikini_bottom.size(),
-				"pants": actor.garment_attachments.get(String(equipped_skirt.get("garment_visual", "")), []).size()
+				"outer_bottom": actor.garment_attachments.get(String(equipped_skirt.get("garment_visual", "")), []).size()
 			}
 		})
 		_create_camera(actor.model_root)
@@ -314,11 +318,15 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 	return state
 
 func _has_starting_garment_items(state: CharacterState) -> bool:
-	for slot in ["underTop", "underBottom", "pants"]:
+	for slot in ["underTop", "underBottom"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		if item.is_empty() or String(item.get("instance_id", "")).is_empty():
 			return false
-	return true
+	var has_outer_bottom := state.equipped_item_data.has("pants") != state.equipped_item_data.has("skirt")
+	if not has_outer_bottom:
+		return false
+	var outer_slot := "pants" if state.equipped_item_data.has("pants") else "skirt"
+	return not String(state.equipped_item_data.get(outer_slot, {}).get("instance_id", "")).is_empty()
 
 func _inventory_has_matching_instance(state: CharacterState, instance_id: String, appearance: Variant) -> bool:
 	# Equipped items are removed from the loose inventory array by CharacterState;
