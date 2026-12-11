@@ -473,16 +473,23 @@
 				"female": "female_bra.glb"
 			},
 			"default_material": "solid",
-			"npc_weight": 0,
+			"npc_weight": 70,
 			"regions": [
 				"cups",
+				"gore",
 				"band",
-				"straps"
+				"straps",
+				"clip"
 			],
 			"material_selection": "npc_weighted",
 			"fit_profile": {
 				"layer_role": "foundation",
-				"body_morph_deltas": {}
+				"body_morph_deltas": {},
+				"body_morph": {
+					"support": 0,
+					"compression": 0,
+					"firmness": 0.5
+				}
 			},
 			"coverage_regions": [
 				"chest"
@@ -580,23 +587,33 @@
 			"garment_type": "bra",
 			"slot": "underTop",
 			"wear_category": "female",
-			"garment_visual": "halter_bra_lace",
+			"garment_visual": "bra",
 			"assets": {
 				"female": "female_halter_bra_lace.glb"
 			},
 			"default_material": "open_lace",
-			"npc_weight": 0,
+			"npc_weight": 20,
 			"regions": [
 				"cups",
+				"gore",
 				"band",
-				"straps"
+				"straps",
+				"clip"
 			],
 			"material_selection": "fixed",
 			"coverage_regions": [
 				"chest"
 			],
 			"layer_role": "foundation",
-			"layer_order": 10
+			"layer_order": 10,
+			"fit_profile": {
+				"layer_role": "foundation",
+				"body_morph": {
+					"support": 0,
+					"compression": 0,
+					"firmness": 0.5
+				}
+			}
 		},
 		{
 			"id": "fishnet_bra",
@@ -605,22 +622,33 @@
 			"garment_type": "bra",
 			"slot": "underTop",
 			"wear_category": "female",
-			"garment_visual": "halter_bra_fishnet",
+			"garment_visual": "bra",
 			"assets": {
 				"female": "female_halter_bra_fishnet.glb"
 			},
 			"default_material": "fishnet",
-			"npc_weight": 0,
+			"npc_weight": 10,
 			"regions": [
 				"cups",
-				"straps"
+				"gore",
+				"band",
+				"straps",
+				"clip"
 			],
 			"material_selection": "fixed",
 			"coverage_regions": [
 				"chest"
 			],
 			"layer_role": "foundation",
-			"layer_order": 10
+			"layer_order": 10,
+			"fit_profile": {
+				"layer_role": "foundation",
+				"body_morph": {
+					"support": 0,
+					"compression": 0,
+					"firmness": 0.5
+				}
+			}
 		},
 		{
 			"id": "trousers",
@@ -645,7 +673,12 @@
 				"legs"
 			],
 			"layer_role": "outer",
-			"layer_order": 30
+			"layer_order": 30,
+			"fit_profile": {
+				"fits_over_slots": [
+					"underBottom"
+				]
+			}
 		},
 		{
 			"id": "bikini_top",
@@ -659,7 +692,7 @@
 				"female": "female_bikini_top.glb"
 			},
 			"default_material": "solid",
-			"npc_weight": 100,
+			"npc_weight": 0,
 			"regions": [
 				"cups",
 				"straps"
@@ -935,7 +968,12 @@
 				"legs"
 			],
 			"layer_role": "outer",
-			"layer_order": 30
+			"layer_order": 30,
+			"fit_profile": {
+				"fits_over_slots": [
+					"underBottom"
+				]
+			}
 		}
 	],
 	"recipes": {

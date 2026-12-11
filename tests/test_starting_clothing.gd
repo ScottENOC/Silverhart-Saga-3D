@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_test_player_starting_clothing()
+	_test_legacy_player_bra_migration()
 	_test_npc_clothing_inventory()
 	if _failure_count > 0:
 		push_error("STARTING_CLOTHING_TEST: %d assertion(s) failed" % _failure_count)
@@ -30,7 +31,8 @@ func _test_player_starting_clothing() -> void:
 		"gender_presentation": "Feminine"
 	}
 	var female := CREATION_RULES.create_player_state(female_profile, "test_female", Vector2i.ZERO)
-	_check(female.equipped_item_data.has("underTop"), "Female player should start with a bra equipped")
+	_check(String(female.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Female player should start with the runtime bra item")
+	_check(String(female.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "standard_bra", "Female player should use the standard bra catalogue style")
 	assert(String(female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs")
 	assert(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	assert(not female.equipped_item_data.has("shirt"), "Female player should start without an outer shirt over the bikini top")
@@ -66,10 +68,52 @@ func _test_player_starting_clothing() -> void:
 	assert(female_companion.gender_presentation == "Feminine", "Female companion body presentation should come from its Ara profile")
 	var simulation := WorldSimulation.new()
 	simulation.register_character(female_companion)
-	assert(not female_companion.equipped_item_data.has("underTop"), "Zero-weight bikini top must not be auto-equipped on an ordinary female NPC")
-	assert(String(female_companion.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female companion should receive the completed skirt in its own slot")
-	assert(not female_companion.equipped_item_data.has("underBottom"), "Zero-weight bikini bottom must not be auto-equipped on an ordinary female NPC")
-	assert(not female_companion.equipped_item_data.has("shirt") and not female_companion.equipped_item_data.has("shoes"), "Female companion should not layer old Ara clothing over the fitted set")
+	assert(String(female_companion.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Authored female companion should keep the specified bra equipped")
+	assert(String(female_companion.equipped_item_data.get("underBottom", {}).get("id", "")) == "briefs", "Authored female companion should keep the specified briefs equipped")
+	assert(String(female_companion.equipped_item_data.get("shirt", {}).get("id", "")) == "fatigue_shirt", "Procedural distribution must not replace the companion's authored shirt")
+	assert(String(female_companion.equipped_item_data.get("pants", {}).get("id", "")) == "fatigue_pants", "Procedural distribution must not replace the companion's authored trousers")
+	assert(not female_companion.equipped_item_data.has("skirt"), "Do not add an unrequested skirt over an authored trouser outfit")
+
+
+func _test_legacy_player_bra_migration() -> void:
+	var legacy_appearance := {
+		"material_id": "solid",
+		"colour_id": "authored",
+		"colour": "#123456",
+		"opacity": 0.37,
+		"regions": {
+			"cups": {"material_id": "solid", "colour_id": "authored", "colour": "#AABBCC", "opacity": 0.42},
+			"straps": {"material_id": "solid", "colour_id": "authored", "colour": "#334455", "opacity": 0.55}
+		}
+	}
+	var legacy_item := {"id": "bikini_top", "instance_id": "player_old_bikini_top", "equipment_slot": "underTop", "garment_visual": "bikini_top", "garment_style_id": "bikini_top", "garment_appearance": legacy_appearance}
+	var player_data := {"id": "player", "display_name": "Player", "side": "player", "equipment": {"underTop": "bikini_top"}, "equipped_item_data": {"underTop": legacy_item}}
+	var migrated: CharacterState = CHARACTER_STATE.from_dict(player_data)
+	var bra: Dictionary = migrated.equipped_item_data.get("underTop", {})
+	assert(String(bra.get("id", "")) == "bra" and String(bra.get("garment_style_id", "")) == "standard_bra", "Existing player saves should migrate to standard_bra")
+	assert(String(bra.get("instance_id", "")) == "player_old_bikini_top", "Migration should preserve the equipped item's stable instance ID")
+	var appearance: Dictionary = bra.get("garment_appearance", {})
+	assert(String(appearance.get("colour", "")) == "#123456" and is_equal_approx(float(appearance.get("opacity", 0.0)), 0.37), "Migration should preserve existing colour and opacity")
+	var regions: Dictionary = appearance.get("regions", {})
+	assert(String(regions.get("cups", {}).get("colour", "")) == "#AABBCC", "Migration should preserve cup-region colour")
+	assert(String(regions.get("straps", {}).get("colour", "")) == "#334455", "Migration should preserve strap-region colour")
+	for region_id in ["gore", "band", "clip"]:
+		assert(String(regions.get(region_id, {}).get("colour", "")) == "#AABBCC", "New %s region should inherit the old cup colour" % region_id)
+
+	var legacy_wren_item := legacy_item.duplicate(true)
+	legacy_wren_item["instance_id"] = "wren_old_bikini_top"
+	legacy_wren_item["garment_appearance"] = {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9}
+	var wren_data := {"id": "wren_talbot", "display_name": "Wren", "side": "player", "equipment": {"underTop": "bikini_top"}, "equipped_item_data": {"underTop": legacy_wren_item}, "inventory": [legacy_wren_item.duplicate(true)]}
+	var migrated_wren: CharacterState = CHARACTER_STATE.from_dict(wren_data)
+	var wren_bra: Dictionary = migrated_wren.equipped_item_data.get("underTop", {})
+	assert(String(wren_bra.get("id", "")) == "bra" and String(wren_bra.get("garment_style_id", "")) == "standard_bra", "Wren's old save should migrate to standard_bra")
+	assert(String(wren_bra.get("instance_id", "")) == "wren_old_bikini_top", "Wren migration should preserve the stable item ID")
+	assert(String(migrated_wren.equipment.get("underTop", "")) == "bra", "Wren's equipment index should point to the migrated bra")
+	var authored_npc_data := player_data.duplicate(true)
+	authored_npc_data["id"] = "authored_npc"
+	authored_npc_data["side"] = "neutral"
+	var authored_npc: CharacterState = CHARACTER_STATE.from_dict(authored_npc_data)
+	assert(String(authored_npc.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Other authored NPC outfits must remain unchanged")
 
 
 func _test_npc_clothing_inventory() -> void:
@@ -77,7 +121,7 @@ func _test_npc_clothing_inventory() -> void:
 	npc.gender_presentation = "Feminine"
 	var profile := {"race": "human", "params": {"gender": 0}}
 	assert(NpcGarmentAllocator.apply_to_state(npc, profile), "NPC garment allocator should equip a supported female loadout")
-	assert(String(npc.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "bikini_top", "NPC fitted top should be equipped from the garment catalogue")
+	assert(String(npc.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) in ["standard_bra", "lace_bra", "fishnet_bra"], "NPC fitted bra should be equipped from the garment catalogue")
 	assert(String(npc.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "bikini_bottom", "NPC fitted briefs should be equipped from the garment catalogue")
 	assert(String(npc.equipped_item_data.get("skirt", {}).get("garment_style_id", "")) == "skirt", "NPC skirt should be equipped from its garment catalogue")
 	assert(not npc.equipped_item_data.has("shirt") and not npc.equipped_item_data.has("shoes"), "Female NPCs should not retain generic Ara outer clothing")
