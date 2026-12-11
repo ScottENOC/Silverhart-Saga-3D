@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/garments/ara_runtime_*.gd"
       - "tools/review/ara_native_garment_preview.gd"
+      - "tools/review/ara_native_top_dress_preview.gd"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
       - ".github/workflows/native-ara-garment-preview.yml"
   workflow_dispatch:
@@ -40,15 +41,42 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -euo pipefail
-          xvfb-run -a -s "-screen 0 1280x1280x24" \
-            godot --path . --rendering-method gl_compatibility \
-            --rendering-driver opengl3 \
-            --script res://tools/review/ara_native_garment_preview.gd
+          xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/ara_native_garment_preview.gd
       - name: Upload native garment preview and diagnostics
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: native-ara-garment-preview-${{ github.run_number }}
           path: build/ara-native-garment-preview/
+          if-no-files-found: warn
+          retention-days: 30
+
+  render-native-tops-on-wren:
+    name: Render native tops and dresses on live Wren
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Import Wren and garment resources
+        run: godot --headless --editor --path . --quit
+      - name: Render native tops and dresses on live Wren
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/ara_native_top_dress_preview.gd
+      - name: Upload top and dress preview and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-ara-top-dress-preview-${{ github.run_number }}
+          path: build/ara-native-garment-preview/tops/
           if-no-files-found: warn
           retention-days: 30

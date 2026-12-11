@@ -1218,8 +1218,8 @@ func _create_garrick_bar_wipe_activity() -> void:
 		garrick,
 		Callable(self, "_is_garrick_bar_wipe_interrupted"),
 		station_world,
-		Vector3.ZERO,
-		Vector3.ZERO
+		to_global(Vector3(1.25, 1.38, -4.05)),
+		to_global(Vector3(3.75, 1.38, -4.05))
 	)
 
 

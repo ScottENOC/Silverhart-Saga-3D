@@ -2,11 +2,14 @@ name: Native Ara garment generator
 
 on:
   push:
-    branches: [feature/native-garment-engine-adapter, feat/appearance-precompute-cache-20261211, feat/bra-runtime-only-20261211]
+    branches: [feature/native-garment-engine-adapter, feature/native-ara-top-dress-builder-20261211, feat/appearance-precompute-cache-20261211, feat/bra-runtime-only-20261211]
   pull_request:
     branches: [dev]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "tests/test_ara_runtime_top_builder.gd"
+      - "tools/ara_native/TOP_PARAMS.md"
       - "tests/test_ara_runtime_skinning.gd"
       - "tests/test_ara_runtime_body_surface.gd"
       - "tests/test_ara_runtime_body.gd"
@@ -54,6 +57,14 @@ jobs:
         run: chmod +x "$(command -v godot)"
       - name: Import the project
         run: godot --headless --editor --path . --quit
+      - name: Parse native Ara top builder in isolation
+        run: godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_top_builder.gd
+      - name: Test native Ara top builder on live Wren body
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_pipeline.gd
+      - name: Test native Ara mesh clipping
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_clip.gd
+      - name: Test native Ara top and dress builder
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_builder.gd
       - name: Test native Ara body coordinate model
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_body.gd
       - name: Test native mesh assembly and angle-weighted normals
