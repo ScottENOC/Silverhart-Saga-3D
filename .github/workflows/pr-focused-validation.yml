@@ -23,7 +23,7 @@ on:
       - ".github/workflows/**"
   workflow_dispatch:
   push:
-    branches: ["world/**"]
+    branches: ["world/**", "feat/bra-runtime-only-20261211"]
 
 permissions:
   contents: read
