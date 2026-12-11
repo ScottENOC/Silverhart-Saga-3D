@@ -69,15 +69,19 @@ func _start() -> void:
 		return
 	reach_modifier.modification_processed.connect(_capture_modified_pose.bind(skeleton, forearm_bone))
 
-	var first_target := controller.wipe_target.global_position
+	var min_target_x := controller.wipe_target.global_position.x
+	var max_target_x := min_target_x
 	var saw_valid_reach := false
 	for _sample in range(180):
 		await process_frame
+		var target_x := controller.wipe_target.global_position.x
+		min_target_x = minf(min_target_x, target_x)
+		max_target_x = maxf(max_target_x, target_x)
 		var result: Dictionary = controller.pose_director.reach_layer.result(&"right")
 		if bool(result.get("valid", false)):
 			saw_valid_reach = true
 	_check(saw_valid_reach, "the moving wipe target produces valid real-rig arm solutions")
-	_check(controller.wipe_target.global_position.distance_to(first_target) > 0.25, "the hand target sweeps across the bar during the loop")
+	_check(max_target_x - min_target_x > 0.25, "the hand target sweeps across the bar during the loop")
 	_check(_has_pose_sample and _max_pose_rotation_change > 0.03, "the forearm visibly changes rotation during the loop (max %.3f rad)" % _max_pose_rotation_change)
 	_check(actor.global_position.distance_to(STATION) < 0.001, "the choreography never moves Garrick away from his simulation position")
 
