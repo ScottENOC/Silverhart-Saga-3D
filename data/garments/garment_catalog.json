@@ -473,7 +473,7 @@
 				"female": "female_bra.glb"
 			},
 			"default_material": "solid",
-			"npc_weight": 70,
+			"npc_weight": 0,
 			"regions": [
 				"cups",
 				"gore",
@@ -592,7 +592,7 @@
 				"female": "female_halter_bra_lace.glb"
 			},
 			"default_material": "open_lace",
-			"npc_weight": 20,
+			"npc_weight": 0,
 			"regions": [
 				"cups",
 				"gore",
@@ -627,7 +627,7 @@
 				"female": "female_halter_bra_fishnet.glb"
 			},
 			"default_material": "fishnet",
-			"npc_weight": 10,
+			"npc_weight": 0,
 			"regions": [
 				"cups",
 				"gore",
@@ -692,7 +692,7 @@
 				"female": "female_bikini_top.glb"
 			},
 			"default_material": "solid",
-			"npc_weight": 0,
+			"npc_weight": 100,
 			"regions": [
 				"cups",
 				"straps"
