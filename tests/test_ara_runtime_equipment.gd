@@ -11,13 +11,24 @@ func _initialize() -> void:
 func _run() -> void:
 	for path in [FEMALE_BODY, MALE_BODY]:
 		assert(ResourceLoader.exists(path), "Missing Ara runtime body: %s" % path)
-	for garment in ["female_bra.glb", "female_briefs.glb", "female_long_tunic.glb", "female_trousers.glb", "female_fatigue_shirt.glb", "female_fatigue_pants.glb", "female_combat_boots.glb", "female_bikini_top.glb", "female_bikini_bottom.glb", "male_briefs.glb", "male_tunic.glb", "male_long_tunic.glb", "male_fatigue_shirt.glb", "male_trousers.glb", "male_fatigue_pants.glb", "male_combat_boots.glb", "male_sandals.glb"]:
+	for garment in ["female_briefs.glb", "female_long_tunic.glb", "female_trousers.glb", "female_fatigue_shirt.glb", "female_fatigue_pants.glb", "female_combat_boots.glb", "female_bikini_top.glb", "female_bikini_bottom.glb", "male_briefs.glb", "male_tunic.glb", "male_long_tunic.glb", "male_fatigue_shirt.glb", "male_trousers.glb", "male_fatigue_pants.glb", "male_combat_boots.glb", "male_sandals.glb"]:
 		assert(ResourceLoader.exists(GARMENT_ROOT + garment), "Missing generated runtime garment: %s" % garment)
 
 	var female := ACTOR_SCRIPT.new() as AraCharacterActor
+	assert(female._garment_asset_id("halter_bra_lace") == "bra", "Legacy lace-bra saves should use the runtime bra generator")
+	assert(female._garment_asset_id("halter_bra_fishnet") == "bra", "Legacy fishnet-bra saves should use the runtime bra generator")
 	root.add_child(female)
 	assert(female.configure(FEMALE_BODY), "Could not configure female Ara body")
 	female.apply_player_profile({"body_variant": "female"})
+	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(female.model_root, "female")
+	assert(extracted.get("ok", false), "Could not extract the live female Ara body for bra geometry tests")
+	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
+	assert(assembled.get("ok", false), "Could not assemble the live female Ara body for bra geometry tests")
+	var body_result := AraRuntimeBody.create(assembled.surface)
+	assert(body_result.get("ok", false), "Could not create the live Ara body for bra geometry tests")
+	var live_body: AraRuntimeBody = body_result.body
+	var default_bra := AraRuntimeBraGeometry.build(live_body, "female", {})
+	assert(default_bra.get("ok", false), "Parametric bra geometry failed on the live female body")
 	female.apply_equipment_visuals({
 		"underTop": {"id": "bra", "garment_visual": "bra"},
 		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
