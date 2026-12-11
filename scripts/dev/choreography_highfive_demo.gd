@@ -101,6 +101,10 @@ func current_hand_distance() -> float:
 func replay() -> void:
 	if not _demo_ready:
 		return
+	# A replay can be requested while the previous sequence is still active
+	# (for example, by pressing R). Cancel it before starting the replacement.
+	if choreography_director != null and choreography_director.call("state") in ["playing", "paused"]:
+		choreography_director.call("cancel")
 	_rebound_triggered = false
 	_contact_distance_at_impact = -1.0
 	for pose in poses.values():
