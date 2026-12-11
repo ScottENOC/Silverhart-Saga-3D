@@ -512,6 +512,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		set_meta("ara_runtime_garment_fitting_cache", fitting_cache)
 		if profile_enabled:
 			profile_generator_usec = Time.get_ticks_usec() - generator_started
+			var generator_diagnostics: Dictionary = generated_batch.get("diagnostics", {})
+			var generator_timings: Dictionary = generator_diagnostics.get("timings_ms", {})
+			print("GARMENT_GENERATOR_STAGES character=%s requests=%s body_cache_hit=%s skin_cache_hit=%s vertices=%d parts=%d extraction_ms=%.3f body_assembly_ms=%.3f body_model_ms=%.3f geometry_ms=%.3f skin_transfer_ms=%.3f mesh_assembly_ms=%.3f attachment_ms=%.3f internal_total_ms=%.3f" % [character_id, ",".join(runtime_requests.keys()), str(generator_diagnostics.get("body_cache_hit", false)), str(generator_diagnostics.get("skin_bvh_cache_hit", false)), int(generator_diagnostics.get("wearer_skin_vertices", 0)), int(generator_diagnostics.get("garment_parts", 0)), float(generator_timings.get("body_extraction", 0.0)), float(generator_timings.get("body_assembly", 0.0)), float(generator_timings.get("body_model", 0.0)), float(generator_timings.get("geometry_build", 0.0)), float(generator_timings.get("skin_transfer", 0.0)), float(generator_timings.get("mesh_assembly", 0.0)), float(generator_timings.get("attachment", 0.0)), float(generator_timings.get("total", 0.0))])
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
