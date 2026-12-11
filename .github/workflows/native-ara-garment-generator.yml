@@ -22,6 +22,8 @@ on:
       - "tests/test_campaign_clothing_service.gd"
       - "tests/test_npc_garment_inventory.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "data/items/item_definitions.json"
       - "scripts/characters/garment_catalog.gd"
       - "data/garments/garment_catalog.json"
       - "tests/test_ara_tailor_runtime_controls.gd"
