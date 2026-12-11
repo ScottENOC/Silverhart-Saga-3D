@@ -257,7 +257,10 @@ static func _build_garment_parts(
 			if output.size() - bottom_part_start != expected_bottom_parts:
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
 		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt":
-			var torso_garment := AraRuntimeTorsoGarmentGeometry.build(body, appearance)
+			var pattern_appearance := appearance.duplicate(true)
+			if not pattern_appearance.has("torso_garment_sleeves"):
+				pattern_appearance["torso_garment_sleeves"] = "short" if garment_id in ["tunic", "long_tunic"] else "long"
+			var torso_garment := AraRuntimeTorsoGarmentGeometry.build(body, pattern_appearance)
 			if not torso_garment.get("ok", false):
 				return torso_garment
 			_append_mesh(output, torso_garment.get("mesh", {}), "body", garment_id, PackedFloat32Array(), appearance)
