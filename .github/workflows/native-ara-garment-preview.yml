@@ -41,10 +41,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -euo pipefail
-          xvfb-run -a -s "-screen 0 1280x1280x24" \\
-            godot --path . --rendering-method gl_compatibility \\
-            --rendering-driver opengl3 \\
-            --script res://tools/review/ara_native_garment_preview.gd
+          xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/ara_native_garment_preview.gd
       - name: Upload native garment preview and diagnostics
         if: always()
         uses: actions/upload-artifact@v6
