@@ -156,6 +156,18 @@ jobs:
           SILVERHART_PROFILE_GARMENT_EQUIPMENT: "1"
         run: timeout --signal=TERM --kill-after=5s 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --scene res://tests/save_restore_boot.tscn
 
+      - name: Verify persistent garment geometry cache on warm startup
+        env:
+          SILVERHART_PROFILE_GARMENT_EQUIPMENT: "1"
+        run: |
+          set -o pipefail
+          warm_log="$(mktemp)"
+          timeout --signal=TERM --kill-after=5s 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --scene res://tests/save_restore_boot.tscn 2>&1 | tee "$warm_log"
+          if ! grep -Eq 'persistent_geometry_hits=[1-9][0-9]*' "$warm_log"; then
+            echo "Expected at least one persistent garment geometry cache hit on warm startup."
+            exit 1
+          fi
+
       - name: Run campaign content and quest service regressions
         # These tests cover simulation/content, not live garment presentation.
         # The dedicated native garment preview covers that expensive path.
