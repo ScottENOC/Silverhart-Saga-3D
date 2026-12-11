@@ -71,10 +71,14 @@ jobs:
           done
           echo "::group::Install virtual display for choreography renders"
           sudo apt-get update
-          sudo apt-get install -y xvfb
+          sudo apt-get install -y xvfb ffmpeg
           echo "::endgroup::"
           echo "::group::Contact-aware high-five integration"
           xvfb-run -a bash tools/ci/run_godot_checked.sh godot --path . --rendering-method gl_compatibility --script res://tests/test_choreography_highfive_demo.gd
+          echo "::endgroup::"
+          echo "::group::Build 100-frame high-five review GIF"
+          ffmpeg -y -framerate 38 -i build/choreography-highfive-preview/highfive-%03d.png -vf "scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" -loop 0 build/choreography-highfive-preview/contact-aware-highfive-100f.gif
+          test "$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 build/choreography-highfive-preview/contact-aware-highfive-100f.gif)" = "100"
           echo "::endgroup::"
           echo "::group::Wren choreography visual integration"
           xvfb-run -a bash tools/ci/run_godot_checked.sh godot --path . --rendering-method gl_compatibility --script res://tests/test_choreography_wren_demo.gd
@@ -90,7 +94,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: contact-aware-highfive-preview
-          path: build/choreography-highfive-preview/*.png
+          path: build/choreography-highfive-preview/*
           if-no-files-found: error
           retention-days: 14
 
