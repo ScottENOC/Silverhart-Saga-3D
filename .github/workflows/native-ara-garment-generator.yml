@@ -20,6 +20,10 @@ on:
       - "tests/test_ara_runtime_bikini_top_geometry.gd"
       - "tests/test_ara_runtime_parametric_pants_geometry.gd"
       - "tests/test_campaign_clothing_service.gd"
+      - "tests/test_npc_garment_inventory.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "scripts/characters/garment_catalog.gd"
+      - "data/garments/garment_catalog.json"
       - "tests/test_ara_tailor_runtime_controls.gd"
       - "scripts/simulation/campaign_clothing_service.gd"
       - "scripts/ui/dev_tailor_panel.gd"
@@ -84,6 +88,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_parametric_pants_geometry.gd
       - name: Test developer tailor and clothing service delivery
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_clothing_service.gd
+      - name: Test female NPC outer-bottom allocation and authored outfit preservation
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
       - name: Test pants fit controls invalidate runtime meshes
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_tailor_runtime_controls.gd
       - name: Test Godot mesh winding at the native garment adapter
