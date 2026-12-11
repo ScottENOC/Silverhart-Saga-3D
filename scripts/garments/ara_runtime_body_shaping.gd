@@ -11,7 +11,19 @@ const RIGHT_CHEST := "chest.R____tail"
 static func refresh_model(model_root: Node3D, body_variant: String, garment_appearances: Dictionary) -> String:
 	if model_root == null or not is_instance_valid(model_root):
 		return ""
-	model_root.set_meta("ara_body_shape_signature", "")
+	# Most actors have no active support/compression morph. In that common case,
+	# avoid walking every imported mesh and rebuilding the combined body surface.
+	# If a previous morph was active, restore its pristine meshes before returning.
+	if not _has_active_body_morph(body_variant, garment_appearances):
+		var previous_signature := String(model_root.get_meta("ara_body_shape_signature", ""))
+		if not previous_signature.is_empty():
+			var previous_meshes: Array[MeshInstance3D] = []
+			_collect_meshes(model_root, previous_meshes)
+			for mesh in previous_meshes:
+				BodyShapeMorph.restore(mesh)
+			_clear_shape_metadata(model_root)
+		return ""
+	_clear_shape_metadata(model_root)
 	model_root.set_meta("ara_body_shape_specs", [])
 	model_root.set_meta("ara_body_shape_specs_by_garment", {})
 	model_root.set_meta("ara_body_shape_joint_positions", {})
@@ -117,6 +129,47 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 		BodyShapeMorph.apply(mesh, specs, entry.transform, indices)
 	model_root.set_meta("ara_body_shape_signature", signature)
 	return signature
+
+
+## Resolve only the inexpensive catalogue/appearance data needed to determine whether
+## a live body rebuild is necessary. Zero support and compression are a true no-op.
+static func _has_active_body_morph(body_variant: String, garment_appearances: Dictionary) -> bool:
+	if body_variant not in ["female", "male"]:
+		return false
+	for garment_value in garment_appearances.values():
+		if not garment_value is Dictionary:
+			continue
+		var appearance: Dictionary = garment_value
+		var style_id := String(appearance.get("garment_style_id", ""))
+		var entry := GarmentCatalog.get_garment(style_id) if not style_id.is_empty() else {}
+		if entry.is_empty():
+			entry = GarmentCatalog.get_garment_for_visual(String(appearance.get("garment_visual", "")))
+		var profile: Dictionary = entry.get("fit_profile", {})
+		var morph: Dictionary = profile.get("body_morph", {}).duplicate(true)
+		var appearance_morph: Dictionary = appearance.get("body_morph", {})
+		for key in appearance_morph:
+			morph[key] = appearance_morph[key]
+		var fit: Dictionary = appearance.get("fit_sliders", {})
+		for key in ["support", "compression", "firmness"]:
+			if fit.has(key):
+				morph[key] = fit[key]
+		var support := clampf(float(morph.get("support", 0.0)), 0.0, 1.0)
+		var compression := clampf(float(morph.get("compression", 0.0)), 0.0, 1.0)
+		if support > 0.0001 or compression > 0.0001:
+			return true
+	return false
+
+
+static func _clear_shape_metadata(model_root: Node3D) -> void:
+	for key in [
+		"ara_body_shape_signature",
+		"ara_body_shape_specs",
+		"ara_body_shape_specs_by_garment",
+		"ara_body_shape_joint_positions",
+		"ara_body_reference_mesh",
+		"ara_body_reference_surface_indices"
+	]:
+		model_root.set_meta(key, "" if key == "ara_body_shape_signature" else null if key == "ara_body_reference_mesh" else [] if key == "ara_body_shape_specs" or key == "ara_body_reference_surface_indices" else {})
 
 
 static func make_spec(surface: Dictionary, support: float, compression: float, firmness: float = 0.5) -> Dictionary:

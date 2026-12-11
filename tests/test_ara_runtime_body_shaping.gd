@@ -43,6 +43,7 @@ func _run() -> void:
 	var spec: Dictionary = made.spec
 	_check(BodyShaping.validate_spec(spec).is_empty(), "the live-derived spec passes validation")
 	_test_shaped_surface(surface, spec, scene)
+	_test_model_refresh_noop_and_restore(scene)
 	_finish()
 
 
@@ -109,6 +110,33 @@ func _test_shaped_surface(surface: Dictionary, spec: Dictionary, scene: Node3D) 
 					var shaped_point := Vector3(after[offset], after[offset + 1], after[offset + 2]) * 0.1
 					worst_agreement = maxf(worst_agreement, shaped_point.distance_to(mesh_vertices[vertex]))
 				_check(worst_agreement < 1.0e-5, "generator surface and visible body morph agree (%.8f m)" % worst_agreement)
+
+
+func _test_model_refresh_noop_and_restore(scene: Node3D) -> void:
+	var body := scene.find_child("Wren", true, false) as MeshInstance3D
+	_check(body != null and body.mesh is ArrayMesh, "Wren body mesh is available for model refresh regression")
+	if body == null or not body.mesh is ArrayMesh:
+		return
+	var pristine := body.mesh
+	var no_op_signature := AraRuntimeBodyShaping.refresh_model(scene, "female", {})
+	_check(no_op_signature.is_empty(), "no-morph model refresh returns an empty signature")
+	_check(not scene.has_meta("ara_body_reference_mesh"), "no-morph refresh skips body extraction and reference-mesh setup")
+	_check(body.mesh == pristine, "no-morph refresh leaves the original body mesh untouched")
+
+	var active_appearance := {
+		"garment_style_id": "standard_bra",
+		"body_morph": {"support": 0.75, "compression": 0.25}
+	}
+	var active_signature := AraRuntimeBodyShaping.refresh_model(scene, "female", {"bra": active_appearance})
+	_check(not active_signature.is_empty(), "non-zero bra support/compression still activates body shaping")
+	_check(String(scene.get_meta("ara_body_shape_signature", "")) == active_signature, "active body-shape signature is recorded")
+	_check(body.mesh != pristine, "active body shaping replaces the live body mesh")
+
+	var restored_signature := AraRuntimeBodyShaping.refresh_model(scene, "female", {})
+	_check(restored_signature.is_empty(), "removing the shaping garment returns an empty signature")
+	_check(body.mesh == pristine, "removing the shaping garment restores the pristine body mesh")
+	_check(String(scene.get_meta("ara_body_shape_signature", "")) == "", "removing the shaping garment clears the model signature")
+	_check(not scene.has_meta("ara_body_reference_mesh"), "removing the shaping garment clears extraction metadata")
 
 
 func _finish() -> void:
