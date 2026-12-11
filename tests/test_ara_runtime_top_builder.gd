@@ -48,14 +48,14 @@ func _run() -> void:
 	body.face_verts = PackedInt32Array()
 	var side := 24
 	for y_index in range(12):
-		var y := 0.35 + float(y_index) * 0.08
+		var y := (0.35 + float(y_index) * 0.08) * 10.0
 		for sample in range(side):
 			var angle := TAU * float(sample) / float(side)
 			var radius_x := 0.28 if y_index < 4 else 0.24
 			var radius_z := 0.17 if y_index < 4 else 0.15
-			body.coords.append(cos(angle) * radius_x)
+			body.coords.append(cos(angle) * radius_x * 10.0)
 			body.coords.append(y)
-			body.coords.append(sin(angle) * radius_z)
+			body.coords.append(sin(angle) * radius_z * 10.0)
 			body.normals.append(cos(angle))
 			body.normals.append(0.0)
 			body.normals.append(sin(angle))
@@ -69,7 +69,7 @@ func _run() -> void:
 			var d := (y_index + 1) * side + sample
 			body.face_sizes.append(4)
 			body.face_verts.append_array(PackedInt32Array([a, b, c, d]))
-	body.landmarks = {"hip_y": 0.35, "neck_y": 1.23, "torso_z": 0.0, "shoulder_x": 0.24}
+	body.landmarks = {"hip_y": 3.5, "neck_y": 12.3, "torso_z": 0.0, "shoulder_x": 0.24}
 	body._joint_positions = {"foot.L____head": [0.0, 0.0, 0.0], "foot.R____head": [0.0, 0.0, 0.0]}
 	var built: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "sleeve_length": 0.0})
 	assert(built.get("ok", false), String(built.get("error", "synthetic top build failed")))
