@@ -1,10 +1,16 @@
 class_name AraRuntimeParametricPantsGeometry
 extends RefCounted
-## Body-relative trousers and shorts generated against the wearer's live Ara surface.
-## All dimensions are derived from the individual body landmarks; no fitted GLB cache.
+## Body-relative trousers and shorts: ONE connected mesh made of a pelvis tube
+## (waist to crotch) and two legs that share its bottom edge and a crotch seam.
+## Rings are real slices of the wearer's surface, so one recipe fits every body.
+## Ara coordinates are decimetres; +Z is the front, +X is the wearer's left.
 
-const RING_SAMPLES := 64
-const CM_TO_DM := 0.1
+const AROUND := 64 # Must stay divisible by 4: index 0 is front, AROUND/2 is back.
+const ROW_HEIGHT := 0.22
+const BIN_HEIGHT := 0.25
+const SEAM_DROP := 0.05
+const HEM_ABOVE_ANKLE := 0.3
+const FITTED_REGIONS := [AraRuntimeBody.REGION_TORSO, AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG, AraRuntimeBody.REGION_FOOT]
 
 static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictionary:
 	if body == null or body.info.size() != body.regions.size():
@@ -20,166 +26,203 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var ruching := clampf(float(appearance.get("back_ruching", 0.0)), 0.0, 1.0)
 
 	var hip_y := float(body.landmarks.get("hip_y", 0.0))
-	var neck_y := float(body.landmarks.get("neck_y", 0.0))
-	var torso_span := maxf(0.01, neck_y - hip_y)
+	var torso_span := maxf(0.01, float(body.landmarks.get("neck_y", 0.0)) - hip_y)
 	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
-	var leg_span := maxf(0.01, hip_y - ankle_y)
-	# Begin the leg shells on the actual upper-leg surface. The old high rise
-	# placed rings above available fitting points; unrestricted nearest fallback
-	# then used distant pelvic vertices and created a skirt/bell silhouette.
-	var y_top := hip_y - leg_span * lerpf(0.14, 0.03, top)
-	var crotch_y := hip_y - leg_span * 0.29
-	var y_bottom := lerpf(crotch_y, ankle_y - 0.08, clampf((length - 0.04) / 1.21, 0.0, 1.0))
-	if length <= 0.12:
-		y_bottom = lerpf(y_top, crotch_y, clampf(length / 0.12, 0.0, 1.0))
-	y_bottom = minf(y_bottom, y_top - 0.025)
-	var rows_count := clampi(ceili((y_top - y_bottom) / 0.12), 6, 48)
-	var all_source: Array[Vector3] = []
-	for i in range(body.info.size()):
-		var region := int(body.info[i].get("region", 255))
-		if region in [AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG]:
-			all_source.append(body.p(i))
-	if all_source.size() < 8:
-		return _failure("Pants builder could not find upper- and lower-leg surface points.")
-	var parts: Array[Dictionary] = []
-	for side in [-1, 1]:
-		var source: Array[Vector3] = []
-		for i in range(body.info.size()):
-			var region := int(body.info[i].get("region", 255))
-			if region not in [AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG]:
-				continue
-			if int(body.info[i].get("side", 0)) == int(side):
-				source.append(body.p(i))
-		if source.size() < 8:
-			return _failure("Pants builder could not isolate both leg surfaces.")
-		var upper_axis := body.axis(AraRuntimeBody.REGION_UPPERLEG, side)
-		var lower_axis := body.axis(AraRuntimeBody.REGION_LOWERLEG, side)
-		if upper_axis.size() != 2 or lower_axis.size() != 2:
-			return _failure("Pants builder could not resolve the wearer's leg centreline.")
-		var rings: Array = []
-		for row_index in range(rows_count + 1):
-			var u := float(row_index) / float(rows_count)
-			var y := lerpf(y_top, y_bottom, u)
-			# Region + left/right labels alone are not enough near the crotch:
-			# Ara's proximal upper-leg surface can include broad pelvic vertices.
-			# Keep only points close to this leg's actual joint centreline.
-			var axis_centre := _leg_centre_at_y(upper_axis, lower_axis, y)
-			# Intersect the actual labelled body triangles with this horizontal
-			# plane. A hull of a broad vertex slab repeats nearby thigh contours
-			# down the leg and is the source of the bell/skirt-shaped trousers.
-			var section := _horizontal_section_points(body, side, y)
-			var ring: Array[Vector3] = []
-			if section.size() >= 3:
-				ring = AraRuntimeRingGeometry.hull_ring(section, {"origin": Vector3(axis_centre.x, y, axis_centre.z), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.002})
-			# A production export can provide three or more intersections that
-			# are nevertheless collinear (or a partial seam). Treat that exactly
-			# like a missing section and recover from nearby labelled vertices.
-			# Try progressively wider, still-local height bands: Ara meshes have
-			# uneven vertical tessellation, especially around Wren's knee/hip
-			# transitions. The maximum band is 2.4 cm, not a whole thigh slab.
-			if ring.size() != RING_SAMPLES:
-				ring = _nearby_vertex_ring(source, axis_centre, y)
-			if ring.size() != RING_SAMPLES:
-				return _failure("Pants builder could not create a stable ring around side %d at y=%.4f (section_points=%d, side_vertices=%d)." % [side, y, section.size(), source.size()])
-			var centre := Vector2.ZERO
-			for point in ring:
-				centre += Vector2(point.x, point.z) / float(ring.size())
-			var fitted: Array[Vector3] = []
-			for point_index in range(ring.size()):
-				var point: Vector3 = ring[point_index]
-				var delta := Vector2(point.x, point.z) - centre
-				var angle := atan2(delta.x, delta.y)
-				var back_weight := clampf(cos(angle), 0.0, 1.0)
-				var calf_start_y := lerpf(hip_y, ankle_y, 0.58)
-				var local_fit := seat_fit if y > hip_y - leg_span * 0.18 else (calf_fit if y < calf_start_y else thigh_fit)
-				if u > 0.92:
-					local_fit = hem_fit
-				var ease := lerpf(0.045, 0.018, elasticity) + lerpf(0.018, 0.006, local_fit)
-				var radius_scale := 1.0 + ease / maxf(0.02, delta.length())
-				var gather := 1.0 + sin(u * 10.0 * TAU + angle * 1.5) * 0.032 * ruching * back_weight
-				var adjusted := centre + delta * radius_scale * gather
-				fitted.append(Vector3(adjusted.x, y, adjusted.y))
-			rings.append(fitted)
-		var loft := AraRuntimeRingGeometry.loft_rings(rings, {"closed_around": true, "tile_u": 0.22, "tile_v": 0.22})
-		if not loft.get("ok", false):
-			return _failure(String(loft.get("error", "Pants leg loft failed.")))
-		var mesh: Dictionary = AraRuntimeRingGeometry.orient_outward(loft.mesh, Vector3(float(side) * 0.2, (y_top + y_bottom) * 0.5, 0.0))
-		var skin_at := PackedFloat32Array()
-		skin_at.resize(mesh.positions.size())
-		for offset in range(0, mesh.positions.size(), 3):
-			skin_at[offset] = mesh.positions[offset]
-			skin_at[offset + 1] = mesh.positions[offset + 1]
-			skin_at[offset + 2] = mesh.positions[offset + 2]
-		parts.append({"mesh": mesh, "skin_at": skin_at, "side": side})
-	return {"ok": true, "parts": parts, "diagnostics": {"length_ratio": length, "top": top, "rows": rows_count + 1, "elasticity": elasticity, "back_ruching": ruching}}
+	var waist_y := lerpf(hip_y + torso_span * 0.08, hip_y + torso_span * 0.27, top)
 
-static func _nearby_vertex_ring(source: Array[Vector3], axis_centre: Vector3, y: float) -> Array[Vector3]:
-	for slab in [0.045, 0.08, 0.12, 0.18, 0.24]:
-		var ring := AraRuntimeRingGeometry.hull_ring(
-			source,
-			{"origin": Vector3(axis_centre.x, y, axis_centre.z), "normal": Vector3.UP},
-			{"samples": RING_SAMPLES, "offset": 0.0, "slab": slab}
-		)
-		if ring.size() == RING_SAMPLES:
-			return ring
-	return []
-
-
-static func _horizontal_section_points(body: AraRuntimeBody, side: int, y: float) -> Array[Vector3]:
-	var points: Array[Vector3] = []
-	if body.face_sizes.is_empty() or body.face_verts.is_empty():
-		return points
-	var cursor := 0
-	for face_size_value in body.face_sizes:
-		var face_size := int(face_size_value)
-		if face_size < 3:
-			cursor += face_size
+	# Measure the crotch: the lowest point of the trunk on the centre line.
+	var crotch_y := INF
+	for vertex in range(body.info.size()):
+		if int(body.regions[vertex]) not in [AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_TORSO]:
 			continue
-		var face_indices: Array[int] = []
-		var eligible := true
-		for corner in range(face_size):
-			var vertex := int(body.face_verts[cursor + corner])
-			var region := int(body.info[vertex].get("region", 255))
-			if int(body.info[vertex].get("side", 0)) != side or region not in [AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG]:
+		var point := body.p(vertex)
+		if absf(point.x) <= 0.15 and point.y > ankle_y:
+			crotch_y = minf(crotch_y, point.y)
+	if not is_finite(crotch_y) or crotch_y >= waist_y:
+		return _failure("Pants builder could not measure the wearer's crotch.")
+	var split_y := crotch_y + SEAM_DROP
+	# length controls the hem from a short minimum below the crotch to the ankle.
+	var hem_y := minf(split_y - 0.25, lerpf(split_y, ankle_y + HEM_ABOVE_ANKLE, minf(length, 1.0)))
+	var knee_y := (body.joint("lowerleg01.L____head").y + body.joint("lowerleg01.R____head").y) * 0.5
+	var bins := _triangle_bins(body)
+	var base_ease := lerpf(0.06, 0.03, elasticity)
+
+	var positions := PackedVector3Array()
+	var skin_points := PackedVector3Array()
+	var rows: Array = [] # Each entry is a closed loop of vertex indices.
+	var faces: Array = []
+
+	# Pelvis: one tube around everything between waist and crotch.
+	var pelvis_rows := maxi(4, ceili((waist_y - split_y) / ROW_HEIGHT))
+	var previous: Array = []
+	for row in range(pelvis_rows + 1):
+		var y := lerpf(waist_y, split_y, float(row) / float(pelvis_rows))
+		var hull := _section_hull(bins, y, 0)
+		if hull.size() < 3:
+			return _failure("Pants builder found no body surface at y=%.3f." % y)
+		var centre := Vector2(0.0, _bounds_centre(hull).y)
+		var loop: Array = []
+		for k in range(AROUND):
+			var angle := TAU * float(k) / float(AROUND)
+			var ease := base_ease + lerpf(0.04, 0.0, seat_fit)
+			var point := _ring_point(hull, centre, angle, ease, y, ruching)
+			if k == 0 or k == AROUND / 2:
+				point.x = 0.0
+			loop.append(positions.size())
+			positions.append(point)
+			skin_points.append(point)
+		if row > 0:
+			_stitch(faces, previous, loop, row - 1)
+		previous = loop
+		rows.append(loop)
+
+	# Crotch seam from front-centre to back-centre, shared by both legs.
+	var waist_bottom: Array = previous
+	var front: Vector3 = positions[waist_bottom[0]]
+	var back: Vector3 = positions[waist_bottom[AROUND / 2]]
+	var seam: Array = []
+	for s in range(1, AROUND / 2):
+		var point := front.lerp(back, float(s) / float(AROUND / 2))
+		seam.append(positions.size())
+		positions.append(point)
+		# Weight the seam from the body's crotch so it is not pulled by one thigh.
+		skin_points.append(Vector3(0.0, crotch_y, point.z))
+
+	var leg_rows := maxi(2, ceili((split_y - hem_y) / ROW_HEIGHT))
+	for side in [1, -1]:
+		var loop: Array = []
+		if side > 0:
+			loop.append_array(waist_bottom.slice(0, AROUND / 2 + 1))
+			var reversed_seam := seam.duplicate()
+			reversed_seam.reverse()
+			loop.append_array(reversed_seam)
+		else:
+			loop.append(waist_bottom[0])
+			loop.append_array(seam)
+			loop.append_array(waist_bottom.slice(AROUND / 2, AROUND))
+		var angles := PackedFloat32Array()
+		previous = loop
+		for row in range(1, leg_rows + 1):
+			var y := lerpf(split_y, hem_y, float(row) / float(leg_rows))
+			var hull := _section_hull(bins, y, side)
+			if hull.size() < 3:
+				return _failure("Pants builder found no leg surface on side %d at y=%.3f." % [side, y])
+			var centre := _bounds_centre(hull)
+			# Keep the same angle per column as the top edge, so legs never twist.
+			if angles.is_empty():
+				for index in loop:
+					var top_point: Vector3 = positions[index]
+					angles.append(atan2(top_point.x - centre.x, top_point.z - centre.y))
+			var local_fit := thigh_fit if y > knee_y else calf_fit
+			if row == leg_rows:
+				local_fit = hem_fit
+			var current: Array = []
+			for k in range(AROUND):
+				var point := _ring_point(hull, centre, angles[k], base_ease + lerpf(0.05, 0.0, local_fit), y, ruching)
+				point.x = float(side) * maxf(0.01, float(side) * point.x)
+				current.append(positions.size())
+				positions.append(point)
+				skin_points.append(point)
+			_stitch(faces, previous, current, pelvis_rows + row - 1)
+			previous = current
+			rows.append(current)
+
+	var mesh := _mesh(positions, faces, waist_y)
+	mesh = AraRuntimeRingGeometry.orient_outward(mesh, Vector3(0.0, (waist_y + split_y) * 0.5, front.lerp(back, 0.5).z))
+	var skin_at := PackedFloat32Array()
+	for point in skin_points:
+		skin_at.append_array(PackedFloat32Array([point.x, point.y, point.z]))
+	return {"ok": true, "parts": [{"mesh": mesh, "skin_at": skin_at}], "diagnostics": {"length_ratio": length, "top": top, "rows": pelvis_rows + leg_rows + 1, "elasticity": elasticity, "back_ruching": ruching, "waist_y": waist_y, "crotch_y": crotch_y, "hem_y": hem_y}}
+
+## Lower-body triangles bucketed by height so each slice only visits its neighbours.
+static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
+	var bins: Dictionary = {}
+	var cursor := 0
+	for size_value in body.face_sizes:
+		var size := int(size_value)
+		var eligible := size >= 3
+		for corner in range(size):
+			if int(body.regions[body.face_verts[cursor + corner]]) not in FITTED_REGIONS:
 				eligible = false
 				break
-			face_indices.append(vertex)
-		cursor += face_size
-		if not eligible:
+		if eligible:
+			var a := body.p(body.face_verts[cursor])
+			for corner in range(1, size - 1):
+				var b := body.p(body.face_verts[cursor + corner])
+				var c := body.p(body.face_verts[cursor + corner + 1])
+				var low := floori(minf(a.y, minf(b.y, c.y)) / BIN_HEIGHT)
+				var high := floori(maxf(a.y, maxf(b.y, c.y)) / BIN_HEIGHT)
+				for bin in range(low, high + 1):
+					if not bins.has(bin):
+						bins[bin] = []
+					bins[bin].append(PackedVector3Array([a, b, c]))
+		cursor += size
+	return bins
+
+## Convex outline (x, z) of the body at height y. side 0 = whole body, +1/-1 = one leg.
+static func _section_hull(bins: Dictionary, y: float, side: int) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for triangle in bins.get(floori(y / BIN_HEIGHT), []):
+		for edge in range(3):
+			var a: Vector3 = triangle[edge]
+			var b: Vector3 = triangle[(edge + 1) % 3]
+			if (a.y - y) * (b.y - y) > 0.0 or is_equal_approx(a.y, b.y):
+				continue
+			var hit := a.lerp(b, clampf((y - a.y) / (b.y - a.y), 0.0, 1.0))
+			if side == 0 or hit.x * float(side) >= 0.0:
+				points.append(Vector2(hit.x, hit.z))
+	if points.size() < 3:
+		return []
+	return AraRuntimeRingGeometry._convex_hull(points)
+
+static func _bounds_centre(hull: Array[Vector2]) -> Vector2:
+	var bounds := Rect2(hull[0], Vector2.ZERO)
+	for point in hull:
+		bounds = bounds.expand(point)
+	return bounds.get_center()
+
+static func _ring_point(hull: Array[Vector2], centre: Vector2, angle: float, ease: float, y: float, ruching: float) -> Vector3:
+	var direction := Vector2(sin(angle), cos(angle))
+	var radius := 0.0
+	for k in range(hull.size()):
+		var p := hull[k]
+		var edge := hull[(k + 1) % hull.size()] - p
+		var denominator := direction.cross(edge)
+		if absf(denominator) < 1.0e-12:
 			continue
-		for edge_index in range(face_indices.size()):
-			var a := body.p(face_indices[edge_index])
-			var b := body.p(face_indices[(edge_index + 1) % face_indices.size()])
-			var da := a.y - y
-			var db := b.y - y
-			if absf(da) <= 0.00001:
-				_append_unique_point(points, Vector3(a.x, y, a.z))
-			if (da < -0.00001 and db > 0.00001) or (da > 0.00001 and db < -0.00001):
-				var t := da / (da - db)
-				_append_unique_point(points, Vector3(lerpf(a.x, b.x, t), y, lerpf(a.z, b.z, t)))
-	return points
+		var relative := p - centre
+		var t := relative.cross(edge) / denominator
+		var s := relative.cross(direction) / denominator
+		if t > 0.0 and s >= -1.0e-5 and s <= 1.00001:
+			radius = maxf(radius, t)
+	# Gathers sit on the back (-Z) and only ever push outward.
+	var gather := (0.5 + 0.5 * sin(y * 12.0 + angle * 1.5)) * 0.05 * ruching * maxf(0.0, -cos(angle))
+	var result := centre + direction * (radius + ease + gather)
+	return Vector3(result.x, y, result.y)
 
-static func _append_unique_point(points: Array[Vector3], point: Vector3) -> void:
-	for existing in points:
-		if existing.distance_squared_to(point) < 0.00000001:
-			return
-	points.append(point)
+static func _stitch(faces: Array, upper: Array, lower: Array, row: int) -> void:
+	for k in range(AROUND):
+		var next := (k + 1) % AROUND
+		faces.append({"verts": [upper[k], upper[next], lower[next], lower[k]], "column": k, "row": row})
 
-
-static func _leg_centre_at_y(upper_axis: Array[Vector3], lower_axis: Array[Vector3], y: float) -> Vector3:
-	var chain: Array[Vector3] = [upper_axis[0], upper_axis[1], lower_axis[1]]
-	for index in range(chain.size() - 1):
-		var a: Vector3 = chain[index]
-		var b: Vector3 = chain[index + 1]
-		var low := minf(a.y, b.y)
-		var high := maxf(a.y, b.y)
-		if y >= low and y <= high and not is_equal_approx(a.y, b.y):
-			return a.lerp(b, clampf((y - a.y) / (b.y - a.y), 0.0, 1.0))
-	var nearest := chain[0]
-	for point in chain:
-		if absf(point.y - y) < absf(nearest.y - y):
-			nearest = point
-	return Vector3(nearest.x, y, nearest.z)
+static func _mesh(positions: PackedVector3Array, faces: Array, waist_y: float) -> Dictionary:
+	var flat := PackedFloat32Array()
+	for point in positions:
+		flat.append_array(PackedFloat32Array([point.x, point.y, point.z]))
+	var uvs := PackedFloat32Array()
+	var face_sizes := PackedByteArray()
+	var face_verts := PackedInt32Array()
+	var face_uvs := PackedInt32Array()
+	for face in faces:
+		face_sizes.append(4)
+		for corner in range(4):
+			var vertex: int = face.verts[corner]
+			var column: int = int(face.column) + (1 if corner in [1, 2] else 0)
+			face_verts.append(vertex)
+			face_uvs.append(uvs.size() / 2)
+			uvs.append(4.0 * float(column) / float(AROUND))
+			uvs.append((waist_y - positions[vertex].y) * 0.1 / 0.22)
+	return {"positions": flat, "face_sizes": face_sizes, "face_verts": face_verts, "face_uvs": face_uvs, "uvs": uvs}
 
 static func _failure(message: String) -> Dictionary:
 	return {"ok": false, "error": message}
