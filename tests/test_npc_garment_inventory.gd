@@ -37,12 +37,14 @@ func _run() -> void:
 
 	var simulation := WorldSimulation.new()
 	var male := CharacterState.new("npc_male_test", "Male Test NPC", Vector2i(1, 1))
+	male.race = "human"
 	male.gender_presentation = "Masculine"
 	male.progression_mode = "npc"
 	simulation.register_character(male)
-	_check(male.equipped_item_data.has("shirt"), "A supported male NPC should receive an equipped shirt or dress")
-	_check(male.inventory.size() == 1, "A supported male NPC should own the generated starting shirt/dress item")
-	_check(String(male.equipped_item_data.get("shirt", {}).get("garment_visual", "")) in ["tunic", "long_tunic", "fatigue_shirt", "uniform_shirt", "tattered_shirt", "dress"], "Male NPC should receive a supported top garment visual")
+	_check(male.equipped_item_data.has("shirt"), "A supported male NPC should receive an equipped ordinary shirt or tunic")
+	_check(male.inventory.size() == 1, "A supported male NPC should own the generated starting shirt item")
+	var male_shirt_visual := String(male.equipped_item_data.get("shirt", {}).get("garment_visual", ""))
+	_check(male_shirt_visual in ["tunic", "long_tunic", "fatigue_shirt"], "Male NPC should receive a supported ordinary shirt or tunic, never a dress or midriff shirt")
 
 	# Legacy random Ara outfits can occupy clothing slots without a fitted GLB.
 	# Keep those items in inventory, but equip catalogue garments with real assets.
@@ -136,6 +138,7 @@ func _run() -> void:
 	_check(female.equipped_item_data.size() == equipped_count, "Repeated allocation must be idempotent")
 
 	var deterministic := CharacterState.new("npc_male_test", "Male Test NPC", Vector2i(1, 1))
+	deterministic.race = "human"
 	deterministic.gender_presentation = "Masculine"
 	deterministic.progression_mode = "npc"
 	NpcGarmentAllocator.apply_to_state(deterministic)
