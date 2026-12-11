@@ -190,6 +190,28 @@ static func get_layer_role_for_item(item: Dictionary) -> String:
 		return String(fit_profile.get("layer_role", ""))
 	return String(item.get("layer_role", "armour" if String(item.get("equipment_slot", "")) == "armour" else ""))
 
+static func get_wear_slot(garment_id: String) -> String:
+	var garment := get_garment(garment_id)
+	if garment.is_empty():
+		garment = get_garment_for_visual(garment_id)
+	return String(garment.get("slot", ""))
+
+
+static func get_fits_over_slots(garment_id: String) -> Array[String]:
+	var garment := get_garment(garment_id)
+	if garment.is_empty():
+		garment = get_garment_for_visual(garment_id)
+	var fit_profile: Dictionary = garment.get("fit_profile", {})
+	var source: Variant = fit_profile.get("fits_over_slots", garment.get("fits_over_slots", []))
+	var result: Array[String] = []
+	if source is Array:
+		for value in source:
+			var slot := String(value).strip_edges()
+			if not slot.is_empty() and not result.has(slot):
+				result.append(slot)
+	return result
+
+
 static func get_available_layer_modes_for_item(item: Dictionary, equipped_item_data: Dictionary) -> Array[String]:
 	var garment := get_garment_for_equipped_item(item)
 	var mode_orders: Dictionary = garment.get("layer_mode_orders", item.get("layer_mode_orders", {}))
