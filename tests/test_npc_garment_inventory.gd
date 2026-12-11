@@ -223,6 +223,7 @@ func _run() -> void:
 	var legacy_wren_simulation := WorldSimulation.new()
 	var legacy_wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 1))
 	legacy_wren.progression_mode = "companion"
+	legacy_wren.gender_presentation = "Feminine"
 	for old_item_id in ["bra", "briefs"]:
 		var old_item := ItemCatalog.create_instance(old_item_id, "legacy_wren_%s" % old_item_id)
 		legacy_wren.add_inventory_item(old_item)
@@ -383,8 +384,11 @@ func _test_all_female_profiles() -> void:
 			)
 			named_simulation.register_character(state)
 			_check(state.gender_presentation == "Feminine", "%s should be recognised as female from its named NPC profile (got %s)" % [character_id, state.gender_presentation])
-			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "%s should receive the runtime bra item" % character_id)
-			_check(String(state.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) in ["standard_bra", "bikini_top"], "%s should receive a supported bra style" % character_id)
+			var equipped_bra: Dictionary = state.equipped_item_data.get("underTop", {})
+			var bra_style := String(equipped_bra.get("garment_style_id", ""))
+			var expected_bra_item := "bra" if bra_style == "standard_bra" else "bikini_top"
+			_check(bra_style in ["standard_bra", "bikini_top"], "%s should receive a supported bra style" % character_id)
+			_check(String(equipped_bra.get("id", "")) == expected_bra_item, "%s should receive the inventory item matching its %s style" % [character_id, bra_style])
 			_check(String(state.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
 			named_checked += 1
 		_check(named_checked >= 5, "All five supplemental female named NPCs should be covered by the allocator test")
