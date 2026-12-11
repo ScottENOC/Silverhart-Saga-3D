@@ -278,6 +278,13 @@ func _run() -> void:
 	quit(0)
 
 func _test_bra_distribution() -> void:
+	var candidates := GarmentCatalog.get_garments_for_slot("underTop", "female", "female")
+	var weights := {}
+	for candidate in candidates:
+		weights[String(candidate.get("id", ""))] = float(candidate.get("npc_weight", 0.0))
+	_check(is_equal_approx(float(weights.get("standard_bra", 0.0)), 80.0), "Standard bra NPC weight should be 80")
+	_check(is_equal_approx(float(weights.get("bikini_top", 0.0)), 20.0), "Bikini top NPC weight should be 20")
+	_check(not weights.has("lace_bra") and not weights.has("fishnet_bra"), "Openwork bra styles should remain player-selected, not NPC defaults")
 	var standard_count := 0
 	var bikini_count := 0
 	for index in range(500):
@@ -290,7 +297,7 @@ func _test_bra_distribution() -> void:
 		elif style_id == "bikini_top":
 			bikini_count += 1
 	_check(standard_count + bikini_count == 500, "Every sampled female NPC should receive either the standard bra or bikini top")
-		var standard_ratio := float(standard_count) / 500.0
+	var standard_ratio := float(standard_count) / 500.0
 	_check(standard_ratio >= 0.75 and standard_ratio <= 0.85, "NPC bra distribution should be approximately 80% standard bra / 20% bikini top; got %.1f%%" % (standard_ratio * 100.0))
 
 
