@@ -20,19 +20,22 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		wren_changed = _apply_wren_tights(state) or wren_changed
 		return _apply_companion_overrides(state) or wren_changed
 	var body_variant := _body_variant_for(state, npc_profile)
-	# Preserve authored outfits, but guarantee a lower-body garment for female
-	# characters when their profile explicitly leaves the outer-bottom slot empty.
-	# This is a narrow fallback: it does not invent tops, underwear, shoes or armour.
+	# An authored explicit omission is authoritative. Do not turn "bottom: none"
+	# into a procedural outfit; a missing bottom field, by contrast, may receive
+	# the narrow outer-bottom fallback below.
 	if body_variant == "female" and not state.tags.has("clothing_loadout_locked"):
-		var authored_bottom := String(npc_profile.get("params", {}).get("bottom", npc_profile.get("bottom", ""))).to_lower()
-		if authored_bottom in ["", "none", "null"]:
+		var params: Dictionary = npc_profile.get("params", {})
+		var bottom_is_explicit := params.has("bottom") or npc_profile.has("bottom")
+		var authored_bottom := String(params.get("bottom", npc_profile.get("bottom", ""))).to_lower()
+		if _profile_declares_clothing(npc_profile) and bottom_is_explicit and authored_bottom in ["none", "null"]:
+			return false
+		if (state.tags.has("clothing_loadout_authored") or _profile_declares_clothing(npc_profile)) and not bottom_is_explicit and not state.equipped_item_data.has("pants") and not state.equipped_item_data.has("skirt"):
 			var fallback_rng := RandomNumberGenerator.new()
 			fallback_rng.seed = _stable_seed(state.id + "_outer_bottom")
 			var fallback_changed := _ensure_one_female_outer_bottom(state, fallback_rng)
 			if state.equipped_item_data.has("skirt"):
 				fallback_changed = _maybe_add_female_legwear(state, fallback_rng) or fallback_changed
-			if state.tags.has("clothing_loadout_authored") or _profile_declares_clothing(npc_profile):
-				return fallback_changed
+			return fallback_changed
 	# Authored clothing is otherwise authoritative, including explicitly empty
 	# non-bottom slots. Locked outfits remain untouched.
 	if state.tags.has("clothing_loadout_authored") or state.tags.has("clothing_loadout_locked") or _profile_declares_clothing(npc_profile):
@@ -47,10 +50,15 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	# Armour, helmets and combat equipment remain untouched.
 	for slot in ["shirt", "pants", "shoes"]:
 		changed = state.unequip_equipment_slot(slot) or changed
-	changed = _ensure_slot(state, "pants", body_variant, body_variant, rng) or changed
 	if body_variant == "female":
-		for slot in ["underBottom", "underTop", "skirt"]:
+		# Female NPCs get one outer bottom, not both a trousers slot and skirt slot.
+		changed = _ensure_one_female_outer_bottom(state, rng) or changed
+		if state.equipped_item_data.has("skirt"):
+			changed = _maybe_add_female_legwear(state, rng) or changed
+		for slot in ["underBottom", "underTop"]:
 			changed = _ensure_slot(state, slot, "female", "female", rng) or changed
+	else:
+		changed = _ensure_slot(state, "pants", body_variant, body_variant, rng) or changed
 	return _apply_companion_overrides(state) or changed
 
 
