@@ -122,10 +122,10 @@ func _setup_demo() -> void:
 		return
 	var wren_goal := func() -> Vector3: return Vector3(0.0, 1.45, 0.0)
 	var reyna_goal := func() -> Vector3: return Vector3(0.0, 1.45, 0.0)
-	# The measured fingertip anchors have a small residual offset from the IK goal.
-	# A 0.085 m radius leaves a visible safety margin instead of allowing the tips to cross.
-	var first: Dictionary = contact_group.call("register_participant", "wren.right", wren_goal, 0.085)
-	var second: Dictionary = contact_group.call("register_participant", "reyna.left", reyna_goal, 0.085)
+	# Fingertip anchors are points, not palm-sized collision volumes. Keep only a 5 mm
+	# tolerance per tip so the solver brings the actual IK goals within 1 cm.
+	var first: Dictionary = contact_group.call("register_participant", "wren.right", wren_goal, 0.005)
+	var second: Dictionary = contact_group.call("register_participant", "reyna.left", reyna_goal, 0.005)
 	if not bool(first.get("ok", false)) or not bool(second.get("ok", false)):
 		_fail("Could not register high-five contact anchors: " + str([first, second]))
 		return
@@ -232,10 +232,11 @@ func _check_for_hand_contact() -> void:
 	if not _demo_ready or _rebound_triggered or not are_both_hands_reaching():
 		return
 	var distance := current_hand_distance()
-	if distance < 0.0 or distance > 0.22:
+	# Trigger only when the recorded live skeleton fingertips are genuinely touching.
+	if distance < 0.0 or distance > 0.03:
 		return
 	_contact_distance_at_impact = distance
-	var result: Dictionary = contact_group.call("trigger_rebound", "wren.right", "reyna.left", 0.12, 0.22)
+	var result: Dictionary = contact_group.call("trigger_rebound", "wren.right", "reyna.left", 0.05, 0.22)
 	if bool(result.get("ok", false)):
 		_rebound_triggered = true
 	else:
