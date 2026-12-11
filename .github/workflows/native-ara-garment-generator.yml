@@ -2,11 +2,22 @@ name: Native Ara garment generator
 
 on:
   push:
-    branches: [feature/native-garment-engine-adapter]
+    branches: [dev, "feat/**"]
   pull_request:
     branches: [dev]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/characters/body_shape_morph.gd"
+      - "scripts/characters/triangle_grid.gd"
+      - "scripts/characters/garment_layer_fit.gd"
+      - "scripts/characters/outfit_fit.gd"
+      - "scripts/garments/body_shaping.gd"
+      - "tests/test_ara_runtime_equipment.gd"
+      - "tests/test_ara_runtime_body_shaping.gd"
+      - "tests/test_body_shaping.gd"
+      - "tests/test_body_shaping_equip.gd"
+      - "tests/test_garment_layer_fit.gd"
+      - "tests/test_outfit_fit_generated.gd"
       - "tests/test_ara_runtime_skinning.gd"
       - "tests/test_ara_runtime_body_surface.gd"
       - "tests/test_ara_runtime_body.gd"
@@ -87,3 +98,15 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skin_bind_names.gd
       - name: Test NPC wardrobe save and load persistence
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_wardrobe_save_persistence.gd
+      - name: Test live parametric bra and runtime equipment attachment
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
+      - name: Test live Ara body shaping, landmarks and skin transfer
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_body_shaping.gd
+      - name: Test deterministic support and compression displacement
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_body_shaping.gd
+      - name: Test live body-shape equip and exact removal restoration
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_body_shaping_equip.gd
+      - name: Test runtime garment layer clearance
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_garment_layer_fit.gd
+      - name: Test generated outfit fit and body clearance
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_outfit_fit_generated.gd
