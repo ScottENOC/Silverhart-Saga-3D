@@ -49,7 +49,7 @@ static func attach_equipped_garments(
 	var cache_matches := (
 		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
 		and String(cache.get("body_variant", "")) == body_variant
-		and cache.has("extracted") and cache.has("assembled") and cache.has("body")
+		and cache.has("extracted") and cache.has("assembled")
 	)
 	var extracted: Dictionary
 	var assembled: Dictionary
@@ -57,7 +57,6 @@ static func attach_equipped_garments(
 	if cache_matches:
 		extracted = cache.extracted
 		assembled = cache.assembled
-		body = cache.body as AraRuntimeBody
 	else:
 		stage_started = Time.get_ticks_usec()
 		extracted = AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
@@ -69,23 +68,26 @@ static func attach_equipped_garments(
 		assembly_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 		if not assembled.get("ok", false):
 			return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
-		var shaped_joints: Variant = model_root.get_meta("ara_body_shape_joint_positions", {})
-		if shaped_joints is Dictionary and not shaped_joints.is_empty():
-			var shaped_surface: Dictionary = assembled.surface.duplicate(true)
-			shaped_surface["joint_positions"] = shaped_joints.duplicate(true)
-			assembled["surface"] = shaped_surface
-		stage_started = Time.get_ticks_usec()
-		var body_result := AraRuntimeBody.create(assembled.surface)
-		body_model_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
-		if not body_result.get("ok", false):
-			return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
-		body = body_result.body as AraRuntimeBody
 		cache["model_root_id"] = model_root.get_instance_id()
 		cache["body_variant"] = body_variant
 		cache["extracted"] = extracted
 		cache["assembled"] = assembled
-		cache["body"] = body
 		cache["skinning_spatial"] = {}
+
+	# The extracted/assembled body is cached in its pristine state, but chest
+	# landmarks must be refreshed for every equipment change. Otherwise a cache
+	# hit after changing bra support/compression would build the next garment
+	# against the previous body's joint positions.
+	var body_surface: Dictionary = assembled.surface.duplicate(true)
+	var shaped_joints: Variant = model_root.get_meta("ara_body_shape_joint_positions", {})
+	if shaped_joints is Dictionary and not shaped_joints.is_empty():
+		body_surface["joint_positions"] = shaped_joints.duplicate(true)
+	stage_started = Time.get_ticks_usec()
+	var body_result := AraRuntimeBody.create(body_surface)
+	body_model_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	if not body_result.get("ok", false):
+		return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
+	body = body_result.body as AraRuntimeBody
 
 	var raw_parts: Array[Dictionary] = []
 	var geometry_started := Time.get_ticks_usec()
