@@ -707,10 +707,17 @@ func ensure_npc_garments(state: CharacterState) -> void:
         var current_item: Variant = state.equipped_item_data.get(slot, {})
         if not current_item is Dictionary or String(current_item.get("instance_id", "")) != saved_instance_id:
             continue
-        # Restore the complete item record, not just its colour: tailor edits
-        # may include material, opacity, region recipes and fit parameters.
-        state.equipped_item_data[slot] = saved_item.duplicate(true)
-        state.equipment[slot] = String(saved_item.get("id", state.equipment.get(slot, "")))
+        # Wren's canonical outfit migration deliberately changes a legacy bra
+        # to the Standard bra style. Preserve its newly authored appearance rather
+        # than restoring the pre-migration record over that change.
+        var item_to_restore: Dictionary = saved_item.duplicate(true)
+        var is_wren_bra := slot == "underTop" and state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"] and String(saved_item.get("id", "")) == "bra"
+        if is_wren_bra:
+            var migrated_item: Dictionary = current_item.duplicate(true)
+            item_to_restore["garment_style_id"] = "standard_bra"
+            item_to_restore["garment_appearance"] = migrated_item.get("garment_appearance", item_to_restore.get("garment_appearance", {})).duplicate(true)
+        state.equipped_item_data[slot] = item_to_restore
+        state.equipment[slot] = String(item_to_restore.get("id", state.equipment.get(slot, "")))
 
 
 func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
