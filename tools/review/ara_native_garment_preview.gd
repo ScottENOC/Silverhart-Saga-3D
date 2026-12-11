@@ -123,10 +123,10 @@ func _run() -> void:
 				"skirt": equipped_skirt.get("id", "")
 			},
 			"runtime_parts": {
-				"bra": actor.garment_attachments.bra.size(),
-				"bikini_top": actor.garment_attachments.bikini_top.size(),
-				"bikini_bottom": actor.garment_attachments.bikini_bottom.size(),
-				"skirt": actor.garment_attachments.skirt.size()
+				"bra": actor.garment_attachments.get("bra", []).size(),
+				"bikini_top": actor.garment_attachments.get("bikini_top", []).size(),
+				"bikini_bottom": actor.garment_attachments.get("bikini_bottom", []).size(),
+				"skirt": actor.garment_attachments.get("skirt", []).size()
 			}
 		})
 		_create_camera(actor.model_root)
