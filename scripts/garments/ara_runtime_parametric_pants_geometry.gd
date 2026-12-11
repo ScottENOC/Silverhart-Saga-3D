@@ -11,6 +11,7 @@ const BIN_HEIGHT := 0.25
 const SEAM_DROP := 0.05
 const HEM_ABOVE_ANKLE := 0.3
 const FITTED_REGIONS := [AraRuntimeBody.REGION_TORSO, AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG, AraRuntimeBody.REGION_FOOT]
+const LEG_REGIONS := [AraRuntimeBody.REGION_UPPERLEG, AraRuntimeBody.REGION_LOWERLEG, AraRuntimeBody.REGION_FOOT]
 
 static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictionary:
 	if body == null or body.info.size() != body.regions.size():
@@ -141,10 +142,21 @@ static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
 	for size_value in body.face_sizes:
 		var size := int(size_value)
 		var eligible := size >= 3
+		var leg_only := size >= 3
+		var triangle_side := 0
 		for corner in range(size):
-			if int(body.regions[body.face_verts[cursor + corner]]) not in FITTED_REGIONS:
+			var vertex := int(body.face_verts[cursor + corner])
+			var region := int(body.regions[vertex])
+			if region not in FITTED_REGIONS:
 				eligible = false
 				break
+			if region not in LEG_REGIONS:
+				leg_only = false
+			var vertex_side := int(body.info[vertex].get("side", 1 if body.p(vertex).x >= 0.0 else -1))
+			if corner == 0:
+				triangle_side = vertex_side
+			elif vertex_side != triangle_side:
+				triangle_side = 0
 		if eligible:
 			var a := body.p(body.face_verts[cursor])
 			for corner in range(1, size - 1):
@@ -155,14 +167,17 @@ static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
 				for bin in range(low, high + 1):
 					if not bins.has(bin):
 						bins[bin] = []
-					bins[bin].append(PackedVector3Array([a, b, c]))
+					bins[bin].append({"points": PackedVector3Array([a, b, c]), "leg_only": leg_only, "side": triangle_side})
 		cursor += size
 	return bins
 
 ## Convex outline (x, z) of the body at height y. side 0 = whole body, +1/-1 = one leg.
 static func _section_hull(bins: Dictionary, y: float, side: int) -> Array[Vector2]:
 	var points: Array[Vector2] = []
-	for triangle in bins.get(floori(y / BIN_HEIGHT), []):
+	for triangle_data in bins.get(floori(y / BIN_HEIGHT), []):
+		if side != 0 and (not bool(triangle_data.leg_only) or int(triangle_data.side) != side):
+			continue
+		var triangle: PackedVector3Array = triangle_data.points
 		for edge in range(3):
 			var a: Vector3 = triangle[edge]
 			var b: Vector3 = triangle[(edge + 1) % 3]
