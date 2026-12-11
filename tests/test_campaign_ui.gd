@@ -81,6 +81,15 @@ func _test_combat_hud_presentation_and_actions() -> void:
 func _test_campaign_hud_composition_and_actions() -> void:
 	var simulation := WorldSimulation.new()
 	var camera_rig := OrbitCameraRig.new()
+	# OrbitCameraRig expects this child hierarchy in its scene. Construct it
+	# explicitly here rather than letting the UI test drive a structurally
+	# incomplete rig through _ready() and _process().
+	var pitch_pivot := Node3D.new()
+	pitch_pivot.name = "PitchPivot"
+	camera_rig.add_child(pitch_pivot)
+	var camera := Camera3D.new()
+	camera.name = "Camera3D"
+	pitch_pivot.add_child(camera)
 	root.add_child(simulation)
 	root.add_child(camera_rig)
 	var hud := CampaignHUD.new()
