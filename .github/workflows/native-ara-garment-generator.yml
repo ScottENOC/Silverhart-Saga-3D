@@ -7,6 +7,8 @@ on:
     branches: [dev]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "tests/test_ara_runtime_torso_garment_geometry.gd"
       - "scripts/characters/body_shape_morph.gd"
       - "scripts/characters/triangle_grid.gd"
       - "scripts/characters/garment_layer_fit.gd"
@@ -80,6 +82,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_shell_geometry.gd
       - name: Test native radial garment casting and nearest-surface projection
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_radial_caster.gd
+      - name: Test live-body procedural torso garment pattern
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_torso_garment_geometry.gd
       - name: Test native wearer-fitted skirt and waistband geometry
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skirt_geometry.gd
       - name: Test tailor skirt parameter invalidation and colour serialization
