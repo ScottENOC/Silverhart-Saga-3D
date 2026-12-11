@@ -90,6 +90,7 @@ func _try_setup_choreography() -> void:
 	choreography.name = "GarrickChoreographyDirector"
 	add_child(choreography)
 	var registered: Dictionary = choreography.register_actor("garrick_holt", _actor_root, pose_director, _ara_actor)
+	choreography.action_failed.connect(_on_choreography_action_failed)
 	if not bool(registered.get("ok", false)):
 		push_warning("Garrick bar wipe: could not register the actor: %s" % String(registered.get("reason", "unknown error")))
 		choreography.queue_free()
@@ -160,6 +161,10 @@ func _stop_wipe() -> void:
 		pose_director.stop_reach(&"right")
 	if _ara_actor != null and is_instance_valid(_ara_actor):
 		_ara_actor.play_idle()
+
+
+func _on_choreography_action_failed(event: Dictionary, reason: String) -> void:
+	push_warning("Garrick bar wipe action '%s' failed: %s" % [String(event.get("action", "")), reason])
 
 
 func _exit_tree() -> void:
