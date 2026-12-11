@@ -71,14 +71,16 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			var ring: Array[Vector3] = []
 			if section.size() >= 3:
 				ring = AraRuntimeRingGeometry.hull_ring(section, {"origin": Vector3(axis_centre.x, y, axis_centre.z), "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.002})
-			else:
-				# Some production Ara exports have sparse or mixed-region face
-				# labels at joint transitions. Recover from only the vertices in
-				# a narrow band around this exact height; never carry a thigh ring
-				# down the leg, which creates the visible bell/skirt silhouette.
-				ring = AraRuntimeRingGeometry.hull_ring(source, {"origin": axis_centre, "normal": Vector3.UP}, {"samples": RING_SAMPLES, "offset": 0.0, "slab": 0.045})
+			# A production export can provide three or more intersections that
+			# are nevertheless collinear (or a partial seam). Treat that exactly
+			# like a missing section and recover from nearby labelled vertices.
+			# Try progressively wider, still-local height bands: Ara meshes have
+			# uneven vertical tessellation, especially around Wren's knee/hip
+			# transitions. The maximum band is 2.4 cm, not a whole thigh slab.
 			if ring.size() != RING_SAMPLES:
-				return _failure("Pants builder could not create a stable ring around one leg.")
+				ring = _nearby_vertex_ring(source, axis_centre, y)
+			if ring.size() != RING_SAMPLES:
+				return _failure("Pants builder could not create a stable ring around side %d at y=%.4f (section_points=%d, side_vertices=%d)." % [side, y, section.size(), source.size()])
 			var centre := Vector2.ZERO
 			for point in ring:
 				centre += Vector2(point.x, point.z) / float(ring.size())
@@ -110,6 +112,18 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			skin_at[offset + 2] = mesh.positions[offset + 2]
 		parts.append({"mesh": mesh, "skin_at": skin_at, "side": side})
 	return {"ok": true, "parts": parts, "diagnostics": {"length_ratio": length, "top": top, "rows": rows_count + 1, "elasticity": elasticity, "back_ruching": ruching}}
+
+static func _nearby_vertex_ring(source: Array[Vector3], axis_centre: Vector3, y: float) -> Array[Vector3]:
+	for slab in [0.045, 0.08, 0.12, 0.18, 0.24]:
+		var ring := AraRuntimeRingGeometry.hull_ring(
+			source,
+			{"origin": Vector3(axis_centre.x, y, axis_centre.z), "normal": Vector3.UP},
+			{"samples": RING_SAMPLES, "offset": 0.0, "slab": slab}
+		)
+		if ring.size() == RING_SAMPLES:
+			return ring
+	return []
+
 
 static func _horizontal_section_points(body: AraRuntimeBody, side: int, y: float) -> Array[Vector3]:
 	var points: Array[Vector3] = []
