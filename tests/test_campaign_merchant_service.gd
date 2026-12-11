@@ -7,6 +7,7 @@ func _initialize() -> void:
 	_test_bone_trader_source_stock()
 	_test_del_ashworth_source_stock()
 	_test_food_stock_and_stacking()
+	_test_clothing_stock_and_purchase()
 	_test_purchase_validation_and_transaction()
 	print("Campaign merchant service tests passed.")
 	quit(0)
@@ -30,6 +31,40 @@ func _test_bone_trader_source_stock() -> void:
 		return
 	if not MERCHANTS.stock_for("unknown_merchant").is_empty():
 		push_error("Unknown merchants must not expose stock.")
+		quit(1)
+		return
+
+
+func _test_clothing_stock_and_purchase() -> void:
+	var stock := MERCHANTS.stock_for("wick_hallow", 0.0)
+	var bra_stock: Dictionary = {}
+	for entry in stock:
+		if String(entry.get("item_id", "")) in ["bra", "lace_bra", "fishnet_bra"]:
+			bra_stock = entry
+			break
+	if bra_stock.is_empty() or not bool(bra_stock.get("garment_stock", false)):
+		push_error("Wick Hallow's general store must include at least one runtime bra style.")
+		quit(1)
+		return
+	var appearance: Dictionary = bra_stock.get("appearance", {})
+	if not (appearance.get("fit_sliders", {}) is Dictionary):
+		push_error("Store bra stock must carry its runtime fit parameters.")
+		quit(1)
+		return
+	var buyer := CharacterState.new("bra_shop_buyer", "Bra Shop Buyer", Vector2i.ZERO)
+	buyer.gold = 10000
+	var purchased := MERCHANTS.purchase("wick_hallow", buyer, String(bra_stock.get("item_id", "")), "bra_shop_purchase_001", 0.0)
+	if not bool(purchased.get("ok", false)) or buyer.inventory.size() != 1:
+		push_error("A store bra should be purchasable through the normal merchant service: " + str(purchased))
+		quit(1)
+		return
+	var bought_item: Dictionary = buyer.inventory[0]
+	if String(bought_item.get("garment_visual", "")) != "bra" or String(bought_item.get("garment_style_id", "")) not in ["standard_bra", "lace_bra", "fishnet_bra"]:
+		push_error("The purchased store bra must retain its catalogue style and runtime visual.")
+		quit(1)
+		return
+	if bought_item.get("garment_appearance", {}) != appearance:
+		push_error("A purchased bra must retain the stock appearance and fit settings.")
 		quit(1)
 		return
 
