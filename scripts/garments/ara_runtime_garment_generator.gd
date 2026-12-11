@@ -43,7 +43,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "briefs", "lace_briefs", "fishnet_briefs", "skirt"]:
+		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var body_shape_signature := String(model_root.get_meta("ara_body_shape_signature", ""))
@@ -256,6 +256,13 @@ static func _build_garment_parts(
 			var expected_bottom_parts: int = 3 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
 			if output.size() - bottom_part_start != expected_bottom_parts:
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
+		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt":
+			var torso_garment := AraRuntimeTorsoGarmentGeometry.build(body, appearance)
+			if not torso_garment.get("ok", false):
+				return torso_garment
+			_append_mesh(output, torso_garment.get("mesh", {}), "body", garment_id, PackedFloat32Array(), appearance)
+			if output.is_empty():
+				return _failure("Procedural torso garment produced no mesh.")
 		"skirt":
 			var skirt_part_start := output.size()
 			var skirt := AraRuntimeParametricSkirtGeometry.build(body, appearance)
