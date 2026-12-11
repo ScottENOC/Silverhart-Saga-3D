@@ -2,7 +2,7 @@ name: Native Ara garment generator
 
 on:
   push:
-    branches: [feature/native-garment-engine-adapter, feat/appearance-precompute-cache-20261211]
+    branches: [feature/native-garment-engine-adapter, feat/appearance-precompute-cache-20261211, feat/bra-runtime-only-20261211]
   pull_request:
     branches: [dev]
     paths:
