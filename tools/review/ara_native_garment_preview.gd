@@ -75,7 +75,7 @@ func _run() -> void:
 		for slot_visual in [
 			{"slot": "underTop", "visual": "bikini_top"},
 			{"slot": "underBottom", "visual": "bikini_bottom"},
-			{"slot": "pants", "visual": "skirt"}
+			{"slot": "skirt", "visual": "skirt"}
 		]:
 			var slot := String(slot_visual.slot)
 			var visual := String(slot_visual.visual)
@@ -111,7 +111,7 @@ func _run() -> void:
 
 		var equipped_top: Dictionary = state.equipped_item_data.get("underTop", {})
 		var equipped_bottom: Dictionary = state.equipped_item_data.get("underBottom", {})
-		var equipped_skirt: Dictionary = state.equipped_item_data.get("pants", {})
+		var equipped_skirt: Dictionary = state.equipped_item_data.get("skirt", {})
 		report["wearers"].append({
 			"id": wearer_data.id,
 			"name": wearer_data.name,
@@ -120,7 +120,7 @@ func _run() -> void:
 			"equipped": {
 				"underTop": equipped_top.get("id", ""),
 				"underBottom": equipped_bottom.get("id", ""),
-				"pants": equipped_skirt.get("id", "")
+				"skirt": equipped_skirt.get("id", "")
 			},
 			"runtime_parts": {
 				"bikini_top": actor.garment_attachments.bikini_top.size(),
@@ -180,7 +180,7 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 	return state
 
 func _has_starting_garment_items(state: CharacterState) -> bool:
-	for slot in ["underTop", "underBottom", "pants"]:
+	for slot in ["underTop", "underBottom", "skirt"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		if item.is_empty() or String(item.get("instance_id", "")).is_empty():
 			return false
