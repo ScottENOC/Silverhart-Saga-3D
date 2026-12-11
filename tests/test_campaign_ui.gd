@@ -11,7 +11,7 @@ func _initialize() -> void:
 	_test_campaign_hud_composition_and_actions()
 	_test_nearby_interaction_panel_presentation_and_signals()
 	_test_dialogue_panel_presentation_and_choice_signal()
-	_test_character_portrait_renderer()
+	await _test_character_portrait_renderer()
 	_test_campaign_conversation_controller()
 	await _test_ambient_dialogue_presenter()
 	print("Campaign UI and character portrait tests passed.")
@@ -232,8 +232,13 @@ func _test_character_portrait_renderer() -> void:
 	assert(renderer.is_live(), "Portrait renderer can enable live dialogue animation")
 	renderer.set_live(false)
 	assert(not renderer.is_live(), "Portrait renderer can pause outside dialogue")
-	renderer.free()
-	source.free()
+	# Let the one-shot SubViewport render finish before destroying its world.
+	await process_frame
+	await RenderingServer.frame_post_draw
+	renderer.queue_free()
+	source.queue_free()
+	await process_frame
+	await RenderingServer.frame_post_draw
 
 
 func _test_campaign_conversation_controller() -> void:
