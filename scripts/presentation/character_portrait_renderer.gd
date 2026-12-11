@@ -47,6 +47,19 @@ func refresh_source(source_model: Node3D) -> bool:
 		return false
 	_portrait_model.name = "PortraitCharacter"
 	_portrait_model.transform = source_model.transform
+	# Some imported Ara meshes contain surfaces without an authored material.
+	# The portrait SubViewport uses its own render world; give only the duplicate
+	# an explicit fallback so the dummy renderer never receives a null surface.
+	var fallback_material := StandardMaterial3D.new()
+	fallback_material.resource_name = "PortraitFallback"
+	var portrait_meshes: Array[MeshInstance3D] = []
+	_collect_meshes(_portrait_model, portrait_meshes)
+	for mesh in portrait_meshes:
+		if mesh.mesh == null:
+			continue
+		for surface in range(mesh.mesh.get_surface_count()):
+			if mesh.get_active_material(surface) == null:
+				mesh.set_surface_override_material(surface, fallback_material)
 	_stage.add_child(_portrait_model)
 	_portrait_animation = _find_animation_player(_portrait_model)
 	if _live:
