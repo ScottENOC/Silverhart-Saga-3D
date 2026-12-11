@@ -509,6 +509,13 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
 
+	# Opaque trousers/shorts cover the briefs completely; drawing both lets the
+	# briefs poke through. Visibility is rebuilt on every call, so unequipping
+	# (or a sheer fabric) shows them again.
+	for outer_id in ["trousers", "shorts", "pants"]:
+		if active_replacements.has(outer_id) and is_opaque_fabric(garment_appearances.get(outer_id, {})):
+			_set_garment_attachment_visible("bikini_bottom", false)
+
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
 	# companion/NPC GLBs; unequipped baked garment surfaces are hidden.
@@ -554,6 +561,14 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for slot in equipment_prop_ids:
 		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
 	refresh_portrait()
+
+
+static func is_opaque_fabric(appearance: Variant) -> bool:
+	if not appearance is Dictionary:
+		return true
+	var data: Dictionary = appearance.get("regions", {}).get("body", appearance)
+	var material_id := String(data.get("material_id", appearance.get("material_id", "solid")))
+	return float(data.get("opacity", appearance.get("opacity", 1.0))) >= 0.999 and material_id not in ["lace", "open_lace", "fishnet"]
 
 
 static func _safe_text(value: Variant, fallback: String = "") -> String:
