@@ -21,14 +21,14 @@ func _run() -> void:
 		var garment := GarmentCatalog.get_garment(style_id)
 		assert(not garment.is_empty(), "NPC allocator equipped an unknown catalogue garment in %s" % slot)
 		assert(float(garment.get("npc_weight", 0.0)) > 0.0, "NPC allocator must not equip a zero-weight catalogue garment in %s" % slot)
-	# The procedural allocator owns only these three fitted female slots.
-	# Shirts and shoes are intentionally left unequipped; the wider catalogue
-	# containing styles for a slot does not mean the allocator owns that slot.
+	# The allocator now owns an outer shirt in addition to the fitted female
+	# underwear/skirt slots. Shoes remain outside this starting-loadout change.
 	for slot in ["underBottom", "underTop", "skirt"]:
 		var available := GarmentCatalog.get_garments_for_slot(slot, "female", "female")
 		if not available.is_empty():
 			assert(state.equipped_item_data.has(slot), "Registered female NPC should receive an installed fitted garment in %s" % slot)
-	assert(not state.equipped_item_data.has("shirt") and not state.equipped_item_data.has("shoes"), "Procedural female loadout must not layer legacy shirts or shoes over the fitted set")
+	assert(state.equipped_item_data.has("shirt"), "Registered female NPC should receive an equipped starting shirt or dress")
+	assert(not state.equipped_item_data.has("shoes"), "Starting clothing allocation must not invent shoes")
 
 	var npc := {
 		"id": state.id,
@@ -87,9 +87,13 @@ func _run() -> void:
 	male_state.gender_presentation = "Masculine"
 	male_state.progression_mode = "npc"
 	simulation.register_character(male_state)
-	# Male NPC garment allocation is deliberately not enabled yet; authored
-	# male loadouts remain owned by their existing campaign/loadout path.
-	assert(male_state.equipped_item_data.is_empty() and male_state.inventory.is_empty(), "NPC garment allocator must not invent a male starting loadout")
+	# Ordinary shirts/tunics are shared with male bodies; dresses and midriff
+	# styles remain female-only. Shoes and underwear are not allocated here.
+	assert(male_state.equipped_item_data.has("shirt"), "Supported male NPC should receive an ordinary starting shirt")
+	assert(male_state.inventory.size() == 1, "Male NPC starting shirt should be a persistent inventory item")
+	var male_visual := String(male_state.equipped_item_data.get("shirt", {}).get("garment_visual", ""))
+	assert(male_visual in ["tunic", "long_tunic", "fatigue_shirt"], "Male NPC must not receive a dress or midriff shirt")
+	assert(not male_state.equipped_item_data.has("shoes"), "Male starting clothing allocation must not invent shoes")
 	var male_npc := {
 		"id": male_state.id,
 		"name": male_state.display_name,
