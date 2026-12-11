@@ -1,6 +1,7 @@
 extends SceneTree
 
 const RESTORER := preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
+const BUILDER := preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 
 var failures := 0
@@ -39,18 +40,53 @@ func _run() -> void:
 	_check(simulation.world_loot.add_ground_item({"id": "game_meat", "instance_id": "restore_test_meat", "quantity": 3}, Vector2i(2, 2)).get("ok", false), "Ground loot should be seeded before saving.")
 	_check(simulation.world_objects.register_object("restore_site", "restore_chest", "storage_chest", {"container_items": [{"id": "gem_blue", "instance_id": "restore_gem", "quantity": 1}], "opened": true}), "Mutable world object should be seeded before saving.")
 
-	var snapshot := {
-		"character_diffs": {"player": {"__full_record": saved_player}},
-		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict()},
-		"party_member_ids": ["player", "dynamic_test_npc"],
-		"clock": clock,
-		"campaign_journal": journal,
-		"persistent_character_relationships": relationship_state.to_dict(),
-		"wilderness_resources": simulation.wilderness_resources.to_dict(),
-		"buildings": simulation.building_registry.to_dict(),
-		"world_loot": simulation.world_loot.to_dict(),
-		"world_objects": simulation.world_objects.to_dict()
-	}
+	var snapshot: Dictionary = BUILDER.build(
+		simulation,
+		{"player": {"__full_record": saved_player}},
+		{},
+		"player",
+		0,
+		"",
+		{"dynamic_test_npc": dynamic_npc.to_dict()}
+	)
+	snapshot.merge({
+		"schema_version": 2,
+		"location": "Restorer Test Location",
+		"playtime_seconds": 0.0,
+		"player_profile": {"name": "Restored Hero"},
+		"world_flags": {
+			"ambient_security": 50,
+			"shakedown_started": false,
+			"shakedown_resolved": false,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
+			"farm_wolves_spawned": false,
+			"farm_wolves_retry_armed": false,
+			"wilderness_steps_since_spawn": 0,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
+		},
+		"camera": {"zoom_distance": 28.0, "rotation": Vector3.ZERO}
+	}, true)
+	snapshot["party_member_ids"] = ["player", "dynamic_test_npc"]
+	snapshot["clock"] = clock
+	snapshot["campaign_journal"] = journal
+	snapshot["persistent_character_relationships"] = relationship_state.to_dict()
+	var incomplete_result: Dictionary = RESTORER.restore(simulation, {"clock": clock})
+	_check(not bool(incomplete_result.get("ok", false)), "Incomplete campaign snapshots must be rejected.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Schema rejection must happen before mutating the live simulation.")
+
+	var collision_snapshot := snapshot.duplicate(true)
+	collision_snapshot["dynamic_campaign_characters"]["player"] = player.to_dict()
+	var collision_result: Dictionary = RESTORER.restore(simulation, collision_snapshot)
+	_check(not bool(collision_result.get("ok", false)), "Dynamic character ID collisions must be rejected.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Character collision rejection must not partially mutate the live simulation.")
+
+	var malformed_loot_snapshot := snapshot.duplicate(true)
+	malformed_loot_snapshot["world_loot"] = {"ground_items": "not-a-dictionary"}
+	var malformed_loot_result: Dictionary = RESTORER.restore(simulation, malformed_loot_snapshot)
+	_check(not bool(malformed_loot_result.get("ok", false)), "Malformed ground-loot state must be rejected.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Subsystem preflight failure must not partially apply character changes.")
+
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
 	var restored_player := simulation.get_character("player")

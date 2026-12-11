@@ -2,6 +2,7 @@ extends Node
 
 const MULTISTORY_REGISTRY = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+const CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 
 var failures := 0
 
@@ -61,36 +62,42 @@ func _run() -> void:
 		}
 	}
 
-	var snapshot := {
-		"schema_version": 1,
+	var snapshot: Dictionary = CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER.build(
+		baseline,
+		saved_character_diffs,
+		{"companion_wren_talbot": {"hairColor": "#123456"}},
+		"player",
+		0,
+		"",
+		{}
+	)
+	snapshot.merge({
+		"schema_version": 2,
 		"location": "Save/Restore Integration Test",
 		"player_profile": profile,
-		"character_diffs": saved_character_diffs,
-		"appearance_diffs": {
-			"companion_wren_talbot": {"hairColor": "#123456"}
-		},
-		"party_member_ids": ["player"],
 		"simulation_party_member_ids": ["player"],
-		"active_character_id": "player",
-		"active_party_index": 0,
-		"clock": clock_data,
-		"campaign_journal": journal_data,
-		"wilderness_resources": resource_data,
-		"multistory_locations": multistory_locations,
 		"world_flags": {
 			"ambient_security": 3,
 			"shakedown_started": true,
 			"shakedown_resolved": true,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
 			"farm_wolves_spawned": true,
 			"farm_wolves_retry_armed": false,
-			"wilderness_steps_since_spawn": 4
+			"wilderness_steps_since_spawn": 4,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
 		},
 		"camera": {
 			"zoom_distance": 22.0,
 			"rotation": Vector3(0.2, 0.4, 0.0)
 		},
 		"playtime_seconds": 600.0
-	}
+	}, true)
+	snapshot["party_member_ids"] = ["player"]
+	snapshot["clock"] = clock_data
+	snapshot["campaign_journal"] = journal_data
+	snapshot["wilderness_resources"] = resource_data
+	snapshot["multistory_locations"] = multistory_locations
 	baseline.free()
 
 	print("[SaveRestoreIntegration] Seeding pending snapshot and launching main scene.")

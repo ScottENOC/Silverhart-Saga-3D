@@ -1,6 +1,7 @@
 extends Node3D
 
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+const CAMPAIGN_SAVE_SCHEMA = preload("res://scripts/save/campaign_save_schema.gd")
 const STARTING_LOCATION = preload("res://data/world/locations/hollowmere.gd")
 const CHARACTER_CREATOR_SCRIPT = preload("res://scripts/ui/player_character_creator.gd")
 const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
@@ -35,11 +36,21 @@ func _ready() -> void:
 	_create_loading_overlay()
 	if SaveManager.has_pending_load():
 		pending_save_data = SaveManager.consume_pending_load()
+		var schema_result: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(pending_save_data)
+		if not bool(schema_result.get("ok", false)):
+			var invalid_save_notice := AcceptDialog.new()
+			invalid_save_notice.title = "Save could not be loaded"
+			invalid_save_notice.dialog_text = "This save does not satisfy the current campaign save contract.\n\nReason: %s" % schema_result
+			add_child(invalid_save_notice)
+			invalid_save_notice.confirmed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+			invalid_save_notice.canceled.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+			invalid_save_notice.popup_centered()
+			return
 		loading_layer.visible = true
 		_set_loading_stage("Restoring campaign…", "Rebuilding the base world before applying your saved changes.", 5.0)
 		await get_tree().process_frame
 		_profile_startup_stage("save_restore_campaign_construction")
-		_on_character_created(pending_save_data.get("player_profile", {}).duplicate(true))
+		_on_character_created(pending_save_data["player_profile"].duplicate(true))
 		return
 	loading_layer.visible = true
 	_set_loading_stage(
