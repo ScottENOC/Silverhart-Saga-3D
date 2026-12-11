@@ -84,6 +84,8 @@ func _run() -> void:
 	for part in fitted.get("parts", []):
 		assert(String(part.get("region", "")) != "straps", "Strapless bra must not generate shoulder straps")
 	var supported_appearance := _make_appearance(GarmentCatalog.get_garment("standard_bra"), "solid", "#344A40")
+	# Starting appearances may omit fit_sliders; create the dictionary before writing controls.
+	supported_appearance["fit_sliders"] = {}
 	supported_appearance["fit_sliders"]["support"] = 0.85
 	supported_appearance["fit_sliders"]["compression"] = 0.25
 	actor.apply_equipment_visuals({"underTop": {"id": "bra", "garment_visual": "bra", "garment_style_id": "standard_bra", "garment_appearance": supported_appearance}})
