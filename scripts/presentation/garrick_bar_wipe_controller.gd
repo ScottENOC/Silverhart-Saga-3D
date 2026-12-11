@@ -10,8 +10,8 @@ const WIPE_PERIOD_S := 3.2
 const POSE_DIRECTOR_SCRIPT := preload("res://scripts/posing/pose_director.gd")
 const CHOREOGRAPHY_DIRECTOR_SCRIPT := preload("res://scripts/posing/choreography_director.gd")
 
-var choreography: Node
-var pose_director: Node
+var choreography
+var pose_director
 var wipe_target: Node3D
 
 var _actor_root: Node3D
