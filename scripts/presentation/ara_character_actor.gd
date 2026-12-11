@@ -500,7 +500,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not RUNTIME_GENERATED_GARMENTS.has(garment_id):
 			continue
 		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
- 		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
+		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		appearance_data["_runtime_cache_geometry_signature"] = requested_signature
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
