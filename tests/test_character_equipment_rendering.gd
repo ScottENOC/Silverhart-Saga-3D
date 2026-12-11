@@ -74,6 +74,11 @@ func _run() -> void:
 	var baked_tunic_material := baked_tunic.get_active_material(0) as StandardMaterial3D
 	assert(baked_tunic_material != null and is_zero_approx(baked_tunic_material.albedo_color.a), "Unequipped baked tunic must be hidden")
 	var attachments: Dictionary = model.get("garment_attachments")
+	var equipped_bra: Dictionary = state.equipped_item_data.get("underTop", {})
+	assert(String(equipped_bra.get("garment_visual", "")) == "bra", "Procedural female NPC should use the shared runtime bra visual")
+	assert(attachments.has("bra") and not attachments["bra"].is_empty(), "Settlement actor should generate the equipped bra against the live Ara body")
+	for mesh in attachments["bra"]:
+		assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Runtime bra should be visible and skinned")
 	for slot in ["underTop", "underBottom", "shirt", "pants", "skirt", "shoes"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
