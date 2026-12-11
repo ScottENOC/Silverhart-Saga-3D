@@ -1029,6 +1029,14 @@
       "weight": 0,
       "icon_key": "ashen_fang",
       "icon_index": 54
+    },
+    "dress": {
+      "id": "dress",
+      "name": "Dress",
+      "type": "clothing",
+      "equipment_slot": "shirt",
+      "garment_visual": "dress",
+      "weight": 1.8
     }
   }
 }
