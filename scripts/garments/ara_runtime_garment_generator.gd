@@ -107,7 +107,17 @@ static func attach_equipped_garments(
 		var cache_identity := _persistent_geometry_cache_identity(model_root, body_variant, garment_id, appearance)
 		var cached_parts := AraRuntimeGarmentGeometryCache.load_parts(cache_identity)
 		if bool(cached_parts.get("hit", false)):
-			final_by_garment[garment_id] = cached_parts.get("parts", [])
+			var refreshed_parts: Array = cached_parts.get("parts", []).duplicate(true)
+			for cached_part_value in refreshed_parts:
+				if not cached_part_value is Dictionary:
+					continue
+				var cached_part: Dictionary = cached_part_value
+				var cached_region := String(cached_part.get("region", "body"))
+				# Geometry is reusable across colour/material edits; appearance is not.
+				# Rebuild the small material descriptor from the current inventory item.
+				cached_part["material"] = _base_material(cached_region, appearance)
+				cached_part["sourceGarment"] = garment_id
+			final_by_garment[garment_id] = refreshed_parts
 			persistent_cache_hits += 1
 			continue
 		persistent_cache_misses += 1
@@ -160,7 +170,14 @@ static func attach_equipped_garments(
 		var appearance: Dictionary = appearance_value if appearance_value is Dictionary else {}
 		var cache_identity := _persistent_geometry_cache_identity(model_root, body_variant, garment_id, appearance)
 		if not AraRuntimeGarmentGeometryCache.load_parts(cache_identity).get("hit", false):
-			AraRuntimeGarmentGeometryCache.save_parts(cache_identity, final_by_garment[garment_id])
+			# Persist geometry and region metadata only. Materials are deliberately
+			# regenerated from the current appearance on every cache hit.
+			var geometry_parts: Array = final_by_garment[garment_id].duplicate(true)
+			for geometry_part_value in geometry_parts:
+				if geometry_part_value is Dictionary:
+					var geometry_part: Dictionary = geometry_part_value
+					geometry_part.erase("material")
+			AraRuntimeGarmentGeometryCache.save_parts(cache_identity, geometry_parts)
 
 	for failed_garment in errors.keys():
 		final_by_garment.erase(String(failed_garment))
