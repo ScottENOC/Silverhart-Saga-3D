@@ -20,16 +20,12 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		wren_changed = _apply_wren_tights(state) or wren_changed
 		return _apply_companion_overrides(state) or wren_changed
 	var body_variant := _body_variant_for(state, npc_profile)
-	# An authored explicit omission is authoritative. Do not turn "bottom: none"
-	# into a procedural outfit; a missing bottom field, by contrast, may receive
-	# the narrow outer-bottom fallback below.
+	# The campaign-wide outfit rule now guarantees every supported female NPC
+	# one outer bottom. An Ara "bottom: none" means no authored bottom garment;
+	# it no longer opts the character out of the campaign default. Locked outfits
+	# (and Wren's dedicated canonical outfit above) remain protected.
 	if body_variant == "female" and not state.tags.has("clothing_loadout_locked"):
-		var params: Dictionary = npc_profile.get("params", {})
-		var bottom_is_explicit := params.has("bottom") or npc_profile.has("bottom")
-		var authored_bottom := String(params.get("bottom", npc_profile.get("bottom", ""))).to_lower()
-		if _profile_declares_clothing(npc_profile) and bottom_is_explicit and authored_bottom in ["none", "null"]:
-			return false
-		if (state.tags.has("clothing_loadout_authored") or _profile_declares_clothing(npc_profile)) and not bottom_is_explicit and not state.equipped_item_data.has("pants") and not state.equipped_item_data.has("skirt"):
+		if (state.tags.has("clothing_loadout_authored") or _profile_declares_clothing(npc_profile)) and not state.equipped_item_data.has("pants") and not state.equipped_item_data.has("skirt"):
 			var fallback_rng := RandomNumberGenerator.new()
 			fallback_rng.seed = _stable_seed(state.id + "_outer_bottom")
 			var fallback_changed := _ensure_one_female_outer_bottom(state, fallback_rng)
@@ -58,7 +54,10 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		for slot in ["underBottom", "underTop"]:
 			changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	else:
-		changed = _ensure_slot(state, "pants", body_variant, body_variant, rng) or changed
+		# Keep the existing legacy migration path for male NPCs who already carry
+		# an unfitted pants item, but do not invent a new male starting loadout.
+		if state.equipped_item_data.has("pants"):
+			changed = _ensure_slot(state, "pants", body_variant, body_variant, rng) or changed
 	return _apply_companion_overrides(state) or changed
 
 
