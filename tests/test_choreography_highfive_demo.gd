@@ -68,7 +68,7 @@ func _run() -> void:
 		if bool(demo.call("is_rebound_triggered")):
 			contact_seen = true
 			rebound_max = maxf(rebound_max, distance)
-		# 100 samples distributed uniformly across 160 rendered simulation frames.
+		# 100 samples distributed uniformly across 288 rendered simulation frames.
 		if int(float(tick + 1) * 100.0 / 288.0) > int(float(tick) * 100.0 / 288.0):
 			var image := root.get_texture().get_image()
 			_check(image != null and not image.is_empty(), "captured high-five animation frame")
@@ -82,7 +82,7 @@ func _run() -> void:
 	print("HIGHFIVE_MIN_LIVE_FINGERTIP_DISTANCE_M %.4f" % min_hand_distance)
 	_check(min_hand_distance <= 0.005, "live skeleton fingertips reach genuine high-five contact within 5 mm")
 	var impact_distance := float(demo.call("get_contact_distance_at_impact"))
-	_check(impact_distance >= 0.0 and impact_distance <= 0.005, "rebound triggers only after live fingertips reach within 3 cm")
+	_check(impact_distance >= 0.0 and impact_distance <= 0.005, "rebound triggers only after live fingertips reach within 5 mm")
 	_check(rebound_max > impact_distance + 0.015, "hands visibly separate after impact instead of sticking together")
 	_capture("02-contact", failures)
 	_capture("03-rebound", failures)
