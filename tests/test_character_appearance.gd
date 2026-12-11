@@ -334,7 +334,7 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 		var applied_size: Dictionary = male_model.get_meta("male_anatomy_size_scales", {})
 		assert(is_equal_approx(float(applied_size.get("length", 0.0)), 1.10))
 		assert(is_equal_approx(float(applied_size.get("girth", 0.0)), 1.10))
-		male_await _release_test_node(actor)
+		await _release_test_node(male_actor)
 
 		var aldric_state := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i.ZERO)
 		var aldric_profile := {
@@ -351,7 +351,7 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 		var aldric_size: Dictionary = aldric_model.get_meta("male_anatomy_size_requested", {})
 		assert(is_equal_approx(float(aldric_size.get("length_scale", 0.0)), 1.10))
 		assert(is_equal_approx(float(aldric_size.get("girth_scale", 0.0)), 1.10))
-		aldric_await _release_test_node(actor)
+		await _release_test_node(aldric_actor)
 
 		var settlement_state := CharacterState.new("rurik_test", "Rurik", Vector2i.ZERO)
 		var settlement_actor := CampaignCharacterActorFactory.create_settlement_actor({
@@ -368,7 +368,7 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 		var settlement_model := settlement_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 		assert(settlement_model != null)
 		assert(settlement_model.loaded_asset_path == "res://art/characters/ara_runtime/ara_player_male_body.glb")
-		settlement_await _release_test_node(actor)
+		await _release_test_node(settlement_actor)
 	
 	else:
 		print("CAMPAIGN_MALE_CHARACTER_TEST: SKIPPED (generated male player body is not installed yet)")
@@ -403,7 +403,7 @@ func _test_shared_ara_npc_models_and_wren_appearance() -> void:
 	assert(not wren_model.has_meta("skin_surfaces_tinted"), "Approved Wren complexion must remain baked into her accepted model")
 	CampaignCharacterActorFactory.apply_npc_parameters(wren_model, {"gender": 0, "skinTint": "#ffffff", "hairTint": "#ffffff"})
 	assert(not wren_model.has_meta("body_parameters"), "Generic NPC updates must not overwrite the approved Wren build")
-	wren_await _release_test_node(actor)
+	await _release_test_node(wren_actor)
 
 
 func _release_test_node(node: Node) -> void:
