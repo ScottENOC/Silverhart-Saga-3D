@@ -29,8 +29,19 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 	if trunk_points.size() < 3:
 		return _failure("Live Ara body has insufficient trunk and leg surface points.")
 
+	# The upper arm region contains the live shoulder-cap surface. Include it
+	# only in the upper yoke rings so the garment grows over the shoulder rather
+	# than ending as a narrow tube below it. The sleeve caps overlap this yoke
+	# at the shoulder seam; lower torso rings remain derived from the trunk only.
+	var shoulder_points: Array[Vector3] = []
+	for vertex in body.verts(BODY.REGION_UPPERARM):
+		shoulder_points.append(body.p(vertex))
+	var upper_yoke_points := trunk_points.duplicate()
+	upper_yoke_points.append_array(shoulder_points)
+	var shoulder_transition := lerpf(0.18, 0.34, float(params.armhole))
 	var ring_count := maxi(8, ceili((top_y - hem_y) / 0.12))
 	var rings: Array = []
+	var shoulder_span := 0.0
 	for row in range(ring_count + 1):
 		var progress := float(row) / float(ring_count)
 		var y := lerpf(top_y, hem_y, progress)
@@ -39,7 +50,8 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		var flare := lerpf(1.0, float(params.hem_width), flare_progress)
 		var looseness_dm := float(params.looseness) * 0.01 * (1.0 - float(params.stretch) * 0.65)
 		var offset := 0.055 + looseness_dm + (flare - 1.0) * 0.12
-		var ring := _adaptive_ring(trunk_points, Vector3(0.0, y, float(body.landmarks.torso_z)), {
+		var ring_points: Array[Vector3] = upper_yoke_points if progress <= shoulder_transition and not shoulder_points.is_empty() else trunk_points
+		var ring := _adaptive_ring(ring_points, Vector3(0.0, y, float(body.landmarks.torso_z)), {
 			"samples": RING_SAMPLES,
 			"offset": offset,
 			"slab": 0.16
@@ -49,6 +61,8 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		_apply_hem_shape(ring, progress, params, Vector3(0.0, y, float(body.landmarks.torso_z)) )
 		if row == 0:
 			_apply_neckline_edge(ring, params, Vector3(0.0, y, float(body.landmarks.torso_z)))
+			for point in ring:
+				shoulder_span = maxf(shoulder_span, absf(point.x))
 		rings.append(ring)
 
 	var torso_result := RING.loft_rings(rings, {
@@ -80,8 +94,11 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		"top_y": top_y,
 		"hem_y": hem_y,
 		"ring_count": rings.size(),
+		"shoulder_span": shoulder_span,
+		"shoulder_point_count": shoulder_points.size(),
+		"shoulder_transition": shoulder_transition,
 		"part_count": parts.size(),
-		"builder": "native Ara body-derived ring loft"
+		"builder": "native Ara body-derived shoulder-yoke and ring loft"
 	}
 
 
