@@ -49,8 +49,8 @@ func _run() -> void:
 			assert(assembled.joints.size() == assembled.positions.size() / 3 * 4)
 			assert(assembled.weights.size() == assembled.joints.size())
 			for index in range(0, assembled.weights.size(), 4):
-				var sum: float = assembled.weights[index] + assembled.weights[index + 1] + assembled.weights[index + 2] + assembled.weights[index + 3]
-				assert(is_equal_approx(sum, 1.0), "Transferred skin weights must be normalized.")
+				var weight_sum := float(assembled.weights[index]) + float(assembled.weights[index + 1]) + float(assembled.weights[index + 2]) + float(assembled.weights[index + 3])
+				assert(is_equal_approx(weight_sum, 1.0), "Transferred skin weights must be normalized.")
 
 	print("ARA_NATIVE_TOP_LIVE_WREN_PIPELINE_OK vertices=", live.anatomy_vertex_count)
 	quit(0)
