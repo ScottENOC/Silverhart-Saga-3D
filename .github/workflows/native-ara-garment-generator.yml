@@ -56,6 +56,8 @@ jobs:
         run: chmod +x "$(command -v godot)"
       - name: Import the project
         run: godot --headless --editor --path . --quit
+      - name: Parse native Ara top builder in isolation
+        run: godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_top_builder.gd
       - name: Test native Ara top builder on live Wren body
         run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_pipeline.gd
       - name: Test native Ara mesh clipping
