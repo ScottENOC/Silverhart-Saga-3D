@@ -57,6 +57,15 @@ References: [implementation roadmap](IMPLEMENTATION_ROADMAP.md), [campaign dialo
 
 References: [issue #71](https://github.com/ScottENOC/Silverhart-Saga-3D/issues/71), [Ara animation integration](ARA_ANIMATION_INTEGRATION.md), [Ara equipment pipeline](ARA_EQUIPMENT_PIPELINE.md), [open character pipeline PRs](https://github.com/ScottENOC/Silverhart-Saga-3D/pulls).
 
+### Character choreography: in-game adoption and action library
+
+- [ ] **Adopt the new choreography system in the live game before expanding the feature set.** Once the shared choreography/contact foundation from [PR #869](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/869) is integrated into `dev`, audit the existing Hollowmere tavern keeper cleaning-the-bar animation and tavern patron dance animation. Identify their current owners, clips, triggers, gameplay dependencies and cleanup behaviour; then migrate both as consumers of the shared choreography runtime rather than retaining parallel one-off animation paths. Preserve their existing timing, scene triggers and NPC behaviour.
+- [ ] **Visually accept both migrated tavern activities in the actual game.** Check actor positioning, looping, transitions into/out of idle, interruption, character/prop alignment, foot sliding, clipping and behaviour when the tavern scene/chunk is unloaded or reloaded. Capture review GIFs or video from the live Godot scene; automated tests alone are not visual acceptance.
+- [ ] **Use those two conversions as the first production validation of the system.** Fix shortcomings in the shared runtime or authoring model revealed by real use. Then add a small, deliberately varied set of new actions (for example, a seated/standing social gesture and a simple two-character interaction) to test single-actor, looping and multi-actor choreography without building a high-five-specific feature.
+- [ ] **Extend choreography to shared prop handling.** The existing equipment hand/stow attachment is not a complete held-object interaction system. Design reusable item grip profiles and runtime ownership/transform constraints so an object can follow a character's hand, be released and transferred to another character, and be stowed without popping. Include draw, grip, hand-over, receive, release and sheath actions; begin with a one-handed sword hand-off, but keep the design generic for other props and arbitrary actor counts. Coordinate this with the architecture and audit in [general character choreography architecture](general_character_choreography_architecture.md).
+
+The intended sequence is: integrate the shared foundation; migrate and visually accept the two existing tavern animations; use real gameplay scenes to expose system gaps; add new actions; then implement shared-object manipulation. Do not spend further effort polishing the high-five as a gameplay feature: it is a technical contact proof, not a desired player-facing animation.
+
 ### Combat, skills, magic, Arena and audio
 
 - [ ] Finish source-parity combat rules and a complete deterministic encounter lifecycle: facing/flanking, ranged line of sight/cover, reactions, status effects, enemy decisions, defeat and rewards.
