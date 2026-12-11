@@ -74,7 +74,7 @@ func is_rebound_triggered() -> bool:
 ## True only once both arm solvers have a valid, fully blended live reach.
 ## Contact must not be inferred from the characters' idle hand positions.
 func are_both_hands_reaching() -> bool:
-	return _hand_reach_is_ready("wren", "right") and _hand_reach_is_ready("reyna", "left")
+	return _hand_reach_is_ready("wren", "right") and _hand_reach_is_ready("reyna", "right")
 
 func _hand_reach_is_ready(actor_id: String, side: String) -> bool:
 	if not poses.has(actor_id):
@@ -91,7 +91,7 @@ func current_hand_distance() -> float:
 	if shared_registry == null:
 		return -1.0
 	var a: Variant = shared_registry.call("position", "wren_highfive.fingertip_right")
-	var b: Variant = shared_registry.call("position", "reyna_highfive.fingertip_left")
+	var b: Variant = shared_registry.call("position", "reyna_highfive.fingertip_right")
 	if not (a is Vector3) or not (b is Vector3):
 		return -1.0
 	return (a as Vector3).distance_to(b as Vector3)
@@ -125,11 +125,11 @@ func _setup_demo() -> void:
 	# Fingertip anchors are points, not palm-sized collision volumes. Keep only a 5 mm
 	# tolerance per tip so the solver brings the actual IK goals within 1 cm.
 	var first: Dictionary = contact_group.call("register_participant", "wren.right", wren_goal, 0.005)
-	var second: Dictionary = contact_group.call("register_participant", "reyna.left", reyna_goal, 0.005)
+	var second: Dictionary = contact_group.call("register_participant", "reyna.right", reyna_goal, 0.005)
 	if not bool(first.get("ok", false)) or not bool(second.get("ok", false)):
 		_fail("Could not register high-five contact anchors: " + str([first, second]))
 		return
-	var edge: Dictionary = contact_group.call("add_contact", "wren.right", "reyna.left")
+	var edge: Dictionary = contact_group.call("add_contact", "wren.right", "reyna.right")
 	if not bool(edge.get("ok", false)):
 		_fail("Could not create high-five contact constraint: " + str(edge))
 		return
@@ -165,8 +165,8 @@ func _setup_actor(actor_id: String, body_path: String, variant: String, start: V
 	var pose := POSE_DIRECTOR.new() as Node
 	pose.name = actor_id.capitalize() + "PoseDirector"
 	actor.add_child(pose)
-	var capabilities: Dictionary = pose.call("setup", skeleton, {"id": actor_id + "_highfive", "registry": shared_registry})
-	var side := &"right" if actor_id == "wren" else &"left"
+	var capabilities: Dictionary = pose.call("setup", skeleton, {"id": actor_id + "_highfive", "registry": shared_registry, "reach": {"goal_speed_m_s": 0.45, "blend_seconds": 0.65}})
+	var side := &"right"
 	if not bool(capabilities.get("reach_" + String(side), false)):
 		_fail("%s rig cannot reach with the required hand: %s" % [actor_id.capitalize(), str(capabilities)])
 		return false
@@ -198,14 +198,14 @@ func _find_idle_clip(animation_player: AnimationPlayer) -> String:
 func _build_sequence() -> Dictionary:
 	var wren_pose := {
 		"name": "Wren high-five reach",
-		"duration": 2.35,
+		"duration": 4.45,
 		"steps": [
 			{"at": 0.0, "do": "look_at", "target": "reyna_highfive.head"},
-			{"at": 0.12, "do": "lean", "forward_deg": 3.0, "side_deg": 0.0, "twist_deg": -2.0},
-			{"at": 0.2, "do": "reach", "side": "right", "target": "highfive.wren_right"},
-			{"at": 1.65, "do": "stop_reach", "side": "right"},
-			{"at": 1.8, "do": "lean", "forward_deg": 0.0, "side_deg": 0.0, "twist_deg": 0.0},
-			{"at": 2.0, "do": "stop_looking"}
+			{"at": 0.3, "do": "lean", "forward_deg": 3.0, "side_deg": 0.0, "twist_deg": -2.0},
+			{"at": 0.55, "do": "reach", "side": "right", "target": "highfive.wren_right"},
+			{"at": 3.55, "do": "stop_reach", "side": "right"},
+			{"at": 3.9, "do": "lean", "forward_deg": 0.0, "side_deg": 0.0, "twist_deg": 0.0},
+			{"at": 4.2, "do": "stop_looking"}
 		]
 	}
 	var reyna_pose := {
@@ -226,14 +226,14 @@ func _build_sequence() -> Dictionary:
 		{"at": 0.15, "actor": "wren", "action": "pose_script", "payload": {"script": wren_pose}},
 		{"at": 0.15, "actor": "reyna", "action": "pose_script", "payload": {"script": reyna_pose}}
 	]
-	return {"name": "wren-reyna-contact-aware-high-five", "duration": 2.65, "events": events}
+	return {"name": "wren-reyna-contact-aware-high-five", "duration": 4.8, "events": events}
 
 func _check_for_hand_contact() -> void:
 	if not _demo_ready or _rebound_triggered or not are_both_hands_reaching():
 		return
 	var distance := current_hand_distance()
 	# Trigger only when the recorded live skeleton fingertips are genuinely touching.
-	if distance < 0.0 or distance > 0.03:
+	if distance < 0.0 or distance > 0.005:
 		return
 	_contact_distance_at_impact = distance
 	var result: Dictionary = contact_group.call("trigger_rebound", "wren.right", "reyna.left", 0.05, 0.22)
