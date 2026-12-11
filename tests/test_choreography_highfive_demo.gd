@@ -49,6 +49,7 @@ func _run() -> void:
 	_check(group.call("contact_count") == 1, "high-five uses one pairwise contact constraint")
 	_check(registry.call("has", "wren_highfive.fingertip_right"), "shared registry exposes Wren's live fingertip")
 	_check(registry.call("has", "reyna_highfive.fingertip_right"), "shared registry exposes Reyna's live fingertip")
+	_check(registry.call("has", "wren_highfive.fingertip_right") and registry.call("has", "reyna_highfive.fingertip_right"), "contact measurement uses the PoseDirector post-modifier fingertip anchors")
 	_capture("01-ready", failures)
 	# Restart from a clean timeline, then record exactly 100 evenly sampled frames
 	# across the full 4.8-second in-game choreography at a 60 Hz simulation cadence.
