@@ -73,15 +73,15 @@ func _run() -> void:
 		actor.apply_equipment_visuals(state.equipped_item_data)
 
 		for slot_visual in [
-			{"slot": "underTop", "visual": "bikini_top"},
-			{"slot": "underBottom", "visual": "bikini_bottom"},
-			{"slot": "pants", "visual": "skirt"}
+			{"slot": "underTop", "allowed_visuals": ["bra", "bikini_top"]},
+			{"slot": "underBottom", "allowed_visuals": ["bikini_bottom"]},
+			{"slot": "skirt", "allowed_visuals": ["skirt"]}
 		]:
 			var slot := String(slot_visual.slot)
-			var visual := String(slot_visual.visual)
 			var item: Dictionary = state.equipped_item_data.get(slot, {})
-			if String(item.get("garment_visual", "")) != visual:
-				_fail("%s equipped %s in the wrong visual slot." % [String(wearer_data.name), slot])
+			var visual := String(item.get("garment_visual", ""))
+			if visual not in slot_visual.allowed_visuals:
+				_fail("%s equipped unsupported visual %s in slot %s." % [String(wearer_data.name), visual, slot])
 				return
 			var instance_id := String(item.get("instance_id", ""))
 			if not _inventory_has_matching_instance(state, instance_id, item.get("garment_appearance", {})):
@@ -111,7 +111,7 @@ func _run() -> void:
 
 		var equipped_top: Dictionary = state.equipped_item_data.get("underTop", {})
 		var equipped_bottom: Dictionary = state.equipped_item_data.get("underBottom", {})
-		var equipped_skirt: Dictionary = state.equipped_item_data.get("pants", {})
+		var equipped_skirt: Dictionary = state.equipped_item_data.get("skirt", {})
 		report["wearers"].append({
 			"id": wearer_data.id,
 			"name": wearer_data.name,
@@ -120,9 +120,10 @@ func _run() -> void:
 			"equipped": {
 				"underTop": equipped_top.get("id", ""),
 				"underBottom": equipped_bottom.get("id", ""),
-				"pants": equipped_skirt.get("id", "")
+				"skirt": equipped_skirt.get("id", "")
 			},
 			"runtime_parts": {
+				"bra": actor.garment_attachments.bra.size(),
 				"bikini_top": actor.garment_attachments.bikini_top.size(),
 				"bikini_bottom": actor.garment_attachments.bikini_bottom.size(),
 				"skirt": actor.garment_attachments.skirt.size()
@@ -151,7 +152,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "inventory_to_runtime_equipment_rendered_on_all_female_body_glbs"
-	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear/skirt to each existing body GLB; no per-character garment GLBs were loaded."
+	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached the equipped bra or bikini top, briefs and skirt to each existing body GLB; no per-character garment GLBs were loaded."
 	var report_file := FileAccess.open(output_absolute.path_join("preview-report.json"), FileAccess.WRITE)
 	if report_file == null:
 		_fail("Could not write the equipped garment preview report.")
@@ -180,7 +181,7 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 	return state
 
 func _has_starting_garment_items(state: CharacterState) -> bool:
-	for slot in ["underTop", "underBottom", "pants"]:
+	for slot in ["underTop", "underBottom", "skirt"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		if item.is_empty() or String(item.get("instance_id", "")).is_empty():
 			return false
