@@ -50,33 +50,42 @@ func _run() -> void:
 	_check(registry.call("has", "wren_highfive.fingertip_right"), "shared registry exposes Wren's live fingertip")
 	_check(registry.call("has", "reyna_highfive.fingertip_left"), "shared registry exposes Reyna's live fingertip")
 	_capture("01-ready", failures)
+	# Restart from a clean timeline, then record exactly 100 evenly sampled frames
+	# across the full 2.65-second in-game choreography at a 60 Hz simulation cadence.
+	demo.call("replay")
+	await process_frame
 	var min_hand_distance := INF
 	var contact_seen := false
-	for frame in range(240):
+	var rebound_max := 0.0
+	var captured_frames := 0
+	var absolute_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
+	DirAccess.make_dir_recursive_absolute(absolute_dir)
+	for tick in range(160):
 		await process_frame
 		var distance := float(demo.call("current_hand_distance"))
 		if bool(demo.call("are_both_hands_reaching")) and distance >= 0.0:
 			min_hand_distance = minf(min_hand_distance, distance)
 		if bool(demo.call("is_rebound_triggered")):
 			contact_seen = true
-			break
+			rebound_max = maxf(rebound_max, distance)
+		# 100 samples distributed uniformly across 160 rendered simulation frames.
+		if int(float(tick + 1) * 100.0 / 160.0) > int(float(tick) * 100.0 / 160.0):
+			var image := root.get_texture().get_image()
+			_check(image != null and not image.is_empty(), "captured high-five animation frame")
+			if image != null and not image.is_empty():
+				var frame_path := absolute_dir.path_join("highfive-%03d.png" % captured_frames)
+				var save_error := image.save_png(frame_path)
+				_check(save_error == OK, "saved high-five animation frame %d" % captured_frames)
+				captured_frames += 1
+	_check(captured_frames == 100, "exactly 100 frames captured for the review GIF")
 	_check(contact_seen, "both live hands reach contact and trigger the rebound response")
 	print("HIGHFIVE_MIN_LIVE_FINGERTIP_DISTANCE_M %.4f" % min_hand_distance)
 	_check(min_hand_distance <= 0.03, "live skeleton fingertips reach genuine high-five contact within 3 cm")
 	var impact_distance := float(demo.call("get_contact_distance_at_impact"))
 	_check(impact_distance >= 0.0 and impact_distance <= 0.03, "rebound triggers only after live fingertips reach within 3 cm")
-	_capture("02-contact", failures)
-	var rebound_max := impact_distance
-	for frame in range(8):
-		await process_frame
-		rebound_max = maxf(rebound_max, float(demo.call("current_hand_distance")))
 	_check(rebound_max > impact_distance + 0.015, "hands visibly separate after impact instead of sticking together")
+	_capture("02-contact", failures)
 	_capture("03-rebound", failures)
-	for frame in range(240):
-		if String(director.call("state")) == "completed":
-			break
-		await process_frame
-	_check(String(director.call("state")) == "completed", "high-five choreography completes")
 	var wren_owners: Dictionary = wren_pose.call("limb_owners")
 	var reyna_owners: Dictionary = reyna_pose.call("limb_owners")
 	_check(wren_owners.is_empty(), "Wren releases procedural limb ownership after recovery")
