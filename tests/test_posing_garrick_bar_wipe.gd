@@ -44,8 +44,9 @@ func _start() -> void:
 	controller.configure(actor, Callable(self, "_is_interrupted"), STATION, WIPE_START, WIPE_END)
 	for _frame in range(180):
 		await process_frame
-		if controller.pose_director != null and controller.pose_director.reach_layer != null:
-			break
+		if controller.choreography != null and controller.pose_director != null and controller.pose_director.reach_layer != null:
+			if controller.choreography.state() == "playing" and controller.pose_director.reach_layer.is_reaching(&"right"):
+				break
 
 	_check(controller.choreography != null, "controller creates the shared ChoreographyDirector")
 	_check(controller.pose_director != null, "controller creates PoseDirector on Garrick's real Ara skeleton")
