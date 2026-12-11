@@ -320,7 +320,6 @@ func _load_garment_attachment(garment_id: String) -> bool:
 	if requires_fitted_asset and not _is_verified_fitted_garment(path, garment_id):
 		push_error("Rejected unverified fitted Ara garment: character=%s garment=%s path=%s; fit manifest/status/output hash must match" % [character_id, garment_id, path])
 		return false
-	print("[Ara fitted garment] character=%s garment=%s path=%s" % [character_id, garment_id, path])
 	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":
 		path = GarmentCatalog.get_asset_path("tunic", "male")
 	if not ResourceLoader.exists(path):
@@ -517,8 +516,6 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			var style_id := String(style_appearance.get("garment_style_id", ""))
 			var catalogue_id := style_id if not style_id.is_empty() and not GarmentCatalog.get_garment(style_id).is_empty() else garment_id
 			OutfitFit.mark_fitted(new_attachments[garment_id], body_shape_specs, GarmentCatalog.get_wear_slot(catalogue_id), GarmentCatalog.get_fits_over_slots(catalogue_id))
-		if generated_batch.has("diagnostics"):
-			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
@@ -785,10 +782,6 @@ func apply_player_profile(profile: Dictionary) -> void:
 	var eye_surfaces_tinted := tint_materials("eye", eye_colours.get(str(profile.get("eye_colour", "Brown")), Color("#49301f")))
 	set_meta("skin_surfaces_tinted", skin_surfaces_tinted)
 	set_meta("eye_surfaces_tinted", eye_surfaces_tinted)
-	print("[Ara appearance] asset=%s skin=%s surfaces=%d eyes=%s surfaces=%d" % [
-		loaded_asset_path, skin.to_html(false), skin_surfaces_tinted,
-		str(profile.get("eye_colour", "Brown")), eye_surfaces_tinted
-	])
 	var hair_colour_value := str(profile.get("hair_colour", "Dark brown"))
 	current_hair_colour = Color.from_string(
 		hair_colour_value,
@@ -949,10 +942,6 @@ func _remap_hair_skin_to_skeleton(mesh_instance: MeshInstance3D, source_skeleton
 		remapped_skin.set_bind_pose(bind_index, converted_bind)
 
 	mesh_instance.skin = remapped_skin
-	if fallback_count > 0:
-		print("[Ara hair remap] %s: %d named binds, %d auxiliary binds attached to Head" % [
-			mesh_instance.name, remapped_count, fallback_count
-		])
 	return true
 
 
@@ -1632,11 +1621,8 @@ func apply_npc_parameters(params: Dictionary) -> void:
 		"pronouns": "they/them"
 	}
 	apply_player_profile(profile)
-	var hair_surfaces_tinted := tint_materials("hair", hair_tint)
+	tint_materials("hair", hair_tint)
 	current_hair_colour = hair_tint
-	print("[Ara appearance] NPC hair tint=%s base_surfaces=%d style=%s" % [
-		hair_tint.to_html(false), hair_surfaces_tinted, str(params.get("hair", "short02"))
-	])
 	_apply_appearance_details(params)
 	refresh_portrait()
 
