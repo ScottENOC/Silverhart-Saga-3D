@@ -40,8 +40,9 @@ func _run() -> void:
 	male.gender_presentation = "Masculine"
 	male.progression_mode = "npc"
 	simulation.register_character(male)
-	_check(male.equipped_item_data.is_empty(), "Female-only underwear/skirt allocator must not invent a male starting loadout")
-	_check(male.inventory.is_empty(), "Male starting inventory remains owned by the existing authored loadout path")
+	_check(male.equipped_item_data.has("shirt"), "A supported male NPC should receive an equipped shirt or dress")
+	_check(male.inventory.size() == 1, "A supported male NPC should own the generated starting shirt/dress item")
+	_check(String(male.equipped_item_data.get("shirt", {}).get("garment_visual", "")) in ["tunic", "long_tunic", "fatigue_shirt", "uniform_shirt", "tattered_shirt", "dress"], "Male NPC should receive a supported top garment visual")
 
 	# Legacy random Ara outfits can occupy clothing slots without a fitted GLB.
 	# Keep those items in inventory, but equip catalogue garments with real assets.
@@ -66,7 +67,7 @@ func _run() -> void:
 	simulation.register_character(female)
 	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped briefs on registration")
 	_check(String(female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female NPC should receive the bikini top in the bra slot")
-	_check(not female.equipped_item_data.has("shirt") and not female.equipped_item_data.has("shoes"), "Female NPC should not layer generic outer Ara clothing over the fitted set")
+	_check(female.equipped_item_data.has("shirt") and not female.equipped_item_data.has("shoes"), "Female NPC should receive an outer shirt/dress over the fitted underwear set")
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("skirt", "female")):
 		_check(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female NPC should receive a fitted skirt in its independent slot")
 	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
@@ -168,7 +169,8 @@ func _run() -> void:
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		var player_slider := float(player_fit_sliders.get(slider_name, -1.0))
 		_check(player_slider >= 0.4 and player_slider <= 0.7, "Unspecified player brief slider %s should use the procedural 0.4–0.7 range" % slider_name)
-	_check(not player_start.equipped_item_data.has("shirt") and not player_start.equipped_item_data.has("pants") and player_start.equipped_item_data.has("skirt") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
+	_check(String(player_start.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt" and String(player_start.equipped_item_data.get("shirt", {}).get("garment_appearance", {}).get("colour", "")) == "#777777", "Main character should start wearing a grey shirt")
+	_check(not player_start.equipped_item_data.has("pants") and player_start.equipped_item_data.has("skirt") and not player_start.equipped_item_data.has("armour"), "Unequipped pants and armour must not be visually equipped on the starting player")
 	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
 	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
 
@@ -188,10 +190,12 @@ func _run() -> void:
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		_check(is_equal_approx(float(wren_fit.get(slider_name, -1.0)), 0.4), "Wren's %s brief slider should be authored to 0.4" % slider_name)
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
-	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
+	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt" and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren should wear her matched fatigue shirt over the canonical skirt/swimwear outfit")
+	var wren_shirt_appearance: Dictionary = wren.equipped_item_data.get("shirt", {}).get("garment_appearance", {})
+	_check(String(wren_shirt_appearance.get("material_id", "")) == "solid" and String(wren_shirt_appearance.get("colour", "")) == "#29292d" and is_equal_approx(float(wren_shirt_appearance.get("opacity", 0.0)), 1.0), "Wren's shirt should match her fatigue-pants solid material, colour and opacity")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored swimwear outfit should be protected from bulk NPC allocation")
 	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive fitted bikini briefs during registration")
-	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Registering Wren must not refill her unequipped outer clothing slots")
+	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt" and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Registering Wren should retain her matched fatigue shirt and skirt")
 
 	var companion_overrides := [
 		{"id": "companion_mirabel_quill", "name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1},
