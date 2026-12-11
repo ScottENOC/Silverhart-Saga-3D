@@ -1,6 +1,6 @@
 class_name AraRuntimeGarmentGenerator
 extends RefCounted
-## Builds equipped Ara underwear and skirts directly against the wearer's stored body GLB.
+## Builds equipped Ara clothing directly against the wearer's stored body GLB.
 ## No per-character garment GLBs or body-slider presets are involved.
 
 static func attach_equipped_garment(
@@ -43,7 +43,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt"]:
+		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -235,6 +235,8 @@ static func _build_garment_parts(
 			var expected_bottom_parts: int = 3 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
 			if output.size() - bottom_part_start != expected_bottom_parts:
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
+		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress":
+			return _build_top_parts(body, garment_id, appearance, output)
 		"skirt":
 			var skirt_part_start := output.size()
 			var skirt := AraRuntimeParametricSkirtGeometry.build(body, appearance)
@@ -245,6 +247,42 @@ static func _build_garment_parts(
 			if output.size() - skirt_part_start != 2:
 				return _failure("Parametric skirt assembly omitted the skirt surface or waistband.")
 	return {"ok": not output.is_empty()}
+
+
+static func _build_top_parts(body: AraRuntimeBody, garment_id: String, appearance: Dictionary, output: Array[Dictionary]) -> Dictionary:
+	var partial_value: Variant = appearance.get("top_params", appearance)
+	var partial: Dictionary = partial_value.duplicate(true) if partial_value is Dictionary else {}
+	var params := AraRuntimeTopParams.for_garment(garment_id, partial)
+	var built := AraRuntimeTopBuilder.build(body, params)
+	if not built.get("ok", false):
+		return built
+	var expected_parts: Array = built.get("parts", [])
+	var start := output.size()
+	for part_value in expected_parts:
+		if not part_value is Dictionary:
+			return _failure("Native top builder returned an invalid pattern component.")
+		var source_part: Dictionary = part_value
+		var mesh_value: Variant = source_part.get("mesh", {})
+		if not mesh_value is Dictionary:
+			return _failure("Native top builder returned a component without mesh geometry.")
+		var mesh: Dictionary = mesh_value
+		var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
+		if positions.is_empty() or positions.size() % 3 != 0:
+			return _failure("Native top builder returned an empty or malformed mesh component.")
+		var region := "sleeve" if String(source_part.get("source_garment", "")).contains("sleeve") else "body"
+		var skin_at: PackedFloat32Array = source_part.get("skin_at", positions)
+		if skin_at.size() != positions.size():
+			return _failure("Native top builder component lost its wearer skin lookup positions.")
+		output.append({
+			"mesh": mesh.duplicate(true),
+			"skin_at": skin_at.duplicate(),
+			"region": region,
+			"source_garment": garment_id,
+			"material": _base_material(region, appearance)
+		})
+	if output.size() - start != expected_parts.size():
+		return _failure("Native top assembly omitted one or more torso/sleeve pattern components.")
+	return {"ok": true, "diagnostics": built}
 
 
 static func _append_meshes(output: Array[Dictionary], meshes: Array, region: String, garment_id: String, appearance: Dictionary = {}) -> void:

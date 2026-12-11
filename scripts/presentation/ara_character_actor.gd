@@ -8,6 +8,7 @@ const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
 const POSE_DIRECTOR_SCRIPT = preload("res://scripts/posing/pose_director.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
 const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
+const ARA_RUNTIME_TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
@@ -24,7 +25,7 @@ var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var _last_equipped_item_data: Dictionary = {}
-const RUNTIME_GENERATED_GARMENTS := ["bikini_top", "bikini_bottom", "skirt"]
+const RUNTIME_GENERATED_GARMENTS := ["bikini_top", "bikini_bottom", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -253,6 +254,10 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
 			geometry["bottom_cut"] = appearance.get("bottom_cut", "string")
+		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress":
+			var partial_value: Variant = appearance.get("top_params", appearance)
+			var partial: Dictionary = partial_value.duplicate(true) if partial_value is Dictionary else {}
+			geometry["top_params"] = ARA_RUNTIME_TOP_PARAMS.for_garment(garment_id, partial)
 		"skirt":
 			# These are the exact keys consumed by AraRuntimeParametricSkirtGeometry.
 			# Include every geometry-affecting parameter so changing any tailor
