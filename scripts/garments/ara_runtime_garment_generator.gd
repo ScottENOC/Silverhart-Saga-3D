@@ -1,5 +1,7 @@
 class_name AraRuntimeGarmentGenerator
 extends RefCounted
+
+const ARA_GEOMETRY_CACHE = preload("res://scripts/garments/ara_runtime_garment_geometry_cache.gd")
 ## Builds equipped Ara underwear and skirts directly against the wearer's stored body GLB.
 ## No per-character garment GLBs or body-slider presets are involved.
 
@@ -96,10 +98,22 @@ static func attach_equipped_garments(
 	var geometry_started := Time.get_ticks_usec()
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
+	var final_by_garment: Dictionary = {}
+	var persistent_cache_hits := 0
+	var persistent_cache_misses := 0
 	for garment_variant in garment_appearances.keys():
 		var garment_id := String(garment_variant)
+		var appearance_value: Variant = garment_appearances[garment_variant]
+		var appearance: Dictionary = appearance_value if appearance_value is Dictionary else {}
+		var cache_identity := _persistent_geometry_cache_identity(model_root, body_variant, garment_id, appearance)
+		var cached_parts := ARA_GEOMETRY_CACHE.load_parts(cache_identity)
+		if bool(cached_parts.get("hit", false)):
+			final_by_garment[garment_id] = cached_parts.get("parts", [])
+			persistent_cache_hits += 1
+			continue
+		persistent_cache_misses += 1
 		var built_parts: Array[Dictionary] = []
-		var build_result := _build_garment_parts(body, body_variant, garment_id, garment_appearances[garment_variant], built_parts)
+		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts)
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
 			continue
@@ -107,19 +121,18 @@ static func attach_equipped_garments(
 			raw_parts.append(part)
 			part_garments.append(garment_id)
 	geometry_build_ms = float(Time.get_ticks_usec() - geometry_started) / 1000.0
-	if raw_parts.is_empty():
-		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
 
-	var skin_source: Dictionary = assembled.surface.get("skin_source", {})
-	var spatial_cache: Dictionary = cache.get("skinning_spatial", {})
-	stage_started = Time.get_ticks_usec()
-	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source, spatial_cache)
-	skin_transfer_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
-	cache["skinning_spatial"] = spatial_cache
-	if not transferred.get("ok", false):
-		return _failure(String(transferred.get("error", "Could not transfer garment skin weights to the wearer.")))
+	var transferred := {"ok": true, "spatial_cache_hit": false}
+	if not raw_parts.is_empty():
+		var skin_source: Dictionary = assembled.surface.get("skin_source", {})
+		var spatial_cache: Dictionary = cache.get("skinning_spatial", {})
+		stage_started = Time.get_ticks_usec()
+		transferred = AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source, spatial_cache)
+		skin_transfer_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+		cache["skinning_spatial"] = spatial_cache
+		if not transferred.get("ok", false):
+			return _failure(String(transferred.get("error", "Could not transfer garment skin weights to the wearer.")))
 
-	var final_by_garment: Dictionary = {}
 	stage_started = Time.get_ticks_usec()
 	for part_index in range(raw_parts.size()):
 		var raw_part: Dictionary = raw_parts[part_index]
@@ -140,6 +153,15 @@ static func attach_equipped_garments(
 		if not final_by_garment.has(garment_id):
 			final_by_garment[garment_id] = []
 		final_by_garment[garment_id].append(final_part)
+
+	# Persist complete skinned parts only; never persist scene nodes or rig bindings.
+	for garment_variant in final_by_garment.keys():
+		var garment_id := String(garment_variant)
+		var appearance_value: Variant = garment_appearances.get(garment_id, {})
+		var appearance: Dictionary = appearance_value if appearance_value is Dictionary else {}
+		var cache_identity := _persistent_geometry_cache_identity(model_root, body_variant, garment_id, appearance)
+		if not ARA_GEOMETRY_CACHE.load_parts(cache_identity).get("hit", false):
+			ARA_GEOMETRY_CACHE.save_parts(cache_identity, final_by_garment[garment_id])
 
 	for failed_garment in errors.keys():
 		final_by_garment.erase(String(failed_garment))
@@ -186,6 +208,8 @@ static func attach_equipped_garments(
 			"generated_garments": attachments.size(),
 			"garment_parts": raw_parts.size(),
 			"body_cache_hit": cache_matches,
+			"persistent_geometry_cache_hits": persistent_cache_hits,
+			"persistent_geometry_cache_misses": persistent_cache_misses,
 			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
 			"timings_ms": {
 				"body_extraction": extraction_ms,
@@ -200,6 +224,20 @@ static func attach_equipped_garments(
 			"skin_transfer": transferred
 		}
 	}
+
+
+static func _persistent_geometry_cache_identity(model_root: Node3D, body_variant: String, garment_id: String, appearance: Dictionary) -> String:
+	var body_asset := String(model_root.get_meta("ara_body_asset_identity", ""))
+	var geometry_signature := String(appearance.get("_runtime_cache_geometry_signature", ""))
+	if body_asset.is_empty() or geometry_signature.is_empty():
+		return ""
+	return JSON.stringify({
+		"format": ARA_GEOMETRY_CACHE.CACHE_FORMAT_VERSION,
+		"body_asset": body_asset,
+		"body_variant": body_variant,
+		"garment": garment_id,
+		"geometry": geometry_signature
+	})
 
 
 static func _build_garment_parts(

@@ -164,6 +164,7 @@ func configure(glb_path: String) -> bool:
 	model_root.name = "AraModel"
 	model_root.rotation.y += MODEL_FORWARD_YAW_OFFSET
 	loaded_asset_path = glb_path
+	model_root.set_meta("ara_body_asset_identity", glb_path)
 	if portrait_renderer == null:
 		portrait_renderer = CharacterPortraitRenderer.new()
 		portrait_renderer.name = "PortraitRenderer"
@@ -499,8 +500,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not RUNTIME_GENERATED_GARMENTS.has(garment_id):
 			continue
 		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
-		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
+ 		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
+		appearance_data["_runtime_cache_geometry_signature"] = requested_signature
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
 	if not runtime_requests.is_empty():
@@ -514,7 +516,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			profile_generator_usec = Time.get_ticks_usec() - generator_started
 			var generator_diagnostics: Dictionary = generated_batch.get("diagnostics", {})
 			var generator_timings: Dictionary = generator_diagnostics.get("timings_ms", {})
-			print("GARMENT_GENERATOR_STAGES character=%s requests=%s body_cache_hit=%s skin_cache_hit=%s vertices=%d parts=%d extraction_ms=%.3f body_assembly_ms=%.3f body_model_ms=%.3f geometry_ms=%.3f skin_transfer_ms=%.3f mesh_assembly_ms=%.3f attachment_ms=%.3f internal_total_ms=%.3f" % [character_id, ",".join(runtime_requests.keys()), str(generator_diagnostics.get("body_cache_hit", false)), str(generator_diagnostics.get("skin_bvh_cache_hit", false)), int(generator_diagnostics.get("wearer_skin_vertices", 0)), int(generator_diagnostics.get("garment_parts", 0)), float(generator_timings.get("body_extraction", 0.0)), float(generator_timings.get("body_assembly", 0.0)), float(generator_timings.get("body_model", 0.0)), float(generator_timings.get("geometry_build", 0.0)), float(generator_timings.get("skin_transfer", 0.0)), float(generator_timings.get("mesh_assembly", 0.0)), float(generator_timings.get("attachment", 0.0)), float(generator_timings.get("total", 0.0))])
+			print("GARMENT_GENERATOR_STAGES character=%s requests=%s body_cache_hit=%s skin_cache_hit=%s persistent_geometry_hits=%d persistent_geometry_misses=%d vertices=%d parts=%d extraction_ms=%.3f body_assembly_ms=%.3f body_model_ms=%.3f geometry_ms=%.3f skin_transfer_ms=%.3f mesh_assembly_ms=%.3f attachment_ms=%.3f internal_total_ms=%.3f" % [character_id, ",".join(runtime_requests.keys()), str(generator_diagnostics.get("body_cache_hit", false)), str(generator_diagnostics.get("skin_bvh_cache_hit", false)), int(generator_diagnostics.get("persistent_geometry_cache_hits", 0)), int(generator_diagnostics.get("persistent_geometry_cache_misses", 0)), int(generator_diagnostics.get("wearer_skin_vertices", 0)), int(generator_diagnostics.get("garment_parts", 0)), float(generator_timings.get("body_extraction", 0.0)), float(generator_timings.get("body_assembly", 0.0)), float(generator_timings.get("body_model", 0.0)), float(generator_timings.get("geometry_build", 0.0)), float(generator_timings.get("skin_transfer", 0.0)), float(generator_timings.get("mesh_assembly", 0.0)), float(generator_timings.get("attachment", 0.0)), float(generator_timings.get("total", 0.0))])
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
