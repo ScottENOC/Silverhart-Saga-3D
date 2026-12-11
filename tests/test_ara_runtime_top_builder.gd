@@ -46,7 +46,6 @@ func _run() -> void:
 	body.regions = PackedByteArray()
 	body.face_sizes = PackedByteArray()
 	body.face_verts = PackedInt32Array()
-	body.info = []
 	var side := 24
 	for y_index in range(12):
 		var y := 0.35 + float(y_index) * 0.08
