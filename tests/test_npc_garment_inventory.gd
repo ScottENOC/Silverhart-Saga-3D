@@ -129,7 +129,8 @@ func _run() -> void:
 	authored_none.gender_presentation = "Feminine"
 	var authored_none_profile := {"params": {"top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none"}}
 	_check(not NpcGarmentAllocator.apply_to_state(authored_none, authored_none_profile), "Procedural allocation must skip a profile with explicit clothing omissions")
-	_check(authored_none.equipped_item_data.is_empty() and authored_none.inventory.is_empty(), "Explicitly empty authored clothing slots must remain empty")
+	_check(authored_none.equipped_item_data.has("pants") != authored_none.equipped_item_data.has("skirt"), "Female NPCs with empty authored clothing slots still receive one campaign-default outer bottom")
+	_check(not authored_none.equipped_item_data.has("underTop") and not authored_none.equipped_item_data.has("underBottom"), "Empty authored underwear slots must remain empty")
 
 	var equipped_count := female.equipped_item_data.size()
 	NpcGarmentAllocator.apply_to_state(female)
@@ -181,7 +182,8 @@ func _run() -> void:
 	# Companion overrides are applied by the ordinary NPC registration path.
 	simulation.register_character(wren)
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Wren should have her black bikini top equipped")
-	_check(String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Wren should have her black skirt equipped")
+	_check(String(wren.equipped_item_data.get("pants", {}).get("instance_id", "")) == "wren_parametric_tights", "Wren should have her dedicated ruched tights equipped")
+	_check(not wren.equipped_item_data.has("skirt"), "Wren's authored outfit should not gain a procedural skirt")
 	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#080808", "Wren bikini should use authored near-black")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren bikini should use a plain, standard fabric")
 	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 0.9), "Wren's black bikini should have ten percent transparency")
@@ -189,10 +191,10 @@ func _run() -> void:
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 		_check(is_equal_approx(float(wren_fit.get(slider_name, -1.0)), 0.4), "Wren's %s brief slider should be authored to 0.4" % slider_name)
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
-	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
+	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("instance_id", "")) == "wren_parametric_tights" and not wren.equipped_item_data.has("armour"), "Wren's bikini and ruched tights should be her visible clothing outfit")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored swimwear outfit should be protected from bulk NPC allocation")
 	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive fitted bikini briefs during registration")
-	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Registering Wren must not refill her unequipped outer clothing slots")
+	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("skirt") and String(wren.equipped_item_data.get("pants", {}).get("instance_id", "")) == "wren_parametric_tights", "Registering Wren must preserve her dedicated tights without refilling other outer slots")
 
 	var companion_overrides := [
 		{"id": "companion_mirabel_quill", "name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1},
@@ -226,7 +228,7 @@ func _run() -> void:
 		legacy_wren.equip_inventory_item(String(old_item.instance_id))
 	legacy_wren_simulation.register_character(legacy_wren)
 	_check(String(legacy_wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Restored Wren should be migrated to her black bikini top")
-	_check(String(legacy_wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Restored Wren should be migrated to her black skirt")
+	_check(String(legacy_wren.equipped_item_data.get("pants", {}).get("instance_id", "")) == "wren_parametric_tights", "Restored Wren should be migrated to her dedicated ruched tights")
 	_check(legacy_wren.tags.has("clothing_loadout_locked"), "Restored Wren outfit should be protected from NPC bulk allocation")
 
 	var authored_npc := CampaignCharacterFactory.create_npc_state(
