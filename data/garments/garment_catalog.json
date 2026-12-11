@@ -961,6 +961,46 @@
       ],
       "layer_role": "outer",
       "layer_order": 30
+    },
+    {
+      "id": "tights",
+      "name": "Ara tights",
+      "item_id": "tights",
+      "garment_type": "trousers",
+      "slot": "legwear",
+      "wear_category": "female",
+      "garment_visual": "trousers",
+      "default_material": "solid",
+      "npc_weight": 28,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "legs"
+      ],
+      "layer_role": "underlayer",
+      "layer_order": 20
+    },
+    {
+      "id": "short_tights",
+      "name": "Ara short tights",
+      "item_id": "short_tights",
+      "garment_type": "trousers",
+      "slot": "legwear",
+      "wear_category": "female",
+      "garment_visual": "shorts",
+      "default_material": "solid",
+      "npc_weight": 12,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "upper_legs"
+      ],
+      "layer_role": "underlayer",
+      "layer_order": 20
     }
   ],
   "recipes": {
