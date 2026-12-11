@@ -29,6 +29,8 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 			var fallback_rng := RandomNumberGenerator.new()
 			fallback_rng.seed = _stable_seed(state.id + "_outer_bottom")
 			var fallback_changed := _ensure_one_female_outer_bottom(state, fallback_rng)
+			if state.equipped_item_data.has("skirt"):
+				fallback_changed = _maybe_add_female_legwear(state, fallback_rng) or fallback_changed
 			if state.tags.has("clothing_loadout_authored") or _profile_declares_clothing(npc_profile):
 				return fallback_changed
 	# Authored clothing is otherwise authoritative, including explicitly empty
@@ -50,6 +52,16 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		for slot in ["underBottom", "underTop", "skirt"]:
 			changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	return _apply_companion_overrides(state) or changed
+
+
+## Only a subset of skirt-wearing female NPCs receive an additional tights layer.
+## The stable character seed keeps the decision consistent across saves/spawns.
+static func _maybe_add_female_legwear(state: CharacterState, rng: RandomNumberGenerator) -> bool:
+	if state == null or state.equipped_item_data.has("legwear"):
+		return false
+	if rng.randf() >= 0.32:
+		return false
+	return _ensure_slot(state, "legwear", "female", "female", rng)
 
 
 ## A female NPC wears exactly one default outer bottom. Tights are a separate
