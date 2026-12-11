@@ -265,12 +265,13 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
 			geometry["bottom_cut"] = appearance.get("bottom_cut", "string")
 		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt":
-			for key in ["torso_garment_ease_dm", "torso_garment_hem_depth_dm", "torso_garment_tile", "torso_garment_relax", "torso_garment_lower_fraction", "torso_garment_upper_fraction"]:
+			for key in ["torso_garment_ease_dm", "torso_garment_hem_depth_dm", "torso_garment_tile", "torso_garment_relax", "torso_garment_lower_fraction", "torso_garment_upper_fraction", "torso_garment_sleeves"]:
 				if appearance.has(key):
 					geometry[key] = appearance[key]
 			geometry["torso_garment_ease_dm"] = appearance.get("torso_garment_ease_dm", 0.035)
 			geometry["torso_garment_lower_fraction"] = appearance.get("torso_garment_lower_fraction", 0.06)
 			geometry["torso_garment_upper_fraction"] = appearance.get("torso_garment_upper_fraction", 0.94)
+			geometry["torso_garment_sleeves"] = appearance.get("torso_garment_sleeves", "short" if garment_id in ["tunic", "long_tunic"] else "long")
 		"skirt":
 			# These are the exact keys consumed by AraRuntimeParametricSkirtGeometry.
 			# Include every geometry-affecting parameter so changing any tailor
