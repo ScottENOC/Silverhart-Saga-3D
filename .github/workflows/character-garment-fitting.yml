@@ -2,6 +2,29 @@
 name: Female NPC skirt, bikini-top and brief fitting
 
 on:
+  push:
+    branches: [dev, "feat/**"]
+    paths:
+      - "scripts/characters/garment_catalog.gd"
+      - "scripts/characters/body_shape_morph.gd"
+      - "scripts/characters/garment_layer_fit.gd"
+      - "scripts/characters/outfit_fit.gd"
+      - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/garments/body_shaping.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/simulation/campaign_character_factory.gd"
+      - "scripts/simulation/campaign_clothing_service.gd"
+      - "scripts/simulation/character_creation_rules.gd"
+      - "scripts/simulation/character_state.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "data/garments/garment_catalog.json"
+      - "tests/test_npc_garment_inventory.gd"
+      - "tests/test_starting_clothing.gd"
+      - "tests/test_garment_layering_metadata.gd"
+      - "tests/test_character_equipment_rendering.gd"
+      - "tests/test_campaign_clothing_service.gd"
+      - "tests/test_campaign_merchant_service.gd"
+      - ".github/workflows/character-garment-fitting.yml"
   pull_request:
     branches: [dev]
     paths:
@@ -194,9 +217,9 @@ jobs:
           PY
 
   runtime-clothing-regression:
-    if: always() && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     needs: incremental-npc-fit-batch
-    name: Female clothing allocator and player-start tests
+    name: Runtime clothing allocator, merchant stock and player-start tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -218,4 +241,8 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_garment_layering_metadata.gd
       - name: Test equipped garment rendering and visibility
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
+      - name: Test bra shop stock, purchases and tailoring
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_campaign_clothing_service.gd
+      - name: Test runtime bra purchase through merchant stock
+        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_campaign_merchant_service.gd
 
