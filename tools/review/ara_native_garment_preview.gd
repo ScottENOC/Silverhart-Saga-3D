@@ -269,8 +269,9 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 		return null
 	if character_id == "companion_dagna":
 		# Preview-only shorts assignment on a real production companion body.
-		if state.equipped_item_data.has("pants"):
-			state.unequip_equipment_slot("pants")
+		for lower_slot in ["pants", "skirt"]:
+			if state.equipped_item_data.has(lower_slot):
+				state.unequip_equipment_slot(lower_slot)
 		var shorts_item := ItemCatalog.create_instance("shorts", "preview_companion_dagna_shorts")
 		if shorts_item.is_empty():
 			_fail("Could not create the preview shorts item for Dagna.")
