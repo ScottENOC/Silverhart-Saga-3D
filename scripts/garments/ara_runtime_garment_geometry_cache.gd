@@ -64,7 +64,7 @@ static func _valid_parts(value: Variant) -> bool:
 		var weights: Variant = part.get("weights", null)
 		if not positions is PackedFloat32Array or positions.is_empty() or positions.size() % 3 != 0:
 			return false
-		var count := positions.size() / 3
+		var count: int = int(positions.size() / 3)
 		if not normals is PackedFloat32Array or normals.size() != positions.size():
 			return false
 		if not uvs is PackedFloat32Array or uvs.size() != count * 2:

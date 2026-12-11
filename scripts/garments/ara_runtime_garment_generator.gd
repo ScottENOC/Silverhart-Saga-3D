@@ -1,7 +1,6 @@
 class_name AraRuntimeGarmentGenerator
 extends RefCounted
 
-const ARA_GEOMETRY_CACHE = preload("res://scripts/garments/ara_runtime_garment_geometry_cache.gd")
 ## Builds equipped Ara underwear and skirts directly against the wearer's stored body GLB.
 ## No per-character garment GLBs or body-slider presets are involved.
 
@@ -106,7 +105,7 @@ static func attach_equipped_garments(
 		var appearance_value: Variant = garment_appearances[garment_variant]
 		var appearance: Dictionary = appearance_value if appearance_value is Dictionary else {}
 		var cache_identity := _persistent_geometry_cache_identity(model_root, body_variant, garment_id, appearance)
-		var cached_parts := ARA_GEOMETRY_CACHE.load_parts(cache_identity)
+		var cached_parts := AraRuntimeGarmentGeometryCache.load_parts(cache_identity)
 		if bool(cached_parts.get("hit", false)):
 			final_by_garment[garment_id] = cached_parts.get("parts", [])
 			persistent_cache_hits += 1
@@ -160,8 +159,8 @@ static func attach_equipped_garments(
 		var appearance_value: Variant = garment_appearances.get(garment_id, {})
 		var appearance: Dictionary = appearance_value if appearance_value is Dictionary else {}
 		var cache_identity := _persistent_geometry_cache_identity(model_root, body_variant, garment_id, appearance)
-		if not ARA_GEOMETRY_CACHE.load_parts(cache_identity).get("hit", false):
-			ARA_GEOMETRY_CACHE.save_parts(cache_identity, final_by_garment[garment_id])
+		if not AraRuntimeGarmentGeometryCache.load_parts(cache_identity).get("hit", false):
+			AraRuntimeGarmentGeometryCache.save_parts(cache_identity, final_by_garment[garment_id])
 
 	for failed_garment in errors.keys():
 		final_by_garment.erase(String(failed_garment))
@@ -232,7 +231,7 @@ static func _persistent_geometry_cache_identity(model_root: Node3D, body_variant
 	if body_asset.is_empty() or geometry_signature.is_empty():
 		return ""
 	return JSON.stringify({
-		"format": ARA_GEOMETRY_CACHE.CACHE_FORMAT_VERSION,
+		"format": AraRuntimeGarmentGeometryCache.CACHE_FORMAT_VERSION,
 		"body_asset": body_asset,
 		"body_variant": body_variant,
 		"garment": garment_id,
