@@ -73,7 +73,7 @@ func _run() -> void:
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
 	var female_skirt: Dictionary = female.equipped_item_data.get("skirt", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
-	_check(String(female_top.get("id", "")) == "bra", "Female NPC top garment should use the shared runtime bra visual")
+	_check(String(female_top.get("garment_visual", "")) == "bra", "Female NPC top garment should use the shared runtime bra visual")
 	_check(String(female_bottom.get("id", "")) == "bikini_bottom", "Female NPC bottom garment should be fitted bikini briefs")
 	var fit_sliders: Dictionary = female_bottom.get("garment_appearance", {}).get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
