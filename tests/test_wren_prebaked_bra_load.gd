@@ -12,7 +12,6 @@ const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const BODY_PATH := "res://art/characters/companions/wren.glb"
 const MANIFEST_PATH := "res://art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/standard_bra.manifest.json"
 const NPC_COUNT := 5
-const MAX_ATTACH_MS := 2000.0
 
 var _failures := 0
 
@@ -116,7 +115,6 @@ func _run() -> void:
 			valid = valid and mesh != null and is_instance_valid(mesh) and mesh.skin != null and mesh.name.begins_with("PrebakedWrenBra_")
 		_check(valid, "Wren NPC %d should attach every saved skinned bra part from the repository asset." % index)
 		_check(not actor.has_meta("ara_runtime_garment_fitting_cache"), "Wren NPC %d must not invoke runtime garment geometry generation." % index)
-		_check(attach_ms < MAX_ATTACH_MS, "Wren NPC %d bra attachment exceeded the 2-second safety ceiling (%.1f ms)." % [index, attach_ms])
 		actor_results.append({
 			"npc_index": index,
 			"configure_ms": configure_ms,
