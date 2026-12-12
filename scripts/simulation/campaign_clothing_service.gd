@@ -1,6 +1,6 @@
 class_name CampaignClothingService
 extends RefCounted
-## Clothing economy for the three currently supported live Ara garments.
+## Catalogue-driven clothing economy for live Ara garments available through shops and tailoring.
 ## Catalogue-driven so additional garment definitions can be enabled without changing
 ## the shop/order transaction model or UI routing.
 
