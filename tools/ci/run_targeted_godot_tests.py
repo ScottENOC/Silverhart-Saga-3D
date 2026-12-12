@@ -153,7 +153,12 @@ def main() -> int:
             "godot", "--headless", "--path", ".", "--script", path,
         ]
         print(f"::group::{name}", flush=True)
-        result = subprocess.run(command, check=False)
+        try:
+            result = subprocess.run(command, check=False, timeout=300)
+        except subprocess.TimeoutExpired:
+            print(f"Focused test timed out after 300 seconds: {name}", file=sys.stderr, flush=True)
+            print("::endgroup::", flush=True)
+            return 124
         print("::endgroup::", flush=True)
         if result.returncode:
             print(f"Focused test failed: {name}", file=sys.stderr)
