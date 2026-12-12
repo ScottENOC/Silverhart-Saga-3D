@@ -48,6 +48,8 @@ func _run() -> void:
 	_check(not _has_inventory_instance(male, male_shirt_instance_id), "An equipped shirt should not also be duplicated in carried inventory")
 	var male_shirt_visual := String(male.equipped_item_data.get("shirt", {}).get("garment_visual", ""))
 	_check(male_shirt_visual in ["tunic", "long_tunic", "fatigue_shirt"], "Male NPC should receive a supported ordinary shirt or tunic, never a dress or midriff shirt")
+	for male_shirt_style in GarmentCatalog.get_garments_for_slot("shirt", "unisex", "male"):
+		_check(String(male_shirt_style.get("id", "")) != "dress", "Male NPC shirt candidate pool must exclude dresses")
 
 	# Legacy random Ara outfits can occupy clothing slots without a fitted GLB.
 	# Keep those items in inventory, but equip catalogue garments with real assets.
