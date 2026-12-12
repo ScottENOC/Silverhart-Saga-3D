@@ -506,8 +506,9 @@ func _test_fabric_patterns() -> void:
 			_check(is_equal_approx(runtime_material.roughness, float(GarmentCatalog.get_material(material_id).get("roughness", -1.0))), "%s should use the catalogue %s roughness" % [appearance["name"], material_id])
 			var expected_transparency := BaseMaterial3D.TRANSPARENCY_ALPHA if opacity < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
 			_check(runtime_material.transparency == expected_transparency, "%s should use the correct transparency mode" % appearance["name"])
-	mesh.set_surface_override_material(0, null)
-	mesh.mesh = null
+	# Keep the final generated material attached until the MeshInstance3D is freed.
+	# Clearing an override with a null material trips Godot 4.7 renderer teardown
+	# (Parameter "material" is null) even though the inventory assertions pass.
 	mesh.free()
 
 
