@@ -4,7 +4,7 @@ extends RefCounted
 ## Catalogue-driven so additional garment definitions can be enabled without changing
 ## the shop/order transaction model or UI routing.
 
-const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt"]
+const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "standard_bra", "lace_bra", "fishnet_bra"]
 const ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
 const SHOP_REFRESH_SECONDS := 3.0 * WorldClock.SECONDS_PER_DAY
 const TAILOR_BASE_HOURS := 8.0
@@ -35,10 +35,20 @@ static func stock_for(merchant_id: String, tier: String, world_seconds: float) -
 	rng.seed = _stable_seed(seed_text)
 	var count := 2 if tier == "village" else 3
 	var available := garments.duplicate(true)
+	# Every general-store refresh carries at least one bra, while the remaining
+	# slots retain the ordinary mixed clothing selection.
+	var bra_candidates: Array[Dictionary] = []
+	for candidate in available:
+		if String(candidate.get("garment_type", "")) == "bra":
+			bra_candidates.append(candidate)
+	if not bra_candidates.is_empty():
+		var chosen_bra: Dictionary = bra_candidates[rng.randi_range(0, bra_candidates.size() - 1)]
+		available.erase(chosen_bra)
+		available.insert(0, chosen_bra)
 	for index in range(mini(count, garments.size())):
 		if available.is_empty():
 			available = garments.duplicate(true)
-		var chosen_index := rng.randi_range(0, available.size() - 1)
+		var chosen_index := 0 if index == 0 and not bra_candidates.is_empty() else rng.randi_range(0, available.size() - 1)
 		var garment: Dictionary = available.pop_at(chosen_index)
 		var stock_id := "%s:%d:%s:%d" % [merchant_id, refresh_index, String(garment.get("id", "")), index]
 		if _sold_stock_ids.has(stock_id):
@@ -171,6 +181,9 @@ static func default_tailor_appearance(garment_id: String) -> Dictionary:
 
 static func _shop_appearance(garment: Dictionary, rng: RandomNumberGenerator, tier: String) -> Dictionary:
 	var appearance := ALLOCATOR.make_starting_appearance(garment, "shop_%d" % rng.randi())
+	if String(garment.get("material_selection", "")) == "fixed":
+		appearance["material_id"] = String(garment.get("default_material", "solid"))
+		return validate_appearance(String(garment.get("id", "")), appearance).get("appearance", appearance)
 	var material_ids := GarmentCatalog.get_material_ids()
 	var weighted: Array[String] = []
 	for id in material_ids:
