@@ -9,7 +9,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _test_skirt_length_variation()
-	_test_fabric_patterns()
+	await _test_fabric_patterns()
 	_test_all_female_profiles()
 	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
 	_test_garment_slot_coverage_and_layers()
@@ -444,6 +444,7 @@ func _test_fabric_patterns() -> void:
 		_check(has_transparent_pixels, material_id + " should contain transparent openwork areas")
 
 	var mesh := MeshInstance3D.new()
+	root.add_child(mesh)
 	mesh.mesh = BoxMesh.new()
 	mesh.set_surface_override_material(0, StandardMaterial3D.new())
 	GarmentAppearance.apply_to([mesh], {
@@ -482,7 +483,8 @@ func _test_fabric_patterns() -> void:
 			_check(is_equal_approx(runtime_material.roughness, float(GarmentCatalog.get_material(material_id).get("roughness", -1.0))), "%s should use the catalogue %s roughness" % [appearance["name"], material_id])
 			var expected_transparency := BaseMaterial3D.TRANSPARENCY_ALPHA if opacity < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
 			_check(runtime_material.transparency == expected_transparency, "%s should use the correct transparency mode" % appearance["name"])
-	mesh.free()
+	mesh.queue_free()
+	await process_frame
 
 
 func _test_skirt_length_variation() -> void:
