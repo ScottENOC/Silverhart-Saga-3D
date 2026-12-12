@@ -1835,7 +1835,7 @@ func _show_restore_failure(result: Dictionary) -> void:
 	push_error("Campaign save restore failed; the loaded world is being blocked: %s" % result)
 	var notice := AcceptDialog.new()
 	notice.title = "Save could not be loaded"
-	notice.dialog_text = "This save could not be restored completely. No playable session has been started.\\n\\nReason: %s" % String(result.get("reason", "unknown error"))
+	notice.dialog_text = "This save could not be restored completely. No playable session has been started.\n\nReason: %s" % String(result.get("reason", "unknown error"))
 	add_child(notice)
 	notice.confirmed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
 	notice.canceled.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
