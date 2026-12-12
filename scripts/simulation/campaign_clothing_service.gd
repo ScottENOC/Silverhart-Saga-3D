@@ -88,7 +88,7 @@ static func commission(simulation: WorldSimulation, buyer: CharacterState, garme
 	if simulation == null or buyer == null:
 		return {"ok": false, "reason": "missing_simulation_or_buyer"}
 	var garment := GarmentCatalog.get_garment(garment_id)
-	if garment.is_empty() or not SUPPORTED_VISUALS.has(String(garment.get("garment_visual", ""))):
+	if garment.is_empty() or not SUPPORTED_VISUALS.has(garment_id):
 		return {"ok": false, "reason": "unsupported_garment"}
 	var validated := validate_appearance(garment_id, appearance)
 	if not validated.get("ok", false):
