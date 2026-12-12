@@ -75,11 +75,20 @@ func _run() -> void:
 		# actual outer-bottom slot instead of requiring every wearer to use pants.
 		var outer_slot := "pants" if state.equipped_item_data.has("pants") else "skirt"
 		var outer_item: Dictionary = state.equipped_item_data.get(outer_slot, {})
-		for slot_visual in [
+		var legwear_item: Dictionary = state.equipped_item_data.get("legwear", {})
+		var slot_visuals: Array[Dictionary] = [
 			{"slot": "underTop", "visual": "bikini_top"},
 			{"slot": "underBottom", "visual": "bikini_bottom"},
 			{"slot": outer_slot, "visual": String(outer_item.get("garment_visual", ""))}
-		]:
+		]
+		var lower_layer_covers_briefs := false
+		for lower_item in [outer_item, legwear_item]:
+			var lower_visual := String(lower_item.get("garment_visual", ""))
+			if lower_visual in ["trousers", "shorts"] and AraCharacterActor.is_opaque_fabric(lower_item.get("garment_appearance", {})):
+				lower_layer_covers_briefs = true
+		if not legwear_item.is_empty():
+			slot_visuals.append({"slot": "legwear", "visual": String(legwear_item.get("garment_visual", ""))})
+		for slot_visual in slot_visuals:
 			var slot := String(slot_visual.slot)
 			var visual := String(slot_visual.visual)
 			if visual.is_empty():
@@ -102,7 +111,7 @@ func _run() -> void:
 				if mesh == null or mesh.mesh == null or mesh.skin == null or mesh.skeleton.is_empty():
 					_fail("%s %s attachment is not bound to the wearer's live Skeleton3D/Skin." % [String(wearer_data.name), visual])
 					return
-				var covered := visual == "bikini_bottom" and outer_slot == "pants" and String(outer_item.get("garment_visual", "")) in ["trousers", "shorts"] and AraCharacterActor.is_opaque_fabric(outer_item.get("garment_appearance", {}))
+				var covered := visual == "bikini_bottom" and lower_layer_covers_briefs
 				if mesh.visible == covered:
 					_fail("%s %s attachment has the wrong visibility for the equipped outfit." % [String(wearer_data.name), visual])
 					return
@@ -134,10 +143,14 @@ func _run() -> void:
 			"outer_bottom_instance_id": String(equipped_skirt.get("instance_id", "")),
 			"outer_bottom_style_id": String(equipped_skirt.get("garment_style_id", "")),
 			"outer_bottom_appearance": equipped_skirt.get("garment_appearance", {}).duplicate(true),
+			"legwear": legwear_item.get("id", ""),
+			"legwear_visual": String(legwear_item.get("garment_visual", "")),
+			"legwear_appearance": legwear_item.get("garment_appearance", {}).duplicate(true),
 			"runtime_parts": {
 				"bikini_top": actor.garment_attachments.bikini_top.size(),
 				"bikini_bottom": actor.garment_attachments.bikini_bottom.size(),
-				"outer_bottom": actor.garment_attachments.get(String(equipped_skirt.get("garment_visual", "")), []).size()
+				"outer_bottom": actor.garment_attachments.get(String(equipped_skirt.get("garment_visual", "")), []).size(),
+				"legwear": actor.garment_attachments.get(String(legwear_item.get("garment_visual", "")), []).size() if not legwear_item.is_empty() else 0
 			}
 		})
 		_create_camera(actor.model_root)
@@ -274,6 +287,12 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 	if not NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile):
 		_fail("NPC starting garment allocator did not change inventory for " + character_id)
 		return null
+	if character_id == "mira_ashbrook":
+		if not _equip_preview_skirt_and_legwear(state, "tights"):
+			return null
+	if character_id == "yvette_marlow":
+		if not _equip_preview_skirt_and_legwear(state, "short_tights"):
+			return null
 	if character_id == "companion_dagna":
 		# Preview-only shorts assignment on a real production companion body.
 		for lower_slot in ["pants", "skirt"]:
@@ -319,6 +338,40 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 			_fail("Wren tights are not configured as full-length high-elasticity tights.")
 			return null
 	return state
+
+func _equip_preview_skirt_and_legwear(state: CharacterState, legwear_id: String) -> bool:
+	# Explicit production-body cases prove that tights and short tights remain a
+	# separate underlayer beneath a skirt rather than competing for the outer slot.
+	for slot in ["pants", "skirt", "legwear"]:
+		if state.equipped_item_data.has(slot) and not state.unequip_equipment_slot(slot):
+			_fail("Could not clear %s before layered %s preview." % [slot, legwear_id])
+			return false
+	var skirt_definition := GarmentCatalog.get_garment("skirt")
+	var skirt_item := ItemCatalog.create_instance("skirt", "preview_%s_skirt" % state.id)
+	if skirt_item.is_empty():
+		_fail("Could not create preview skirt for %s." % state.id)
+		return false
+	skirt_item["garment_visual"] = "skirt"
+	skirt_item["garment_style_id"] = "skirt"
+	skirt_item["npc_wear_category"] = "female"
+	skirt_item["garment_appearance"] = NPC_GARMENT_ALLOCATOR.make_starting_appearance(skirt_definition, state.id)
+	if not state.add_inventory_item(skirt_item) or not state.equip_inventory_item(String(skirt_item.get("instance_id", ""))):
+		_fail("Could not equip preview skirt for %s." % state.id)
+		return false
+	var legwear_definition := GarmentCatalog.get_garment(legwear_id)
+	var legwear_item := ItemCatalog.create_instance(legwear_id, "preview_%s_%s" % [state.id, legwear_id])
+	if legwear_definition.is_empty() or legwear_item.is_empty():
+		_fail("Could not create catalogue preview item %s for %s." % [legwear_id, state.id])
+		return false
+	legwear_item["garment_visual"] = String(legwear_definition.get("garment_visual", ""))
+	legwear_item["garment_style_id"] = legwear_id
+	legwear_item["npc_wear_category"] = "female"
+	legwear_item["garment_appearance"] = NPC_GARMENT_ALLOCATOR.make_starting_appearance(legwear_definition, state.id)
+	if not state.add_inventory_item(legwear_item) or not state.equip_inventory_item(String(legwear_item.get("instance_id", ""))):
+		_fail("Could not equip preview %s for %s." % [legwear_id, state.id])
+		return false
+	return true
+
 
 func _has_starting_garment_items(state: CharacterState) -> bool:
 	for slot in ["underTop", "underBottom"]:
