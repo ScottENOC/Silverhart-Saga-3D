@@ -253,7 +253,8 @@ func _ready() -> void:
 		if not saved_multistory_location.is_empty():
 			var restored_location := enter_multistory_location(saved_multistory_location)
 			if not bool(restored_location.get("ok", false)):
-				push_warning("Saved multi-story location could not be restored: %s" % restored_location)
+				_show_restore_failure({"reason": "multistory_location_restore_failed", "details": restored_location})
+				return
 		pending_save_data.clear()
 	_refresh_dwelling_world_presentation()
 	_restore_abandoned_house_guardian_actors()
