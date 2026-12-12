@@ -7,6 +7,7 @@ const VIEW_SIZE := Vector2i(900, 1100)
 const ARA_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const PLAYER_CREATION = preload("res://scripts/simulation/character_creation_rules.gd")
+const CLOTHING_SERVICE = preload("res://scripts/simulation/campaign_clothing_service.gd")
 
 const WEARERS := [
 	{"id": "player", "name": "Player body", "path": "res://art/characters/ara_runtime/ara_player_female_body.glb", "preset": "player"},
@@ -148,6 +149,64 @@ func _run() -> void:
 		camera.queue_free()
 		camera = null
 		actor.queue_free()
+		await process_frame
+
+	# Exercise the new live pants/shorts path on the production player body,
+	# independently of the existing NPC skirt/underwear preview loadouts.
+	for garment_id in ["trousers", "shorts"]:
+		var pants_state := CharacterState.new("pants_preview_" + garment_id, "Pants Preview", Vector2i.ZERO)
+		pants_state.gender_presentation = "Feminine"
+		pants_state.race = "human"
+		var pants_item := ItemCatalog.create_instance(garment_id, "preview_" + garment_id)
+		if pants_item.is_empty():
+			_fail("Missing inventory item definition for live %s preview." % garment_id)
+			return
+		pants_item["garment_visual"] = garment_id
+		pants_item["garment_style_id"] = garment_id
+		pants_item["garment_appearance"] = CLOTHING_SERVICE.default_tailor_appearance(garment_id)
+		if not pants_state.add_inventory_item(pants_item) or not pants_state.equip_inventory_item(String(pants_item.get("instance_id", ""))):
+			_fail("Could not equip live %s preview item." % garment_id)
+			return
+		var pants_actor := ARA_ACTOR.new() as AraCharacterActor
+		pants_actor.name = "Preview_" + garment_id
+		pants_actor.character_id = "player"
+		pants_actor.body_variant = "female"
+		stage.add_child(pants_actor)
+		if not pants_actor.configure(String(WEARERS[0].path)):
+			_fail("Could not load the production player body for %s preview." % garment_id)
+			return
+		pants_actor.apply_player_profile({
+			"name": "Pants Preview", "body_variant": "female", "gender_presentation": "Feminine",
+			"muscle": 0.5, "weight": 0.5, "height": 0.5, "proportions": 0.5
+		})
+		pants_actor.apply_equipment_visuals(pants_state.equipped_item_data)
+		await process_frame
+		var pants_meshes: Array = pants_actor.garment_attachments.get(garment_id, [])
+		if pants_meshes.is_empty():
+			_fail("Production player body generated no live %s attachment." % garment_id)
+			return
+		for mesh_value in pants_meshes:
+			var pants_mesh := mesh_value as MeshInstance3D
+			if pants_mesh == null or pants_mesh.mesh == null or pants_mesh.skin == null or pants_mesh.skeleton.is_empty() or not pants_mesh.visible:
+				_fail("Live %s preview is not visibly attached to the production player's skeleton." % garment_id)
+				return
+		_create_camera(pants_actor.model_root)
+		for view in ["front", "right"]:
+			_position_camera(view)
+			await process_frame
+			await process_frame
+			var pants_image := root.get_texture().get_image()
+			var pants_filename := "player-%s-%s.png" % [garment_id, view]
+			if pants_image == null or pants_image.is_empty() or pants_image.save_png(output_absolute.path_join(pants_filename)) != OK:
+				_fail("Could not render production-body %s preview (%s)." % [garment_id, view])
+				return
+			report["renders"].append(pants_filename)
+			report["pants_previews"] = report.get("pants_previews", [])
+			report["pants_previews"].append({"garment": garment_id, "view": view, "runtime_parts": pants_meshes.size()})
+			print("ARA_LIVE_PANTS_RENDER_OK garment=%s view=%s path=%s" % [garment_id, view, pants_filename])
+		camera.queue_free()
+		camera = null
+		pants_actor.queue_free()
 		await process_frame
 
 	report["status"] = "inventory_to_runtime_equipment_rendered_on_all_female_body_glbs"
