@@ -1,0 +1,45 @@
+{
+	"appearance": {
+		"colour": "#29292d",
+		"colour_id": "black",
+		"fit_sliders": {
+			"compression": 0.18,
+			"coverage": 0.78,
+			"firmness": 0.55,
+			"shoulder_strap_cm": 2.0,
+			"strapless": false,
+			"support": 0.72
+		},
+		"material_id": "solid",
+		"opacity": 1.0,
+		"regions": {
+			"band": {
+				"colour": "#29292d",
+				"colour_id": "black",
+				"material_id": "solid",
+				"opacity": 1.0
+			},
+			"cups": {
+				"colour": "#29292d",
+				"colour_id": "black",
+				"material_id": "solid",
+				"opacity": 1.0
+			},
+			"straps": {
+				"colour": "#29292d",
+				"colour_id": "black",
+				"material_id": "solid",
+				"opacity": 1.0
+			}
+		}
+	},
+	"body_asset": "res://art/characters/companions/wren.glb",
+	"body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
+	"character": "companion_wren_talbot",
+	"garment_style": "standard_bra",
+	"generator": "AraRuntimeGarmentGenerator",
+	"generator_revision": "dev-bra-foundation",
+	"geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"fit_sliders\":{\"compression\":0.18,\"coverage\":0.78,\"firmness\":0.55,\"shoulder_strap_cm\":2.0,\"strapless\":false,\"support\":0.72},\"garment\":\"bra\"}",
+	"mesh_parts": 10,
+	"schema": 1
+}

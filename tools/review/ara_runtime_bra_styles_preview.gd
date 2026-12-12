@@ -30,7 +30,9 @@ func _run() -> void:
 		return
 	actor = ACTOR_SCRIPT.new() as AraCharacterActor
 	actor.name = "BraStyleReviewWren"
-	actor.character_id = "companion_wren_talbot"
+	# Keep Wren's production body, but bypass her fixed standard-bra prebake so
+	# this preview exercises the general runtime generator for all three styles.
+	actor.character_id = "bra_style_validation_wren"
 	actor.body_variant = "female"
 	stage.add_child(actor)
 	if not actor.configure(WREN_BODY):
@@ -48,7 +50,13 @@ func _run() -> void:
 			_fail("Missing bra catalogue entry: " + style_id)
 			return
 		var appearance := _make_appearance(entry, material_id, String(style.colour))
-		var item := {"id": String(entry.get("item_id", style_id)), "garment_visual": "bra", "garment_style_id": style_id, "garment_appearance": appearance}
+		var item := ItemCatalog.create_instance(String(entry.get("item_id", style_id)), "bra_review_%s" % style_id)
+		if item.is_empty():
+			_fail("Could not create the actual inventory item for " + style_id)
+			return
+		item["garment_visual"] = "bra"
+		item["garment_style_id"] = style_id
+		item["garment_appearance"] = appearance
 		actor.apply_equipment_visuals({"underTop": item})
 		await process_frame
 		await process_frame
@@ -90,7 +98,7 @@ func _run() -> void:
 	print("ARA_BRA_STYLE_PREVIEW_OK styles=%d renders=%d" % [report.styles.size(), report.renders.size()])
 	quit(0)
 func _make_appearance(entry: Dictionary, material_id: String, colour: String) -> Dictionary:
-	var appearance := NPC_GARMENT_ALLOCATOR.make_starting_appearance(entry, "companion_wren_talbot")
+	var appearance := NPC_GARMENT_ALLOCATOR.make_starting_appearance(entry, "bra_style_validation_wren")
 	appearance["material_id"] = material_id
 	appearance["colour"] = colour
 	appearance["opacity"] = 1.0

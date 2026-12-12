@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   benchmark:
-    name: Cold, warm and equipment-change generation across companions
+    name: Runtime generation for companions without a matching prebake
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
