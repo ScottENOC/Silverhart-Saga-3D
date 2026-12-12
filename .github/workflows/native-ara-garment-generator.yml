@@ -91,7 +91,7 @@ jobs:
       - name: Test developer tailor and clothing service delivery
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_clothing_service.gd
       - name: Test female NPC outer-bottom allocation and authored outfit preservation
-        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --verbose --path . --script res://tests/test_npc_garment_inventory.gd
       - name: Test pants fit controls invalidate runtime meshes
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_tailor_runtime_controls.gd
       - name: Test Godot mesh winding at the native garment adapter
