@@ -4,7 +4,7 @@ extends RefCounted
 ## Catalogue-driven so additional garment definitions can be enabled without changing
 ## the shop/order transaction model or UI routing.
 
-const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "standard_bra", "lace_bra", "fishnet_bra"]
+const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "trousers", "shorts", "standard_bra", "lace_bra", "fishnet_bra"]
 const ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
 const SHOP_REFRESH_SECONDS := 3.0 * WorldClock.SECONDS_PER_DAY
 const TAILOR_BASE_HOURS := 8.0
@@ -156,7 +156,15 @@ static func validate_appearance(garment_id: String, appearance: Dictionary) -> D
 	canonical["colour_id"] = String(canonical.get("colour_id", "custom"))
 	canonical["opacity"] = clampf(float(canonical.get("opacity", 1.0)), 0.0, 1.0)
 	canonical["regions"] = _regions_for(garment, canonical)
-	if garment_id == "bikini_bottom":
+	if garment_id in ["trousers", "shorts"]:
+		var fit: Dictionary = canonical.get("fit_sliders", {})
+		for key in ["top", "length", "seat_fit", "thigh_fit", "calf_fit", "hem_fit"]:
+			var default_value := 0.3 if key == "length" and garment_id == "shorts" else (1.0 if key == "length" else 0.5)
+			fit[key] = clampf(float(fit.get(key, default_value)), 0.0, 1.25 if key == "length" else 1.0)
+		canonical["fit_sliders"] = fit
+		canonical["elasticity"] = clampf(float(canonical.get("elasticity", 0.5)), 0.0, 1.0)
+		canonical["back_ruching"] = clampf(float(canonical.get("back_ruching", 0.0)), 0.0, 1.0)
+	elif garment_id == "bikini_bottom":
 		var fit: Dictionary = canonical.get("fit_sliders", {})
 		for key in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 			fit[key] = clampf(float(fit.get(key, 0.5)), 0.0, 1.0)

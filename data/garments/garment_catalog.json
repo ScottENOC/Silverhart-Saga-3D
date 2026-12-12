@@ -648,6 +648,31 @@
       "layer_order": 30
     },
     {
+      "id": "shorts",
+      "name": "Shorts",
+      "item_id": "shorts",
+      "garment_type": "shorts",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "garment_visual": "shorts",
+      "assets": {
+        "female": "",
+        "male": ""
+      },
+      "default_material": "solid",
+      "npc_weight": 0,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "hips",
+        "legs"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
+    },
+    {
       "id": "bikini_top",
       "name": "Bikini top",
       "item_id": "bikini_top",
