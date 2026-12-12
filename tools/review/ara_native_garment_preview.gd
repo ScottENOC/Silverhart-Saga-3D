@@ -164,6 +164,11 @@ func _run() -> void:
 		pants_item["garment_visual"] = garment_id
 		pants_item["garment_style_id"] = garment_id
 		pants_item["garment_appearance"] = CLOTHING_SERVICE.default_tailor_appearance(garment_id)
+		var pants_appearance: Dictionary = pants_item["garment_appearance"]
+		var pants_fit: Dictionary = pants_appearance.get("fit_sliders", {})
+		pants_fit["length"] = 0.3 if garment_id == "shorts" else 0.88
+		pants_appearance["fit_sliders"] = pants_fit
+		pants_item["garment_appearance"] = pants_appearance
 		if not pants_state.add_inventory_item(pants_item) or not pants_state.equip_inventory_item(String(pants_item.get("instance_id", ""))):
 			_fail("Could not equip live %s preview item." % garment_id)
 			return
