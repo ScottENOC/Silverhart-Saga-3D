@@ -61,6 +61,24 @@ func _run() -> void:
 	assert(float(under_skirt.diagnostics.waist_ease) <= 0.01, "Tights under a skirt must not use trouser wearing ease that pushes them through the skirt shell.")
 	var expected_skirt_top := 5.0 * 0.135 + 0.035 + 5.0 * 0.135 * 0.8 + 0.045
 	assert(float(under_skirt.diagnostics.waist_y) < expected_skirt_top - 0.02, "Tights waistband must remain below the skirt waistband with a cover margin.")
+
+	var short_under_skirt := AraRuntimeParametricPantsGeometry.build(body, {
+		"fit_sliders": {"length": 0.51, "top": 0.64},
+		"under_skirt": true,
+		"under_skirt_top": 0.54,
+		"under_skirt_length_ratio": 0.5,
+		"under_skirt_cover_hem": true
+	})
+	assert(bool(short_under_skirt.get("ok", false)), String(short_under_skirt.get("error", "short tights under skirt build failed")))
+	var hip_y := float(body.landmarks.get("hip_y", 0.0))
+	var torso_span := float(body.landmarks.get("neck_y", 0.0)) - hip_y
+	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
+	var skirt_top_y := hip_y + torso_span * lerpf(0.135, 0.27, 0.54) + lerpf(0.125, 0.2, 0.54)
+	var skirt_length_cm := maxf(32.0, (hip_y - ankle_y) / 0.1 * 0.5)
+	var expected_skirt_hem_y := maxf(ankle_y - 0.8, skirt_top_y - skirt_length_cm * 0.1)
+	assert(is_equal_approx(float(short_under_skirt.diagnostics.under_skirt_hem_y), expected_skirt_hem_y), "Short tights must use the skirt generator's actual hem calculation.")
+	assert(float(short_under_skirt.diagnostics.hem_y) > expected_skirt_hem_y + 0.02, "Short tights must terminate above the skirt hem so they cannot protrude below it.")
+
 	var ruched := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 1.0}, "back_ruching": 1.0})
 	assert(bool(ruched.get("ok", false)), String(ruched.get("error", "ruched trouser build failed")))
 	var gathered: PackedFloat32Array = ruched.parts[0].mesh.positions
