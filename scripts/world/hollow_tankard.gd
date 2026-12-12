@@ -202,35 +202,80 @@ func _save_manager_service() -> Node:
 	return get_node_or_null("/root/SaveManager")
 
 func _ready() -> void:
+	var _ready_profile_usec := Time.get_ticks_usec()
 	_create_materials()
+	_profile_ready_step("materials", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_lighting()
+	_profile_ready_step("lighting", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	ambient_dialogue_presenter = CampaignAmbientDialoguePresenter.new()
 	ambient_dialogue_presenter.name = "CampaignAmbientDialoguePresenter"
 	add_child(ambient_dialogue_presenter)
+	_profile_ready_step("ambient_dialogue_presenter", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	spell_vfx = SPELL_VFX_SCRIPT.new() as Node3D
 	spell_vfx.name = "SpellVisualEffects"
 	add_child(spell_vfx)
+	_profile_ready_step("spell_vfx", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_configure_location_simulation()
+	_profile_ready_step("location_simulation", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_register_campaign_quest_content()
+	_profile_ready_step("quest_content", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	campaign_faction_simulation = CAMPAIGN_FACTION_SIMULATION_SCRIPT.new() as CampaignFactionSimulation
+	_profile_ready_step("faction_simulation", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_present_interior_layout()
+	_profile_ready_step("interior_layout", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	movement_controller = WORLD_PLAYER_MOVEMENT_CONTROLLER.new()
 	movement_controller.name = "WorldPlayerMovementController"
 	add_child(movement_controller)
 	movement_controller.configure(simulation, self, tile_mesh, path_material, Callable(self, "_hex_world_position"), active_character_id)
+	_profile_ready_step("movement_controller_configure", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_wilderness_gatherable_grove()
+	_profile_ready_step("gatherable_grove", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_characters()
+	_profile_ready_step("characters", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_party_reaction_world_adapter()
+	_profile_ready_step("party_reaction_adapter", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_world_loot_presenter()
+	_profile_ready_step("world_loot", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_regional_world_runtime_host()
+	_profile_ready_step("regional_runtime", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_garrick_bar_wipe_activity()
+	_profile_ready_step("garrick_activity", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_household_world_service()
+	_profile_ready_step("household_service", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_reyna_shelter()
+	_profile_ready_step("reyna_shelter", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_capture_initial_character_baselines()
+	_profile_ready_step("character_baselines", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_camera()
+	_profile_ready_step("camera", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_camp_presentation()
+	_profile_ready_step("camp_presentation", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_hud()
+	_profile_ready_step("hud", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	_create_camp_lifecycle_controller()
+	_profile_ready_step("camp_lifecycle", _ready_profile_usec)
+	_ready_profile_usec = Time.get_ticks_usec()
 	if not simulation.camp_night_encounter_resolved.is_connected(_on_camp_night_encounter_resolved):
 		simulation.camp_night_encounter_resolved.connect(_on_camp_night_encounter_resolved)
 	ambient_chatter = AMBIENT_CHATTER_SCRIPT.new() as AmbientChatter
@@ -265,6 +310,10 @@ func _ready() -> void:
 		if save_manager != null:
 			save_manager.call("save_autosave", _build_save_snapshot())
 		_run_opening_sequence()
+
+func _profile_ready_step(stage: String, started_usec: int) -> void:
+	print("[StartupProfile] HollowTankard.%s: %.1f ms" % [stage, float(Time.get_ticks_usec() - started_usec) / 1000.0])
+
 
 func _register_campaign_quest_content() -> void:
 	campaign_quest_service = CAMPAIGN_QUEST_SERVICE_SCRIPT.new() as CampaignQuestService
@@ -1101,6 +1150,8 @@ func _create_regional_world_runtime_host() -> void:
 		regional_world_runtime_host = null
 
 func _create_characters() -> void:
+	var characters_started_usec := Time.get_ticks_usec()
+	var starting_actor_count := actor_by_id.size()
 	starting_loadouts = _load_starting_loadouts()
 	# Player and NPCs use the shared gendered Ara base mesh.
 	_spawn_character("player", String(player_profile.get("name", "Adventurer")), HOLLOWMERE_PLACEMENTS.PLAYER_START_HEX, true)
@@ -1141,6 +1192,7 @@ func _create_characters() -> void:
 	if bool(wolf_result.get("ok", false)):
 		_spawn_farmstead_dire_wolf()
 	_refresh_tavern_floor_presentation()
+	print("[StartupProfile] HollowTankard.character_manifest: actors_added=%d total_actors=%d elapsed=%.1f ms" % [actor_by_id.size() - starting_actor_count, actor_by_id.size(), float(Time.get_ticks_usec() - characters_started_usec) / 1000.0])
 
 
 func _process_party_reaction_privacy() -> void:
@@ -1409,6 +1461,7 @@ func _load_starting_loadouts() -> Dictionary:
 
 
 func _spawn_character(id: String, display_name: String, hex: Vector2i, is_player: bool = false, ara_model_id: String = "", npc_profile: Dictionary = {}) -> void:
+	var spawn_started_usec := Time.get_ticks_usec()
 	var spawn_hex := _find_valid_spawn_hex(hex)
 	CampaignCharacterSpawner.spawn_character(
 		simulation,
@@ -1425,6 +1478,7 @@ func _spawn_character(id: String, display_name: String, hex: Vector2i, is_player
 		npc_profile,
 		_ambient_role_for_id(id)
 	)
+	print("[StartupProfile] character_spawn id=%s elapsed=%.1f ms" % [id, float(Time.get_ticks_usec() - spawn_started_usec) / 1000.0])
 
 func _create_camera() -> void:
 	camera_rig = OrbitCameraRig.new()
