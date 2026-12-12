@@ -108,14 +108,17 @@ static func resolve_overlaps(specs: Array) -> void:
 		for i in range(specs.size()):
 			if i != best:
 				specs[i][key] = 0.0
-	var tightest: Dictionary = {}
-	for spec in specs:
-		var waist: Dictionary = spec.get("waist", {})
-		if not waist.is_empty() and (tightest.is_empty() or float(waist.cinch) > float(tightest.waist.cinch)):
-			tightest = spec
-	for spec in specs:
-		if spec != tightest:
-			spec.erase("waist")
+	var tightest_index := -1
+	var tightest_cinch := -1.0
+	for i in range(specs.size()):
+		var waist: Dictionary = specs[i].get("waist", {})
+		var cinch := float(waist.get("cinch", 0.0))
+		if not waist.is_empty() and cinch > tightest_cinch:
+			tightest_index = i
+			tightest_cinch = cinch
+	for i in range(specs.size()):
+		if i != tightest_index:
+			specs[i].erase("waist")
 
 static func make_spec(surface: Dictionary, support: float, compression: float, firmness: float = 0.5) -> Dictionary:
 	var coords: PackedFloat32Array = surface.get("coords", PackedFloat32Array())
