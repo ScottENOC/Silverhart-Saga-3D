@@ -250,9 +250,12 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 			"body_variant": "female",
 			"gender_presentation": "Feminine"
 		}, character_id, Vector2i.ZERO)
-		# Character creation keeps its authored starting outfit rules. Add a
-		# dedicated preview trousers item so this harness exercises the new pants
-		# slot without changing the player's actual starting equipment.
+		# The player's authored starting outfit includes a skirt. This diagnostic
+		# wearer exercises the trousers path instead, so unequip (but retain in
+		# inventory) the skirt before adding the preview-only trousers item.
+		if player_state.equipped_item_data.has("skirt") and not player_state.unequip_equipment_slot("skirt"):
+			_fail("Could not unequip the player's starting skirt for the trousers preview.")
+			return null
 		var pants_item := ItemCatalog.create_instance("trousers", "preview_%s_trousers" % character_id)
 		if pants_item.is_empty():
 			_fail("Could not create preview trousers for the player body.")
