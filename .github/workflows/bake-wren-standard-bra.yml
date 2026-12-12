@@ -1,0 +1,67 @@
+name: Bake Wren standard bra once
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "scripts/garments/ara_prebaked_wren_bra.gd"
+      - "tools/bake_wren_standard_bra.gd"
+      - "art/characters/companions/wren.glb"
+      - ".github/workflows/bake-wren-standard-bra.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wren-standard-bra-prebake-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    name: Generate and commit Wren's fitted standard bra
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import production character assets
+        run: godot --headless --editor --path . --quit
+      - name: Bake Wren's standard black bra once
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=5s 900s godot --headless --path . --script res://tools/bake_wren_standard_bra.gd 2>&1 | tee wren-bra-prebake.log
+      - name: Commit generated geometry and fit manifest to this branch
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/standard_bra.tscn
+          git add art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/standard_bra.manifest.json
+          if git diff --cached --quiet; then
+            echo "Prebaked geometry is already current; no commit required."
+          else
+            git commit -m "Bake Wren's fitted black standard bra"
+            git push origin "HEAD:${TARGET_BRANCH}"
+          fi
+      - name: Upload bake diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: wren-standard-bra-prebake-${{ github.run_number }}
+          path: |
+            wren-bra-prebake.log
+            art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/
+          if-no-files-found: warn
+          retention-days: 30
