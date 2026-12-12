@@ -98,6 +98,12 @@ func _run() -> void:
 			_check(String(legwear.get("garment_style_id", "")) in ["tights", "short_tights"], "Independent legwear should be full tights or short tights")
 			_check(String(legwear.get("equipment_slot", "")) == "legwear", "Tights should occupy their own equipment slot")
 	_check(legwear_count > 0, "Deterministic NPC sampling should produce some skirt-and-tights combinations")
+	var short_tights_appearance := NpcGarmentAllocator.make_starting_appearance(GarmentCatalog.get_garment("short_tights"), "short_tights_length_regression")
+	var short_tights_length := float(short_tights_appearance.get("fit_sliders", {}).get("length", -1.0))
+	_check(short_tights_length >= 0.32 and short_tights_length <= 0.52, "Short tights should use the same short hem range as shorts, not full-length trousers")
+	var full_tights_appearance := NpcGarmentAllocator.make_starting_appearance(GarmentCatalog.get_garment("tights"), "full_tights_length_regression")
+	var full_tights_length := float(full_tights_appearance.get("fit_sliders", {}).get("length", -1.0))
+	_check(full_tights_length >= 0.88 and full_tights_length <= 1.18, "Full tights should retain the full-length trousers range")
 
 
 	var dwarf_female := CharacterState.new("dwarf_female_test", "Dwarf Test", Vector2i.ZERO)
