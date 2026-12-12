@@ -24,8 +24,9 @@ var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
+var body_shape_signature: String = ""
 var _last_equipped_item_data: Dictionary = {}
-const RUNTIME_GENERATED_GARMENTS := ["bikini_top", "bikini_bottom", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]
+const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -91,6 +92,7 @@ func configure(glb_path: String) -> bool:
 		remove_child(animation_source_root)
 		animation_source_root.queue_free()
 	model_root = null
+	body_shape_signature = ""
 	animation_source_root = null
 	skeleton_retargeter = null
 	animation_player = null
@@ -250,6 +252,11 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
+		"bra":
+			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
+			for key in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "strapless"]:
+				if appearance.has(key):
+					geometry[key] = appearance[key]
 		"bikini_bottom":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
@@ -286,6 +293,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["skirt_top_ease_ratio"] = appearance.get("skirt_top_ease_ratio", 0.006)
 			geometry["skirt_profile"] = appearance.get("skirt_profile", [])
 			geometry["skirt_slits"] = appearance.get("skirt_slits", [])
+	geometry["body_shape_signature"] = body_shape_signature
 	return JSON.stringify(geometry)
 
 
@@ -441,7 +449,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			var garment_id := _garment_asset_id(garment_visual)
 			if not visible_garments.has(garment_id):
 				visible_garments.append(garment_id)
-			garment_appearances[garment_id] = item.get("garment_appearance", {})
+			var appearance_value: Variant = item.get("garment_appearance", {})
+			var appearance: Dictionary = appearance_value.duplicate(true) if appearance_value is Dictionary else {}
+			if garment_id == "bra":
+				appearance["garment_style_id"] = _safe_text(item.get("garment_style_id", item_id))
+			garment_appearances[garment_id] = appearance
 			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
 			"armour":
@@ -455,6 +467,17 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				offhand_id = item_id
 			"helmet":
 				helmet_id = item_id
+
+	# Recompute the body from the currently equipped shaping garments before
+	# generating clothing. Refresh restores pristine meshes before applying a new
+	# shape, so equipment changes never accumulate deformation.
+	var previous_body_shape_signature := body_shape_signature
+	if model_root != null and is_instance_valid(model_root):
+		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
+	else:
+		body_shape_signature = ""
+	if previous_body_shape_signature != body_shape_signature and has_meta("ara_runtime_garment_fitting_cache"):
+		remove_meta("ara_runtime_garment_fitting_cache")
 
 	# Reset previous attachments first. A failed/missing replacement must never
 	# hide the source garment and leave a character naked.
@@ -575,7 +598,10 @@ func set_equipment_stowed(slot: String, stowed: bool) -> bool:
 
 
 func _garment_asset_id(value: String) -> String:
-	return value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	var normalized := value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	if normalized in ["halter_bra_lace", "halter_bra_fishnet"]:
+		return "bra"
+	return normalized
 
 func _is_known_garment_surface(label: String) -> bool:
 	for garment_id in GARMENT_VISUALS:

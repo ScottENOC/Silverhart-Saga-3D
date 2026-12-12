@@ -43,7 +43,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]:
+		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -200,6 +200,17 @@ static func _build_garment_parts(
 	output: Array[Dictionary]
 ) -> Dictionary:
 	match garment_id:
+		"bra":
+			var bra := AraRuntimeBraGeometry.build(body, body_variant, appearance)
+			if not bra.get("ok", false):
+				return bra
+			for part_value in bra.get("parts", []):
+				if not part_value is Dictionary:
+					return _failure("Bra generator returned an invalid component.")
+				var part: Dictionary = part_value
+				_append_mesh(output, part.get("mesh", {}), String(part.get("region", "cups")), garment_id, PackedFloat32Array(), appearance)
+			if output.is_empty():
+				return _failure("Bra generator produced no mesh components.")
 		"bikini_top":
 			var top_part_start := output.size()
 			var top := AraRuntimeBikiniTopGeometry.build(body, body_variant)
