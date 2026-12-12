@@ -8,6 +8,7 @@ on:
       - "scripts/simulation/npc_garment_allocator.gd"
       - "scripts/garments/ara_prebaked_wren_bra.gd"
       - "tools/bake_wren_standard_bra.gd"
+      - "tests/test_wren_prebaked_bra_load.gd"
       - "art/characters/companions/wren.glb"
       - ".github/workflows/bake-wren-standard-bra.yml"
   workflow_dispatch:
@@ -40,6 +41,10 @@ jobs:
         run: |
           set -o pipefail
           timeout --signal=TERM --kill-after=5s 900s godot --headless --path . --script res://tools/bake_wren_standard_bra.gd 2>&1 | tee wren-bra-prebake.log
+      - name: Test Wren startup, five prebaked NPCs and save/load restoration
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=5s 900s godot --headless --path . --script res://tests/test_wren_prebaked_bra_load.gd 2>&1 | tee wren-bra-load-test.log
       - name: Commit generated geometry and fit manifest to this branch
         if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
         env:
@@ -62,6 +67,7 @@ jobs:
           name: wren-standard-bra-prebake-${{ github.run_number }}
           path: |
             wren-bra-prebake.log
+            wren-bra-load-test.log
             art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/
           if-no-files-found: warn
           retention-days: 30
