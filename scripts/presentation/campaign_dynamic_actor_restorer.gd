@@ -14,7 +14,7 @@ const CHARACTER_REGISTRY := preload("res://scripts/world/campaign2_character_def
 static func dynamic_character_ids(character_diffs: Dictionary, dynamic_records: Dictionary, baselines: Dictionary) -> Array[String]:
 	var ids: Array[String] = []
 	for key_variant in character_diffs.keys():
-		var character_id := String(key_variant)
+		var character_id := CHARACTER_REGISTRY.canonical_character_id(String(key_variant))
 		var diff: Variant = character_diffs[key_variant]
 		if not diff is Dictionary or not diff.get("__full_record", null) is Dictionary:
 			continue
@@ -22,7 +22,7 @@ static func dynamic_character_ids(character_diffs: Dictionary, dynamic_records: 
 			continue
 		ids.append(character_id)
 	for key_variant in dynamic_records.keys():
-		var character_id := String(key_variant)
+		var character_id := CHARACTER_REGISTRY.canonical_character_id(String(key_variant))
 		if baselines.has(character_id) or ids.has(character_id):
 			continue
 		ids.append(character_id)
@@ -95,6 +95,8 @@ static func _create_actor(state: CharacterState, registry: Campaign2CharacterDef
 		if String(definition.get("profile_kind", "")) == "monster_npc":
 			return MONSTER_FACTORY.create_actor(state, String(definition.get("monster_type", state.race)))
 		return CHARACTER_FACTORY.create_settlement_actor(definition, world_position, state)
+	if state.race.to_lower() in ["goblin", "elite_goblin", "spider", "cave_spider", "dragon", "dragon_young", "wolf_rider_goblin", "troll", "ogre"]:
+		return MONSTER_FACTORY.create_actor(state, state.race)
 
 	var profile := NPC_PROFILES.create_profile(state.id, state.display_name, "villager")
 	var params: Dictionary = profile.get("params", {})
