@@ -24,6 +24,7 @@ on:
       - "tests/test_ara_runtime_parametric_pants_geometry.gd"
       - "tests/test_campaign_pants_clothing_service.gd"
       - "scripts/simulation/campaign_clothing_service.gd"
+      - "scripts/ui/dev_tailor_panel.gd"
       - "data/garments/garment_catalog.json"
       - "data/items/item_definitions.json"
       - "tests/test_ara_runtime_cord_geometry.gd"
