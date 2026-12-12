@@ -33,6 +33,8 @@ func _run() -> void:
 	var mesh: Dictionary = full.parts[0].mesh
 	assert(_boundary_loops(mesh) == 3, "Only the waist and two hems may be open; no seat or crotch gaps.")
 	assert(float(full.diagnostics.waist_y) > 0.0, "The waistband must sit above the hip joint.")
+	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
+	assert(is_equal_approx(float(full.diagnostics.hem_y), ankle_y + PANTS.HEM_ABOVE_ANKLE), "Full-length trousers must finish just above the ankle, not partway up the calf.")
 	assert(full.parts[0].skin_at.size() == mesh.positions.size(), "Every generated vertex must retain a skin-transfer coordinate.")
 	for coordinate in mesh.positions:
 		assert(is_finite(coordinate), "Connected pants geometry must contain only finite coordinates.")
