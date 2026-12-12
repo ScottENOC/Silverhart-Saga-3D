@@ -58,6 +58,7 @@ func _run() -> void:
 		baked.visible = false
 		baked.set_meta("garment_region", String(source.get_meta("garment_region", "cups")))
 		baked_root.add_child(baked)
+		baked.owner = baked_root
 		valid_parts += 1
 	if valid_parts != attachments.size():
 		baked_root.free()
