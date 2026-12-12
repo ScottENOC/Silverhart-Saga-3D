@@ -1,6 +1,6 @@
 class_name AraRuntimeBodyShaping
 extends RefCounted
-## Applies the same deterministic support/compression field to the live Ara body
+## Applies deterministic chest support/compression and waist shaping to the live Ara body
 ## and supplies a reversible body signature for outfit regeneration.
 
 const METRES_PER_ARA := 0.1
