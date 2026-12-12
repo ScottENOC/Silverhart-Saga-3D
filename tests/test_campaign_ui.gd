@@ -116,7 +116,7 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	assert(gather_requested[0])
 	assert(menu_selection[0] == 5)
 	hud.set_zoom_value(31.5)
-	assert(is_equal_approx(hud.zoom_slider.value, 31.5))
+	assert(is_equal_approx(hud.zoom_slider.value, 31.5), "set_zoom_value should set the slider within its configured range; actual=%s min=%s max=%s" % [hud.zoom_slider.value, hud.zoom_slider.min_value, hud.zoom_slider.max_value])
 
 	var duplicate := hud.configure(simulation, camera_rig, "player")
 	assert(not bool(duplicate.get("ok", true)), "Campaign HUD must not construct duplicate control trees")
@@ -301,6 +301,7 @@ func _test_campaign_conversation_controller() -> void:
 
 	var ask_button := panel.choices_box.get_child(0) as Button
 	ask_button.emit_signal("pressed")
+	await process_frame
 	assert(selected.size() == 1)
 	assert(String(selected[0]["choice"].get("id", "")) == "ask_help")
 	assert(String(selected[0]["conversation_id"]) == "world_dialogue_000001")
