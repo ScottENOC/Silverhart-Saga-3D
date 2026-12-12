@@ -20,6 +20,7 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
+		wren_changed = _ensure_wren_standard_bra(state) or wren_changed
 		wren_changed = _ensure_wren_shirt(state, npc_profile) or wren_changed
 		var wren_override_changed := _apply_companion_overrides(state)
 		return wren_changed or wren_override_changed
@@ -59,6 +60,68 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	changed = _randomize_outer_shirt_appearance(state) or changed
 	return _apply_companion_overrides(state) or changed
 
+
+
+
+
+
+## Wren's first native-bra trial is deliberately fixed and deterministic. The
+## geometry is baked against her current body once; only the black material
+## appearance is applied at runtime.
+static func _ensure_wren_standard_bra(state: CharacterState) -> bool:
+	const INSTANCE_ID := "wren_start_standard_bra"
+	const BLACK := "#29292d"
+	var item: Dictionary = {}
+	for carried_value in state.inventory:
+		if not carried_value is Dictionary:
+			continue
+		var carried: Dictionary = carried_value
+		if String(carried.get("instance_id", "")) == INSTANCE_ID or String(carried.get("id", "")) == "bra":
+			item = carried.duplicate(true)
+			break
+	if item.is_empty():
+		item = ItemCatalog.create_instance("bra", INSTANCE_ID)
+	if item.is_empty():
+		push_error("Wren standard bra item definition is missing.")
+		return false
+	item["instance_id"] = INSTANCE_ID
+	item["garment_visual"] = "bra"
+	item["garment_style_id"] = "standard_bra"
+	item["npc_wear_category"] = "female"
+	var regions := {}
+	for region in ["cups", "band", "straps"]:
+		regions[region] = {"material_id": "solid", "colour_id": "black", "colour": BLACK, "opacity": 1.0}
+	item["garment_appearance"] = {
+		"material_id": "solid",
+		"colour_id": "black",
+		"colour": BLACK,
+		"opacity": 1.0,
+		"regions": regions,
+		"fit_sliders": {
+			"coverage": 0.78,
+			"support": 0.72,
+			"compression": 0.18,
+			"firmness": 0.55,
+			"strapless": false,
+			"shoulder_strap_cm": 2.0
+		}
+	}
+	var inventory_index := -1
+	for index in range(state.inventory.size()):
+		if String(state.inventory[index].get("instance_id", "")) == INSTANCE_ID:
+			inventory_index = index
+			break
+	if inventory_index >= 0:
+		state.inventory[inventory_index] = item.duplicate(true)
+	else:
+		if not state.add_inventory_item(item):
+			return false
+	var equipped: Dictionary = state.equipped_item_data.get("underTop", {})
+	if String(equipped.get("instance_id", "")) == INSTANCE_ID:
+		return false
+	if state.equipped_item_data.has("underTop") and not state.unequip_equipment_slot("underTop"):
+		return false
+	return state.equip_inventory_item(INSTANCE_ID)
 
 
 static func _randomize_outer_shirt_appearance(state: CharacterState) -> bool:
