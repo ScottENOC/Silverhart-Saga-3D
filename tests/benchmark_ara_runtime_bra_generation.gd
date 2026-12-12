@@ -1,5 +1,5 @@
 extends SceneTree
-## Measures cold generation across distinct production Ara companions, then warm
+## Measures runtime generation for companions without a matching prebake, then warm
 ## geometry regeneration and a fabric/equipment change for each actor.
 ## Run headlessly after importing the project:
 ## godot --headless --path . --script res://tests/benchmark_ara_runtime_bra_generation.gd
@@ -7,7 +7,6 @@ extends SceneTree
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const COMPANIONS := [
-	{"id": "companion_wren_talbot", "name": "Wren", "path": "res://art/characters/companions/wren.glb"},
 	{"id": "companion_reyna_fletcher", "name": "Reyna", "path": "res://art/characters/companions/reyna.glb"},
 	{"id": "companion_mirabel_quill", "name": "Mirabel", "path": "res://art/characters/companions/mirabel.glb"}
 ]
@@ -45,7 +44,7 @@ func _run() -> void:
 
 	var elapsed_ms := float(Time.get_ticks_usec() - total_started) / 1000.0
 	var report := {
-		"benchmark": "ara_runtime_bra_multi_character",
+		"benchmark": "ara_runtime_bra_multi_character_runtime_generation",
 		"characters": COMPANIONS.size(),
 		"elapsed_ms_including_actor_setup": elapsed_ms,
 		"results": _results
