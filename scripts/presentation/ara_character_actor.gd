@@ -496,6 +496,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var sizes: Dictionary = get_meta("male_anatomy_size_scales", {})
 		if not sizes.is_empty():
 			apply_male_anatomy_size(float(sizes.get("length", 1.0)), float(sizes.get("girth", 1.0)))
+	elif model_root != null and is_instance_valid(model_root):
+		# A body-variant swap must not leave a stale male-support flag on the new model.
+		AraRuntimeMaleSupport.apply(model_root, 0.0)
 	if previous_body_shape_signature != body_shape_signature and has_meta("ara_runtime_garment_fitting_cache"):
 		remove_meta("ara_runtime_garment_fitting_cache")
 
