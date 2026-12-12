@@ -129,7 +129,7 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 
 
 ## Resolve only the inexpensive catalogue/appearance data needed to determine whether
-## a live body rebuild is necessary. Zero support and compression are a true no-op.
+## a live body rebuild is necessary. Zero support, compression, cinch and busk are a true no-op.
 static func _has_active_body_morph(body_variant: String, garment_appearances: Dictionary) -> bool:
 	if body_variant not in ["female", "male"]:
 		return false
