@@ -60,6 +60,10 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 			var support := clampf(float(morph.get("support", 0.0)), 0.0, 1.0)
 			var compression := clampf(float(morph.get("compression", 0.0)), 0.0, 1.0)
 			var firmness := clampf(float(morph.get("firmness", 0.5)), 0.0, 1.0)
+			# When a bra is present it owns chest support/compression; the corset still shapes the waist.
+			if garment_id == "corset" and garment_appearances.has("bra"):
+				support = 0.0
+				compression = 0.0
 			var made := make_spec(assembled.surface, support, compression, firmness)
 			if bool(made.get("ok", false)):
 				var spec: Dictionary = made.get("spec", {})
