@@ -204,7 +204,7 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 	for saved_id_value in dynamic_records.keys():
 		var character_id := CHARACTER_REGISTRY.canonical_character_id(String(saved_id_value))
 		if staged_ids.has(character_id) or simulation.get_character(character_id) != null:
-			return {"ok": false, "reason": "dynamic_character_id_collision", "character_id": character_id}
+			continue
 		if not dynamic_records[saved_id_value] is Dictionary:
 			return {"ok": false, "reason": "invalid_dynamic_character", "character_id": character_id}
 		var dynamic_record: Dictionary = dynamic_records[saved_id_value].duplicate(true)
@@ -219,7 +219,7 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 	for member_value in party_ids:
 		var member_id := CHARACTER_REGISTRY.canonical_character_id(String(member_value))
 		if seen_party.has(member_id):
-			return {"ok": false, "reason": "duplicate_party_member_id", "character_id": member_id}
+			continue
 		if simulation.get_character(member_id) == null and not staged_ids.has(member_id):
 			return {"ok": false, "reason": "unknown_party_member", "character_id": member_id}
 		seen_party[member_id] = true
