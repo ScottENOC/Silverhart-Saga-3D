@@ -101,6 +101,31 @@ func _run() -> void:
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
 
+	# Exercise the same production actor path used in-game. Remove the temporary
+	# generated meshes first; apply_equipment_visuals must attach only the
+	# repository-backed scene and must not call the runtime generator again.
+	for source_value in attachments:
+		if source_value is MeshInstance3D and is_instance_valid(source_value):
+			(source_value as MeshInstance3D).queue_free()
+	await process_frame
+	actor.apply_equipment_visuals({
+		"underTop": {
+			"id": "bra",
+			"garment_visual": "bra",
+			"garment_style_id": "standard_bra",
+			"garment_appearance": appearance
+		}
+	})
+	await process_frame
+	var runtime_loaded: Array = actor.garment_attachments.get("bra", [])
+	if runtime_loaded.size() != valid_parts:
+		_fail("Production actor did not load all prebaked bra parts: expected %d, found %d." % [valid_parts, runtime_loaded.size()])
+		return
+	for loaded_value in runtime_loaded:
+		if not loaded_value is MeshInstance3D or not String((loaded_value as MeshInstance3D).name).begins_with("PrebakedWrenBra_"):
+			_fail("Production actor attached a non-prebaked bra mesh.")
+			return
+
 	var verify_packed := load(OUTPUT_SCENE) as PackedScene
 	if verify_packed == null:
 		_fail("Saved prebaked bra scene could not be reloaded.")
