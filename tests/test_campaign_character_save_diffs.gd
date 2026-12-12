@@ -29,11 +29,16 @@ func _run() -> void:
 	var npc := Node3D.new()
 	npc.set_meta("base_appearance_profile", {"hair":"short","skin":"warm"})
 	npc.set_meta("appearance_profile", {"hair":"long","skin":"warm","scar":true})
-	var appearance := SAVE_DIFFS.build_appearance_diffs({"player":Node3D.new(),"traveller":npc})
-	_check(appearance.size() == 1 and appearance.has("traveller"), "Only non-player actors with appearance changes are included.")
+	var wrapped_npc := Node3D.new()
+	wrapped_npc.set_meta("base_appearance_profile", {"gender": 0, "hair": "short"})
+	wrapped_npc.set_meta("appearance_profile", {"id": "traveller", "name": "Traveller", "params": {"gender": 0, "hair": "braid", "skinTint": "#b9825f"}})
+	var appearance := SAVE_DIFFS.build_appearance_diffs({"player":Node3D.new(),"traveller":npc,"wrapped_traveller":wrapped_npc})
+	_check(appearance.size() == 2 and appearance.has("traveller"), "Only non-player actors with appearance changes are included.")
 	_check(appearance.traveller == {"hair":"long","scar":true}, "Appearance deltas omit unchanged profile fields.")
+	_check(appearance.wrapped_traveller == {"hair":"braid","skinTint":"#b9825f"}, "Wrapped procedural NPC profiles save only their actual appearance parameters.")
 
 	npc.free()
+	wrapped_npc.free()
 	simulation.free()
 	if failures > 0:
 		push_error("%d campaign character save diff assertion(s) failed." % failures)
