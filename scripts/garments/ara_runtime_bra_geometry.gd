@@ -65,10 +65,14 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 		var top_height := -0.4 * depth + (1.35 * half_width + 0.4 * depth) * pow(coverage, 0.85)
 		var origin := Vector3(float(side) * nx * 0.7, ny - CM, centre_z)
 		var grid: Array = []
+		var surface_normals: Array = []
 		var directions: Array = []
+		var initial_misses := 0
+		var nearest_skin_fallbacks := 0
 		for row_index in range(CUP_ROWS):
 			var v := float(row_index) / float(CUP_ROWS - 1)
 			var row: Array = []
+			var normal_row: Array = []
 			var direction_row: Array[Vector3] = []
 			for column in range(CUP_COLUMNS):
 				var u := float(column) / float(CUP_COLUMNS - 1)
@@ -81,14 +85,25 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 				if hit.is_empty():
 					hit = AraRuntimeProjection.hit(front_caster, x, y)
 				if hit.is_empty():
+					initial_misses += 1
 					var nearest_index := AraRuntimeBikiniTopGeometry._nearest_skin(skin_points, skin_normals, Vector3(x, y, anchor_z), side)
 					if nearest_index >= 0:
 						hit = {"p": skin_points[nearest_index], "n": skin_normals[nearest_index]}
+						nearest_skin_fallbacks += 1
 				row.append(hit.get("p", null) if not hit.is_empty() else null)
+				var hit_normal: Vector3 = hit.get("n", Vector3.ZERO) if not hit.is_empty() else Vector3.ZERO
+				if hit_normal.length_squared() > 1.0e-12:
+					hit_normal = hit_normal.normalized()
+					if hit_normal.dot(direction) < 0.0:
+						hit_normal = -hit_normal
+				normal_row.append(hit_normal if hit_normal.length_squared() > 1.0e-12 else null)
 				direction_row.append(direction)
 			grid.append(row)
+			surface_normals.append(normal_row)
 			directions.append(direction_row)
 		var base := _fill_grid(grid, func(_row: int, _column: int) -> Vector3: return Vector3(float(side) * nx, ny, anchor_z))
+		var repaired_normals := 0
+		var fallback_normals := 0
 		var inner: Array = []
 		var outer: Array = []
 		for row_index in range(base.size()):
@@ -99,9 +114,23 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 				var u := float(column) / float(maxi(1, base[row_index].size() - 1))
 				var point: Vector3 = base[row_index][column]
 				var direction: Vector3 = directions[row_index][column]
+				var normal_value: Variant = surface_normals[row_index][column]
+				var surface_normal: Vector3
+				if normal_value is Vector3 and normal_value.length_squared() > 1.0e-12:
+					surface_normal = normal_value.normalized()
+				else:
+					var nearest_index := AraRuntimeBikiniTopGeometry._nearest_skin(skin_points, skin_normals, point, side)
+					if nearest_index >= 0:
+						surface_normal = skin_normals[nearest_index].normalized()
+						fallback_normals += 1
+					else:
+						surface_normal = direction
+						repaired_normals += 1
+				if surface_normal.dot(direction) < 0.0:
+					surface_normal = -surface_normal
 				var padding := padding_cm * (1.0 + support * 1.2 * pow(1.0 - v, 1.5) * (0.6 + 0.4 * u))
-				inner_row.append(point + direction * NORMAL_OFFSET)
-				outer_row.append(point + direction * (NORMAL_OFFSET + padding * CM))
+				inner_row.append(point + surface_normal * NORMAL_OFFSET)
+				outer_row.append(point + surface_normal * (NORMAL_OFFSET + padding * CM))
 			inner.append(inner_row)
 			outer.append(outer_row)
 		builds.append({
@@ -113,7 +142,11 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 			"x_inner": x_inner,
 			"x_outer": x_outer,
 			"edge_height": edge_height,
-			"anchor_z": anchor_z
+			"anchor_z": anchor_z,
+			"initial_misses": initial_misses,
+			"nearest_skin_fallbacks": nearest_skin_fallbacks,
+			"direction_normal_repairs": repaired_normals,
+			"skin_normal_fallbacks": fallback_normals
 		})
 
 	if builds.size() != 2:
@@ -166,7 +199,11 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 			"band_cm": band_cm,
 			"strap_cm": strap_cm,
 			"strapless": strapless,
-			"part_count": parts.size()
+			"part_count": parts.size(),
+			"cup_sampling": [
+				{"side": int(builds[0].side), "initial_misses": int(builds[0].initial_misses), "nearest_skin_fallbacks": int(builds[0].nearest_skin_fallbacks), "direction_normal_repairs": int(builds[0].direction_normal_repairs), "skin_normal_fallbacks": int(builds[0].skin_normal_fallbacks)},
+				{"side": int(builds[1].side), "initial_misses": int(builds[1].initial_misses), "nearest_skin_fallbacks": int(builds[1].nearest_skin_fallbacks), "direction_normal_repairs": int(builds[1].direction_normal_repairs), "skin_normal_fallbacks": int(builds[1].skin_normal_fallbacks)}
+			]
 		}
 	}
 
