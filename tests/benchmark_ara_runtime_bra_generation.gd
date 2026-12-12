@@ -8,8 +8,8 @@ const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd"
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const COMPANIONS := [
 	{"id": "companion_wren_talbot", "name": "Wren", "path": "res://art/characters/companions/wren.glb"},
-	{"id": "companion_reyna", "name": "Reyna", "path": "res://art/characters/companions/reyna.glb"},
-	{"id": "companion_mirabel", "name": "Mirabel", "path": "res://art/characters/companions/mirabel.glb"}
+	{"id": "companion_reyna_fletcher", "name": "Reyna", "path": "res://art/characters/companions/reyna.glb"},
+	{"id": "companion_mirabel_quill", "name": "Mirabel", "path": "res://art/characters/companions/mirabel.glb"}
 ]
 const BASE_COLOUR := "#344A40"
 
