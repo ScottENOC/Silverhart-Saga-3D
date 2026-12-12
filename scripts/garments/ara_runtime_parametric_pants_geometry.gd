@@ -30,6 +30,13 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var torso_span := maxf(0.01, float(body.landmarks.get("neck_y", 0.0)) - hip_y)
 	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
 	var waist_y := lerpf(hip_y + torso_span * 0.08, hip_y + torso_span * 0.27, top)
+	var under_skirt := bool(appearance.get("under_skirt", false))
+	if under_skirt:
+		# The tights' top edge must sit below the skirt waistband. Match the
+		# skirt's own body-relative top formula, then leave a small cover margin.
+		var skirt_top := clampf(float(appearance.get("under_skirt_top", 0.5)), 0.0, 1.0)
+		var skirt_waist_y := hip_y + torso_span * lerpf(0.135, 0.27, skirt_top) + lerpf(0.125, 0.2, skirt_top)
+		waist_y = minf(waist_y, skirt_waist_y - 0.035)
 
 	# Measure the crotch: the lowest point of the trunk on the centre line.
 	var crotch_y := INF
@@ -46,7 +53,10 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var hem_y := minf(split_y - 0.25, lerpf(split_y, ankle_y + HEM_ABOVE_ANKLE, minf(length, 1.0)))
 	var knee_y := (body.joint("lowerleg01.L____head").y + body.joint("lowerleg01.R____head").y) * 0.5
 	var bins := _triangle_bins(body)
-	var base_ease := lerpf(0.06, 0.03, elasticity)
+	# Outer trousers need wearing ease. Tights beneath a skirt instead hug
+	# the body so their surface remains inside the skirt shell at the hips.
+	var base_ease := 0.003 if under_skirt else lerpf(0.06, 0.03, elasticity)
+	var seat_ease := 0.003 if under_skirt else lerpf(0.04, 0.0, seat_fit)
 
 	var positions := PackedVector3Array()
 	var skin_points := PackedVector3Array()
@@ -65,7 +75,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 		var loop: Array = []
 		for k in range(AROUND):
 			var angle := TAU * float(k) / float(AROUND)
-			var ease := base_ease + lerpf(0.04, 0.0, seat_fit)
+			var ease := base_ease + seat_ease
 			var point := _ring_point(hull, centre, angle, ease, y, ruching)
 			if k == 0 or k == AROUND / 2:
 				point.x = 0.0
@@ -133,7 +143,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var skin_at := PackedFloat32Array()
 	for point in skin_points:
 		skin_at.append_array(PackedFloat32Array([point.x, point.y, point.z]))
-	return {"ok": true, "parts": [{"mesh": mesh, "skin_at": skin_at}], "diagnostics": {"length_ratio": length, "top": top, "rows": pelvis_rows + leg_rows + 1, "elasticity": elasticity, "back_ruching": ruching, "waist_y": waist_y, "crotch_y": crotch_y, "hem_y": hem_y}}
+	return {"ok": true, "parts": [{"mesh": mesh, "skin_at": skin_at}], "diagnostics": {"length_ratio": length, "top": top, "rows": pelvis_rows + leg_rows + 1, "elasticity": elasticity, "back_ruching": ruching, "under_skirt": under_skirt, "waist_ease": base_ease + seat_ease, "waist_y": waist_y, "crotch_y": crotch_y, "hem_y": hem_y}}
 
 ## Lower-body triangles bucketed by height so each slice only visits its neighbours.
 static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
