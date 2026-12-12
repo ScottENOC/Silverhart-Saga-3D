@@ -464,6 +464,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				var skirt_appearance: Dictionary = skirt_item.get("garment_appearance", {})
 				item_appearance["under_skirt"] = true
 				item_appearance["under_skirt_top"] = float(skirt_appearance.get("skirt_top", skirt_appearance.get("top", 0.5)))
+				item_appearance["under_skirt_length_ratio"] = float(skirt_appearance.get("skirt_length_ratio", skirt_appearance.get("length_ratio", 0.46)))
+				if skirt_appearance.has("skirt_length_cm") or skirt_appearance.has("length_cm"):
+					item_appearance["under_skirt_length_cm"] = float(skirt_appearance.get("skirt_length_cm", skirt_appearance.get("length_cm", -1.0)))
+				if item_id == "short_tights" or String(item.get("garment_style_id", "")) == "short_tights":
+					item_appearance["under_skirt_cover_hem"] = true
 			garment_appearances[garment_id] = item_appearance
 			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
