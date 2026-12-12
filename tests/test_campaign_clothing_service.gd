@@ -18,7 +18,13 @@ func _run_tests() -> void:
 	simulation.player_character_id = player.id
 	simulation.register_character(player)
 
-	assert(CLOTHING.supported_garments().size() == 6, "Three fitted base garments and three bra styles should be available to tailoring.")
+	var supported_garments := CLOTHING.supported_garments()
+	var supported_ids: Array[String] = []
+	for garment in supported_garments:
+		supported_ids.append(String(garment.get("id", "")))
+	for expected_id in ["bikini_top", "bikini_bottom", "skirt", "standard_bra", "lace_bra", "fishnet_bra", "trousers", "shorts"]:
+		assert(supported_ids.has(expected_id), "Tailoring should offer %s." % expected_id)
+	assert(supported_ids.size() == 8, "The three base garments, three bra styles, trousers and shorts should be available to tailoring.")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
 	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")
