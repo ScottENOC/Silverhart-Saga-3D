@@ -41,17 +41,54 @@ func _run() -> void:
 	_check(simulation.world_objects.register_object("restore_site", "restore_chest", "storage_chest", {"container_items": [{"id": "gem_blue", "instance_id": "restore_gem", "quantity": 1}], "opened": true}), "Mutable world object should be seeded before saving.")
 
 	var snapshot := {
+		"schema_version": 2,
+		"location": "Restorer Test Location",
+		"player_profile": {"name": "Restored Hero"},
+		"world_flags": {
+			"ambient_security": 50,
+			"shakedown_started": false,
+			"shakedown_resolved": false,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
+			"farm_wolves_spawned": false,
+			"farm_wolves_retry_armed": false,
+			"wilderness_steps_since_spawn": 0,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
+		},
+		"camera": {"zoom_distance": 28.0, "rotation": Vector3.ZERO},
+		"playtime_seconds": 0.0,
 		"character_diffs": {"player": {"__full_record": saved_player}, "the_bone_trader_human_male": {"__full_record": legacy_bone_trader.to_dict()}},
+		"appearance_diffs": {},
 		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict(), "the_bone_trader_human_male": legacy_bone_trader.to_dict()},
 		"party_member_ids": ["player", "dynamic_test_npc", "the_bone_trader_human_male", "bone_trader"],
+		"active_character_id": "player",
+		"active_party_index": 0,
+		"active_multistory_location_id": "",
 		"clock": clock,
+		"world_weather": {},
 		"campaign_journal": journal,
 		"persistent_character_relationships": relationship_state.to_dict(),
+		"companion_campaign_runtime": {},
 		"wilderness_resources": simulation.wilderness_resources.to_dict(),
+		"multistory_locations": {},
 		"buildings": simulation.building_registry.to_dict(),
+		"camp_simulation": {},
 		"world_loot": simulation.world_loot.to_dict(),
-		"world_objects": simulation.world_objects.to_dict()
+		"world_objects": simulation.world_objects.to_dict(),
+		"companion_bonds": {},
+		"campaign_dwellings": {},
+		"clothing_orders": [],
+		"clothing_sold_stock": {}
 	}
+	var incomplete_result: Dictionary = RESTORER.restore(simulation, {"clock": clock})
+	_check(not bool(incomplete_result.get("ok", false)), "Incomplete campaign snapshots must be rejected.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Schema rejection must happen before mutating the live simulation.")
+	var malformed_loot_snapshot := snapshot.duplicate(true)
+	malformed_loot_snapshot["world_loot"] = {"ground_items": "not-a-dictionary"}
+	var malformed_loot_result: Dictionary = RESTORER.restore(simulation, malformed_loot_snapshot)
+	_check(not bool(malformed_loot_result.get("ok", false)), "Malformed subsystem state must be rejected.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Subsystem preflight must reject malformed state before mutating characters.")
+
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
 	var restored_player := simulation.get_character("player")
