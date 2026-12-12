@@ -69,6 +69,7 @@ const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const CAMPAIGN_CHARACTER_SAVE_DIFFS = preload("res://scripts/campaign/campaign_character_save_diffs.gd")
+const CAMPAIGN_DYNAMIC_ACTOR_RESTORER = preload("res://scripts/presentation/campaign_dynamic_actor_restorer.gd")
 const PERSISTENT_RELATIONSHIP_STORE = preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const PERSISTENT_DIALOGUE_CONTENT = preload("res://scripts/simulation/persistent_character_dialogue_content.gd")
 const ILSA_WATCH_CAPTAIN_CONTENT_SCRIPT = preload("res://scripts/simulation/ilsa_watch_captain_content.gd")
@@ -237,6 +238,7 @@ func _ready() -> void:
 	ambient_rng.randomize()
 	_create_wilderness_creature_spawn_service()
 	var restored_from_save := not pending_save_data.is_empty()
+	var restored_campaign_data: Dictionary = pending_save_data.duplicate(true) if restored_from_save else {}
 
 	if restored_from_save:
 		_apply_save_data(pending_save_data)
@@ -250,6 +252,8 @@ func _ready() -> void:
 	_restore_abandoned_house_guardian_actors()
 	_restore_toll_ogre_actor()
 	_restore_active_lich_hunt_wave()
+	if restored_from_save:
+		_restore_dynamic_campaign_actor_presentations(restored_campaign_data)
 	_initialise_companion_relationship_context()
 	var initial_player_state := simulation.get_character("player")
 	var player_race := initial_player_state.race if initial_player_state != null else "human"
@@ -1778,10 +1782,6 @@ func _apply_save_data(data: Dictionary) -> void:
 			var merged_appearance := base.duplicate(true)
 			merged_appearance.merge(appearance_diffs[actor_id], true)
 			CampaignCharacterActorFactory.apply_npc_parameters(actor, merged_appearance)
-	# Dynamic Tessa is saved as a full character record. Recreate her presentation after journal restore.
-	if simulation.get_character("missing_child_tessa") != null:
-		_spawn_missing_child()
-
 	var flags: Dictionary = data.get("world_flags", {})
 	ambient_security = int(flags.get("ambient_security", ambient_security))
 	shakedown_started = bool(flags.get("shakedown_started", false))
@@ -1833,6 +1833,41 @@ func _apply_save_data(data: Dictionary) -> void:
 		character_panel.set_character(active_character_id)
 	_update_combat_ui()
 	_refresh_resource_visuals()
+
+
+
+func _restore_dynamic_campaign_actor_presentations(data: Dictionary) -> void:
+	var character_diffs: Variant = data.get("character_diffs", {})
+	var dynamic_records: Variant = data.get("dynamic_campaign_characters", {})
+	if not character_diffs is Dictionary:
+		character_diffs = {}
+	if not dynamic_records is Dictionary:
+		dynamic_records = {}
+	var result: Dictionary = CAMPAIGN_DYNAMIC_ACTOR_RESTORER.restore(
+		simulation,
+		self,
+		actor_by_id,
+		character_diffs,
+		dynamic_records,
+		initial_character_baselines,
+		player_profile,
+		Callable(self, "_hex_world_position")
+	)
+	if not bool(result.get("ok", false)):
+		push_warning("Some dynamic campaign actor presentations could not be restored: %s" % result.get("errors", []))
+	var appearance_diffs: Variant = data.get("appearance_diffs", {})
+	if appearance_diffs is Dictionary:
+		for actor_id_variant in appearance_diffs.keys():
+			var actor_id := String(actor_id_variant)
+			var actor := actor_by_id.get(actor_id) as Node3D
+			if actor == null or not appearance_diffs[actor_id_variant] is Dictionary:
+				continue
+			var base: Dictionary = actor.get_meta("base_appearance_profile", {})
+			var merged_appearance := base.duplicate(true)
+			merged_appearance.merge(appearance_diffs[actor_id_variant], true)
+			CampaignCharacterActorFactory.apply_npc_parameters(actor, merged_appearance)
+			if actor_id == "missing_child_tessa":
+				actor.scale = Vector3.ONE * 0.72
 
 
 func configure_world_interaction_controller(controller: Campaign2WorldInteractionController) -> void:
