@@ -8,7 +8,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	_test_skirt_length_variation()
+	await _test_skirt_length_variation()
 	_test_fabric_patterns()
 	_test_all_female_profiles()
 	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
@@ -487,6 +487,7 @@ func _test_fabric_patterns() -> void:
 
 func _test_skirt_length_variation() -> void:
 	var mesh := MeshInstance3D.new()
+	root.add_child(mesh)
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	mesh.mesh = box
@@ -496,4 +497,5 @@ func _test_skirt_length_variation() -> void:
 	GarmentAppearance.apply_to([mesh], {"skirt_length_cm": 35})
 	_check(mesh.scale.y < long_scale, "Shorter skirt setting should shorten the fitted skirt mesh")
 	_check(mesh.scale.y > 0.0, "Skirt length scaling should remain positive")
-	mesh.free()
+	mesh.queue_free()
+	await process_frame
