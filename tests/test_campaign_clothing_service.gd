@@ -18,12 +18,19 @@ func _run_tests() -> void:
 	simulation.player_character_id = player.id
 	simulation.register_character(player)
 
-	assert(CLOTHING.supported_garments().size() == 3, "Only the three fitted runtime garments are currently exposed.")
+	assert(CLOTHING.supported_garments().size() == 6, "Three fitted base garments and three bra styles should be available to tailoring.")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
 	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")
 	assert(capital_stock.size() >= village_stock.size(), "Capital stores should have broader stock.")
-	assert(capital_stock.size() == 3, "Capital stores should carry all three currently supported garment types.")
+	assert(capital_stock.size() == 3, "Capital stores should carry three garment offers.")
+	var village_has_bra := false
+	var capital_has_bra := false
+	for entry in village_stock:
+		village_has_bra = village_has_bra or String(entry.get("garment_id", "")).ends_with("_bra")
+	for entry in capital_stock:
+		capital_has_bra = capital_has_bra or String(entry.get("garment_id", "")).ends_with("_bra")
+	assert(village_has_bra and capital_has_bra, "Both general stores should carry a bra on every stock refresh.")
 	var refreshed_stock := CLOTHING.stock_for("wick_hallow", "village", 3.0 * WorldClock.SECONDS_PER_DAY)
 	assert(refreshed_stock.size() == 2 and int(refreshed_stock[0].get("refresh_index", -1)) == 1, "Village stock should refresh after three in-game days.")
 	for entry in village_stock + capital_stock:
@@ -49,6 +56,13 @@ func _run_tests() -> void:
 	var merchant_purchase := MERCHANTS.purchase("wick_hallow", player, String(clothing_offer.get("item_id", "")), "", 0.0)
 	assert(bool(merchant_purchase.get("ok", false)), "Generated garments should use the ordinary merchant purchase route.")
 
+	var bra_appearance := CLOTHING.default_tailor_appearance("standard_bra")
+	assert(not bra_appearance.is_empty(), "The regular/dev tailor must expose a standard bra definition.")
+	var lace_appearance := CLOTHING.default_tailor_appearance("lace_bra")
+	assert(String(lace_appearance.get("material_id", "")) == "solid" or String(lace_appearance.get("material_id", "")) == "open_lace")
+	var bra_order := CLOTHING.commission(simulation, player, "standard_bra", bra_appearance, true)
+	assert(bool(bra_order.get("ok", false)), "The dev tailor should create a standard bra order instantly.")
+	assert(CLOTHING.collect_ready(simulation, player).size() == 1, "A commissioned bra should be added to inventory without equipping it.")
 	var skirt_appearance := CLOTHING.default_tailor_appearance("skirt")
 	skirt_appearance["material_id"] = "satin"
 	skirt_appearance["colour"] = "#224466"
