@@ -1770,18 +1770,7 @@ func _apply_save_data(data: Dictionary) -> void:
 		push_error("Saved campaign simulation state could not be restored: %s" % String(restore_result.get("reason", "unknown error")))
 		return
 
-	# Actor appearance and dynamic actor creation remain presentation/world work.
-	var appearance_diffs: Variant = data.get("appearance_diffs", {})
-	if appearance_diffs is Dictionary:
-		for actor_id_variant in appearance_diffs.keys():
-			var actor_id := String(actor_id_variant)
-			var actor := actor_by_id.get(actor_id) as Node3D
-			if actor == null:
-				continue
-			var base: Dictionary = actor.get_meta("base_appearance_profile", {})
-			var merged_appearance := base.duplicate(true)
-			merged_appearance.merge(appearance_diffs[actor_id], true)
-			CampaignCharacterActorFactory.apply_npc_parameters(actor, merged_appearance)
+	# Dynamic actor presentation is rebuilt after the quest-owned restorers run.
 	var flags: Dictionary = data.get("world_flags", {})
 	ambient_security = int(flags.get("ambient_security", ambient_security))
 	shakedown_started = bool(flags.get("shakedown_started", false))
