@@ -51,6 +51,16 @@ func _run() -> void:
 	assert(bool(shorts.get("ok", false)), String(shorts.get("error", "shorts build failed")))
 	assert(float(shorts.diagnostics.hem_y) > float(full.diagnostics.hem_y), "Shorts must end above trousers.")
 	assert(_boundary_loops(shorts.parts[0].mesh) == 3)
+	var under_skirt := AraRuntimeParametricPantsGeometry.build(body, {
+		"fit_sliders": {"length": 1.0, "top": 0.55},
+		"under_skirt": true,
+		"under_skirt_top": 0.8
+	})
+	assert(bool(under_skirt.get("ok", false)), String(under_skirt.get("error", "under-skirt tights build failed")))
+	assert(bool(under_skirt.diagnostics.under_skirt), "Legwear must use the under-skirt geometry mode.")
+	assert(float(under_skirt.diagnostics.waist_ease) <= 0.01, "Tights under a skirt must not use trouser wearing ease that pushes them through the skirt shell.")
+	var expected_skirt_top := 5.0 * 0.135 + 0.035 + 5.0 * 0.135 * 0.8 + 0.045
+	assert(float(under_skirt.diagnostics.waist_y) < expected_skirt_top - 0.02, "Tights waistband must remain below the skirt waistband with a cover margin.")
 	var ruched := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 1.0}, "back_ruching": 1.0})
 	assert(bool(ruched.get("ok", false)), String(ruched.get("error", "ruched trouser build failed")))
 	var gathered: PackedFloat32Array = ruched.parts[0].mesh.positions
