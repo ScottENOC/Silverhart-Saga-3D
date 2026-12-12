@@ -42,6 +42,7 @@ static func assemble(input: Dictionary) -> Dictionary:
 	var anatomy_coords: Array[float] = []
 	var anatomy_normals: Array[float] = []
 	var anatomy_regions: Array[int] = []
+	var anatomy_sides: Array[int] = []
 	var anatomy_face_sizes: Array[int] = []
 	var anatomy_face_verts: Array[int] = []
 	var anatomy_bones: Array[int] = []
@@ -52,9 +53,12 @@ static func assemble(input: Dictionary) -> Dictionary:
 			return validation
 		var vertex_count: int = validation.vertex_count
 		var vertex_regions := _weighted_regions(surface, skeleton_names)
+		var vertex_sides := _weighted_sides(surface, skeleton_names, vertex_regions)
 		if vertex_regions.is_empty() and vertex_count > 0:
 			return _failure("Anatomical Ara skin surface is missing compatible skin weights: " + String(surface.get("meshName", "")))
 		_append_surface(surface, vertex_regions, anatomy_coords, anatomy_normals, anatomy_regions, anatomy_face_sizes, anatomy_face_verts)
+		for side in vertex_sides:
+			anatomy_sides.append(int(side))
 		var source_influences := int(surface.influencesPerVertex)
 		var source_bones: PackedInt32Array = surface.skeletonBoneIndices
 		var source_weights: PackedFloat32Array = surface.weights
@@ -87,6 +91,7 @@ static func assemble(input: Dictionary) -> Dictionary:
 	var coords := anatomy_coords.duplicate()
 	var normals := anatomy_normals.duplicate()
 	var regions := anatomy_regions.duplicate()
+	var side_labels := anatomy_sides.duplicate()
 	var face_sizes := anatomy_face_sizes.duplicate()
 	var face_verts := anatomy_face_verts.duplicate()
 	var piercing_face_indices: Array[int] = []
@@ -113,6 +118,9 @@ static func assemble(input: Dictionary) -> Dictionary:
 			for face in range(surface.faceSizes.size()):
 				piercing_face_indices.append(face_sizes.size() + face)
 		_append_surface(surface, vertex_regions, coords, normals, regions, face_sizes, face_verts)
+		for vertex in range(vertex_count):
+			var side_point := _point_at(surface.coords, vertex)
+			side_labels.append(1 if side_point.x >= 0.0 else -1)
 		if is_nipple and mesh_name.contains("bar"):
 			if mesh_name.contains("_l_") or mesh_name.contains("left"):
 				for vertex in range(vertex_count):
@@ -163,6 +171,7 @@ static func assemble(input: Dictionary) -> Dictionary:
 		"coords": PackedFloat32Array(coords),
 		"normals": PackedFloat32Array(normals),
 		"regions": packed_regions,
+		"side_labels": PackedInt32Array(side_labels),
 		"face_sizes": packed_face_sizes,
 		"face_verts": packed_face_verts,
 		"joint_positions": joints,
@@ -284,6 +293,44 @@ static func _weighted_regions(surface: Dictionary, skeleton_names: PackedStringA
 				best_region = region
 		regions[vertex] = best_region
 	return regions
+
+
+static func _weighted_sides(surface: Dictionary, skeleton_names: PackedStringArray, vertex_regions: PackedByteArray) -> PackedInt32Array:
+	var coords: PackedFloat32Array = surface.get("coords", PackedFloat32Array())
+	var vertex_count := coords.size() / 3
+	var bones: PackedInt32Array = surface.get("skeletonBoneIndices", PackedInt32Array())
+	var weights: PackedFloat32Array = surface.get("weights", PackedFloat32Array())
+	var influences := int(surface.get("influencesPerVertex", 0))
+	var sides := PackedInt32Array()
+	sides.resize(vertex_count)
+	if influences < 1 or bones.size() != vertex_count * influences or weights.size() != vertex_count * influences:
+		for vertex in range(vertex_count):
+			sides[vertex] = 1 if _point_at(coords, vertex).x >= 0.0 else -1
+		return sides
+	for vertex in range(vertex_count):
+		if vertex >= vertex_regions.size() or vertex_regions[vertex] not in [REGION_UPPERLEG, REGION_LOWERLEG, REGION_FOOT]:
+			sides[vertex] = 1 if _point_at(coords, vertex).x >= 0.0 else -1
+			continue
+		var left_weight := 0.0
+		var right_weight := 0.0
+		for influence in range(influences):
+			var offset := vertex * influences + influence
+			var weight := weights[offset]
+			var bone_index := bones[offset]
+			if not is_finite(weight) or weight <= 0.0 or bone_index < 0 or bone_index >= skeleton_names.size():
+				continue
+			var name := String(skeleton_names[bone_index]).to_lower()
+			if name.contains("left") or name.contains(".l") or name.ends_with("_l"):
+				left_weight += weight
+			elif name.contains("right") or name.contains(".r") or name.ends_with("_r"):
+				right_weight += weight
+		if left_weight > right_weight:
+			sides[vertex] = 1
+		elif right_weight > left_weight:
+			sides[vertex] = -1
+		else:
+			sides[vertex] = 1 if _point_at(coords, vertex).x >= 0.0 else -1
+	return sides
 
 
 static func _append_surface(surface: Dictionary, vertex_regions: PackedByteArray, coords: Array[float], normals: Array[float], regions: Array[int], face_sizes: Array[int], face_verts: Array[int]) -> void:

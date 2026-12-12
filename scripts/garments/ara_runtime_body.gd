@@ -17,6 +17,7 @@ const REGION_FOOT := 9
 var coords := PackedFloat32Array()
 var normals := PackedFloat32Array()
 var regions := PackedByteArray()
+var side_labels := PackedInt32Array()
 var face_sizes := PackedByteArray()
 var face_verts := PackedInt32Array()
 var info: Array[Dictionary] = []
@@ -31,6 +32,7 @@ static func create(surface: Dictionary) -> Dictionary:
 	body.coords = surface.get("coords", PackedFloat32Array())
 	body.normals = surface.get("normals", PackedFloat32Array())
 	body.regions = surface.get("regions", PackedByteArray())
+	body.side_labels = surface.get("side_labels", PackedInt32Array())
 	body.face_sizes = surface.get("face_sizes", PackedByteArray())
 	body.face_verts = surface.get("face_verts", PackedInt32Array())
 	body._joint_positions = surface.get("joint_positions", {})
@@ -129,7 +131,7 @@ func _build_coordinate_model() -> Dictionary:
 	for vertex in range(regions.size()):
 		var region := int(regions[vertex])
 		var position := p(vertex)
-		var side := 1 if position.x >= 0.0 else -1
+		var side := _side_for_vertex(vertex, position)
 		var trunk_t := (position.y - hip_y) / (neck_y - hip_y)
 		var trunk_theta := atan2(position.x, position.z - float(landmarks.torso_z))
 		var lateral := absf(position.x)
@@ -167,6 +169,12 @@ func _build_coordinate_model() -> Dictionary:
 			var theta := atan2(relative.dot(frame.side) * -1.0, relative.dot(frame.front))
 			info[vertex] = {"region": region, "side": side, "t": t, "theta": theta, "tt": trunk_t, "tth": trunk_theta, "ax": lateral}
 	return {"ok": true}
+
+
+func _side_for_vertex(vertex: int, position: Vector3) -> int:
+	if side_labels.size() == regions.size() and side_labels[vertex] != 0:
+		return int(side_labels[vertex])
+	return 1 if position.x >= 0.0 else -1
 
 
 func _joint_with_side(base: String, side: int) -> Vector3:
