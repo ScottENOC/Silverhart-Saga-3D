@@ -58,7 +58,10 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 			parts.laces.append(_line(field, Vector2(right, y), Vector2(left, y + lace_step), 0.05, 0.095))
 	var output: Array[Dictionary] = []
 	for region in parts:
-		output.append({"region": region, "mesh": AraRuntimeBraGeometry._merge_meshes(parts[region])})
+		var merged := AraRuntimeBraGeometry._merge_meshes(parts[region])
+		if merged.get("positions", PackedFloat32Array()).is_empty():
+			return {"ok": false, "error": "Corset %s geometry could not be assembled." % String(region)}
+		output.append({"region": region, "mesh": merged})
 	return {"ok": true, "parts": output, "diagnostics": {"gap_cm": gap_cm, "top_front": shape.front, "bottom": low}}
 
 static func _bottom(shape: Dictionary, theta: float) -> float:
@@ -91,6 +94,8 @@ static func _patch(field: Dictionary, columns: int, rows: int, lift: float, at: 
 			middle_y += coordinate.y / float((rows + 1) * (columns + 1))
 		rings.append(ring)
 	var lofted := AraRuntimeRingGeometry.loft_rings(rings, {"closed_around": false})
+	if not lofted.get("ok", false):
+		return {}
 	return AraRuntimeRingGeometry.orient_outward(lofted.mesh, Vector3(0.0, middle_y, float(field.cz)))
 
 static func _radius_field(body: AraRuntimeBody, low: float, high: float) -> Dictionary:
@@ -108,11 +113,13 @@ static func _radius_field(body: AraRuntimeBody, low: float, high: float) -> Dict
 			if absf(point.y - y) <= 0.25:
 				near.append(point)
 		var ring := AraRuntimeRingGeometry.hull_ring(near, {"origin": Vector3(0.0, y, cz), "normal": Vector3.UP}, {"slab": 0.12, "samples": ANGLES, "offset": EASE, "nearest_fallback": true})
-		if ring.is_empty():
+		if ring.size() < 3:
 			return {}
 		var polar: Array[Vector2] = []
 		for point in ring:
 			polar.append(Vector2(atan2(point.x, point.z - cz), Vector2(point.x, point.z - cz).length()))
+		if polar.size() < 3:
+			return {}
 		polar.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 		var radii := PackedFloat32Array()
 		var next := 0
