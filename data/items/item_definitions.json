@@ -1035,6 +1035,16 @@
       "icon_key": "ashen_fang",
       "icon_index": 54
     },
+    "corset": {
+      "id": "corset",
+      "name": "Corset",
+      "type": "clothing",
+      "equipment_slot": "corset",
+      "garment_visual": "corset",
+      "npc_wear_category": "female",
+      "weight": 0.9,
+      "description": "A boned, back-laced corset that draws in the waist and lifts the bust."
+    },
     "dress": {
       "id": "dress",
       "name": "Dress",
