@@ -128,7 +128,7 @@ func _run() -> void:
 	var authored_none := CharacterState.new("authored_none_test", "Authored Unclothed NPC", Vector2i.ZERO)
 	authored_none.gender_presentation = "Feminine"
 	var authored_none_profile := {"params": {"top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none"}}
-	_check(not NpcGarmentAllocator.apply_to_state(authored_none, authored_none_profile), "Procedural allocation must skip a profile with explicit clothing omissions")
+	_check(NpcGarmentAllocator.apply_to_state(authored_none, authored_none_profile), "Female campaign default should add an outer bottom while preserving explicitly empty underwear slots")
 	_check(authored_none.equipped_item_data.has("pants") != authored_none.equipped_item_data.has("skirt"), "Female NPCs with empty authored clothing slots still receive one campaign-default outer bottom")
 	_check(not authored_none.equipped_item_data.has("underTop") and not authored_none.equipped_item_data.has("underBottom"), "Empty authored underwear slots must remain empty")
 
