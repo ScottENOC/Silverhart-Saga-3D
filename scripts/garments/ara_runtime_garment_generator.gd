@@ -43,7 +43,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]:
+		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "pants", "trousers", "shorts"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -237,6 +237,18 @@ static func _build_garment_parts(
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
 		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress":
 			return _build_top_parts(body, garment_id, appearance, output)
+		"pants", "trousers", "shorts":
+			var pants_part_start := output.size()
+			var pants := AraRuntimeParametricPantsGeometry.build(body, appearance)
+			if not pants.get("ok", false):
+				return pants
+			var pants_parts: Array = pants.get("parts", [])
+			if pants_parts.size() != 1:
+				return _failure("Parametric pants builder must return exactly one connected garment mesh.")
+			var pants_part: Dictionary = pants_parts[0]
+			_append_mesh(output, pants_part.get("mesh", {}), "body", garment_id, pants_part.get("skin_at", PackedFloat32Array()), appearance)
+			if output.size() - pants_part_start != 1:
+				return _failure("Parametric pants assembly omitted its connected garment surface.")
 		"skirt":
 			var skirt_part_start := output.size()
 			var skirt := AraRuntimeParametricSkirtGeometry.build(body, appearance)
