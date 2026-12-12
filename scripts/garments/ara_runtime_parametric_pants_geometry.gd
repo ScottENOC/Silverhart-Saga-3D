@@ -51,7 +51,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var split_y := crotch_y + SEAM_DROP
 	# length controls the hem from a short minimum below the crotch to the ankle.
 	var hem_y := minf(split_y - 0.25, lerpf(split_y, ankle_y + HEM_ABOVE_ANKLE, minf(length, 1.0)))
-	var under_skirt_hem_y := INF
+	var under_skirt_hem_y := -1.0
 	if under_skirt and bool(appearance.get("under_skirt_cover_hem", false)):
 		# Short tights are concealed bike-short underlayers. Match the skirt's
 		# actual body-relative hem calculation so they terminate just inside
