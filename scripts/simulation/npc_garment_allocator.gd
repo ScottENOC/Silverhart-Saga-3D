@@ -75,6 +75,11 @@ static func _randomize_outer_shirt_appearance(state: CharacterState) -> bool:
 		return false
 	# Re-seed by stable character identity so a save/load or repeated registration
 	# cannot reroll an NPC's fabric, colour or opacity.
+	# Once a shirt has a persisted appearance, preserve it. Re-running NPC
+	# registration must not reroll an authored or previously generated fabric.
+	var existing_appearance: Variant = item.get("garment_appearance", {})
+	if existing_appearance is Dictionary and not existing_appearance.is_empty():
+		return false
 	var appearance := make_starting_appearance(garment, _garment_identity_for_state(state) + ":outer-shirt")
 	item["garment_visual"] = visual
 	item["garment_style_id"] = style_id
