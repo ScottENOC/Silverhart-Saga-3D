@@ -29,9 +29,9 @@ Evidence checked on `dev`:
 
 ## Sylwen status: not yet a migration candidate
 
-The supplemental profile inventory contains the source-level candidate `healer_sylwen` and the legacy roster contains `healer_sylwen_elf_female`. A repository path and source trace search found no current runtime placement, profile dialogue route consumer, or dedicated Sylwen dialogue implementation on `dev`. The existing `elf_archivist_dialogue_content.gd` is not a Sylwen implementation.
+The supplemental profile inventory contains an actual character definition for `healer_sylwen` (elf, female, druid; dialogue ID `elf_healer`), while the legacy roster contains `healer_sylwen_elf_female`. However, I found no placement for either key, no `elf_healer` route in `hollow_tankard.gd`, no Sylwen mapping in `persistent_character_dialogue_content.gd`, and no dedicated Sylwen dialogue implementation. The existing `elf_archivist_dialogue_content.gd` is a separate NPC and does not handle Sylwen.
 
-Decision: classify Sylwen as an NPC implementation/content gap until a live spawn or dialogue call site is found. Do not create an alias or collapse IDs for an actor that is not currently spawned.
+Decision: Sylwen has authored profile data but is not currently wired as a spawned, interactable NPC. Classify this as an implementation/content gap, not a duplicate live actor. Do not create an alias or collapse IDs until a real spawn/dialogue call site exists.
 
 ## Policy change: old saves are not a compatibility constraint
 
