@@ -173,6 +173,18 @@ static func default_tailor_appearance(garment_id: String) -> Dictionary:
 	appearance["colour_id"] = "custom"
 	appearance["colour"] = "#6F8298"
 	appearance["opacity"] = 1.0
+	if garment_id in ["pants", "trousers", "shorts"]:
+		# Shorts must start as shorts; do not inherit the full-length trouser default.
+		appearance["fit_sliders"] = {
+			"top": 0.55,
+			"length": 0.3 if garment_id == "shorts" else 0.88,
+			"seat_fit": 0.55,
+			"thigh_fit": 0.5,
+			"calf_fit": 0.5,
+			"hem_fit": 0.5
+		}
+		appearance["elasticity"] = 0.5
+		appearance["back_ruching"] = 0.0
 	appearance["regions"] = _regions_for(garment, appearance)
 	return appearance
 
