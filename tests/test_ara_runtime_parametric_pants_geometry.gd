@@ -27,7 +27,10 @@ func _run() -> void:
 	assert(labelled_body._side_for_vertex(0, Vector3(-0.1, 0.0, 0.0)) == 1, "A left-leg vertex may cross X=0 and must retain its skin-bone side label.")
 
 	var body := _synthetic_body()
+	var full_started_usec := Time.get_ticks_usec()
 	var full := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 1.0}})
+	var full_build_usec := Time.get_ticks_usec() - full_started_usec
+	var shorts_started_usec := Time.get_ticks_usec()
 	assert(bool(full.get("ok", false)), String(full.get("error", "trouser build failed")))
 	assert(full.parts.size() == 1, "Trousers must be one garment, not separate leg tubes.")
 	var mesh: Dictionary = full.parts[0].mesh
@@ -53,6 +56,7 @@ func _run() -> void:
 	assert(bool(shorts.get("ok", false)), String(shorts.get("error", "shorts build failed")))
 	assert(float(shorts.diagnostics.hem_y) > float(full.diagnostics.hem_y), "Shorts must end above trousers.")
 	assert(_boundary_loops(shorts.parts[0].mesh) == 3)
+	var shorts_build_usec := Time.get_ticks_usec() - shorts_started_usec
 	var under_skirt := AraRuntimeParametricPantsGeometry.build(body, {
 		"fit_sliders": {"length": 1.0, "top": 0.55},
 		"under_skirt": true,
@@ -91,7 +95,7 @@ func _run() -> void:
 			moved_back = true
 			assert(gathered[offset + 2] < smooth[offset + 2], "Back ruching must only push outward at the back.")
 	assert(moved_back)
-	print("ARA_PARAMETRIC_PANTS_TEST_OK")
+	print("ARA_PARAMETRIC_PANTS_TEST_OK full_build_usec=%d shorts_build_usec=%d" % [full_build_usec, shorts_build_usec])
 	quit(0)
 
 ## Decimetre body: one trunk tube from the crotch up, two leg tubes below it.
