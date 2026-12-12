@@ -97,7 +97,8 @@ func _run() -> void:
 		if String(inventory_item.get("instance_id", "")) == male_shirt_instance_id:
 			male_owns_shirt = true
 			break
-	assert(male_owns_shirt, "Male NPC starting shirt should be a persistent inventory item")
+	assert(String(male_state.equipped_item_data.get("shirt", {}).get("instance_id", "")) == male_shirt_instance_id, "Male NPC shirt should remain equipped under the same persistent instance ID")
+	assert(not male_owns_shirt, "Equipped shirt should not be duplicated in carried inventory")
 	var male_visual := String(male_state.equipped_item_data.get("shirt", {}).get("garment_visual", ""))
 	assert(male_visual in ["tunic", "long_tunic", "fatigue_shirt"], "Male NPC must not receive a dress or midriff shirt")
 	assert(not male_state.equipped_item_data.has("shoes"), "Male starting clothing allocation must not invent shoes")
