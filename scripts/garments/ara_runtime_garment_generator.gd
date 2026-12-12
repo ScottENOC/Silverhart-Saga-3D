@@ -43,7 +43,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "skirt", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]:
+		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -248,6 +248,23 @@ static func _build_garment_parts(
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
 		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress":
 			return _build_top_parts(body, garment_id, appearance, output)
+		"pants", "trousers", "shorts":
+			var pants_part_start := output.size()
+			var pants_appearance := appearance.duplicate(true)
+			var pants_fit: Dictionary = pants_appearance.get("fit_sliders", {})
+			if not pants_fit.has("length"):
+				pants_fit["length"] = 0.3 if garment_id == "shorts" else 1.0
+			pants_appearance["fit_sliders"] = pants_fit
+			var pants := AraRuntimeParametricPantsGeometry.build(body, pants_appearance)
+			if not pants.get("ok", false):
+				return pants
+			for part_value in pants.get("parts", []):
+				if not part_value is Dictionary:
+					return _failure("Parametric pants generator returned an invalid component.")
+				var pants_part: Dictionary = part_value
+				_append_mesh(output, pants_part.get("mesh", {}), String(pants_part.get("region", "body")), garment_id, pants_part.get("skin_at", PackedFloat32Array()), appearance)
+			if output.size() - pants_part_start != pants.get("parts", []).size() or output.size() == pants_part_start:
+				return _failure("Parametric pants assembly omitted its connected garment mesh.")
 		"skirt":
 			var skirt_part_start := output.size()
 			var skirt := AraRuntimeParametricSkirtGeometry.build(body, appearance)
