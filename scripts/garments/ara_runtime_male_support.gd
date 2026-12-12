@@ -20,13 +20,13 @@ static func apply(model_root: Node, support: float) -> float:
 	for node in model_root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
 		var erect := mesh_instance.find_blend_shape_by_name(ERECT_SHAPE)
-		if erect < 0:
+		var supported := mesh_instance.find_blend_shape_by_name(SUPPORT_SHAPE)
+		if erect < 0 or supported < 0:
 			continue
 		found = true
-		mesh_instance.set_blend_shape_value(erect, 0.0)
-		var supported := mesh_instance.find_blend_shape_by_name(SUPPORT_SHAPE)
-		if supported >= 0:
-			mesh_instance.set_blend_shape_value(supported, support)
+		if support > 0.0:
+			mesh_instance.set_blend_shape_value(erect, 0.0)
+		mesh_instance.set_blend_shape_value(supported, support)
 	var state := support if found else -1.0
 	model_root.set_meta(META, state)
 	return state
