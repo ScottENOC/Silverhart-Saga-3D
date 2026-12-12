@@ -64,15 +64,16 @@ func _run() -> void:
 	var loaded: Dictionary = save_manager.load_snapshot("test_slot")
 	_check(bool(loaded.get("ok", false)), "Wren's equipped bra save should load through SaveManager.")
 	var restored_state: CharacterState
+	var saved_bra: Dictionary = original_bra.duplicate(true)
 	if bool(loaded.get("ok", false)):
 		var restored_simulation := WorldSimulation.new()
 		restored_simulation.load_dict(loaded.get("snapshot", {}).get("world_simulation", {}))
 		restored_state = restored_simulation.get_character("companion_wren_talbot")
 	_check(restored_state != null, "Wren should be restored from the saved WorldSimulation.")
 	if restored_state != null:
-		var restored_bra: Dictionary = restored_state.equipped_item_data.get("underTop", {})
-		_check(String(restored_bra.get("instance_id", "")) == String(original_bra.get("instance_id", "")), "Save/load should preserve Wren's bra item identity.")
-		_check(restored_bra.get("garment_appearance", {}) == original_bra.get("garment_appearance", {}), "Save/load should preserve the complete bra fit and appearance data.")
+		saved_bra = restored_state.equipped_item_data.get("underTop", {}).duplicate(true)
+		_check(String(saved_bra.get("instance_id", "")) == String(original_bra.get("instance_id", "")), "Save/load should preserve Wren's bra item identity.")
+		_check(saved_bra.get("garment_appearance", {}) == original_bra.get("garment_appearance", {}), "Save/load should preserve the complete bra fit and appearance data.")
 
 	# A no-bra actor provides the ordinary character-load baseline. Its
 	# configure time is intentionally reported separately from equipment work.
@@ -102,7 +103,7 @@ func _run() -> void:
 		actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, "female", {"bra": appearance})
 		var attach_started := Time.get_ticks_usec()
 		if restored_state != null:
-			actor.apply_equipment_visuals(restored_state.equipped_item_data)
+			actor.apply_equipment_visuals({"underTop": saved_bra})
 		else:
 			actor.apply_equipment_visuals({"underTop": original_bra})
 		await process_frame
