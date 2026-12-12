@@ -152,6 +152,9 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_save_manager.gd
 
       - name: Run full campaign save/restore scene integration
+        # Save/restore assertions do not require expensive runtime garment mesh fitting.
+        env:
+          SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
         run: timeout --signal=TERM --kill-after=5s 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --scene res://tests/save_restore_boot.tscn
 
       - name: Run campaign content and quest service regressions

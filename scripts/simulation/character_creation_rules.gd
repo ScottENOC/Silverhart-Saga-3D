@@ -84,19 +84,26 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	# Clothing is ordinary inventory equipment. The female player starts in
 	# the fitted bra, briefs and skirt set; all three use the common solid fabric.
 	var feminine_body := String(profile.get("body_variant", "female")).to_lower() == "female"
-	var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
+	var starting_clothing: Array[String] = ["briefs", "fatigue_shirt", "trousers"]
 	if feminine_body:
-		starting_clothing = ["bikini_top", "bikini_bottom", "skirt"]
+		starting_clothing = ["bikini_top", "bikini_bottom", "skirt", "fatigue_shirt"]
 	for clothing_id in starting_clothing:
 		var clothing_instance_id := "start_%s_clothing_%s" % [character_id, clothing_id]
 		var clothing_item := ITEM_CATALOG.create_instance(clothing_id, clothing_instance_id)
 		if clothing_item.is_empty():
 			push_error("Could not create starting clothing item: %s" % clothing_id)
 			continue
-		if clothing_id in ["bikini_top", "bikini_bottom", "skirt"]:
+		if clothing_id in ["bikini_top", "bikini_bottom", "skirt", "fatigue_shirt"]:
 			clothing_item["garment_style_id"] = clothing_id
 			var garment_definition := GarmentCatalog.get_garment(clothing_id)
-			clothing_item["garment_appearance"] = NpcGarmentAllocator.make_starting_appearance(garment_definition, character_id)
+			var garment_appearance := NpcGarmentAllocator.make_starting_appearance(garment_definition, character_id)
+			if clothing_id == "fatigue_shirt":
+				garment_appearance["material_id"] = "solid"
+				garment_appearance["colour_id"] = "grey"
+				garment_appearance["colour"] = "#777777"
+				garment_appearance["opacity"] = 1.0
+				garment_appearance["regions"] = {"body": {"material_id": "solid", "colour_id": "grey", "colour": "#777777", "opacity": 1.0}}
+			clothing_item["garment_appearance"] = garment_appearance
 		if not state.add_inventory_item(clothing_item):
 			push_error("Could not add starting clothing item: %s" % clothing_id)
 			continue
@@ -117,7 +124,7 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	if feminine_body:
 		# Keep the requested bikini top and skirt as the visible starting outfit. Other
 		# clothing/armour remains in inventory and can be equipped later.
-		for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
+		for slot in ["armour", "helmet", "pants", "shoes"]:
 			state.unequip_equipment_slot(slot)
 	SkillProgression.initialise(state)
 	state.sync_skill_effects()
