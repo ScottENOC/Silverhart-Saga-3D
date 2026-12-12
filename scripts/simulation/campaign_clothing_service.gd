@@ -4,8 +4,9 @@ extends RefCounted
 ## Catalogue-driven so additional garment definitions can be enabled without changing
 ## the shop/order transaction model or UI routing.
 
-const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "trousers", "shorts", "standard_bra", "lace_bra", "fishnet_bra"]
+const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "trousers", "shorts", "standard_bra", "lace_bra", "fishnet_bra", "corset"]
 const ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
+const CORSET_DEFAULTS := {"cinch": 0.6, "busk": 0.7, "support": 0.6, "compression": 0.15, "bust_line": 0.35, "hip_length": 0.5, "lacing_gap_cm": 3.0}
 const SHOP_REFRESH_SECONDS := 3.0 * WorldClock.SECONDS_PER_DAY
 const TAILOR_BASE_HOURS := 8.0
 static var _sold_stock_ids: Dictionary = {}
@@ -168,6 +169,15 @@ static func validate_appearance(garment_id: String, appearance: Dictionary) -> D
 		var fit: Dictionary = canonical.get("fit_sliders", {})
 		for key in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 			fit[key] = clampf(float(fit.get(key, 0.5)), 0.0, 1.0)
+		canonical["fit_sliders"] = fit
+	elif garment_id == "corset":
+		var fit: Dictionary = canonical.get("fit_sliders", {})
+		for key in CORSET_DEFAULTS:
+			var maximum := 8.0 if key == "lacing_gap_cm" else 1.0
+			if fit.has(key):
+				fit[key] = clampf(float(fit[key]), 0.0, maximum)
+			elif key != "lacing_gap_cm":
+				fit[key] = CORSET_DEFAULTS[key]
 		canonical["fit_sliders"] = fit
 	elif garment_id == "skirt":
 		for key in ["skirt_length_ratio", "skirt_hem_width_ratio", "skirt_top", "skirt_hem_depth_ratio", "skirt_flare_start", "skirt_flare_curve", "skirt_looseness", "skirt_ease_ratio"]:
