@@ -130,19 +130,20 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
 		changed = true
-	# Wren's requested swimwear is her visible outfit. Keep replaced garments
-	# and armour in inventory rather than rendering them over the bikini.
+	# Wren's authored bra-and-skirt outfit is her visible outfit. Keep replaced garments
+	# and armour in inventory rather than rendering them over her chosen clothing.
 	for slot in ["armour", "helmet", "shirt", "pants", "skirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top", "bikini_bottom"]:
-		var slot := "skirt" if garment_id == "skirt" else ("underTop" if garment_id == "bikini_top" else "underBottom")
-		var appearance := _wren_bikini_appearance(garment_id)
+	for garment_id in ["skirt", "bra"]:
+		var slot := "skirt" if garment_id == "skirt" else "underTop"
+		var style_id: String = "standard_bra" if garment_id == "bra" else garment_id
+		var appearance := _wren_starting_garment_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
-			if equipped.get("garment_appearance", {}) != appearance:
-				equipped["garment_style_id"] = garment_id
+			if equipped.get("garment_appearance", {}) != appearance or String(equipped.get("garment_style_id", "")) != style_id:
+				equipped["garment_style_id"] = style_id
 				equipped["garment_appearance"] = appearance
 				state.equipped_item_data[slot] = equipped
 				changed = true
@@ -153,20 +154,21 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 			var carried: Dictionary = state.inventory[index]
 			var matches_instance := String(carried.get("instance_id", "")) == instance_id
 			var matches_legacy_skirt: bool = garment_id == "skirt" and String(carried.get("id", "")) == "skirt"
-			if matches_instance or matches_legacy_skirt:
-				item = carried.duplicate(true)
-				item["equipment_slot"] = slot
-				item["garment_style_id"] = garment_id
-				item["garment_appearance"] = appearance
-				instance_id = String(item.get("instance_id", instance_id))
-				state.inventory[index] = item.duplicate(true)
-				break
+			if not matches_instance and not matches_legacy_skirt:
+				continue
+			item = carried.duplicate(true)
+			item["equipment_slot"] = slot
+			item["garment_style_id"] = style_id
+			item["garment_appearance"] = appearance
+			state.inventory[index] = item.duplicate(true)
+			instance_id = String(item.get("instance_id", instance_id))
+			break
 		if item.is_empty():
 			item = ItemCatalog.create_instance(garment_id, instance_id)
 			if item.is_empty():
 				push_error("Wren starting garment item definition is missing: %s" % garment_id)
 				continue
-			item["garment_style_id"] = garment_id
+			item["garment_style_id"] = style_id
 			item["garment_appearance"] = appearance
 			if not state.add_inventory_item(item):
 				push_error("Could not add Wren's %s to inventory." % garment_id)
@@ -181,10 +183,10 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	return changed
 
 
-static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
-	var opacity := 0.9 if garment_id == "bikini_top" else 1.0
+static func _wren_starting_garment_appearance(garment_id: String) -> Dictionary:
+	var opacity := 0.9 if garment_id == "bra" else 1.0
 	var regions: Dictionary = {}
-	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body", "waistband"]):
+	for region_id in (["cups", "gore", "band", "straps", "clip"] if garment_id == "bra" else ["body", "waistband"]):
 		regions[region_id] = {
 			"material_id": "solid",
 			"colour_id": "black",
@@ -200,14 +202,6 @@ static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
 	}
 	if garment_id == "skirt":
 		appearance["skirt_length_cm"] = 45
-	elif garment_id == "bikini_bottom":
-		appearance["fit_sliders"] = {
-			"rise": 0.4,
-			"front_coverage": 0.4,
-			"back_coverage": 0.4,
-			"leg_cut": 0.4,
-			"fabric_tension": 0.4
-		}
 	return appearance
 
 

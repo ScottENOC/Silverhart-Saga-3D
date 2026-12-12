@@ -73,15 +73,15 @@ func _run() -> void:
 		actor.apply_equipment_visuals(state.equipped_item_data)
 
 		for slot_visual in [
-			{"slot": "underTop", "visual": "bikini_top"},
-			{"slot": "underBottom", "visual": "bikini_bottom"},
-			{"slot": "skirt", "visual": "skirt"}
+			{"slot": "underTop", "allowed_visuals": ["bra", "bikini_top"]},
+			{"slot": "underBottom", "allowed_visuals": ["bikini_bottom"]},
+			{"slot": "skirt", "allowed_visuals": ["skirt"]}
 		]:
 			var slot := String(slot_visual.slot)
-			var visual := String(slot_visual.visual)
 			var item: Dictionary = state.equipped_item_data.get(slot, {})
-			if String(item.get("garment_visual", "")) != visual:
-				_fail("%s equipped %s in the wrong visual slot." % [String(wearer_data.name), slot])
+			var visual := String(item.get("garment_visual", ""))
+			if visual not in slot_visual.allowed_visuals:
+				_fail("%s equipped unsupported visual %s in slot %s." % [String(wearer_data.name), visual, slot])
 				return
 			var instance_id := String(item.get("instance_id", ""))
 			if not _inventory_has_matching_instance(state, instance_id, item.get("garment_appearance", {})):
@@ -123,9 +123,10 @@ func _run() -> void:
 				"skirt": equipped_skirt.get("id", "")
 			},
 			"runtime_parts": {
-				"bikini_top": actor.garment_attachments.bikini_top.size(),
-				"bikini_bottom": actor.garment_attachments.bikini_bottom.size(),
-				"skirt": actor.garment_attachments.skirt.size()
+				"bra": actor.garment_attachments.get("bra", []).size(),
+				"bikini_top": actor.garment_attachments.get("bikini_top", []).size(),
+				"bikini_bottom": actor.garment_attachments.get("bikini_bottom", []).size(),
+				"skirt": actor.garment_attachments.get("skirt", []).size()
 			}
 		})
 		_create_camera(actor.model_root)
@@ -151,7 +152,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "inventory_to_runtime_equipment_rendered_on_all_female_body_glbs"
-	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear/skirt to each existing body GLB; no per-character garment GLBs were loaded."
+	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached the equipped bra or bikini top, briefs and skirt to each existing body GLB; no per-character garment GLBs were loaded."
 	var report_file := FileAccess.open(output_absolute.path_join("preview-report.json"), FileAccess.WRITE)
 	if report_file == null:
 		_fail("Could not write the equipped garment preview report.")

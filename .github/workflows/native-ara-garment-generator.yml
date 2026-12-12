@@ -2,7 +2,7 @@ name: Native Ara garment generator
 
 on:
   push:
-    branches: [feature/native-garment-engine-adapter, feature/native-ara-top-dress-builder-20261211]
+    branches: [feature/native-garment-engine-adapter, feature/native-ara-top-dress-builder-20261211, feat/appearance-precompute-cache-20261211, feat/bra-runtime-only-20261211]
   pull_request:
     branches: [dev]
     paths:
@@ -23,6 +23,7 @@ on:
       - "tests/test_ara_runtime_bikini_top_geometry.gd"
       - "tests/test_ara_runtime_cord_geometry.gd"
       - "tests/test_ara_runtime_mesh_adapter.gd"
+      - "tests/test_ara_runtime_garment_geometry_cache.gd"
       - "tests/test_ara_runtime_skin_bind_names.gd"
       - "tests/test_ara_tailor_runtime_controls.gd"
       - "tests/test_ara_female_anatomy_pigmentation.gd"
@@ -94,6 +95,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bikini_top_geometry.gd
       - name: Test Godot mesh winding at the native garment adapter
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_adapter.gd
+      - name: Test persistent runtime garment geometry cache
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_geometry_cache.gd
       - name: Test named skin binds on Wren's imported model
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skin_bind_names.gd
       - name: Test NPC wardrobe save and load persistence

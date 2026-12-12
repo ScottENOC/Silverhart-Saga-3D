@@ -284,6 +284,8 @@ func dismiss() -> void:
 		portrait_actor.set_portrait_live(false)
 	portrait_actor = null
 	_dev_relationship_companion_id = ""
+	portrait_texture_rect.texture = null
+	portrait_frame.visible = false
 	if _dev_relationship_box != null:
 		_dev_relationship_box.visible = false
 	visible = false

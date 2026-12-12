@@ -65,7 +65,7 @@ func _run() -> void:
 	female.progression_mode = "npc"
 	simulation.register_character(female)
 	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped briefs on registration")
-	_check(String(female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female NPC should receive the bikini top in the bra slot")
+	_check(String(female.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) in ["standard_bra", "bikini_top"], "Female NPC should receive a supported bra style")
 	_check(not female.equipped_item_data.has("shirt") and not female.equipped_item_data.has("shoes"), "Female NPC should not layer generic outer Ara clothing over the fitted set")
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("skirt", "female")):
 		_check(String(female.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female NPC should receive a fitted skirt in its independent slot")
@@ -73,13 +73,15 @@ func _run() -> void:
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
 	var female_skirt: Dictionary = female.equipped_item_data.get("skirt", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
-	_check(String(female_top.get("id", "")) == "bikini_top", "Female NPC top garment should be the completed bikini top")
+	_check(String(female_top.get("garment_style_id", "")) in ["standard_bra", "bikini_top"], "Female NPC top garment should be a supported bra style")
 	_check(String(female_bottom.get("id", "")) == "bikini_bottom", "Female NPC bottom garment should be fitted bikini briefs")
 	var fit_sliders: Dictionary = female_bottom.get("garment_appearance", {}).get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		var slider_value := float(fit_sliders.get(slider_name, -1.0))
 		_check(slider_value >= 0.4 and slider_value <= 0.7, "Female NPC brief slider %s should be between 0.4 and 0.7" % slider_name)
 	_check(String(female_bottom.get("garment_appearance", {}).get("material_id", "")) in material_ids, "Female NPC briefs should select a catalogue fabric")
+
+	_test_bra_distribution()
 
 	var dwarf_female := CharacterState.new("dwarf_female_test", "Dwarf Test", Vector2i.ZERO)
 	dwarf_female.race = "dwarf"
@@ -153,7 +155,8 @@ func _run() -> void:
 		"body_variant": "female",
 		"gender_presentation": "Feminine"
 	}, "player_start_test", Vector2i(6, 1))
-	_check(String(player_start.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female player should start with the bikini top equipped")
+	_check(String(player_start.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Female player should start with the runtime bra equipped")
+	_check(String(player_start.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "standard_bra", "Female player should use the standard bra catalogue style")
 	_check(String(player_start.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs equipped")
 	_check(String(player_start.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	var player_top_appearance: Dictionary = player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
@@ -179,16 +182,17 @@ func _run() -> void:
 	var wren := CampaignCharacterFactory.create_npc_state("companion_wren_talbot", "Wren Talbot", Vector2i(7, 1), wren_profile, {})
 	# Companion overrides are applied by the ordinary NPC registration path.
 	simulation.register_character(wren)
-	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Wren should have her black bikini top equipped")
+	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Wren should have the runtime bra equipped")
+	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "standard_bra", "Wren should start in the standard bra style")
 	_check(String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Wren should have her black skirt equipped")
-	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#080808", "Wren bikini should use authored near-black")
-	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren bikini should use a plain, standard fabric")
-	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 0.9), "Wren's black bikini should have ten percent transparency")
+	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#080808", "Wren bra should use authored near-black")
+	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren bra should use a plain, standard fabric")
+	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 0.9), "Wren's black bra should have ten percent transparency")
 	var wren_fit: Dictionary = wren.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		_check(is_equal_approx(float(wren_fit.get(slider_name, -1.0)), 0.4), "Wren's %s brief slider should be authored to 0.4" % slider_name)
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
-	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
+	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bra should be her visible clothing outfit")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored swimwear outfit should be protected from bulk NPC allocation")
 	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive fitted bikini briefs during registration")
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Registering Wren must not refill her unequipped outer clothing slots")
@@ -219,12 +223,14 @@ func _run() -> void:
 	var legacy_wren_simulation := WorldSimulation.new()
 	var legacy_wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 1))
 	legacy_wren.progression_mode = "companion"
+	legacy_wren.gender_presentation = "Feminine"
 	for old_item_id in ["bra", "briefs"]:
 		var old_item := ItemCatalog.create_instance(old_item_id, "legacy_wren_%s" % old_item_id)
 		legacy_wren.add_inventory_item(old_item)
 		legacy_wren.equip_inventory_item(String(old_item.instance_id))
 	legacy_wren_simulation.register_character(legacy_wren)
-	_check(String(legacy_wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Restored Wren should be migrated to her black bikini top")
+	_check(String(legacy_wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Restored Wren should be migrated to the runtime bra")
+	_check(String(legacy_wren.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "standard_bra", "Restored Wren should use the standard bra style")
 	_check(String(legacy_wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Restored Wren should be migrated to her black skirt")
 	_check(legacy_wren.tags.has("clothing_loadout_locked"), "Restored Wren outfit should be protected from NPC bulk allocation")
 
@@ -273,6 +279,30 @@ func _run() -> void:
 		return
 	print("NPC_GARMENT_INVENTORY_TEST: PASS")
 	quit(0)
+
+func _test_bra_distribution() -> void:
+	var candidates := GarmentCatalog.get_garments_for_slot("underTop", "female", "female")
+	var weights := {}
+	for candidate in candidates:
+		weights[String(candidate.get("id", ""))] = float(candidate.get("npc_weight", 0.0))
+	_check(is_equal_approx(float(weights.get("standard_bra", 0.0)), 80.0), "Standard bra NPC weight should be 80")
+	_check(is_equal_approx(float(weights.get("bikini_top", 0.0)), 20.0), "Bikini top NPC weight should be 20")
+	_check(not weights.has("lace_bra") and not weights.has("fishnet_bra"), "Openwork bra styles should remain player-selected, not NPC defaults")
+	var standard_count := 0
+	var bikini_count := 0
+	for index in range(500):
+		var sample := CharacterState.new("bra_distribution_%03d" % index, "Bra Distribution NPC", Vector2i.ZERO)
+		sample.gender_presentation = "Feminine"
+		NpcGarmentAllocator.apply_to_state(sample, {"race": "human", "params": {"gender": 0}})
+		var style_id := String(sample.equipped_item_data.get("underTop", {}).get("garment_style_id", ""))
+		if style_id == "standard_bra":
+			standard_count += 1
+		elif style_id == "bikini_top":
+			bikini_count += 1
+	_check(standard_count + bikini_count == 500, "Every sampled female NPC should receive either the standard bra or bikini top")
+	var standard_ratio := float(standard_count) / 500.0
+	_check(standard_ratio >= 0.75 and standard_ratio <= 0.85, "NPC bra distribution should be approximately 80% standard bra / 20% bikini top; got " + str(snappedf(standard_ratio * 100.0, 0.1)) + "%")
+
 
 func _check(condition: bool, message: String) -> void:
 	if not condition:
@@ -354,7 +384,11 @@ func _test_all_female_profiles() -> void:
 			)
 			named_simulation.register_character(state)
 			_check(state.gender_presentation == "Feminine", "%s should be recognised as female from its named NPC profile (got %s)" % [character_id, state.gender_presentation])
-			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "%s should receive the bikini top" % character_id)
+			var equipped_bra: Dictionary = state.equipped_item_data.get("underTop", {})
+			var bra_style := String(equipped_bra.get("garment_style_id", ""))
+			var expected_bra_item := "bra" if bra_style == "standard_bra" else "bikini_top"
+			_check(bra_style in ["standard_bra", "bikini_top"], "%s should receive a supported bra style" % character_id)
+			_check(String(equipped_bra.get("id", "")) == expected_bra_item, "%s should receive the inventory item matching its %s style" % [character_id, bra_style])
 			_check(String(state.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
 			named_checked += 1
 		_check(named_checked >= 5, "All five supplemental female named NPCs should be covered by the allocator test")

@@ -7,7 +7,7 @@ const CM := 0.1
 const ROWS := 24
 const COLUMNS := 22
 
-static func build(body: AraRuntimeBody, body_variant: String = "female") -> Dictionary:
+static func build(body: AraRuntimeBody, body_variant: String = "female", include_strings: bool = true) -> Dictionary:
 	if body == null or body.face_sizes.is_empty():
 		return _failure("Bikini top requires a fitted Ara body surface.")
 	var face_filter := _chest_faces(body)
@@ -62,7 +62,7 @@ static func build(body: AraRuntimeBody, body_variant: String = "female") -> Dict
 		lifted.append(raised)
 		meshes.append(mesh_result.mesh)
 		outlines.append(piping.mesh)
-	var strings_result := _build_strings(body, cups, grids, lifted)
+	var strings_result := _build_strings(body, cups, grids, lifted) if include_strings else {"ok": true, "meshes": []}
 	if not strings_result.ok:
 		return strings_result
 	diagnostics.built_cups = meshes.size()

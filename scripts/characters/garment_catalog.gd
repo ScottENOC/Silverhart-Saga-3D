@@ -49,10 +49,38 @@ static func get_garment_for_item(item_id: String) -> Dictionary:
 
 
 static func get_garment_for_visual(visual_id: String) -> Dictionary:
+	if visual_id == "halter_bra_lace":
+		return get_garment("lace_bra")
+	if visual_id == "halter_bra_fishnet":
+		return get_garment("fishnet_bra")
 	for entry in _data().get("garments", []):
 		if entry is Dictionary and String(entry.get("garment_visual", "")) == visual_id:
 			return entry.duplicate(true)
 	return {}
+
+
+## Default outer layers clear the corresponding foundation slot.
+const DEFAULT_FITS_OVER := {
+	"shirt": ["underTop"],
+	"pants": ["underBottom"],
+	"skirt": ["underBottom"],
+	"jacket": ["shirt", "underTop"],
+	"coat": ["shirt", "underTop"],
+	"robe": ["shirt", "underTop", "underBottom"],
+	"dress": ["underTop", "underBottom"]
+}
+const FALLBACK_WEAR_SLOTS := {
+	"shirt": "shirt", "uniform_shirt": "shirt", "fatigue_shirt": "shirt",
+	"pants": "pants", "trousers": "pants", "skirt": "skirt",
+	"briefs": "underBottom", "lace_briefs": "underBottom", "fishnet_briefs": "underBottom", "bikini_bottom": "underBottom",
+	"bra": "underTop", "standard_bra": "underTop", "lace_bra": "underTop", "fishnet_bra": "underTop", "bikini_top": "underTop",
+	"jacket": "jacket", "coat": "coat", "robe": "robe", "dress": "dress"
+}
+
+
+static func get_garment_entry(garment_id: String) -> Dictionary:
+	var entry := get_garment_for_visual(garment_id)
+	return entry if not entry.is_empty() else get_garment(garment_id)
 
 
 static func get_recipe(recipe_id: String) -> Dictionary:
@@ -61,7 +89,7 @@ static func get_recipe(recipe_id: String) -> Dictionary:
 	return recipe.duplicate(true) if recipe is Dictionary else {}
 
 static func get_asset_path(garment_id: String, body_variant: String) -> String:
-	var garment := get_garment(garment_id)
+	var garment := get_garment_entry(garment_id)
 	if garment.is_empty():
 		# Inventory items may use a presentation ID (e.g. "bra") that differs
 		# from the catalogue style ID (e.g. "standard_bra"). Resolve by visual
@@ -85,7 +113,7 @@ static func get_garments_for_slot(slot: String, wearer_category: String, body_va
 		if not entry is Dictionary or String(entry.get("slot", "")) != slot:
 			continue
 		var garment_id := String(entry.get("id", ""))
-		if wearer_category == "female" and slot == "underTop" and garment_id != "bikini_top":
+		if wearer_category == "female" and slot == "underTop" and garment_id not in ["standard_bra", "bikini_top"]:
 			continue
 		if wearer_category == "female" and slot == "underBottom" and garment_id != "bikini_bottom":
 			continue
@@ -189,6 +217,25 @@ static func get_layer_role_for_item(item: Dictionary) -> String:
 	if fit_profile.has("layer_role"):
 		return String(fit_profile.get("layer_role", ""))
 	return String(item.get("layer_role", "armour" if String(item.get("equipment_slot", "")) == "armour" else ""))
+
+static func get_wear_slot(garment_id: String) -> String:
+	var entry := get_garment_entry(garment_id)
+	return String(entry.get("slot", FALLBACK_WEAR_SLOTS.get(garment_id, "")))
+
+
+static func get_fits_over_slots(garment_id: String) -> Array[String]:
+	var entry := get_garment_entry(garment_id)
+	var profile: Dictionary = entry.get("fit_profile", {})
+	var result: Array[String] = []
+	if profile.has("fits_over_slots"):
+		for slot in profile["fits_over_slots"]:
+			result.append(String(slot))
+	elif String(entry.get("layer_role", profile.get("layer_role", ""))) != "foundation":
+		var wear_slot := String(entry.get("slot", FALLBACK_WEAR_SLOTS.get(garment_id, "")))
+		for slot in DEFAULT_FITS_OVER.get(wear_slot, []):
+			result.append(String(slot))
+	return result
+
 
 static func get_available_layer_modes_for_item(item: Dictionary, equipped_item_data: Dictionary) -> Array[String]:
 	var garment := get_garment_for_equipped_item(item)

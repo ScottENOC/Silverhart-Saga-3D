@@ -1,0 +1,72 @@
+name: Ara runtime bra styles visual review
+
+on:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "scripts/garments/ara_runtime_bra_geometry.gd"
+      - "scripts/garments/ara_runtime_garment_generator.gd"
+      - "scripts/garments/ara_runtime_body_shaping.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/characters/garment_appearance.gd"
+      - "scripts/characters/garment_fabric_patterns.gd"
+      - "data/garments/garment_catalog.json"
+      - "tests/test_ara_runtime_bra_styles.gd"
+      - "tools/review/ara_runtime_bra_styles_preview.gd"
+      - ".github/workflows/ara-runtime-bra-styles-preview.yml"
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/garments/ara_runtime_bra_geometry.gd"
+      - "scripts/garments/ara_runtime_garment_generator.gd"
+      - "scripts/garments/ara_runtime_body_shaping.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/characters/garment_appearance.gd"
+      - "scripts/characters/garment_fabric_patterns.gd"
+      - "data/garments/garment_catalog.json"
+      - "tests/test_ara_runtime_bra_styles.gd"
+      - "tools/review/ara_runtime_bra_styles_preview.gd"
+      - ".github/workflows/ara-runtime-bra-styles-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ara-runtime-bra-styles-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render-bra-styles:
+    name: Render standard, lace and fishnet bras on Wren
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Import Wren and runtime bra resources
+        run: godot --headless --editor --path . --quit
+      - name: Test all three bra styles and live fit controls
+        run: timeout --signal=TERM --kill-after=5s 300s godot --headless --path . --script res://tests/test_ara_runtime_bra_styles.gd
+      - name: Render front, side and rear bra views on Wren
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x1280x24"             godot --path . --rendering-method gl_compatibility             --rendering-driver opengl3             --script res://tools/review/ara_runtime_bra_styles_preview.gd
+      - name: Upload bra style renders and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ara-runtime-bra-styles-${{ github.run_number }}
+          path: build/ara-runtime-bra-styles/
+          if-no-files-found: warn
+          retention-days: 30
