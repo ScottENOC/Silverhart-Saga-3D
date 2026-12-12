@@ -15,7 +15,9 @@ func _run() -> void:
 	assert(ResourceLoader.exists(WREN_BODY), "Wren's production body GLB must be available")
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	actor.name = "BraStyleValidationWren"
-	actor.character_id = "companion_wren_talbot"
+	# Keep Wren’s production body, but use a validation identity so this test exercises
+	# the general runtime generator rather than Wren’s fixed standard-bra prebake.
+	actor.character_id = "bra_style_validation_wren"
 	actor.body_variant = "female"
 	root.add_child(actor)
 	assert(actor.configure(WREN_BODY), "Could not configure Wren's production Ara body")
