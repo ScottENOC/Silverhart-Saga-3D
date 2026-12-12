@@ -18,12 +18,19 @@ func _run_tests() -> void:
 	simulation.player_character_id = player.id
 	simulation.register_character(player)
 
-	assert(CLOTHING.supported_garments().size() == 3, "Only the three fitted runtime garments are currently exposed.")
+	var supported_ids := PackedStringArray()
+	for garment in CLOTHING.supported_garments():
+		supported_ids.append(String(garment.get("id", "")))
+	assert(supported_ids.size() == 6, "The fitted runtime garment catalogue should expose all six supported garment visuals.")
+	for garment_id in ["pants", "trousers", "shorts"]:
+		assert(supported_ids.has(garment_id), "The live tailor must expose %s." % garment_id)
+	assert(is_equal_approx(float(CLOTHING.default_tailor_appearance("trousers").get("fit_sliders", {}).get("length", 0.0)), 0.88))
+	assert(is_equal_approx(float(CLOTHING.default_tailor_appearance("shorts").get("fit_sliders", {}).get("length", 0.0)), 0.3), "Shorts must default to a short inseam, not full-length trousers.")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
 	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")
 	assert(capital_stock.size() >= village_stock.size(), "Capital stores should have broader stock.")
-	assert(capital_stock.size() == 3, "Capital stores should carry all three currently supported garment types.")
+	assert(capital_stock.size() == 3, "Capital stores should carry three garment types per refresh.")
 	var refreshed_stock := CLOTHING.stock_for("wick_hallow", "village", 3.0 * WorldClock.SECONDS_PER_DAY)
 	assert(refreshed_stock.size() == 2 and int(refreshed_stock[0].get("refresh_index", -1)) == 1, "Village stock should refresh after three in-game days.")
 	for entry in village_stock + capital_stock:
