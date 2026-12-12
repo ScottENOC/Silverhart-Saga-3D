@@ -85,6 +85,8 @@ func _run() -> void:
 	# Some skirt-wearing female NPCs receive a distinct legwear slot. It must
 	# never replace or double-equip the outer bottom.
 	var legwear_count := 0
+	var full_tights_count := 0
+	var short_tights_count := 0
 	for index in range(48):
 		var layered := CharacterState.new("female_layer_test_%02d" % index, "Layer Test %02d" % index, Vector2i(index, 3))
 		layered.gender_presentation = "Feminine"
@@ -95,9 +97,18 @@ func _run() -> void:
 			legwear_count += 1
 			_check(layered.equipped_item_data.has("skirt"), "Tights should only be added beneath a skirt")
 			var legwear: Dictionary = layered.equipped_item_data["legwear"]
-			_check(String(legwear.get("garment_style_id", "")) in ["tights", "short_tights"], "Independent legwear should be full tights or short tights")
+			var legwear_style := String(legwear.get("garment_style_id", ""))
+			_check(legwear_style in ["tights", "short_tights"], "Independent legwear should be full tights or short tights")
+			var legwear_length := float(legwear.get("garment_appearance", {}).get("fit_sliders", {}).get("length", -1.0))
+			if legwear_style == "short_tights":
+				short_tights_count += 1
+				_check(legwear_length >= 0.32 and legwear_length <= 0.52, "Short tights should stop around the upper leg")
+			elif legwear_style == "tights":
+				full_tights_count += 1
+				_check(legwear_length >= 0.88 and legwear_length <= 1.18, "Full tights should extend down the leg")
 			_check(String(legwear.get("equipment_slot", "")) == "legwear", "Tights should occupy their own equipment slot")
 	_check(legwear_count > 0, "Deterministic NPC sampling should produce some skirt-and-tights combinations")
+	_check(full_tights_count > 0 and short_tights_count > 0, "Deterministic NPC sampling should produce both full tights and short tights")
 	var short_tights_appearance := NpcGarmentAllocator.make_starting_appearance(GarmentCatalog.get_garment("short_tights"), "short_tights_length_regression")
 	var short_tights_length := float(short_tights_appearance.get("fit_sliders", {}).get("length", -1.0))
 	_check(short_tights_length >= 0.32 and short_tights_length <= 0.52, "Short tights should use the same short hem range as shorts, not full-length trousers")
