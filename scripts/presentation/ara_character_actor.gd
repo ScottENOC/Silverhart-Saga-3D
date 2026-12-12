@@ -9,6 +9,7 @@ const POSE_DIRECTOR_SCRIPT = preload("res://scripts/posing/pose_director.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
 const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const ARA_RUNTIME_TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
+const ARA_PREBAKED_WREN_BRA = preload("res://scripts/garments/ara_prebaked_wren_bra.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
@@ -492,6 +493,19 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
+	# Wren's standard bra is a one-off, versioned prebake. Never fall back to
+	# the expensive runtime generator when its body/fit manifest does not match:
+	# fail visibly and require an explicit rebake instead.
+	if runtime_requests.has("bra") and character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+		var bra_appearance: Dictionary = runtime_requests["bra"]
+		var prebaked := ARA_PREBAKED_WREN_BRA.attach(model_root, loaded_asset_path, body_shape_signature, bra_appearance)
+		if prebaked.get("ok", false):
+			garment_attachments["bra"] = prebaked.meshes
+			garment_attachment_signatures["bra"] = _runtime_garment_geometry_signature("bra", bra_appearance)
+			print("[Ara prebaked garment] character=%s garment=bra source=repository_asset" % character_id)
+		else:
+			push_error("Wren's prebaked standard bra was not loaded; runtime generation is disabled for this trial: %s" % String(prebaked.get("error", "unknown prebake error")))
+		runtime_requests.erase("bra")
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
 	# dedicated garment tests exercise the runtime generator separately.
