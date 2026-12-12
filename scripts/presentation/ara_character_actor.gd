@@ -455,7 +455,16 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			var garment_id := _garment_asset_id(garment_visual)
 			if not visible_garments.has(garment_id):
 				visible_garments.append(garment_id)
-			garment_appearances[garment_id] = item.get("garment_appearance", {})
+			var item_appearance: Dictionary = item.get("garment_appearance", {}).duplicate(true)
+			if slot == "legwear" and equipped_item_data.has("skirt") and garment_visual in ["trousers", "shorts"]:
+				# Legwear is a fitted underlayer, not another outer trouser shell.
+				# Keep its waist below the skirt waistband and remove the ease that
+				# would otherwise make tights protrude through the skirt at the hips.
+				var skirt_item: Dictionary = equipped_item_data.get("skirt", {})
+				var skirt_appearance: Dictionary = skirt_item.get("garment_appearance", {})
+				item_appearance["under_skirt"] = true
+				item_appearance["under_skirt_top"] = float(skirt_appearance.get("skirt_top", skirt_appearance.get("top", 0.5)))
+			garment_appearances[garment_id] = item_appearance
 			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
 			"armour":
