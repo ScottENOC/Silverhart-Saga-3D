@@ -2,6 +2,7 @@ extends SceneTree
 ## Corset on Wren's live actor: reshapes the body, renders its parts, restores on removal.
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const WREN_BODY := "res://art/characters/companions/wren.glb"
+const BRA_MANIFEST := "res://art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/standard_bra.manifest.json"
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -33,6 +34,29 @@ func _run() -> void:
 	await process_frame
 	if _largest_move(before, _snapshot(actor.model_root)).x > 0.00001:
 		_fail("body not restored")
+		return
+	var manifest_file := FileAccess.open(BRA_MANIFEST, FileAccess.READ)
+	if manifest_file == null:
+		_fail("Wren prebaked bra manifest missing")
+		return
+	var manifest: Dictionary = JSON.parse_string(manifest_file.get_as_text())
+	manifest_file.close()
+	var bra_item := ItemCatalog.create_instance("bra", "corset_bra_test")
+	bra_item["garment_visual"] = "bra"
+	bra_item["garment_style_id"] = "standard_bra"
+	bra_item["garment_appearance"] = manifest.get("appearance", {})
+	var corset_item := ItemCatalog.create_instance("corset", "corset_over_bra_test")
+	corset_item["garment_style_id"] = "corset"
+	corset_item["garment_appearance"] = CampaignClothingService.validate_appearance("corset", {"colour": "#7A1F2B"}).appearance
+	actor.apply_equipment_visuals({"underTop": bra_item, "corset": corset_item})
+	await process_frame
+	var prebaked_bra: Array = actor.garment_attachments.get("bra", [])
+	var corset_over_bra: Array = actor.garment_attachments.get("corset", [])
+	if prebaked_bra.size() != int(manifest.get("mesh_parts", -1)):
+		_fail("Corset waist morph invalidated Wren's prebaked bra signature")
+		return
+	if corset_over_bra.size() != 5:
+		_fail("Corset failed to generate over Wren's prebaked bra")
 		return
 	print("test_ara_runtime_corset: PASS")
 	quit(0)
