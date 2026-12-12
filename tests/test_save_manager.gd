@@ -86,6 +86,8 @@ func _run() -> void:
 	if bool(recovered.get("ok", false)):
 		_check(recovered.get("snapshot", {}).get("player_profile", {}).get("name", "") == "Save Test", "Backup recovery should restore the previous complete save")
 
+	if FileAccess.file_exists(main_path + ".bak"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(main_path + ".bak"))
 	var legacy_file := FileAccess.open(main_path, FileAccess.WRITE)
 	_check(legacy_file != null, "Test should be able to write a legacy-format envelope")
 	if legacy_file != null:
