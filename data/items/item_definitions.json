@@ -1,6 +1,6 @@
 {
   "source": "ScottENOC/Hex-crpg equipment.js, with partyInventory.js runtime weight/container rules",
-  "item_count": 89,
+  "item_count": 91,
   "icon_atlas": {
     "path": "res://art/ui/item_icon_atlas.svg",
     "columns": 8,
@@ -1042,6 +1042,15 @@
       "equipment_slot": "shirt",
       "garment_visual": "dress",
       "weight": 1.8
+    },
+    "shorts": {
+      "id": "shorts",
+      "name": "Shorts",
+      "type": "clothing",
+      "equipment_slot": "pants",
+      "garment_visual": "shorts",
+      "weight": 1.2,
+      "description": "Practical short legwear."
     }
   }
 }

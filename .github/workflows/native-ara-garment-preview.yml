@@ -7,6 +7,8 @@ on:
       - "scripts/garments/ara_runtime_*.gd"
       - "tools/review/ara_native_garment_preview.gd"
       - "tools/review/ara_native_top_dress_preview.gd"
+      - "tools/review/ara_native_pants_preview.gd"
+      - "scripts/simulation/campaign_clothing_service.gd"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
       - ".github/workflows/native-ara-garment-preview.yml"
   workflow_dispatch:
@@ -78,5 +80,35 @@ jobs:
         with:
           name: native-ara-top-dress-preview-${{ github.run_number }}
           path: build/ara-native-garment-preview/tops/
+          if-no-files-found: warn
+          retention-days: 30
+
+  render-parametric-pants-on-production-wearer:
+    name: Render parametric trousers and shorts on production Ara body
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Import production Ara player GLB
+        run: godot --headless --editor --path . --quit
+      - name: Render and time parametric trousers and shorts
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/ara_native_pants_preview.gd
+      - name: Upload pants renders and build timing
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ara-parametric-pants-preview-${{ github.run_number }}
+          path: build/ara-native-garment-preview/pants/
           if-no-files-found: warn
           retention-days: 30

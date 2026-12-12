@@ -21,6 +21,12 @@ on:
       - "tests/test_ara_runtime_skirt_geometry.gd"
       - "tests/test_ara_runtime_bikini_bottom_geometry.gd"
       - "tests/test_ara_runtime_bikini_top_geometry.gd"
+      - "tests/test_ara_runtime_parametric_pants_geometry.gd"
+      - "tests/test_campaign_pants_clothing_service.gd"
+      - "scripts/simulation/campaign_clothing_service.gd"
+      - "scripts/ui/dev_tailor_panel.gd"
+      - "data/garments/garment_catalog.json"
+      - "data/items/item_definitions.json"
       - "tests/test_ara_runtime_cord_geometry.gd"
       - "tests/test_ara_runtime_mesh_adapter.gd"
       - "tests/test_ara_runtime_skin_bind_names.gd"
@@ -92,6 +98,10 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_cord_geometry.gd
       - name: Test native wearer-fitted bikini top cups
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bikini_top_geometry.gd
+      - name: Test connected live-body trousers, shorts and tights underlayers
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_parametric_pants_geometry.gd
+      - name: Test trousers and shorts tailor catalogue/service
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_pants_clothing_service.gd
       - name: Test Godot mesh winding at the native garment adapter
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_adapter.gd
       - name: Test named skin binds on Wren's imported model
