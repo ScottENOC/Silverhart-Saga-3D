@@ -239,7 +239,7 @@ func _run() -> void:
 	_check(legacy_wren.tags.has("clothing_loadout_locked"), "Restored Wren outfit should be protected from NPC bulk allocation")
 
 	var authored_npc := CampaignCharacterFactory.create_npc_state(
-		"authored_clothing_npc", "Authored Clothing NPC", Vector2i(8, 1),
+		"authored_clothing_npc_inventory_test", "Authored Clothing NPC", Vector2i(8, 1),
 		{"params": {
 			"gender": 0,
 			"underTop": "bra",
