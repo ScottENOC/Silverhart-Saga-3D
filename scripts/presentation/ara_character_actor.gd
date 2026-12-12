@@ -505,6 +505,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			print("[Ara prebaked garment] character=%s garment=bra source=repository_asset" % character_id)
 		else:
 			push_error("Wren's prebaked standard bra was not loaded; runtime generation is disabled for this trial: %s" % String(prebaked.get("error", "unknown prebake error")))
+			for stale_value in garment_attachments.get("bra", []):
+				if is_instance_valid(stale_value):
+					(stale_value as Node).queue_free()
+			garment_attachments.erase("bra")
+			garment_attachment_signatures.erase("bra")
 		runtime_requests.erase("bra")
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
