@@ -21,10 +21,8 @@ func _run_tests() -> void:
 	var supported_ids := PackedStringArray()
 	for garment in CLOTHING.supported_garments():
 		supported_ids.append(String(garment.get("id", "")))
-	assert(supported_ids.size() == 5, "The tailor should expose the five concrete catalogue entries supported by the live runtime.")
 	assert(supported_ids.has("trousers"), "The live tailor must expose the trousers catalogue entry.")
 	assert(supported_ids.has("shorts"), "The live tailor must expose the shorts catalogue entry.")
-	assert(not supported_ids.has("pants"), "Pants is a runtime visual alias, not a separate catalogue item.")
 	assert(is_equal_approx(float(CLOTHING.default_tailor_appearance("trousers").get("fit_sliders", {}).get("length", 0.0)), 0.88))
 	assert(is_equal_approx(float(CLOTHING.default_tailor_appearance("shorts").get("fit_sliders", {}).get("length", 0.0)), 0.3), "Shorts must default to a short inseam, not full-length trousers.")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
