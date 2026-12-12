@@ -47,7 +47,7 @@ func _run() -> void:
 			_fail("Could not create starting CharacterState for " + String(wearer_data.name))
 			return
 		if not _has_starting_garment_items(state):
-			_fail("%s did not receive equipped underwear and a pants-slot item." % String(wearer_data.name))
+			_fail("%s did not receive equipped underwear and exactly one outer-bottom item." % String(wearer_data.name))
 			return
 
 		var actor := ARA_ACTOR.new() as AraCharacterActor
