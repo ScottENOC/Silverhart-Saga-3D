@@ -90,7 +90,14 @@ func _run() -> void:
 	# Ordinary shirts/tunics are shared with male bodies; dresses and midriff
 	# styles remain female-only. Shoes and underwear are not allocated here.
 	assert(male_state.equipped_item_data.has("shirt"), "Supported male NPC should receive an ordinary starting shirt")
-	assert(male_state.inventory.size() == 1, "Male NPC starting shirt should be a persistent inventory item")
+	var male_shirt_instance_id := String(male_state.equipped_item_data.get("shirt", {}).get("instance_id", ""))
+	assert(not male_shirt_instance_id.is_empty(), "Male NPC starting shirt should have a stable inventory instance ID")
+	var male_owns_shirt := false
+	for inventory_item in male_state.inventory:
+		if String(inventory_item.get("instance_id", "")) == male_shirt_instance_id:
+			male_owns_shirt = true
+			break
+	assert(male_owns_shirt, "Male NPC starting shirt should be a persistent inventory item")
 	var male_visual := String(male_state.equipped_item_data.get("shirt", {}).get("garment_visual", ""))
 	assert(male_visual in ["tunic", "long_tunic", "fatigue_shirt"], "Male NPC must not receive a dress or midriff shirt")
 	assert(not male_state.equipped_item_data.has("shoes"), "Male starting clothing allocation must not invent shoes")
