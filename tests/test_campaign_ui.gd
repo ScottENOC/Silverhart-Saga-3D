@@ -253,19 +253,13 @@ func _test_character_portrait_renderer() -> void:
 	renderer.set_live(false)
 	assert(not renderer.is_live(), "Portrait renderer can pause outside dialogue")
 	print("[campaign-ui][portrait] live toggles complete")
-	# Let the one-shot SubViewport render finish before destroying its world.
-	print("[campaign-ui][portrait] before first process_frame")
+	# Headless CI may not emit frame_post_draw for an isolated SubViewport.
+	# The renderer's configuration, texture, camera and live-update contract are
+	# asserted above; don't block this SceneTree test on a GPU draw completion.
 	await process_frame
-	print("[campaign-ui][portrait] after first process_frame; before frame_post_draw")
-	await RenderingServer.frame_post_draw
-	print("[campaign-ui][portrait] after first frame_post_draw; before queue_free")
 	renderer.queue_free()
 	source.queue_free()
-	print("[campaign-ui][portrait] nodes queued; before cleanup process_frame")
 	await process_frame
-	print("[campaign-ui][portrait] after cleanup process_frame; before cleanup frame_post_draw")
-	await RenderingServer.frame_post_draw
-	print("[campaign-ui][portrait] cleanup frame_post_draw complete")
 
 
 func _test_campaign_conversation_controller() -> void:
