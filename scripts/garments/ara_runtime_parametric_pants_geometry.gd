@@ -18,7 +18,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 		return _failure("Parametric pants require a complete Ara body coordinate model.")
 	var fit: Dictionary = appearance.get("fit_sliders", {})
 	var top := clampf(float(fit.get("top", appearance.get("pants_top", 0.55))), 0.0, 1.0)
-	var length := clampf(float(fit.get("length", appearance.get("pants_length", 0.88))), 0.04, 1.25)
+	var length := clampf(float(fit.get("length", appearance.get("pants_length", 1.0))), 0.04, 1.25)
 	var seat_fit := clampf(float(fit.get("seat_fit", appearance.get("pants_seat_fit", 0.55))), 0.0, 1.0)
 	var thigh_fit := clampf(float(fit.get("thigh_fit", appearance.get("pants_thigh_fit", 0.5))), 0.0, 1.0)
 	var calf_fit := clampf(float(fit.get("calf_fit", appearance.get("pants_calf_fit", 0.5))), 0.0, 1.0)
