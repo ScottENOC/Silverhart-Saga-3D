@@ -301,7 +301,10 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["skirt_top_ease_ratio"] = appearance.get("skirt_top_ease_ratio", 0.006)
 			geometry["skirt_profile"] = appearance.get("skirt_profile", [])
 			geometry["skirt_slits"] = appearance.get("skirt_slits", [])
-	geometry["body_shape_signature"] = body_shape_signature
+	var shape_signature := body_shape_signature
+	if garment_id == "bra" and model_root != null:
+		shape_signature = String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", shape_signature))
+	geometry["body_shape_signature"] = shape_signature
 	return JSON.stringify(geometry)
 
 
