@@ -67,6 +67,8 @@ static func restore(
 			actor.set_meta("character_id", character_id)
 		actor.set_meta("campaign2_npc_id", character_id)
 		actor.set_meta("ambient_enabled", false)
+		if character_id == "missing_child_tessa":
+			actor.scale = Vector3.ONE * 0.72
 		parent.add_child(actor)
 		actors_by_id[character_id] = actor
 		created.append(character_id)
