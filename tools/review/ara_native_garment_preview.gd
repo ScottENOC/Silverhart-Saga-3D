@@ -209,8 +209,8 @@ func _run() -> void:
 		pants_actor.queue_free()
 		await process_frame
 
-	report["status"] = "inventory_to_runtime_equipment_rendered_on_all_female_body_glbs"
-	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear/skirt to each existing body GLB; no per-character garment GLBs were loaded."
+	report["status"] = "inventory_to_runtime_equipment_and_live_pants_rendered"
+	report["note"] = "Starting inventory items and diagnostic trousers/shorts were equipped through CharacterState. AraCharacterActor generated and attached live skinned garments to the existing body GLBs; no per-character garment GLBs were loaded."
 	var report_file := FileAccess.open(output_absolute.path_join("preview-report.json"), FileAccess.WRITE)
 	if report_file == null:
 		_fail("Could not write the equipped garment preview report.")
@@ -322,6 +322,7 @@ func _world_bounds(node: Node3D) -> AABB:
 		var box := instance.mesh.get_aabb()
 		box = instance.global_transform * box
 		result = box if not found else result.merge(box)
+		found = true
 	return result if found else AABB(Vector3(-0.5, 0.0, -0.5), Vector3(1.0, 2.0, 1.0))
 
 func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
