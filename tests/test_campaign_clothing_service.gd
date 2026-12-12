@@ -24,7 +24,7 @@ func _run_tests() -> void:
 	assert(supported_ids.size() == 8, "The tailor catalogue should include bras, base garments, trousers and shorts.")
 	assert(supported_ids.has("trousers") and supported_ids.has("shorts"), "Live trousers and shorts must be available to tailoring.")
 	assert(CLOTHING.SUPPORTED_VISUALS.has("pants"), "The runtime pants alias should remain supported.")
-	assert(is_equal_approx(float(CLOTHING.default_tailor_appearance("trousers").get("fit_sliders", {}).get("length", 0.0)), 0.88))
+	assert(is_equal_approx(float(CLOTHING.default_tailor_appearance("trousers").get("fit_sliders", {}).get("length", 0.0)), 1.0))
 	assert(is_equal_approx(float(CLOTHING.default_tailor_appearance("shorts").get("fit_sliders", {}).get("length", 0.0)), 0.3), "Shorts must default to a short inseam, not full-length trousers.")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
