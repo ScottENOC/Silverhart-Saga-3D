@@ -80,6 +80,7 @@ static func is_dev_hidden_npc_equipment_slot(
 
 
 func configure(glb_path: String) -> bool:
+	var configure_started_usec := Time.get_ticks_usec()
 	if has_meta("ara_runtime_garment_fitting_cache"):
 		remove_meta("ara_runtime_garment_fitting_cache")
 	_clear_camp_fire_props()
@@ -100,14 +101,18 @@ func configure(glb_path: String) -> bool:
 	if not ResourceLoader.exists(glb_path):
 		push_warning("Ara character asset is not installed: " + glb_path)
 		return false
+	var body_load_started_usec := Time.get_ticks_usec()
 	var body_packed := load(glb_path) as PackedScene
 	if body_packed == null:
 		push_warning("Ara character GLB could not be loaded: " + glb_path)
 		return false
+	var body_resource_loaded_usec := Time.get_ticks_usec()
+	var body_inst_started_usec := Time.get_ticks_usec()
 	var body_root := body_packed.instantiate() as Node3D
 	if body_root == null:
 		push_warning("Ara character root is not Node3D: " + glb_path)
 		return false
+	var body_loaded_usec := Time.get_ticks_usec()
 
 	# Keep each imported character's own Skeleton3D and skin binding. The
 	# benchmark is an animation source only; its pose deltas are retargeted
@@ -118,6 +123,7 @@ func configure(glb_path: String) -> bool:
 		if carrier_packed != null:
 			carrier_root = carrier_packed.instantiate() as Node3D
 
+	var carrier_loaded_usec := Time.get_ticks_usec()
 	var body_skeleton := _find_skeleton(body_root)
 	var carrier_skeleton := _find_skeleton(carrier_root) if carrier_root != null else null
 	var carrier_animation_player := _find_animation_player(carrier_root) if carrier_root != null else null
@@ -163,7 +169,9 @@ func configure(glb_path: String) -> bool:
 		portrait_renderer = CharacterPortraitRenderer.new()
 		portrait_renderer.name = "PortraitRenderer"
 		add_child(portrait_renderer)
+	var portrait_started_usec := Time.get_ticks_usec()
 	portrait_renderer.configure(model_root)
+	print("[StartupProfile] ara_configure model=%s body_load=%.1f ms body_instantiate=%.1f ms carrier_load_instantiate=%.1f ms portrait_setup=%.1f ms total=%.1f ms" % [glb_path.get_file(), float(body_resource_loaded_usec - body_load_started_usec) / 1000.0, float(body_loaded_usec - body_inst_started_usec) / 1000.0, float(carrier_loaded_usec - body_loaded_usec) / 1000.0, float(Time.get_ticks_usec() - portrait_started_usec) / 1000.0, float(Time.get_ticks_usec() - configure_started_usec) / 1000.0])
 	if animation_player == null:
 		animation_player = _find_animation_player(model_root)
 	if animation_player != null and not animation_player.animation_finished.is_connected(_on_camp_animation_finished):
@@ -414,6 +422,7 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 
 ## Render the actual equipped item instances from CharacterState.
 func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
+	var equipment_started_usec := Time.get_ticks_usec()
 	_last_equipped_item_data = equipped_item_data.duplicate(true)
 	var hide_npc_outer := false
 	var hide_npc_underwear := false
@@ -544,6 +553,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for slot in equipment_prop_ids:
 		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
 	refresh_portrait()
+	print("[StartupProfile] ara_equipment character=%s garments=%d child_nodes=%d elapsed=%.1f ms" % [character_id, visible_garments.size(), get_child_count(), float(Time.get_ticks_usec() - equipment_started_usec) / 1000.0])
 
 
 static func _safe_text(value: Variant, fallback: String = "") -> String:

@@ -27,6 +27,8 @@ static func spawn_character(
 		push_warning("Campaign character '%s' already has a presentation actor." % character_id)
 		return actor_by_id[character_id] as Node3D
 
+	var spawn_started_usec := Time.get_ticks_usec()
+	var state_started_usec := spawn_started_usec
 	var resolved_npc_profile := npc_profile
 	if not is_player and resolved_npc_profile.is_empty():
 		resolved_npc_profile = PROCEDURAL_NPC_PROFILES.create_profile(character_id, display_name, ambient_role if not ambient_role.is_empty() else "villager")
@@ -34,6 +36,7 @@ static func spawn_character(
 	if state == null:
 		push_error("Campaign character factory failed to create state for '%s'." % character_id)
 		return null
+	var state_created_usec := Time.get_ticks_usec()
 	state.time_points = state.max_time_points
 	simulation.register_character(state)
 
@@ -46,6 +49,7 @@ static func spawn_character(
 		ara_model_id,
 		ambient_role
 	)
+	var actor_created_usec := Time.get_ticks_usec()
 	if actor == null:
 		return null
 	parent.add_child(actor)
@@ -56,4 +60,5 @@ static func spawn_character(
 		actor.set_meta("side", String(state.side))
 		actor.add_to_group("campaign2_npc")
 	actor_by_id[character_id] = actor
+	print("[StartupProfile] character=%s state=%.1f ms actor_factory=%.1f ms parent_insert=%.1f ms total=%.1f ms" % [character_id, float(state_created_usec - state_started_usec) / 1000.0, float(actor_created_usec - state_created_usec) / 1000.0, float(Time.get_ticks_usec() - actor_created_usec) / 1000.0, float(Time.get_ticks_usec() - spawn_started_usec) / 1000.0])
 	return actor

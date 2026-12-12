@@ -130,7 +130,9 @@ static func generate_settlement_chunk(
 	if parent == null or chunk_size <= 0 or hex_radius <= 0.0:
 		return {"ok": false, "forest": 0, "understorey": 0}
 	var counts := {"ok": true, "forest": 0, "understorey": 0}
+	var chunk_started_usec := Time.get_ticks_usec()
 	for pass_name in ["forest", "understorey"]:
+		var pass_started_usec := Time.get_ticks_usec()
 		var pass_definition: Dictionary = vegetation.get(pass_name, {})
 		if pass_definition.is_empty():
 			continue
@@ -183,6 +185,8 @@ static func generate_settlement_chunk(
 				if _spawn_model(parent, family, seed_value, position, scale_factor, rotation_y, node_name, world_hex, bool(pass_definition.get("understorey", pass_name == "understorey"))):
 					spawned += 1
 		counts[pass_name] = spawned
+		print("[StartupProfile] vegetation_pass=%s chunk=%s spawned=%d elapsed=%.1f ms" % [pass_name, str(chunk_min), spawned, float(Time.get_ticks_usec() - pass_started_usec) / 1000.0])
+	print("[StartupProfile] vegetation_chunk=%s forest=%d understorey=%d total=%.1f ms" % [str(chunk_min), int(counts.forest), int(counts.understorey), float(Time.get_ticks_usec() - chunk_started_usec) / 1000.0])
 	return counts
 
 static func generate_authored_placements(parent: Node3D, placements: Array[Dictionary]) -> int:
@@ -252,6 +256,7 @@ static func _load_family(family: String) -> Array:
 		return _scene_cache[family]
 	if not FAMILY_VARIANTS.has(family):
 		return []
+	var load_started_usec := Time.get_ticks_usec()
 	var variants: Array[PackedScene] = []
 	for variant in range(1, int(FAMILY_VARIANTS[family]) + 1):
 		var path := ASSET_ROOT + "%s_%02d.glb" % [family, variant]
@@ -261,4 +266,5 @@ static func _load_family(family: String) -> Array:
 			continue
 		variants.append(packed)
 	_scene_cache[family] = variants
+	print("[StartupProfile] vegetation_asset_family=%s variants=%d load=%.1f ms" % [family, variants.size(), float(Time.get_ticks_usec() - load_started_usec) / 1000.0])
 	return variants
