@@ -57,7 +57,7 @@ func _ready() -> void:
 		if key == "length":
 			minimum = 0.04
 			maximum = 1.25
-			initial = 0.88
+			initial = 1.0
 		elif key == "top":
 			initial = 0.55
 		elif key == "back_ruching":
@@ -130,7 +130,7 @@ func _add_slider(parent: VBoxContainer, label_text: String, key: String, minimum
 func _refresh_control_visibility(_index: int) -> void:
 	var id := String(garment_picker.get_item_metadata(garment_picker.selected))
 	if sliders.has("length") and id in ["pants", "trousers", "shorts"]:
-		sliders["length"].value = 0.3 if id == "shorts" else 0.88
+		sliders["length"].value = 0.3 if id == "shorts" else 1.0
 	var bottom := id == "bikini_bottom"
 	var skirt := id == "skirt"
 	var pants := id in ["pants", "trousers", "shorts"]
