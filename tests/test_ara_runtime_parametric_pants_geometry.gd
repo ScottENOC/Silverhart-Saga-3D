@@ -30,7 +30,6 @@ func _run() -> void:
 	var full_started_usec := Time.get_ticks_usec()
 	var full := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 1.0}})
 	var full_build_usec := Time.get_ticks_usec() - full_started_usec
-	var shorts_started_usec := Time.get_ticks_usec()
 	assert(bool(full.get("ok", false)), String(full.get("error", "trouser build failed")))
 	assert(full.parts.size() == 1, "Trousers must be one garment, not separate leg tubes.")
 	var mesh: Dictionary = full.parts[0].mesh
@@ -52,6 +51,7 @@ func _run() -> void:
 	var right_start := first_leg_start + leg_rows * AraRuntimeParametricPantsGeometry.AROUND
 	var right_centre := _mean_ring_x(mesh.positions, right_start, leg_rows)
 	assert(left_centre > 0.2 and right_centre < -0.2, "The two trouser legs must remain on their own body sides.")
+	var shorts_started_usec := Time.get_ticks_usec()
 	var shorts := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 0.3}})
 	assert(bool(shorts.get("ok", false)), String(shorts.get("error", "shorts build failed")))
 	assert(float(shorts.diagnostics.hem_y) > float(full.diagnostics.hem_y), "Shorts must end above trousers.")
