@@ -23,7 +23,7 @@ pretending that the combat scheduler and in-flight action contexts are fully ser
 
 ## Ironman mode\n\nCharacter creation can enable Ironman for a new campaign. Ironman forces all manual and quick-save requests into one dedicated `ironman_run` slot, disables rotating autosaves, prevents deletion of the active run, and returns to the main menu after a successful save. True death of the main character ends the run, removes its save and writes a persistent ended-run marker so it cannot be resumed. Starting a fresh Ironman campaign clears the previous ended-run marker. Arena entry forces Ironman rules regardless of the requested toggle.\n\nThe main-menu load picker can display an existing Ironman run; the saved player profile restores the mode when that run is loaded. Companions dying does not end the run. Ordinary unconsciousness does not end the run; the existing CharacterState true-death transition is authoritative.\n\n## Snapshot contract
 
-The current Hollow Tankard adapter stores:
+The version-2 campaign snapshot enforces a shared typed contract across the Hollow Tankard adapter and `CampaignSimulationSnapshotBuilder`. It stores:
 - The complete player character-creator profile (the recipe, not a baked mesh).
 - CharacterState changes keyed by stable character ID.
 - Full records for characters created after the initial baseline.
@@ -31,8 +31,9 @@ The current Hollow Tankard adapter stores:
 - Party membership and active party member.
 - World clock and campaign journal state.
 - Persistent non-companion NPC relationship state (approval, familiarity, trust, friendship, authored romance/attraction where permitted, keyed conversation/event memory and bounded history), synchronised with campaign NPC standing.
-- Opening-quest / farm-wolf progression flags.
+- All nine adapter-owned Hollowmere flags, including opening-quest, farm-wolf, wilderness-spawn and Rowan roaming state.
 - Camera zoom and rotation.
+- Cumulative real-world campaign playtime across loaded sessions.
 
 Static world geometry, NPC definitions, authored loadouts and base appearance profiles
 remain in the shipped game data. CharacterState diffs are merged over those definitions
@@ -51,23 +52,22 @@ This boundary keeps save-file mechanics out of campaign rules and prevents the w
 
 ## Current limitations / next integration work
 
-This is the first playable persistence pass, not yet a complete campaign persistence
-contract. In particular:
+This is an actively enforced persistence contract, but it is not proof that every mutable value in every campaign service has been inventoried. In particular:
 - Door state (open/closed/locked/broken, health and access rules) is captured by
   `BuildingRegistry`; ground-loot item instances, quantities, positions and expiry are
   captured by `WorldLootSystem`. Both are restored into the authoritative simulation.
 - Searchable containers and durable physical objects now have a shared stable-ID state contract in `CampaignWorldObjectState`. Authored multi-story storage chests register their initial item instances; open state, remaining contents, health and destruction are serialised with the campaign snapshot. The state API supports item transfer into character inventory and damage tracking. The player-facing container interaction/loot UI and physical destruction presentation are not yet wired to this API.
 - Arbitrary mutable map-cell changes are still not part of a shared persistence contract.
 - Gatherable resource depletion/regrowth state is captured through the resource system's changed-node dictionary.
-- Dynamic actors created after world startup are recorded as character data, but their
-  presentation actors are not yet generically respawned on load.
+- Saved campaign-created NPC and registered creature presentation actors are recreated after load. Unregistered ambient wildlife nodes and unsupported modded creature models remain outside this generic restoration slice.
 - NPC appearance override storage is wired, but there is not yet a general gameplay
   appearance-editing API that writes those overrides.
 - The current campaign has no full combat save/restore; saving is deliberately blocked
   during combat and pending reactions.
 - Autosaves are time-based for now; additional quest/area transition checkpoints should
   be added as those systems stabilise.
-- Format version 1 currently supports the first snapshot schema. Persistent NPC relationship data is an additive optional field, so older version-1 saves load with each authored NPC's initial relationship profile and existing journal standing. Future incompatible changes must add explicit migrations rather than silently reinterpret older saves.
+- Format version 2 requires the complete campaign snapshot, typed Hollowmere flags, player profile, location, camera, playtime and canonical party metadata. Format-version-1 saves are deliberately rejected while the save system is being rebuilt; no compatibility migration is maintained.
+- Save writes reject incomplete snapshots before replacing an existing slot. Loads validate the snapshot before handing it to the world, and the world adapter blocks entry into a partially restored campaign when restoration fails. Preflight reduces partial application risk but is not a universal rollback transaction for unexpected failures during final application.
 
 ## Validation checklist
 
