@@ -1,0 +1,162 @@
+extends SceneTree
+## Measures normal Wren actor startup and the incremental cost of attaching
+## repository-prebaked bra geometry. Also round-trips the equipped item through
+## SaveManager + WorldSimulation before rebuilding the visual actor.
+## Run after the prebake assets have been imported:
+## godot --headless --path . --script res://tests/test_wren_prebaked_bra_load.gd
+
+const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
+const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
+const BODY_PATH := "res://art/characters/companions/wren.glb"
+const MANIFEST_PATH := "res://art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/standard_bra.manifest.json"
+const NPC_COUNT := 5
+const MAX_ATTACH_MS := 2000.0
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	if not FileAccess.file_exists(MANIFEST_PATH) or not ResourceLoader.exists(BODY_PATH):
+		_fail("Wren prebake manifest or production body asset is missing.")
+		_finish()
+		return
+	var manifest_file := FileAccess.open(MANIFEST_PATH, FileAccess.READ)
+	var manifest_value: Variant = JSON.parse_string(manifest_file.get_as_text()) if manifest_file != null else null
+	if manifest_file != null:
+		manifest_file.close()
+	if not manifest_value is Dictionary:
+		_fail("Wren prebake manifest is invalid.")
+		_finish()
+		return
+	var appearance: Dictionary = manifest_value.get("appearance", {})
+	if appearance.is_empty():
+		_fail("Wren prebake manifest has no appearance settings.")
+		_finish()
+		return
+
+	# Build a canonical Wren state, save it through the real save envelope,
+	# reload it, and restore it through WorldSimulation's normal data path.
+	var simulation := WorldSimulation.new()
+	var wren_state := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i.ZERO)
+	wren_state.race = "human"
+	wren_state.gender_presentation = "Feminine"
+	wren_state.progression_mode = "npc"
+	wren_state.tags.append("garment_fitting_supported")
+	_check(NPC_GARMENT_ALLOCATOR.apply_to_state(wren_state, {"race": "human", "params": {"gender": 0}}), "Wren's deterministic starting loadout should be allocated.")
+	var original_bra: Dictionary = wren_state.equipped_item_data.get("underTop", {})
+	_check(String(original_bra.get("garment_style_id", "")) == "standard_bra", "Wren should have the standard bra equipped before saving.")
+	_check(String(original_bra.get("garment_appearance", {}).get("colour", "")) == "#29292d", "Wren's saved bra should retain the black appearance.")
+	simulation.register_character(wren_state)
+
+	var save_manager := SAVE_MANAGER_SCRIPT.new()
+	root.add_child(save_manager)
+	save_manager.configure_run(false, false)
+	save_manager.delete_slot("test_slot", true)
+	var snapshot := {"world_simulation": simulation.to_dict(), "player_profile": {"name": "Prebaked Bra Test"}}
+	var saved: Dictionary = save_manager.save_snapshot("test_slot", snapshot, "Wren Prebaked Bra Test")
+	_check(bool(saved.get("ok", false)), "Wren's equipped bra should save through SaveManager.")
+	var loaded: Dictionary = save_manager.load_snapshot("test_slot")
+	_check(bool(loaded.get("ok", false)), "Wren's equipped bra save should load through SaveManager.")
+	var restored_state: CharacterState
+	if bool(loaded.get("ok", false)):
+		var restored_simulation := WorldSimulation.new()
+		restored_simulation.load_dict(loaded.get("snapshot", {}).get("world_simulation", {}))
+		restored_state = restored_simulation.get_character("companion_wren_talbot")
+	_check(restored_state != null, "Wren should be restored from the saved WorldSimulation.")
+	if restored_state != null:
+		var restored_bra: Dictionary = restored_state.equipped_item_data.get("underTop", {})
+		_check(String(restored_bra.get("instance_id", "")) == String(original_bra.get("instance_id", "")), "Save/load should preserve Wren's bra item identity.")
+		_check(restored_bra.get("garment_appearance", {}) == original_bra.get("garment_appearance", {}), "Save/load should preserve the complete bra fit and appearance data.")
+
+	# A no-bra actor provides the ordinary character-load baseline. Its
+	# configure time is intentionally reported separately from equipment work.
+	var baseline := ACTOR_SCRIPT.new() as AraCharacterActor
+	baseline.name = "WrenNoBraBaseline"
+	baseline.character_id = "companion_wren_talbot"
+	baseline.body_variant = "female"
+	root.add_child(baseline)
+	var baseline_started := Time.get_ticks_usec()
+	_check(baseline.configure(BODY_PATH), "Baseline Wren actor should configure.")
+	await process_frame
+	var baseline_configure_ms := _elapsed_ms(baseline_started)
+	baseline.queue_free()
+	await process_frame
+
+	var actor_results: Array[Dictionary] = []
+	for index in range(NPC_COUNT):
+		var actor := ACTOR_SCRIPT.new() as AraCharacterActor
+		actor.name = "WrenPrebakedBraNPC_%02d" % index
+		actor.character_id = "companion_wren_talbot"
+		actor.body_variant = "female"
+		root.add_child(actor)
+		var configure_started := Time.get_ticks_usec()
+		_check(actor.configure(BODY_PATH), "Wren NPC %d should configure." % index)
+		await process_frame
+		var configure_ms := _elapsed_ms(configure_started)
+		actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, "female", {"bra": appearance})
+		var attach_started := Time.get_ticks_usec()
+		if restored_state != null:
+			actor.apply_equipment_visuals(restored_state.equipped_item_data)
+		else:
+			actor.apply_equipment_visuals({"underTop": original_bra})
+		await process_frame
+		await process_frame
+		var attach_ms := _elapsed_ms(attach_started)
+		var attached: Array = actor.garment_attachments.get("bra", [])
+		var valid := attached.size() == int(manifest_value.get("mesh_parts", -1))
+		for mesh_value in attached:
+			var mesh := mesh_value as MeshInstance3D
+			valid = valid and mesh != null and is_instance_valid(mesh) and mesh.skin != null and mesh.name.begins_with("PrebakedWrenBra_")
+		_check(valid, "Wren NPC %d should attach every saved skinned bra part from the repository asset." % index)
+		_check(not actor.has_meta("ara_runtime_garment_fitting_cache"), "Wren NPC %d must not invoke runtime garment geometry generation." % index)
+		_check(attach_ms < MAX_ATTACH_MS, "Wren NPC %d bra attachment exceeded the 2-second safety ceiling (%.1f ms)." % [index, attach_ms])
+		actor_results.append({
+			"npc_index": index,
+			"configure_ms": configure_ms,
+			"prebaked_attach_ms": attach_ms,
+			"mesh_parts": attached.size(),
+			"generator_cache_created": actor.has_meta("ara_runtime_garment_fitting_cache")
+		})
+		actor.queue_free()
+		await process_frame
+
+	print("WREN_PREBAKED_BRA_LOAD_REPORT " + JSON.stringify({
+		"baseline_configure_ms": baseline_configure_ms,
+		"npc_count": NPC_COUNT,
+		"actors": actor_results,
+		"save_load_round_trip": restored_state != null,
+		"runtime_geometry_generation": false
+	}))
+	save_manager.delete_slot("test_slot", true)
+	save_manager.queue_free()
+	_finish()
+
+
+func _elapsed_ms(started_usec: int) -> float:
+	return float(Time.get_ticks_usec() - started_usec) / 1000.0
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failures += 1
+		push_error(message)
+
+
+func _fail(message: String) -> void:
+	_failures += 1
+	push_error(message)
+
+
+func _finish() -> void:
+	if _failures > 0:
+		push_error("%d Wren prebaked bra load assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("WREN_PREBAKED_BRA_LOAD_TEST: PASS")
+	quit(0)
