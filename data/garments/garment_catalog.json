@@ -962,6 +962,31 @@
       ],
       "layer_role": "outer",
       "layer_order": 30
+    },
+    {
+      "id": "shorts",
+      "name": "Ara shorts",
+      "item_id": "shorts",
+      "garment_type": "trousers",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "garment_visual": "shorts",
+      "assets": {
+        "female": "",
+        "male": ""
+      },
+      "default_material": "jersey",
+      "npc_weight": 40,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "hips",
+        "upper_legs"
+      ],
+      "layer_role": "outer",
+      "layer_order": 30
     }
   ],
   "recipes": {

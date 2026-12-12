@@ -4,7 +4,7 @@ extends RefCounted
 ## Catalogue-driven so additional garment definitions can be enabled without changing
 ## the shop/order transaction model or UI routing.
 
-const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "standard_bra", "lace_bra", "fishnet_bra"]
+const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "standard_bra", "lace_bra", "fishnet_bra", "pants", "trousers", "shorts"]
 const ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
 const SHOP_REFRESH_SECONDS := 3.0 * WorldClock.SECONDS_PER_DAY
 const TAILOR_BASE_HOURS := 8.0
@@ -161,6 +161,13 @@ static func validate_appearance(garment_id: String, appearance: Dictionary) -> D
 		for key in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 			fit[key] = clampf(float(fit.get(key, 0.5)), 0.0, 1.0)
 		canonical["fit_sliders"] = fit
+	elif garment_id in ["pants", "trousers", "shorts"]:
+		var fit: Dictionary = canonical.get("fit_sliders", {})
+		for key in ["top", "length", "seat_fit", "thigh_fit", "calf_fit", "hem_fit"]:
+			fit[key] = clampf(float(fit.get(key, 0.5)), 0.0, 1.25)
+		canonical["fit_sliders"] = fit
+		canonical["elasticity"] = clampf(float(canonical.get("elasticity", canonical.get("fabric_tension", 0.5))), 0.0, 1.0)
+		canonical["back_ruching"] = clampf(float(canonical.get("back_ruching", 0.0)), 0.0, 1.0)
 	elif garment_id == "skirt":
 		for key in ["skirt_length_ratio", "skirt_hem_width_ratio", "skirt_top", "skirt_hem_depth_ratio", "skirt_flare_start", "skirt_flare_curve", "skirt_looseness", "skirt_ease_ratio"]:
 			if canonical.has(key):
@@ -176,6 +183,11 @@ static func default_tailor_appearance(garment_id: String) -> Dictionary:
 	appearance["colour_id"] = "custom"
 	appearance["colour"] = "#6F8298"
 	appearance["opacity"] = 1.0
+	if garment_id in ["pants", "trousers", "shorts"]:
+		# Shorts must start as shorts; do not inherit the full-length trouser default.
+		appearance["fit_sliders"] = {"top": 0.55, "length": 0.3 if garment_id == "shorts" else 0.88, "seat_fit": 0.55, "thigh_fit": 0.5, "calf_fit": 0.5, "hem_fit": 0.5}
+		appearance["elasticity"] = 0.5
+		appearance["back_ruching"] = 0.0
 	appearance["regions"] = _regions_for(garment, appearance)
 	return appearance
 

@@ -18,7 +18,14 @@ func _run_tests() -> void:
 	simulation.player_character_id = player.id
 	simulation.register_character(player)
 
-	assert(CLOTHING.supported_garments().size() == 6, "Three fitted base garments and three bra styles should be available to tailoring.")
+	var supported_ids := PackedStringArray()
+	for garment in CLOTHING.supported_garments():
+		supported_ids.append(String(garment.get("id", "")))
+	assert(supported_ids.size() == 8, "The tailor catalogue should include bras, base garments, trousers and shorts.")
+	assert(supported_ids.has("trousers") and supported_ids.has("shorts"), "Live trousers and shorts must be available to tailoring.")
+	assert(CLOTHING.SUPPORTED_VISUALS.has("pants"), "The runtime pants alias should remain supported.")
+	assert(is_equal_approx(float(CLOTHING.default_tailor_appearance("trousers").get("fit_sliders", {}).get("length", 0.0)), 0.88))
+	assert(is_equal_approx(float(CLOTHING.default_tailor_appearance("shorts").get("fit_sliders", {}).get("length", 0.0)), 0.3), "Shorts must default to a short inseam, not full-length trousers.")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
 	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")

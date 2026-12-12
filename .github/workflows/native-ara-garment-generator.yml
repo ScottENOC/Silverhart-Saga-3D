@@ -82,6 +82,10 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_radial_caster.gd
       - name: Test native wearer-fitted skirt and waistband geometry
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skirt_geometry.gd
+      - name: Test native parametric trousers and shorts geometry
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_parametric_pants_geometry.gd
+      - name: Test campaign pants and shorts tailor service
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_pants_clothing_service.gd
       - name: Test tailor skirt parameter invalidation and colour serialization
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_tailor_runtime_controls.gd
       - name: Verify production female anatomy vertex pigmentation

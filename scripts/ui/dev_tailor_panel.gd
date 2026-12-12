@@ -50,11 +50,19 @@ func _ready() -> void:
 	colour_picker.custom_minimum_size = Vector2(64, 34)
 	_field(layout, "Fabric colour", colour_picker)
 	opacity_slider = _add_slider(layout, "Transparency / opacity", "opacity", 0.0, 1.0, 1.0)
-	for key in ["rise", "front_coverage", "back_coverage", "leg_cut", "skirt_length_ratio", "skirt_hem_width_ratio", "skirt_top", "skirt_hem_depth_ratio", "skirt_flare_start", "skirt_flare_curve", "skirt_looseness", "skirt_ease_ratio"]:
+	for key in ["rise", "front_coverage", "back_coverage", "leg_cut", "top", "length", "seat_fit", "thigh_fit", "calf_fit", "hem_fit", "elasticity", "back_ruching", "skirt_length_ratio", "skirt_hem_width_ratio", "skirt_top", "skirt_hem_depth_ratio", "skirt_flare_start", "skirt_flare_curve", "skirt_looseness", "skirt_ease_ratio"]:
 		var maximum := 1.0
 		var minimum := 0.0
 		var initial := 0.5
-		if key == "skirt_length_ratio":
+		if key == "length":
+			minimum = 0.04
+			maximum = 1.25
+			initial = 0.88
+		elif key == "top":
+			initial = 0.55
+		elif key == "back_ruching":
+			initial = 0.0
+		elif key == "skirt_length_ratio":
 			minimum = 0.18
 			maximum = 1.4
 			initial = 0.62
@@ -121,11 +129,14 @@ func _add_slider(parent: VBoxContainer, label_text: String, key: String, minimum
 
 func _refresh_control_visibility(_index: int) -> void:
 	var id := String(garment_picker.get_item_metadata(garment_picker.selected))
+	if sliders.has("length") and id in ["pants", "trousers", "shorts"]:
+		sliders["length"].value = 0.3 if id == "shorts" else 0.88
 	var bottom := id == "bikini_bottom"
 	var skirt := id == "skirt"
+	var pants := id in ["pants", "trousers", "shorts"]
 	for key in sliders:
 		var row: Control = sliders[key].get_parent()
-		row.visible = (bottom and String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]) or (skirt and String(key).begins_with("skirt_"))
+		row.visible = (bottom and String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]) or (pants and String(key) in ["top", "length", "seat_fit", "thigh_fit", "calf_fit", "hem_fit", "elasticity", "back_ruching"]) or (skirt and String(key).begins_with("skirt_"))
 
 func _commission() -> void:
 	var id := String(garment_picker.get_item_metadata(garment_picker.selected))
@@ -137,8 +148,10 @@ func _commission() -> void:
 		"fit_sliders": {},
 	}
 	for key in sliders:
-		if String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+		if String(key) in ["rise", "front_coverage", "back_coverage", "leg_cut", "top", "length", "seat_fit", "thigh_fit", "calf_fit", "hem_fit"]:
 			appearance.fit_sliders[key] = sliders[key].value
+		elif String(key) in ["elasticity", "back_ruching"]:
+			appearance[key] = sliders[key].value
 		elif String(key).begins_with("skirt_"):
 			appearance[key] = sliders[key].value
 	var validated := SERVICE.validate_appearance(id, appearance)
