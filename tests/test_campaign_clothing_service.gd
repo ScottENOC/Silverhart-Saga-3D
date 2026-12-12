@@ -22,9 +22,9 @@ func _run_tests() -> void:
 	var supported_ids: Array[String] = []
 	for garment in supported_garments:
 		supported_ids.append(String(garment.get("id", "")))
-	for expected_id in ["bikini_top", "bikini_bottom", "skirt", "standard_bra", "lace_bra", "fishnet_bra", "trousers", "shorts"]:
+	for expected_id in ["bikini_top", "bikini_bottom", "skirt", "standard_bra", "lace_bra", "fishnet_bra", "trousers", "shorts", "corset"]:
 		assert(supported_ids.has(expected_id), "Tailoring should offer %s." % expected_id)
-	assert(supported_ids.size() == 8, "The three base garments, three bra styles, trousers and shorts should be available to tailoring.")
+	assert(supported_ids.size() == 9, "The three base garments, three bra styles, trousers, shorts and corset should be available to tailoring.")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
 	var capital_stock := CLOTHING.stock_for("silverhart_general_goods", "capital", 0.0)
 	assert(village_stock.size() == 2, "Village stores should carry a deliberately small selection.")
@@ -62,6 +62,13 @@ func _run_tests() -> void:
 	var merchant_purchase := MERCHANTS.purchase("wick_hallow", player, String(clothing_offer.get("item_id", "")), "", 0.0)
 	assert(bool(merchant_purchase.get("ok", false)), "Generated garments should use the ordinary merchant purchase route.")
 
+	var corset_appearance := CLOTHING.default_tailor_appearance("corset")
+	var corset_validation := CLOTHING.validate_appearance("corset", corset_appearance)
+	assert(bool(corset_validation.get("ok", false)), "Corset fit sliders should validate for the tailor and shops.")
+	assert(is_equal_approx(float(corset_validation.appearance.fit_sliders.get("cinch", 0.0)), 0.6))
+	var corset_order := CLOTHING.commission(simulation, player, "corset", corset_appearance, true)
+	assert(bool(corset_order.get("ok", false)), "The dev tailor should create a corset order instantly.")
+	assert(CLOTHING.collect_ready(simulation, player).size() == 1, "A commissioned corset should be inventory-only until equipped.")
 	var bra_appearance := CLOTHING.default_tailor_appearance("standard_bra")
 	assert(not bra_appearance.is_empty(), "The regular/dev tailor must expose a standard bra definition.")
 	var lace_appearance := CLOTHING.default_tailor_appearance("lace_bra")
