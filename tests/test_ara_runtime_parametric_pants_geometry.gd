@@ -78,10 +78,10 @@ func _run() -> void:
 	assert(bool(short_under_skirt.get("ok", false)), String(short_under_skirt.get("error", "short tights under skirt build failed")))
 	var hip_y := float(body.landmarks.get("hip_y", 0.0))
 	var torso_span := float(body.landmarks.get("neck_y", 0.0)) - hip_y
-	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
+	var tights_ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
 	var skirt_top_y := hip_y + torso_span * lerpf(0.135, 0.27, 0.54) + lerpf(0.125, 0.2, 0.54)
-	var skirt_length_cm := maxf(32.0, (hip_y - ankle_y) / 0.1 * 0.5)
-	var expected_skirt_hem_y := maxf(ankle_y - 0.8, skirt_top_y - skirt_length_cm * 0.1)
+	var skirt_length_cm := maxf(32.0, (hip_y - tights_ankle_y) / 0.1 * 0.5)
+	var expected_skirt_hem_y := maxf(tights_ankle_y - 0.8, skirt_top_y - skirt_length_cm * 0.1)
 	assert(is_equal_approx(float(short_under_skirt.diagnostics.under_skirt_hem_y), expected_skirt_hem_y), "Short tights must use the skirt generator's actual hem calculation.")
 	assert(float(short_under_skirt.diagnostics.hem_y) > expected_skirt_hem_y + 0.02, "Short tights must terminate above the skirt hem so they cannot protrude below it.")
 

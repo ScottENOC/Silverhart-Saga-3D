@@ -128,11 +128,11 @@ func _create_camera(stage: Node3D) -> void:
 func _position_camera(view: String) -> void:
 	var centre: Vector3 = camera.get_meta("centre")
 	var distance: float = camera.get_meta("distance")
-	var offset := Vector3(0,0,distance)
+	var offset := Vector3(0,0,-distance)
 	if view == "right":
 		offset = Vector3(distance,0,0)
 	elif view == "back":
-		offset = Vector3(0,0,-distance)
+		offset = Vector3(0,0,distance)
 	camera.global_position = centre + offset
 	camera.look_at(centre,Vector3.UP)
 
