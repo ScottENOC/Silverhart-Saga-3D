@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: wren-standard-bra-prebake-${{ github.event.pull_request.number || github.ref }}
+  group: wren-standard-bra-prebake-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
