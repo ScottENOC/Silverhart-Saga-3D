@@ -164,7 +164,7 @@ static func validate_appearance(garment_id: String, appearance: Dictionary) -> D
 	elif garment_id in ["pants", "trousers", "shorts"]:
 		var fit: Dictionary = canonical.get("fit_sliders", {})
 		for key in ["top", "length", "seat_fit", "thigh_fit", "calf_fit", "hem_fit"]:
-			fit[key] = clampf(float(fit.get(key, 0.5)), 0.0, 1.25)
+			fit[key] = clampf(float(fit.get(key, 0.5)), 0.0, 1.0)
 		canonical["fit_sliders"] = fit
 		canonical["elasticity"] = clampf(float(canonical.get("elasticity", canonical.get("fabric_tension", 0.5))), 0.0, 1.0)
 		canonical["back_ruching"] = clampf(float(canonical.get("back_ruching", 0.0)), 0.0, 1.0)
@@ -185,7 +185,7 @@ static func default_tailor_appearance(garment_id: String) -> Dictionary:
 	appearance["opacity"] = 1.0
 	if garment_id in ["pants", "trousers", "shorts"]:
 		# Shorts must start as shorts; do not inherit the full-length trouser default.
-		appearance["fit_sliders"] = {"top": 0.55, "length": 0.3 if garment_id == "shorts" else 0.88, "seat_fit": 0.55, "thigh_fit": 0.5, "calf_fit": 0.5, "hem_fit": 0.5}
+		appearance["fit_sliders"] = {"top": 0.55, "length": 0.3 if garment_id == "shorts" else 1.0, "seat_fit": 0.55, "thigh_fit": 0.5, "calf_fit": 0.5, "hem_fit": 0.5}
 		appearance["elasticity"] = 0.5
 		appearance["back_ruching"] = 0.0
 	appearance["regions"] = _regions_for(garment, appearance)
