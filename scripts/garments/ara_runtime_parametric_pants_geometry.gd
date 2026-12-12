@@ -51,6 +51,20 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var split_y := crotch_y + SEAM_DROP
 	# length controls the hem from a short minimum below the crotch to the ankle.
 	var hem_y := minf(split_y - 0.25, lerpf(split_y, ankle_y + HEM_ABOVE_ANKLE, minf(length, 1.0)))
+	var under_skirt_hem_y := INF
+	if under_skirt and bool(appearance.get("under_skirt_cover_hem", false)):
+		# Short tights are concealed bike-short underlayers. Match the skirt's
+		# actual body-relative hem calculation so they terminate just inside
+		# its hem instead of protruding below it.
+		var skirt_top := clampf(float(appearance.get("under_skirt_top", 0.5)), 0.0, 1.0)
+		var skirt_top_y := hip_y + torso_span * lerpf(0.135, 0.27, skirt_top) + lerpf(0.125, 0.2, skirt_top)
+		var skirt_length_cm := float(appearance.get("under_skirt_length_cm", -1.0))
+		if skirt_length_cm > 0.0:
+			skirt_length_cm = clampf(skirt_length_cm, 18.0, 120.0)
+		else:
+			skirt_length_cm = maxf(32.0, (hip_y - ankle_y) / 0.1 * clampf(float(appearance.get("under_skirt_length_ratio", 0.46)), 0.0, 1.5))
+		under_skirt_hem_y = maxf(ankle_y - 0.8, skirt_top_y - skirt_length_cm * 0.1)
+		hem_y = maxf(hem_y, under_skirt_hem_y + 0.025)
 	var knee_y := (body.joint("lowerleg01.L____head").y + body.joint("lowerleg01.R____head").y) * 0.5
 	var bins := _triangle_bins(body)
 	# Outer trousers need wearing ease. Tights beneath a skirt instead hug
@@ -143,7 +157,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var skin_at := PackedFloat32Array()
 	for point in skin_points:
 		skin_at.append_array(PackedFloat32Array([point.x, point.y, point.z]))
-	return {"ok": true, "parts": [{"mesh": mesh, "skin_at": skin_at}], "diagnostics": {"length_ratio": length, "top": top, "rows": pelvis_rows + leg_rows + 1, "elasticity": elasticity, "back_ruching": ruching, "under_skirt": under_skirt, "waist_ease": base_ease + seat_ease, "waist_y": waist_y, "crotch_y": crotch_y, "hem_y": hem_y}}
+	return {"ok": true, "parts": [{"mesh": mesh, "skin_at": skin_at}], "diagnostics": {"length_ratio": length, "top": top, "rows": pelvis_rows + leg_rows + 1, "elasticity": elasticity, "back_ruching": ruching, "under_skirt": under_skirt, "under_skirt_hem_y": under_skirt_hem_y, "waist_ease": base_ease + seat_ease, "waist_y": waist_y, "crotch_y": crotch_y, "hem_y": hem_y}}
 
 ## Lower-body triangles bucketed by height so each slice only visits its neighbours.
 static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
