@@ -485,7 +485,13 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	if body_variant == "male" and model_root != null and is_instance_valid(model_root):
 		var briefs: Variant = garment_appearances.get("bikini_bottom", {})
 		var tension := float(briefs.get("fabric_tension", 0.6)) if briefs is Dictionary else 0.6
-		AraRuntimeMaleSupport.apply(model_root, AraRuntimeMaleSupport.support_for(visible_garments.has("bikini_bottom"), tension))
+		var previous_male_support := float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+		var current_male_support := AraRuntimeMaleSupport.apply(model_root, AraRuntimeMaleSupport.support_for(visible_garments.has("bikini_bottom"), tension))
+		if not is_equal_approx(previous_male_support, current_male_support):
+			# Support changes alter the extracted body surface and must rebuild the briefs.
+			if has_meta("ara_runtime_garment_fitting_cache"):
+				remove_meta("ara_runtime_garment_fitting_cache")
+			garment_attachment_signatures.erase("bikini_bottom")
 		var sizes: Dictionary = get_meta("male_anatomy_size_scales", {})
 		if not sizes.is_empty():
 			apply_male_anatomy_size(float(sizes.get("length", 1.0)), float(sizes.get("girth", 1.0)))
