@@ -233,7 +233,9 @@ func _test_character_portrait_renderer() -> void:
 
 	var renderer := CharacterPortraitRenderer.new()
 	root.add_child(renderer)
+	print("[campaign-ui][portrait] before configure")
 	assert(renderer.configure(source), "Portrait renderer accepts a valid 3D model")
+	print("[campaign-ui][portrait] configure complete")
 	assert(renderer.get_texture() != null, "Portrait renderer exposes its SubViewport texture")
 	assert(renderer.get_facial_blend_shape_names().is_empty(), "Portrait renderer safely supports models without facial morphs")
 	var portrait_forward := renderer._portrait_model.global_basis.z
@@ -243,18 +245,27 @@ func _test_character_portrait_renderer() -> void:
 	assert(absf(renderer._camera.position.z) < 2.0, "Portrait camera must be close enough for a head-and-shoulders crop")
 	assert(is_equal_approx(renderer._camera.position.x, source.position.x), "Portrait camera must compensate for the actor's horizontal source offset")
 	assert(renderer._camera.position.y > 0.9, "Portrait camera should use the slightly raised viewpoint")
+	print("[campaign-ui][portrait] assertions complete")
 	renderer.set_expression("smile")
+	print("[campaign-ui][portrait] expression complete")
 	renderer.set_live(true)
 	assert(renderer.is_live(), "Portrait renderer can enable live dialogue animation")
 	renderer.set_live(false)
 	assert(not renderer.is_live(), "Portrait renderer can pause outside dialogue")
+	print("[campaign-ui][portrait] live toggles complete")
 	# Let the one-shot SubViewport render finish before destroying its world.
+	print("[campaign-ui][portrait] before first process_frame")
 	await process_frame
+	print("[campaign-ui][portrait] after first process_frame; before frame_post_draw")
 	await RenderingServer.frame_post_draw
+	print("[campaign-ui][portrait] after first frame_post_draw; before queue_free")
 	renderer.queue_free()
 	source.queue_free()
+	print("[campaign-ui][portrait] nodes queued; before cleanup process_frame")
 	await process_frame
+	print("[campaign-ui][portrait] after cleanup process_frame; before cleanup frame_post_draw")
 	await RenderingServer.frame_post_draw
+	print("[campaign-ui][portrait] cleanup frame_post_draw complete")
 
 
 func _test_campaign_conversation_controller() -> void:
