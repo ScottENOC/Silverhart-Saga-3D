@@ -9,6 +9,21 @@ const MONSTER_FACTORY := preload("res://scripts/presentation/campaign_monster_ac
 const CREATURE_ACTOR := preload("res://scripts/presentation/creature_actor.gd")
 const NPC_PROFILES := preload("res://scripts/simulation/procedural_npc_profile_factory.gd")
 const CHARACTER_REGISTRY := preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const ANIMAL_MODEL_PATHS := {
+	"alpaca": "res://art/creatures/quaternius/Alpaca.gltf",
+	"bull": "res://art/creatures/quaternius/Bull.gltf",
+	"cow": "res://art/creatures/quaternius/Cow.gltf",
+	"deer": "res://art/creatures/quaternius/Deer.gltf",
+	"donkey": "res://art/creatures/quaternius/Donkey.gltf",
+	"fox": "res://art/creatures/quaternius/Fox.gltf",
+	"horse": "res://art/creatures/quaternius/Horse.gltf",
+	"husky": "res://art/creatures/quaternius/Husky.gltf",
+	"shiba_inu": "res://art/creatures/quaternius/ShibaInu.gltf",
+	"stag": "res://art/creatures/quaternius/Stag.gltf",
+	"wolf": "res://art/creatures/quaternius/Wolf.gltf",
+	"sheep": "res://art/creatures/generated/Sheep.tscn",
+	"unicorn": "res://art/creatures/quaternius/Horse_White.gltf"
+}
 
 
 static func dynamic_character_ids(character_diffs: Dictionary, dynamic_records: Dictionary, baselines: Dictionary) -> Array[String]:
@@ -77,14 +92,15 @@ static func restore(
 
 static func _create_actor(state: CharacterState, registry: Campaign2CharacterDefinitionRegistry, player_profile: Dictionary, world_position: Vector3) -> Node3D:
 	if not state.creature_kind.is_empty():
-		if not AnimalCatalog.has_profile(state.creature_kind):
+		if not ANIMAL_MODEL_PATHS.has(state.creature_kind):
 			return null
 		var creature := CREATURE_ACTOR.new() as CreatureActor
 		creature.name = state.id
 		creature.creature_kind = state.creature_kind
 		creature.behaviour = "predator" if state.temperament == "predator" else "passive_wildlife"
 		creature.model_scale = 0.72 if state.creature_kind == "fox" else 0.78
-		creature.model_path = "res://art/creatures/quaternius/%s.gltf" % state.creature_kind.capitalize()
+		creature.model_path = String(ANIMAL_MODEL_PATHS[state.creature_kind])
+		creature.unicorn_horn_enabled = state.creature_kind == "unicorn"
 		creature.axial_hex = state.axial
 		creature.simulation_state = state
 		creature.position = world_position
