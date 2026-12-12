@@ -1,0 +1,45 @@
+name: Ara runtime bra multi-character performance benchmark
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tests/benchmark_ara_runtime_bra_generation.gd"
+      - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - ".github/workflows/ara-runtime-bra-performance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ara-runtime-bra-performance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    name: Cold, warm and equipment-change generation across companions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import production companion assets
+        run: godot --headless --editor --path . --quit
+      - name: Benchmark cold, warm and equipment-change bra generation
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=5s 900s godot --headless --path . --script res://tests/benchmark_ara_runtime_bra_generation.gd 2>&1 | tee bra-performance-benchmark.log
+      - name: Upload benchmark timings
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ara-bra-performance-${{ github.run_number }}
+          path: bra-performance-benchmark.log
+          if-no-files-found: warn
+          retention-days: 30
