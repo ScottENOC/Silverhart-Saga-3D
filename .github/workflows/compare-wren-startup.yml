@@ -1,0 +1,64 @@
+name: Compare Wren startup on dev and prebaked-bra PR
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tests/benchmark_wren_startup_comparison.gd"
+      - ".github/workflows/compare-wren-startup.yml"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "art/characters/companions/wren.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wren-startup-comparison-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: Same Wren startup harness on base dev and PR head
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - name: Checkout exact base dev commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Copy identical benchmark harness into baseline
+        run: cp candidate/tests/benchmark_wren_startup_comparison.gd baseline/tests/benchmark_wren_startup_comparison.gd
+      - name: Import baseline assets
+        run: godot --headless --editor --path baseline --quit
+      - name: Import candidate assets
+        run: godot --headless --editor --path candidate --quit
+      - name: Measure Wren startup on base dev
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=5s 1200s godot --headless --path baseline --script res://tests/benchmark_wren_startup_comparison.gd 2>&1 | tee wren-startup-baseline.log
+      - name: Measure Wren startup on PR head
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=5s 1200s godot --headless --path candidate --script res://tests/benchmark_wren_startup_comparison.gd 2>&1 | tee wren-startup-candidate.log
+      - name: Upload comparison reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: wren-startup-dev-vs-prebake-${{ github.run_number }}
+          path: |
+            wren-startup-baseline.log
+            wren-startup-candidate.log
+          if-no-files-found: warn
+          retention-days: 30
