@@ -484,7 +484,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		body_shape_signature = ""
 	if body_variant == "male" and model_root != null and is_instance_valid(model_root):
 		var briefs: Variant = garment_appearances.get("bikini_bottom", {})
-		var tension := float(briefs.get("fabric_tension", 0.6)) if briefs is Dictionary else 0.6
+		var briefs_fit: Dictionary = briefs.get("fit_sliders", {}) if briefs is Dictionary else {}
+		var tension := float(briefs_fit.get("fabric_tension", briefs.get("fabric_tension", 0.6))) if briefs is Dictionary else 0.6
 		var previous_male_support := float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
 		var current_male_support := AraRuntimeMaleSupport.apply(model_root, AraRuntimeMaleSupport.support_for(visible_garments.has("bikini_bottom"), tension))
 		if not is_equal_approx(previous_male_support, current_male_support):
