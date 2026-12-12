@@ -70,7 +70,7 @@ func _ready() -> void:
 			initial = 0.015
 		elif key == "length":
 			minimum = 0.04
-			maximum = 1.25
+			maximum = 1.0
 			initial = 1.0
 		elif key in ["top", "seat_fit", "thigh_fit", "calf_fit", "hem_fit", "elasticity", "back_ruching"]:
 			initial = 0.5
