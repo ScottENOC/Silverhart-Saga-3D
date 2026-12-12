@@ -42,7 +42,8 @@ func _run() -> void:
 	male.progression_mode = "npc"
 	simulation.register_character(male)
 	_check(male.equipped_item_data.has("shirt"), "A supported male NPC should receive an equipped ordinary shirt or tunic")
-	_check(male.inventory.size() == 1, "A supported male NPC should own the generated starting shirt item")
+	var male_shirt_instance_id := String(male.equipped_item_data.get("shirt", {}).get("instance_id", ""))
+	_check(not male_shirt_instance_id.is_empty() and _has_inventory_instance(male, male_shirt_instance_id), "A supported male NPC should own the equipped starting shirt in inventory")
 	var male_shirt_visual := String(male.equipped_item_data.get("shirt", {}).get("garment_visual", ""))
 	_check(male_shirt_visual in ["tunic", "long_tunic", "fatigue_shirt"], "Male NPC should receive a supported ordinary shirt or tunic, never a dress or midriff shirt")
 
