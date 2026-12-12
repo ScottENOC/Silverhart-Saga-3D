@@ -49,6 +49,7 @@ static func attach_equipped_garments(
 	var cache_matches := (
 		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
 		and String(cache.get("body_variant", "")) == body_variant
+		and float(cache.get("male_support", -1.0)) == float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
 		and cache.has("extracted") and cache.has("assembled") and cache.has("body")
 	)
 	var extracted: Dictionary
@@ -77,6 +78,7 @@ static func attach_equipped_garments(
 		body = body_result.body as AraRuntimeBody
 		cache["model_root_id"] = model_root.get_instance_id()
 		cache["body_variant"] = body_variant
+		cache["male_support"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
 		cache["extracted"] = extracted
 		cache["assembled"] = assembled
 		cache["body"] = body
@@ -89,7 +91,9 @@ static func attach_equipped_garments(
 	for garment_variant in garment_appearances.keys():
 		var garment_id := String(garment_variant)
 		var built_parts: Array[Dictionary] = []
-		var build_result := _build_garment_parts(body, body_variant, garment_id, garment_appearances[garment_variant], built_parts)
+		var appearance: Dictionary = garment_appearances[garment_variant].duplicate(true)
+		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
+		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts)
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
 			continue
@@ -227,6 +231,7 @@ static func _build_garment_parts(
 			var fit: Dictionary = appearance.get("fit_sliders", {})
 			var options := {
 				"body_variant": body_variant,
+				"male_pouch": bool(appearance.get("male_pouch", false)),
 				"rise": float(fit.get("rise", 0.6)),
 				"front_coverage": float(fit.get("front_coverage", 0.8)),
 				"back_coverage": float(fit.get("back_coverage", 0.5)),
