@@ -469,7 +469,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
-	if not runtime_requests.is_empty():
+	# Scene-level persistence tests can opt out of expensive live mesh fitting.
+	# They validate restored simulation and actor identity, not garment geometry;
+	# dedicated garment tests exercise the runtime generator separately.
+	var skip_runtime_garment_fitting := OS.get_environment("SILVERHART_SKIP_RUNTIME_GARMENT_FITTING") == "1"
+	if not runtime_requests.is_empty() and not skip_runtime_garment_fitting:
 		var fitting_cache: Dictionary = get_meta("ara_runtime_garment_fitting_cache", {})
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
 			model_root, body_variant, runtime_requests, fitting_cache
