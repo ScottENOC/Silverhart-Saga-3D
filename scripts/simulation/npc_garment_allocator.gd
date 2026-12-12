@@ -333,7 +333,7 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
 			}]
 	elif String(garment.get("garment_type", "")) == "trousers":
-		var short_style := String(garment.get("id", "")) == "shorts"
+		var short_style := String(garment.get("id", "")) in ["shorts", "short_tights"]
 		appearance["fit_sliders"] = {
 			"length": snappedf(rng.randf_range(0.32, 0.52), 0.01) if short_style else snappedf(rng.randf_range(0.88, 1.18), 0.01),
 			"top": snappedf(rng.randf_range(0.35, 0.65), 0.01),
