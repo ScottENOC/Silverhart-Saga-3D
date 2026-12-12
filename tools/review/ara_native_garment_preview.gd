@@ -462,6 +462,7 @@ func _world_bounds(node: Node3D) -> AABB:
 		var box := instance.mesh.get_aabb()
 		box = instance.global_transform * box
 		result = box if not found else result.merge(box)
+		found = true
 	return result if found else AABB(Vector3(-0.5, 0.0, -0.5), Vector3(1.0, 2.0, 1.0))
 
 func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
