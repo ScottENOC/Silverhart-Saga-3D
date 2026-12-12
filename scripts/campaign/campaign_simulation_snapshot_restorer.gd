@@ -4,6 +4,7 @@ extends RefCounted
 ## Actor creation, appearance, camera, UI and scene choreography stay with the world adapter.
 
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const CHARACTER_REGISTRY := preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 
@@ -15,9 +16,19 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var restored_states: Array[CharacterState] = []
 	var saved_diffs: Variant = data.get("character_diffs", {})
 	if saved_diffs is Dictionary:
-		for character_id_variant in saved_diffs.keys():
+		var normalized_diffs: Dictionary = {}
+		for saved_id_variant in saved_diffs.keys():
+			var saved_id := String(saved_id_variant)
+			var canonical_id := CHARACTER_REGISTRY.canonical_character_id(saved_id)
+			if normalized_diffs.has(canonical_id):
+				return {"ok": false, "reason": "duplicate_character_alias_state", "character_id": canonical_id}
+			var normalized_diff: Variant = saved_diffs[saved_id_variant].duplicate(true) if saved_diffs[saved_id_variant] is Dictionary else saved_diffs[saved_id_variant]
+			if normalized_diff is Dictionary and normalized_diff.has("__full_record") and normalized_diff["__full_record"] is Dictionary:
+				normalized_diff["__full_record"]["id"] = canonical_id
+			normalized_diffs[canonical_id] = normalized_diff
+		for character_id_variant in normalized_diffs.keys():
 			var character_id := String(character_id_variant)
-			var diff: Variant = saved_diffs[character_id_variant]
+			var diff: Variant = normalized_diffs[character_id_variant]
 			if not diff is Dictionary:
 				continue
 			var restored: CharacterState
@@ -33,18 +44,30 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 				restored = CharacterState.from_dict(merged)
 			restored.id = character_id
 			restored_states.append(restored)
+	var dynamic_records: Variant = data.get("dynamic_campaign_characters", {})
+	var normalized_dynamic_records: Dictionary = {}
+	if dynamic_records is Dictionary:
+		for saved_id_value in dynamic_records.keys():
+			var saved_id := String(saved_id_value)
+			var canonical_id := CHARACTER_REGISTRY.canonical_character_id(saved_id)
+			if normalized_dynamic_records.has(canonical_id):
+				return {"ok": false, "reason": "duplicate_dynamic_character_alias_state", "character_id": canonical_id}
+			var dynamic_record: Variant = dynamic_records[saved_id_value]
+			if dynamic_record is Dictionary:
+				dynamic_record = dynamic_record.duplicate(true)
+				dynamic_record["id"] = canonical_id
+			normalized_dynamic_records[canonical_id] = dynamic_record
 	if not simulation.restore_character_states(restored_states):
 		return {"ok": false, "reason": "invalid_character_state"}
 
-	var dynamic_records: Variant = data.get("dynamic_campaign_characters", {})
-	if dynamic_records is Dictionary:
-		for character_id_value in dynamic_records.keys():
-			var character_id := String(character_id_value)
-			if simulation.get_character(character_id) != null or not (dynamic_records[character_id_value] is Dictionary):
-				continue
-			var dynamic_state := CharacterState.from_dict(dynamic_records[character_id_value])
-			if dynamic_state != null:
-				simulation.register_character(dynamic_state)
+
+	for character_id_value in normalized_dynamic_records.keys():
+		var character_id := String(character_id_value)
+		if simulation.get_character(character_id) != null or not (normalized_dynamic_records[character_id_value] is Dictionary):
+			continue
+		var dynamic_state := CharacterState.from_dict(normalized_dynamic_records[character_id_value])
+		if dynamic_state != null:
+			simulation.register_character(dynamic_state)
 
 	# Older saves stored both a location-side roster and a simulation roster.
 	# Prefer the former for historical party ordering, then retain simulation-only
@@ -54,12 +77,12 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var legacy_simulation_party: Variant = data.get("simulation_party_member_ids", null)
 	if legacy_location_party is Array:
 		for member_id in legacy_location_party:
-			var id := String(member_id)
+			var id := CHARACTER_REGISTRY.canonical_character_id(String(member_id))
 			if not restored_party_ids.has(id):
 				restored_party_ids.append(id)
 	if legacy_simulation_party is Array:
 		for member_id in legacy_simulation_party:
-			var id := String(member_id)
+			var id := CHARACTER_REGISTRY.canonical_character_id(String(member_id))
 			if not restored_party_ids.has(id):
 				restored_party_ids.append(id)
 	if restored_party_ids.is_empty():

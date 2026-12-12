@@ -23,6 +23,7 @@ func _run() -> void:
 	saved_player["display_name"] = "Restored Hero"
 	saved_player["health"] = 37
 	var dynamic_npc := CharacterState.new("dynamic_test_npc", "Saved Traveller", Vector2i(1, 0))
+	var legacy_bone_trader := CharacterState.new("the_bone_trader_human_male", "The Bone Trader", Vector2i(2, 0))
 	dynamic_npc.side = "neutral"
 	var clock := simulation.clock.to_dict()
 	clock["world_seconds"] = 98765.0
@@ -40,9 +41,9 @@ func _run() -> void:
 	_check(simulation.world_objects.register_object("restore_site", "restore_chest", "storage_chest", {"container_items": [{"id": "gem_blue", "instance_id": "restore_gem", "quantity": 1}], "opened": true}), "Mutable world object should be seeded before saving.")
 
 	var snapshot := {
-		"character_diffs": {"player": {"__full_record": saved_player}},
-		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict()},
-		"party_member_ids": ["player", "dynamic_test_npc"],
+		"character_diffs": {"player": {"__full_record": saved_player}, "the_bone_trader_human_male": {"__full_record": legacy_bone_trader.to_dict()}},
+		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict(), "the_bone_trader_human_male": legacy_bone_trader.to_dict()},
+		"party_member_ids": ["player", "dynamic_test_npc", "the_bone_trader_human_male", "bone_trader"],
 		"clock": clock,
 		"campaign_journal": journal,
 		"persistent_character_relationships": relationship_state.to_dict(),
@@ -57,7 +58,10 @@ func _run() -> void:
 	_check(restored_player != null and restored_player.display_name == "Restored Hero", "Full character records should restore the saved identity.")
 	_check(restored_player != null and restored_player.health == 37, "Full character records should restore character state.")
 	_check(simulation.get_character("dynamic_test_npc") != null, "Dynamic campaign characters should be recreated in simulation state.")
-	_check(simulation.get_party_member_ids() == ["player", "dynamic_test_npc"], "The canonical party roster should restore after dynamic characters.")
+	var restored_bone_trader := simulation.get_character("bone_trader")
+	_check(restored_bone_trader != null and restored_bone_trader.id == "bone_trader", "A legacy Bone Trader save ID must restore under the canonical ID.")
+	_check(simulation.get_character("the_bone_trader_human_male") == null, "The legacy Bone Trader save ID must not create a second CharacterState.")
+	_check(simulation.get_party_member_ids() == ["player", "dynamic_test_npc", "bone_trader"], "Legacy and canonical Bone Trader party IDs must collapse to one party member.")
 	_check(is_equal_approx(simulation.clock.world_seconds, 98765.0) and simulation.clock.tick_index == 123, "The campaign clock should restore.")
 	_check(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("restorer_test_faction", 0.0)), -17.0), "Campaign journal state should restore.")
 	var restored_door := simulation.building_registry.get_door("restore_test_door")

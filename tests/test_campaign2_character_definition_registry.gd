@@ -5,7 +5,22 @@ const REGISTRY = preload("res://scripts/world/campaign2_character_definition_reg
 func _initialize() -> void:
 	var registry = REGISTRY.new()
 	if not registry.validation_errors.is_empty():
-		push_error("Character definition registry failed: %s" % registry.validation_errors)
+		push_error("Character definition registry failed: " + str(registry.validation_errors))
+		quit(1)
+		return
+	var bone_trader := registry.get_character("bone_trader")
+	var legacy_bone_trader := registry.get_character("the_bone_trader_human_male")
+	if bone_trader.is_empty() or legacy_bone_trader.is_empty() or bone_trader != legacy_bone_trader:
+		push_error("The Bone Trader legacy ID must resolve to the same canonical authored profile.")
+		quit(1)
+		return
+	if String(bone_trader.get("id", "")) != "bone_trader" or registry.character_ids().count("the_bone_trader_human_male") != 0:
+		push_error("The Bone Trader must have one canonical registry identity, not two profile entries.")
+		quit(1)
+		return
+	var bone_appearance: Dictionary = bone_trader.get("appearance", {})
+	if String(bone_appearance.get("hair_style", "")) != "long01" or String(bone_appearance.get("eye_colour", "")) != "green":
+		push_error("Merging the Bone Trader alias must preserve the complete source-authored appearance.")
 		quit(1)
 		return
 	var petra := registry.get_character("petra_hollis")
@@ -312,20 +327,20 @@ func _initialize() -> void:
 		push_error("Sil'thandriel sentinels must retain their source elven faction and race.")
 		quit(1)
 		return
-	var bone_trader := registry.get_character("bone_trader")
-	if bone_trader.is_empty():
+	var canonical_bone_trader := registry.get_character("bone_trader")
+	if canonical_bone_trader.is_empty():
 		push_error("The Bone Trader must resolve as a character-owned identity without a settlement placement.")
 		quit(1)
 		return
-	if String(bone_trader.get("name", "")) != "The Bone Trader" or String(bone_trader.get("title", "")) != "Grave-Goods Merchant" or String(bone_trader.get("dialogue_id", "")) != "bone_trader":
+	if String(canonical_bone_trader.get("name", "")) != "The Bone Trader" or String(canonical_bone_trader.get("title", "")) != "Grave-Goods Merchant" or String(canonical_bone_trader.get("dialogue_id", "")) != "bone_trader":
 		push_error("The Bone Trader must preserve the source-authored merchant identity and dialogue ID.")
 		quit(1)
 		return
-	if String(bone_trader.get("race", "")) != "human" or String(bone_trader.get("gender", "")) != "male" or String(bone_trader.get("side", "")) != "neutral" or bone_trader.has("faction_id"):
+	if String(canonical_bone_trader.get("race", "")) != "human" or String(canonical_bone_trader.get("gender", "")) != "male" or String(canonical_bone_trader.get("side", "")) != "neutral" or canonical_bone_trader.has("faction_id"):
 		push_error("The Bone Trader must remain a neutral human merchant without a faction.")
 		quit(1)
 		return
-	if bone_trader.has("position"):
+	if canonical_bone_trader.has("position"):
 		push_error("The Bone Trader profile must not invent a crypt/barrow placement.")
 		quit(1)
 		return
