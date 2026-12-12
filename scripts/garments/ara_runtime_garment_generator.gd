@@ -43,7 +43,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]:
+		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -164,6 +164,8 @@ static func attach_equipped_garments(
 		for index in range(meshes.size()):
 			meshes[index].set_meta("garment_region", String(final_by_garment[garment_variant][index].get("region", "body")))
 			meshes[index].set_meta("ara_runtime_generated_garment", true)
+			if garment_id == "corset":
+				meshes[index].set_meta("garment_shade", AraRuntimeCorsetGeometry.SHADES.get(String(meshes[index].get_meta("garment_region")), 1.0))
 		attachments[garment_id] = meshes
 
 	attachment_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
@@ -200,6 +202,12 @@ static func _build_garment_parts(
 	output: Array[Dictionary]
 ) -> Dictionary:
 	match garment_id:
+		"corset":
+			var corset := AraRuntimeCorsetGeometry.build(body, appearance)
+			if not corset.get("ok", false):
+				return corset
+			for part in corset.parts:
+				_append_mesh(output, part.mesh, String(part.region), garment_id, PackedFloat32Array(), appearance)
 		"bra":
 			var bra := AraRuntimeBraGeometry.build(body, body_variant, appearance)
 			if not bra.get("ok", false):
