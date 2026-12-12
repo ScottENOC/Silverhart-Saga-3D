@@ -801,7 +801,10 @@
       "type": "clothing",
       "equipment_slot": "underTop",
       "garment_visual": "bra",
-      "weight": 0.5
+      "weight": 0.5,
+      "garment_style_id": "standard_bra",
+      "npc_wear_category": "female",
+      "description": "A simple everyday bra."
     },
     "briefs": {
       "id": "briefs",
@@ -937,7 +940,8 @@
       "garment_visual": "halter_bra_lace",
       "garment_style_id": "lace_bra",
       "npc_wear_category": "female",
-      "weight": 0.4
+      "weight": 0.35,
+      "description": "A delicate lace halter bra."
     },
     "fishnet_bra": {
       "id": "fishnet_bra",
@@ -947,7 +951,8 @@
       "garment_visual": "halter_bra_fishnet",
       "garment_style_id": "fishnet_bra",
       "npc_wear_category": "female",
-      "weight": 0.4
+      "weight": 0.3,
+      "description": "A fine fishnet halter bra."
     },
     "bikini_top": {
       "id": "bikini_top",
