@@ -131,7 +131,7 @@ static func _ray_intersects_bounds(origin: Vector3, direction: Vector3, bounds: 
 		far_t = minf(far_t, second)
 		if far_t < near_t:
 			return false
-	return far_t > maxf(near_t, 0.0)
+	return far_t >= maxf(near_t, 0.0) - 1.0e-8
 
 func nearest(point: Vector3) -> Dictionary:
 	var best_distance := INF
