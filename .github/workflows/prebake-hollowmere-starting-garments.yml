@@ -87,7 +87,8 @@ jobs:
               # Keep only parameters accepted by this pinned Ara CLI version.
               # Game-only outfit/equipment metadata remains in Silverhart data.
               params = {name: value for name, value in source.items() if name in allowed}
-              params["age"] = 0.5  # Ara 0.5 = 25 years; adult, compatible with pinned CLI\n              params.pop("ageYears", None)
+              params["age"] = 0.5  # Ara 0.5 = 25 years; adult, compatible with pinned CLI
+              params.pop("ageYears", None)
               params["seed"] = int(source.get("seed", 0)) % 1_000_000_001
               
               removed = sorted(set(source) - set(params) - {"age"})
