@@ -12,6 +12,7 @@ const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const BODY_PATH := "res://art/characters/companions/wren.glb"
+const MALE_BODY_PATH := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const MANIFEST_PATH := "res://art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/standard_bra.manifest.json"
 const NPC_COUNT := 5
 
@@ -174,6 +175,25 @@ func _run() -> void:
 		})
 		actor.queue_free()
 		await process_frame
+
+	# Male NPC briefs use the runtime-generated garment path. Rebuild the
+	# garment from restored item data rather than saving transient mesh geometry.
+	var male_actor := ACTOR_SCRIPT.new() as AraCharacterActor
+	male_actor.name = "RestoredMaleRuntimeBriefs"
+	male_actor.character_id = "male_garment_round_trip"
+	male_actor.body_variant = "male"
+	root.add_child(male_actor)
+	var male_actor_configured := male_actor.configure(MALE_BODY_PATH)
+	_check(male_actor_configured, "The male body should configure for restored runtime briefs.")
+	if male_actor_configured and restored_male_state != null:
+		male_actor.apply_equipment_visuals({"underBottom": restored_male_state.equipped_item_data.get("underBottom", {})})
+		await process_frame
+		await process_frame
+		var runtime_briefs: Array = male_actor.garment_attachments.get("bikini_bottom", [])
+		_check(not runtime_briefs.is_empty(), "A restored PR #910 briefs item should reconstruct its runtime-generated mesh attachment.")
+		_check(male_actor.has_meta("ara_runtime_garment_fitting_cache"), "Runtime-generated garment reconstruction should use the normal live fitting path, not saved geometry.")
+	male_actor.queue_free()
+	await process_frame
 
 	print("WREN_PREBAKED_BRA_LOAD_REPORT " + JSON.stringify({
 		"baseline_configure_ms": baseline_configure_ms,
