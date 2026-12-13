@@ -6,6 +6,7 @@ on:
     paths:
       - "art/characters/hollowmere/nix_sharpear.params.json"
       - "art/characters/hollowmere/snik_fangtooth.params.json"
+      - "tools/normalize_goblin_glb_height.py"
       - ".github/workflows/prebake-hollowmere-starting-garments.yml"
   pull_request:
     branches: [dev]
@@ -13,6 +14,7 @@ on:
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/garments/ara_prebaked_starting_outfit.gd"
       - "tools/bake_hollowmere_starting_garments.gd"
+      - "tools/normalize_goblin_glb_height.py"
       - "data/characters/hollowmere_npcs.json"
       - "data/characters/hollowmere_loadouts.json"
       - "art/characters/hollowmere/**"
@@ -73,16 +75,23 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/adult-goblins/nix build/adult-goblins/snik
+          npx --yes ara3d@0.7.4 schema character > build/ara-character.schema.json
           python - <<'PY'
           import json
           from pathlib import Path
+
+          schema = json.loads(Path("build/ara-character.schema.json").read_text())
+          allowed = schema["properties"]["params"]["properties"]
           for key, folder in (("nix_sharpear", "nix"), ("snik_fangtooth", "snik")):
-              params = json.loads(Path(f"art/characters/hollowmere/{key}.params.json").read_text())
+              source = json.loads(Path(f"art/characters/hollowmere/{key}.params.json").read_text())
+              # Keep only parameters accepted by this pinned Ara CLI version.
+              # Game-only outfit/equipment metadata remains in Silverhart data.
+              params = {name: value for name, value in source.items() if name in allowed}
               params["ageYears"] = 30
-              # Ara's character schema caps seeds at 1,000,000,000;
-              # legacy in-game profiles may use a wider integer range.
-              params["seed"] = int(params.get("seed", 0)) % 1_000_000_001
+              params["seed"] = int(source.get("seed", 0)) % 1_000_000_001
               params.pop("age", None)
+              removed = sorted(set(source) - set(params) - {"age"})
+              print(f"{key}: removed non-Ara profile fields: {removed}")
               profile = {
                   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
                   "kind": "ara-character",
@@ -91,7 +100,7 @@ jobs:
                   "params": params,
               }
               out = Path(f"build/adult-goblins/{folder}/profile.json")
-              out.write_text(json.dumps(profile, indent=2) + "\n")
+              out.write_text(json.dumps(profile, indent=2) + "\\n")
           PY
           for key in nix_sharpear snik_fangtooth; do
             if [[ "$key" == "nix_sharpear" ]]; then folder=nix; else folder=snik; fi
@@ -99,6 +108,9 @@ jobs:
             generated="$(find "build/adult-goblins/$folder/export" -maxdepth 1 -type f -name '*.glb' -print -quit)"
             test -n "$generated"
             test -s "$generated"
+            # The Ara height slider is a normalised body control, not metres.
+            # Measure the exported mesh and scale the complete rig to 1.05 m.
+            python tools/normalize_goblin_glb_height.py "$generated" --target-height 1.05
             cp "$generated" "art/characters/hollowmere/$key.glb"
           done
 
