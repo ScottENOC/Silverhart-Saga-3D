@@ -72,16 +72,17 @@ func _run() -> void:
 			})
 		actor.apply_equipment_visuals(state.equipped_item_data)
 
-		for slot_visual in [
-			{"slot": "underTop", "visual": "bikini_top"},
-			{"slot": "underBottom", "visual": "bikini_bottom"},
-			{"slot": "skirt", "visual": "skirt"}
-		]:
-			var slot := String(slot_visual.slot)
-			var visual := String(slot_visual.visual)
+		var expected_slot_visuals := {
+			"underTop": ["bikini_top", "bra", "halter_bra_lace", "halter_bra_fishnet"],
+			"underBottom": ["bikini_bottom", "briefs", "lace_briefs", "fishnet_briefs"],
+			"skirt": ["skirt"]
+		}
+		for slot_variant in expected_slot_visuals:
+			var slot := String(slot_variant)
 			var item: Dictionary = state.equipped_item_data.get(slot, {})
-			if String(item.get("garment_visual", "")) != visual:
-				_fail("%s equipped %s in the wrong visual slot." % [String(wearer_data.name), slot])
+			var visual := String(item.get("garment_visual", ""))
+			if not expected_slot_visuals[slot].has(visual):
+				_fail("%s equipped unsupported visual '%s' in slot %s." % [String(wearer_data.name), visual, slot])
 				return
 			var instance_id := String(item.get("instance_id", ""))
 			if not _inventory_has_matching_instance(state, instance_id, item.get("garment_appearance", {})):
@@ -150,7 +151,10 @@ func _run() -> void:
 		actor.queue_free()
 		await process_frame
 
-	report["status"] = "inventory_to_runtime_equipment_rendered_on_all_female_body_glbs"
+	if not await _run_male_briefs_support_preview(output_absolute):
+		return
+
+	report["status"] = "female_inventory_garments_and_male_briefs_support_rendered"
 	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear/skirt to each existing body GLB; no per-character garment GLBs were loaded."
 	var report_file := FileAccess.open(output_absolute.path_join("preview-report.json"), FileAccess.WRITE)
 	if report_file == null:
@@ -160,6 +164,148 @@ func _run() -> void:
 	report_file.close()
 	print("ARA_EQUIPPED_GARMENT_PREVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
+
+
+func _run_male_briefs_support_preview(output_absolute: String) -> bool:
+	const MALE_BODY := "res://art/characters/ara_runtime/ara_player_male_body.glb"
+	if not ResourceLoader.exists(MALE_BODY):
+		_fail("Male briefs support preview requires the accepted Ara male player body: " + MALE_BODY)
+		return false
+
+	var actor := ARA_ACTOR.new() as AraCharacterActor
+	actor.name = "male_briefs_support_preview"
+	actor.character_id = "male_briefs_support_preview"
+	actor.body_variant = "male"
+	stage.add_child(actor)
+	if not actor.configure(MALE_BODY):
+		_fail("Could not load the accepted Ara male player body for briefs support preview.")
+		return false
+	actor.apply_player_profile({
+		"name": "Male briefs support preview",
+		"body_variant": "male",
+		"gender_presentation": "Masculine",
+		"muscle": 0.5,
+		"weight": 0.5,
+		"height": 0.5,
+		"proportions": 0.5,
+		"male_anatomy_length_scale": 1.2,
+		"male_anatomy_girth_scale": 1.2
+	})
+
+	var anatomy_mesh_found := false
+	for node in actor.model_root.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.find_blend_shape_by_name(AraRuntimeMaleSupport.ERECT_SHAPE) >= 0 and mesh.find_blend_shape_by_name(AraRuntimeMaleSupport.SUPPORT_SHAPE) >= 0:
+			anatomy_mesh_found = true
+			break
+	if not anatomy_mesh_found:
+		_fail("Accepted male player body is missing Anatomy_Erect and/or Anatomy_Supported blend shapes; regenerate it with add_male_anatomy.py before visual validation.")
+		return false
+
+	var appearance := {
+		"material_id": "solid",
+		"colour_id": "preview_grey",
+		"colour": "#626b78",
+		"opacity": 1.0,
+		"fit_sliders": {"fabric_tension": 0.6, "rise": 0.6, "front_coverage": 0.8, "back_coverage": 0.5}
+	}
+	var equipped := {
+		"underBottom": {
+			"id": "male_briefs_preview_fixture",
+			"instance_id": "male_briefs_preview_fixture",
+			"garment_visual": "bikini_bottom",
+			"garment_style_id": "male_briefs_preview_fixture",
+			"garment_appearance": appearance
+		}
+	}
+	actor.apply_male_anatomy_size(1.2, 1.2)
+	actor.apply_equipment_visuals(equipped)
+
+	var support_value := float(actor.model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+	if support_value <= 0.0:
+		_fail("Equipping the male briefs preview fixture did not apply the supported anatomy morph.")
+		return false
+	var fitted_parts: Array = actor.garment_attachments.get("bikini_bottom", [])
+	if fitted_parts.is_empty():
+		_fail("Male briefs support fixture produced no runtime-fitted briefs geometry.")
+		return false
+	for part_value in fitted_parts:
+		var part := part_value as MeshInstance3D
+		if part == null or part.mesh == null or part.skin == null or part.skeleton.is_empty() or not part.visible:
+			_fail("Male briefs support fixture produced a mesh that is not visible and skinned to the live male skeleton.")
+			return false
+
+	_create_camera(actor.model_root)
+	for view in ["front", "right"]:
+		_position_camera(view)
+		await process_frame
+		await process_frame
+		await process_frame
+		var image := root.get_texture().get_image()
+		if image == null or image.is_empty():
+			_fail("Godot returned an empty male briefs equipped render (%s)." % view)
+			return false
+		var filename := "male-briefs-equipped-%s.png" % view
+		if image.save_png(output_absolute.path_join(filename)) != OK:
+			_fail("Could not save male briefs equipped render: " + filename)
+			return false
+		report["renders"].append(filename)
+	camera.queue_free()
+	camera = null
+
+	actor.apply_equipment_visuals({})
+	var removed_support := float(actor.model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+	if not is_zero_approx(removed_support):
+		_fail("Removing male briefs did not restore the unsupported anatomy morph state.")
+		return false
+	var skeleton := _find_skeleton(actor.model_root)
+	var root_bone := skeleton.find_bone("AnatomyRoot") if skeleton != null else -1
+	if root_bone < 0:
+		_fail("Male briefs removal check could not find AnatomyRoot for size restoration.")
+		return false
+	var expected_scale: Vector3 = actor.get_meta("male_anatomy_base_pose_scale", Vector3.ONE) * Vector3(1.2, 1.2, 1.2)
+	if not skeleton.get_bone_pose_scale(root_bone).is_equal_approx(expected_scale):
+		_fail("Removing male briefs did not restore the selected anatomy size sliders.")
+		return false
+
+	_create_camera(actor.model_root)
+	_position_camera("front")
+	await process_frame
+	await process_frame
+	await process_frame
+	var removed_image := root.get_texture().get_image()
+	if removed_image == null or removed_image.is_empty():
+		_fail("Godot returned an empty male briefs removed render.")
+		return false
+	var removed_filename := "male-briefs-removed-front.png"
+	if removed_image.save_png(output_absolute.path_join(removed_filename)) != OK:
+		_fail("Could not save male briefs removed render.")
+		return false
+	report["renders"].append(removed_filename)
+	report["wearers"].append({
+		"id": "male_briefs_support_preview",
+		"name": "Male briefs support fixture (test-only, not a catalogue garment)",
+		"body_glb": MALE_BODY,
+		"support_applied": support_value,
+		"support_removed": removed_support,
+		"anatomy_size_restored": true,
+		"runtime_parts": fitted_parts.size()
+	})
+	camera.queue_free()
+	actor.queue_free()
+	await process_frame
+	print("ARA_MALE_BRIEFS_SUPPORT_PREVIEW_OK equipped=%d removed=true size_restored=true" % fitted_parts.size())
+	return true
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
 func _create_starting_state(wearer: Dictionary) -> CharacterState:
 	var character_id := String(wearer.id)
