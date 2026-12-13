@@ -47,7 +47,7 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	var male_pouch := bool(options.get("male_pouch", false))
 	if male_pouch:
 		# Even the smallest cut must be wide enough to contain the anatomy.
-		theta_front = maxf(theta_front, 0.24)
+		theta_front = maxf(theta_front, 0.28)
 	var phi_front := _make_phi(theta_front)
 	var phi_back := _make_phi(theta_back)
 	var columns := phi_front.size()
@@ -84,6 +84,8 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		return back_result
 	var front: Array = _drape(front_result.grid, origin_z, fabric_tension)
 	var back: Array = _drape(back_result.grid, origin_z, fabric_tension)
+	if male_pouch:
+		_expand_male_pouch(front, origin_z)
 	_stitch_side_edges(front, back)
 	var front_lifted := AraRuntimeProjection.lift_grid(front, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(front[r][c], origin_z), 0)
 	var back_lifted := AraRuntimeProjection.lift_grid(back, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(back[r][c], origin_z), 0)
@@ -127,6 +129,30 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		}
 	}
 
+
+
+
+static func _expand_male_pouch(front: Array, origin_z: float) -> void:
+	# Add garment volume over the front pouch rather than compressing the body
+	# further. The 0.06 dm peak is 6 mm of clearance, smoothly faded toward
+	# the waist, leg openings and side seams.
+	if front.is_empty() or front[0].is_empty():
+		return
+	var rows := front.size()
+	var columns: int = front[0].size()
+	var centre := float(columns - 1) * 0.5
+	var half_width := maxf(1.0, centre)
+	for r in range(rows):
+		var vertical := float(r) / float(rows - 1)
+		var lower_fade := _smoothstep(clampf((vertical - 0.08) / 0.25, 0.0, 1.0))
+		var upper_fade := 1.0 - _smoothstep(clampf((vertical - 0.62) / 0.25, 0.0, 1.0))
+		for c in range(columns):
+			var lateral := 1.0 - absf(float(c) - centre) / half_width
+			var weight := _smoothstep(clampf(lateral, 0.0, 1.0)) * lower_fade * upper_fade
+			if weight <= 0.0:
+				continue
+			var point: Vector3 = front[r][c]
+			front[r][c] = point + _radial_outward(point, origin_z) * (0.06 * weight)
 
 
 static func _stitch_side_edges(front: Array, back: Array) -> void:
