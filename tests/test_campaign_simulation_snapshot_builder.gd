@@ -38,6 +38,7 @@ func _run() -> void:
 	_check(snapshot.get("active_multistory_location_id", "") == "hollow_tankard_upper", "The active multi-story location should be captured.")
 	_check(is_equal_approx(float(snapshot.get("clock", {}).get("world_seconds", 0.0)), 4321.0), "The campaign clock should be captured.")
 	_check(snapshot.get("dynamic_campaign_characters", {}).has("traveller_01"), "Dynamic campaign character records should be included.")
+	_check(snapshot.has("mutable_map_cells") and snapshot["mutable_map_cells"] is Dictionary, "Persistent mutable map-cell overrides should be included in campaign snapshots.")
 	_check(snapshot.get("world_objects", {}).get("objects", {}).get("snapshot_site", {}).has("snapshot_chest"), "Mutable world-object state should be included in campaign snapshots.")
 	_check(not snapshot.has("world_flags") and not snapshot.has("camera") and not snapshot.has("location"), "Location flags, camera and location identity must remain outside the shared simulation snapshot.")
 
