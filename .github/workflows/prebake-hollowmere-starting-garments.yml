@@ -1,4 +1,5 @@
 name: Prebake all Hollowmere NPC starting garments
+# Goblin appearance changes regenerate adult Ara bodies before garment fitting.
 on:
   pull_request:
     branches: [dev]
