@@ -1,0 +1,126 @@
+name: Male Ara briefs support visual preview
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/garments/ara_runtime_*.gd"
+      - "tools/review/ara_male_briefs_support_preview.gd"
+      - "tools/blender/add_male_anatomy.py"
+      - "tools/blender/male_support_morph.py"
+      - "character-preview/wren-ara.json"
+      - "art/characters/ara_runtime/ara_player_male_body.glb"
+      - ".github/workflows/male-briefs-support-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: male-briefs-support-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render-male-briefs-preview:
+    name: Render male briefs support on Ara player body
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - name: Install Blender and numerical dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+      - name: Test the support-morph geometry
+        run: python3 tests/test_male_support_morph.py
+      - name: Generate a clean male Ara body with current support morph
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          source = json.loads(Path("character-preview/wren-ara.json").read_text())
+          profile = json.loads(json.dumps(source))
+          params = profile["params"]
+          params.update({
+              "name": "Silverhart Player Male Base",
+              "seed": 8101,
+              "gender": 1,
+              "ageYears": 30,
+              "muscle": 0.5,
+              "weight": 0.5,
+              "height": 0.5,
+              "proportions": 0.5,
+              "hair": "none",
+              "facialHair": "none",
+              "outfit": "none",
+              "top": "none",
+              "jacket": "none",
+              "bottom": "none",
+              "underwear": False,
+              "accessories": [],
+              "shoes": "none",
+              "hat": "none",
+              "tattoos": [],
+              "earrings": "none",
+              "rig": "game",
+              "restPose": "A",
+              "animations": True,
+              "faceBones": True,
+              "faceShapes": True,
+              "speechShapes": True,
+              "expression": "neutral",
+              "teeth": "teeth_base",
+              "tongue": True,
+              "modifiers": {},
+          })
+          params.pop("breastSize", None)
+          params.pop("breastFirmness", None)
+          profile.pop("character_details", None)
+          folder = Path("build/player-ara/male")
+          folder.mkdir(parents=True, exist_ok=True)
+          (folder / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
+          PY
+          npx --yes ara3d@0.7.4 export \
+            --params build/player-ara/male/profile.json \
+            --detail high --formats glb,zip \
+            --out build/player-ara/male/export
+          raw="$(find build/player-ara/male/export -maxdepth 1 -type f -name '*.glb' -print -quit)"
+          test -n "$raw" && test -s "$raw"
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background --python-exit-code 1 \
+            --python tools/blender/add_male_anatomy.py -- \
+            --input "$raw" \
+            --output art/characters/ara_runtime/ara_player_male_body.glb \
+            --adult --profile-name "Silverhart Player Male Base" --no-animations
+          test -s art/characters/ara_runtime/ara_player_male_body.glb
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Import male Ara preview GLB
+        run: godot --headless --editor --path . --quit
+      - name: Render male briefs support and runtime fit
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/ara_male_briefs_support_preview.gd
+      - name: Upload male briefs preview and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: male-ara-briefs-support-preview-${{ github.run_number }}
+          path: build/ara-native-garment-preview/
+          if-no-files-found: warn
+          retention-days: 30

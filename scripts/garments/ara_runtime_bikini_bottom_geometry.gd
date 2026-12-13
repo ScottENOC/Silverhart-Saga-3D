@@ -44,6 +44,10 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	var y_low_back := y_low + 0.5 - 0.6 * coverage_back
 	var exponent_front := 0.12 + 1.68 * coverage_front
 	var exponent_back := 0.12 + 1.9 * coverage_back
+	var male_pouch := bool(options.get("male_pouch", false))
+	if male_pouch:
+		# Even the smallest cut must be wide enough to contain the anatomy.
+		theta_front = maxf(theta_front, 0.28)
 	var phi_front := _make_phi(theta_front)
 	var phi_back := _make_phi(theta_back)
 	var columns := phi_front.size()
@@ -80,6 +84,8 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		return back_result
 	var front: Array = _drape(front_result.grid, origin_z, fabric_tension)
 	var back: Array = _drape(back_result.grid, origin_z, fabric_tension)
+	if male_pouch:
+		_expand_male_pouch(front, origin_z)
 	_stitch_side_edges(front, back)
 	var front_lifted := AraRuntimeProjection.lift_grid(front, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(front[r][c], origin_z), 0)
 	var back_lifted := AraRuntimeProjection.lift_grid(back, 0.03, func(r: int, c: int) -> Vector3: return _radial_outward(back[r][c], origin_z), 0)
@@ -87,7 +93,7 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	# neighbours; re-stitch the shared hip edges afterwards so the visible side join
 	# remains continuous under every coverage/tension combination.
 	_stitch_side_edges(front_lifted, back_lifted)
-	var gusset_result := _build_gusset(body, keep_faces, front_lifted, back_lifted, centre_columns, coverage_front, coverage_back, origin_z)
+	var gusset_result := _build_gusset(body, keep_faces, front_lifted, back_lifted, centre_columns, coverage_front, coverage_back, origin_z, 0.85 if male_pouch else 0.0)
 	if not gusset_result.ok:
 		return gusset_result
 
@@ -124,6 +130,28 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	}
 
 
+
+static func _expand_male_pouch(front: Array, origin_z: float) -> void:
+	# Add garment volume over the front pouch rather than compressing the body
+	# further. The 0.06 dm peak is 6 mm of clearance, smoothly faded toward
+	# the waist, leg openings and side seams.
+	if front.is_empty() or front[0].is_empty():
+		return
+	var rows := front.size()
+	var columns: int = front[0].size()
+	var centre := float(columns - 1) * 0.5
+	var half_width := maxf(1.0, centre)
+	for r in range(rows):
+		var vertical := float(r) / float(rows - 1)
+		var lower_fade := _smoothstep(clampf((vertical - 0.08) / 0.25, 0.0, 1.0))
+		var upper_fade := 1.0 - _smoothstep(clampf((vertical - 0.62) / 0.25, 0.0, 1.0))
+		for c in range(columns):
+			var lateral := 1.0 - absf(float(c) - centre) / half_width
+			var weight := _smoothstep(clampf(lateral, 0.0, 1.0)) * lower_fade * upper_fade
+			if weight <= 0.0:
+				continue
+			var point: Vector3 = front[r][c]
+			front[r][c] = point + _radial_outward(point, origin_z) * (0.06 * weight)
 
 static func _stitch_side_edges(front: Array, back: Array) -> void:
 	if front.size() != back.size() or front.is_empty():
@@ -304,7 +332,7 @@ static func _drape(grid: Array, origin_z: float, tension: float) -> Array:
 	return output
 
 
-static func _build_gusset(body: AraRuntimeBody, keep_faces: PackedInt32Array, front: Array, back: Array, centre_columns: Array[int], coverage_front: float, coverage_back: float, origin_z: float) -> Dictionary:
+static func _build_gusset(body: AraRuntimeBody, keep_faces: PackedInt32Array, front: Array, back: Array, centre_columns: Array[int], coverage_front: float, coverage_back: float, origin_z: float, min_width: float = 0.0) -> Dictionary:
 	var surface := {
 		"coords": body.coords,
 		"face_sizes": body.face_sizes,
@@ -326,7 +354,7 @@ static func _build_gusset(body: AraRuntimeBody, keep_faces: PackedInt32Array, fr
 	var ray_samples := 0
 	# Keep the gusset width responsive to both coverage controls at every setting.
 	# Back coverage is the dominant influence; front coverage contributes a smaller share.
-	var narrow := 0.3 + 0.4 * (0.8 * coverage_back + 0.2 * coverage_front)
+	var narrow := maxf(min_width, 0.3 + 0.4 * (0.8 * coverage_back + 0.2 * coverage_front))
 	for c in range(centre_columns.size()):
 		var low_anchor := minf(front_anchor[c].y, back_anchor[c].y) - 0.35
 		var high_anchor := maxf(front_anchor[c].y, back_anchor[c].y) + 0.35
