@@ -1,11 +1,14 @@
 class_name AraRuntimeLeatherArmourBuilder
 extends RefCounted
+
+const ARMOUR_PARAMS = preload("res://scripts/garments/ara_runtime_leather_armour_params.gd")
+
 ## Builds the complete leather armour visual as one grouped, live-body garment.
 
 static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	if body == null:
 		return _failure("Leather armour requires the wearer's live Ara body.")
-	var params := AraRuntimeLeatherArmourParams.for_appearance(appearance)
+	var params := ARMOUR_PARAMS.for_appearance(appearance)
 	var parts: Array[Dictionary] = []
 	var definitions: Array[Dictionary] = [
 		{"id": "cuirass", "offset": 0.035, "required": true, "covers": func(info: Dictionary, _point: Vector3) -> bool:
