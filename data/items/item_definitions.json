@@ -732,7 +732,8 @@
       "weight": 12,
       "icon_key": "reinforced_leather_armor",
       "icon_index": 49,
-      "garment_visual": "leather_armor"
+      "garment_visual": "leather_armor",
+      "garment_appearance": {"material_id":"leather","colour":"#76543B","opacity":1,"regions":{"cuirass":{"material_id":"leather","colour":"#76543B","opacity":1},"shoulder_straps":{"material_id":"hide","colour":"#4A2F1C","opacity":1},"belt":{"material_id":"hide","colour":"#4A2F1C","opacity":1},"pteruges":{"material_id":"leather","colour":"#76543B","opacity":1},"spaulders":{"material_id":"leather","colour":"#76543B","opacity":1},"bracers":{"material_id":"leather","colour":"#76543B","opacity":1},"greaves":{"material_id":"leather","colour":"#76543B","opacity":1},"boots":{"material_id":"hide","colour":"#4A2F1C","opacity":1},"body":{"material_id":"leather","colour":"#76543B","opacity":1}}}
     },
     "elder_locket": {
       "id": "elder_locket",
@@ -1073,6 +1074,7 @@
       "weight_class": "light",
       "weight": 1.2,
       "garment_visual": "leather_cap",
+      "garment_appearance": {"material_id":"leather","colour":"#76543B","opacity":1,"regions":{"cap_crown":{"material_id":"leather","colour":"#76543B","opacity":1},"cap_brow_band":{"material_id":"hide","colour":"#4A2F1C","opacity":1},"cap_cheek_flaps":{"material_id":"leather","colour":"#76543B","opacity":1},"body":{"material_id":"leather","colour":"#76543B","opacity":1}}},
       "icon_key": "g-armour",
       "icon_index": 6
     }

@@ -482,6 +482,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					if not visible_garments.has("leather_armor"):
 						visible_garments.append("leather_armor")
 					garment_render_priorities["leather_armor"] = GarmentCatalog.get_layer_order_for_item(item)
+					if not garment_appearances.has("leather_armor") or garment_appearances["leather_armor"].is_empty():
+						garment_appearances["leather_armor"] = _default_leather_appearance("leather_armor")
 			"weapon":
 				weapon_id = item_id
 			"offhand":
@@ -492,6 +494,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					visible_garments.append("leather_cap")
 					garment_appearances["leather_cap"] = {}
 					garment_render_priorities["leather_cap"] = 60
+					if not garment_appearances.has("leather_cap") or garment_appearances["leather_cap"].is_empty():
+						garment_appearances["leather_cap"] = _default_leather_appearance("leather_cap")
 
 	helmet_hides_hair = helmet_id == "leather_cap" and helmet_visible
 	# Recompute the body from the currently equipped shaping garments before
@@ -663,6 +667,32 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	if profile_garment_startup:
 		print("[GarmentStartupProfile] character=%s stage=total ms=%.2f garments=%d" % [character_id, float(Time.get_ticks_usec() - garment_profile_started_usec) / 1000.0, visible_garments.size()])
 		set_meta("ara_startup_garment_profile_emitted", true)
+
+
+static func _default_leather_appearance(visual_id: String) -> Dictionary:
+	var base_colour := "#76543B"
+	var trim_colour := "#4A2F1C"
+	var regions: Dictionary = {}
+	if visual_id == "leather_cap":
+		regions = {
+			"cap_crown": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
+			"cap_brow_band": {"material_id": "hide", "colour": trim_colour, "opacity": 1.0},
+			"cap_cheek_flaps": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
+			"body": {"material_id": "leather", "colour": base_colour, "opacity": 1.0}
+		}
+	else:
+		regions = {
+			"cuirass": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
+			"shoulder_straps": {"material_id": "hide", "colour": trim_colour, "opacity": 1.0},
+			"belt": {"material_id": "hide", "colour": trim_colour, "opacity": 1.0},
+			"pteruges": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
+			"spaulders": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
+			"bracers": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
+			"greaves": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
+			"boots": {"material_id": "hide", "colour": trim_colour, "opacity": 1.0},
+			"body": {"material_id": "leather", "colour": base_colour, "opacity": 1.0}
+		}
+	return {"material_id": "leather", "colour": base_colour, "opacity": 1.0, "regions": regions}
 
 
 static func _safe_text(value: Variant, fallback: String = "") -> String:

@@ -100,5 +100,11 @@ func _run() -> void:
 		return
 	if not _check(String(definitions.leather_cap.equipment_slot) == "helmet", "leather cap must use the separate helmet slot"):
 		return
+	var armour_appearance: Dictionary = definitions.reinforced_leather_armor.get("garment_appearance", {})
+	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass"), "leather armour must ship with a default leather material appearance"):
+		return
+	var cap_appearance: Dictionary = definitions.leather_cap.get("garment_appearance", {})
+	if not _check(String(cap_appearance.get("material_id", "")) == "leather" and cap_appearance.get("regions", {}).has("cap_crown"), "leather cap must ship with a default leather material appearance"):
+		return
 	print("ARA_RUNTIME_LEATHER_ARMOUR_OK")
 	quit(0)
