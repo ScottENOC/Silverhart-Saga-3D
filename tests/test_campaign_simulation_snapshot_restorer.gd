@@ -33,6 +33,7 @@ func _run() -> void:
 	var clock := simulation.clock.to_dict()
 	clock["world_seconds"] = 98765.0
 	clock["tick_index"] = 123
+	_check(simulation.map_data.set_persistent_cell_state(Vector2i(3, 3), {"walkable": false, "terrain_id": "rubble", "movement_multiplier": 1.5}), "Persistent map-cell mutations should be recorded through HexMapData.")
 	var journal := simulation.campaign_journal.to_dict()
 	journal["faction_standings"] = {"restorer_test_faction": -17.0}
 	var relationship_state := PersistentCharacterRelationshipState.new()
@@ -65,6 +66,7 @@ func _run() -> void:
 		"character_diffs": {"player": {"__full_record": saved_player}, "the_bone_trader_human_male": {"__full_record": legacy_bone_trader.to_dict()}},
 		"appearance_diffs": {},
 		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict(), "the_bone_trader_human_male": legacy_bone_trader.to_dict()},
+		"mutable_map_cells": simulation.map_data.persistent_cell_overrides_to_dict(),
 		"party_member_ids": ["player", "dynamic_test_npc", "the_bone_trader_human_male", "bone_trader"],
 		"active_character_id": "player",
 		"active_party_index": 0,
@@ -93,18 +95,25 @@ func _run() -> void:
 	var unknown_quest_result: Dictionary = RESTORER.restore(simulation, unknown_quest_snapshot)
 	_check(not bool(unknown_quest_result.get("ok", false)), "Saved quest state without a registered definition must fail closed rather than be silently discarded.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Unknown quest rejection must happen before mutating live characters.")
+	var malformed_map_cell_snapshot := snapshot.duplicate(true)
+	malformed_map_cell_snapshot["mutable_map_cells"] = {"3,3": {"walkable": "false"}}
+	var malformed_map_cell_result: Dictionary = RESTORER.restore(simulation, malformed_map_cell_snapshot)
+	_check(not bool(malformed_map_cell_result.get("ok", false)), "Malformed mutable map-cell overrides must be rejected before restore.")
 	var malformed_loot_snapshot := snapshot.duplicate(true)
 	malformed_loot_snapshot["world_loot"] = {"ground_items": "not-a-dictionary"}
 	var malformed_loot_result: Dictionary = RESTORER.restore(simulation, malformed_loot_snapshot)
 	_check(not bool(malformed_loot_result.get("ok", false)), "Malformed subsystem state must be rejected.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Subsystem preflight must reject malformed state before mutating characters.")
 
+	simulation.map_data.persistent_cell_overrides.clear()
+	simulation.map_data.cells[Vector2i(3, 3)] = {"elevation": 0.0, "walkable": true, "terrain_id": "grass", "movement_multiplier": 1.0}
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
 	var restored_player := simulation.get_character("player")
 	_check(restored_player != null and restored_player.display_name == "Restored Hero", "Full character records should restore the saved identity.")
 	_check(restored_player != null and restored_player.health == 37, "Full character records should restore character state.")
 	_check(simulation.get_character("dynamic_test_npc") != null, "Dynamic campaign characters should be recreated in simulation state.")
+	_check(not simulation.map_data.is_walkable(Vector2i(3, 3)) and simulation.map_data.terrain_id_at(Vector2i(3, 3)) == "rubble", "Persistent map-cell walkability and terrain changes should restore.")
 	var restored_bone_trader := simulation.get_character("bone_trader")
 	_check(restored_bone_trader != null and restored_bone_trader.id == "bone_trader", "A legacy Bone Trader save ID must restore under the canonical ID.")
 	_check(simulation.get_character("the_bone_trader_human_male") == null, "The legacy Bone Trader save ID must not create a second CharacterState.")
