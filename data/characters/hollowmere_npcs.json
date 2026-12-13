@@ -325,6 +325,7 @@
       "game_id": "dray_coltayne",
       "name": "Dray Coltayne",
       "role": "ironbond soldier",
+      "faction_id": "ironbond_company",
       "detail": "medium",
       "params": {
         "seed": 1175,
@@ -391,6 +392,7 @@
       "game_id": "tomlin_brask",
       "name": "Tomlin Brask",
       "role": "ironbond soldier",
+      "faction_id": "ironbond_company",
       "detail": "medium",
       "params": {
         "seed": 1286,
@@ -453,6 +455,7 @@
       "game_id": "hask_greel",
       "name": "Hask Greel",
       "role": "ironbond soldier",
+      "faction_id": "ironbond_company",
       "detail": "medium",
       "params": {
         "seed": 1397,
