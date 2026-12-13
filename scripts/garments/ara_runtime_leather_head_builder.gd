@@ -4,7 +4,8 @@ extends RefCounted
 static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	if body == null:
 		return _failure("Leather cap requires the wearer's live Ara body.")
-	var fit: Dictionary = appearance.get("helmet_params", {}).duplicate(true)
+	var fit_value: Variant = appearance.get("helmet_params", {})
+	var fit: Dictionary = fit_value.duplicate(true) if fit_value is Dictionary else {}
 	var slider_value: Variant = appearance.get("fit_sliders", {})
 	if slider_value is Dictionary:
 		for key in slider_value:

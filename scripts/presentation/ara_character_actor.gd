@@ -478,7 +478,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
 			"armour":
-				if item_id in ["reinforced_leather_armor", "light_armor"]
+				if item_id in ["reinforced_leather_armor", "light_armor"]:
 					if not visible_garments.has("leather_armor"):
 						visible_garments.append("leather_armor")
 					garment_render_priorities["leather_armor"] = GarmentCatalog.get_layer_order_for_item(item)
