@@ -9,7 +9,6 @@ const CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_f
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
-const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
 const NPC_PROFILES_PATH := "res://data/characters/hollowmere_npcs.json"
 const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
@@ -23,6 +22,7 @@ var _baked_characters := 0
 var _baked_garments := 0
 var _baked_mesh_parts := 0
 var _total_started_usec := 0
+var _total_actor_setup_ms := 0.0
 
 
 func _initialize() -> void:
@@ -57,6 +57,7 @@ func _run() -> void:
 	var elapsed_ms := float(Time.get_ticks_usec() - _total_started_usec) / 1000.0
 	print("HOLLOWMERE_STARTING_GARMENT_PREBAKE_OK " + JSON.stringify({
 		"characters": _baked_characters,
+		"verified_actor_setup_ms": _total_actor_setup_ms,
 		"garments": _baked_garments,
 		"mesh_parts": _baked_mesh_parts,
 		"elapsed_ms": elapsed_ms
@@ -65,6 +66,7 @@ func _run() -> void:
 
 
 func _bake_character(profile: Dictionary, character_id: String, starting_loadouts: Dictionary) -> Dictionary:
+	var character_started_usec := Time.get_ticks_usec()
 	var display_name := String(profile.get("name", character_id))
 	var params: Dictionary = profile.get("params", {})
 	var body_variant := "male" if int(params.get("gender", 0)) == 1 else "female"
@@ -84,11 +86,13 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	actor.character_id = character_id
 	actor.body_variant = body_variant
 	root.add_child(actor)
+	var configure_started_usec := Time.get_ticks_usec()
 	if not actor.configure(model_path):
 		actor.queue_free()
 		await process_frame
 		return _failure("Could not configure production actor from " + model_path)
 	await process_frame
+	var configure_ms := float(Time.get_ticks_usec() - configure_started_usec) / 1000.0
 
 	var appearances: Dictionary = {}
 	var runtime_requests: Dictionary = {}
@@ -230,9 +234,13 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 			if is_instance_valid(mesh_value):
 				(mesh_value as Node).queue_free()
 	await process_frame
+	var production_apply_started_usec := Time.get_ticks_usec()
 	actor.apply_equipment_visuals(state.equipped_item_data)
 	await process_frame
 	await process_frame
+	var production_apply_ms := float(Time.get_ticks_usec() - production_apply_started_usec) / 1000.0
+	var total_character_ms := float(Time.get_ticks_usec() - character_started_usec) / 1000.0
+	_total_actor_setup_ms += configure_ms + production_apply_ms
 	for garment_id in runtime_requests:
 		var loaded_attachments: Array = actor.garment_attachments.get(garment_id, [])
 		if loaded_attachments.is_empty():
@@ -261,6 +269,9 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"garments": garment_manifest.keys(),
 		"mesh_parts": character_mesh_parts,
 		"generation_ms": generation_ms,
+		"configure_ms": configure_ms,
+		"production_apply_ms": production_apply_ms,
+		"total_character_ms": total_character_ms,
 		"timings_ms": generated.get("diagnostics", {}).get("timings_ms", {})
 	}))
 	return {"ok": true, "character": character_id, "garments": garment_manifest.size(), "mesh_parts": character_mesh_parts}
