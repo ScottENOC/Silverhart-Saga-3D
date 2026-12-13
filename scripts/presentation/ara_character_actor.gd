@@ -549,6 +549,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			runtime_requests.erase(garment_id)
 		if not prebaked_attachments.is_empty():
 			print("[Ara prebaked starting outfit] character=%s garments=%s source=%s" % [character_id, str(prebaked_attachments.keys()), String(starting_outfit.get("source", ""))])
+		elif not starting_outfit.get("ok", false):
+			print("[Ara starting outfit cache miss] character=%s reason=%s" % [character_id, String(starting_outfit.get("error", "no matching prebake"))])
 		var prebake_missing: Array = starting_outfit.get("missing", [])
 		if not prebake_missing.is_empty():
 			print("[Ara starting outfit fallback] character=%s runtime_garments=%s" % [character_id, str(prebake_missing)])
