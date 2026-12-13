@@ -1,5 +1,8 @@
 class_name AraRuntimeGarmentGenerator
 extends RefCounted
+
+const LEATHER_ARMOUR_BUILDER = preload("res://scripts/garments/ara_runtime_leather_armour_builder.gd")
+const LEATHER_HEAD_BUILDER = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
 ## Builds equipped Ara clothing directly against the wearer's stored body GLB.
 ## No per-character garment GLBs or body-slider presets are involved.
 
@@ -283,7 +286,7 @@ static func _build_garment_parts(
 			if output.size() - skirt_part_start != 2:
 				return _failure("Parametric skirt assembly omitted the skirt surface or waistband.")
 		"leather_armor":
-			var armour := AraRuntimeLeatherArmourBuilder.build(body, appearance)
+			var armour := LEATHER_ARMOUR_BUILDER.build(body, appearance)
 			if not armour.get("ok", false):
 				return armour
 			for armour_part_value in armour.get("parts", []):
@@ -292,7 +295,7 @@ static func _build_garment_parts(
 				var armour_part: Dictionary = armour_part_value
 				_append_mesh(output, armour_part.get("mesh", {}), String(armour_part.get("region", "cuirass")), garment_id, armour_part.get("skin_at", PackedFloat32Array()), appearance)
 		"leather_cap":
-			var cap := AraRuntimeLeatherHeadBuilder.build(body, appearance)
+			var cap := LEATHER_HEAD_BUILDER.build(body, appearance)
 			if not cap.get("ok", false):
 				return cap
 			for cap_part_value in cap.get("parts", []):
