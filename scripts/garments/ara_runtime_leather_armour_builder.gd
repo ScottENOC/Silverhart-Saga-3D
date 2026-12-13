@@ -11,35 +11,17 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	var params := ARMOUR_PARAMS.for_appearance(appearance)
 	var parts: Array[Dictionary] = []
 	var definitions: Array[Dictionary] = [
-		{"id": "cuirass", "offset": 0.035, "required": true, "covers": func(info: Dictionary, _point: Vector3) -> bool:
-			return int(info.region) == AraRuntimeBody.REGION_TORSO and float(info.tt) >= params.cuirass_bottom and float(info.tt) <= params.cuirass_top
-		},
-		{"id": "shoulder_straps", "offset": 0.048, "required": false, "covers": func(info: Dictionary, _point: Vector3) -> bool:
-			var theta := absf(wrapf(float(info.theta), -PI, PI))
-			return int(info.region) == AraRuntimeBody.REGION_TORSO and theta >= 0.62 and theta <= 0.96 and float(info.tt) >= 0.58 and float(info.tt) <= 0.94
-		},
-		{"id": "belt", "offset": 0.045, "required": false, "covers": func(info: Dictionary, _point: Vector3) -> bool:
-			return int(info.region) == AraRuntimeBody.REGION_HIPS and float(info.tt) >= params.belt_bottom and float(info.tt) <= params.belt_top
-		},
-		{"id": "pteruges", "offset": 0.042, "required": false, "covers": func(info: Dictionary, _point: Vector3) -> bool:
-			return int(info.region) == AraRuntimeBody.REGION_HIPS and float(info.tt) >= params.pteruges_bottom and float(info.tt) <= params.pteruges_top
-		},
-		{"id": "spaulders", "offset": 0.045, "required": false, "covers": func(info: Dictionary, _point: Vector3) -> bool:
-			return int(info.region) == AraRuntimeBody.REGION_UPPERARM and float(info.t) >= 0.0 and float(info.t) <= params.spaulder_length
-		},
-		{"id": "bracers", "offset": 0.042, "required": false, "covers": func(info: Dictionary, _point: Vector3) -> bool:
-			return int(info.region) == AraRuntimeBody.REGION_LOWERARM and float(info.t) >= params.bracer_start and float(info.t) <= params.bracer_end
-		},
-		{"id": "greaves", "offset": 0.042, "required": false, "covers": func(info: Dictionary, _point: Vector3) -> bool:
-			return int(info.region) == AraRuntimeBody.REGION_LOWERLEG and float(info.t) >= params.greave_start and float(info.t) <= params.greave_end
-		},
-		{"id": "boots", "offset": 0.045, "required": false, "covers": func(info: Dictionary, _point: Vector3) -> bool:
-			var region := int(info.region)
-			return (region == AraRuntimeBody.REGION_LOWERLEG and float(info.t) >= params.boot_shaft_start) or (region == AraRuntimeBody.REGION_FOOT and float(info.t) >= 0.0 and float(info.t) <= 1.08)
-		}
+		{"id": "cuirass", "offset": 0.035, "required": true},
+		{"id": "shoulder_straps", "offset": 0.048, "required": false},
+		{"id": "belt", "offset": 0.045, "required": false},
+		{"id": "pteruges", "offset": 0.042, "required": false},
+		{"id": "spaulders", "offset": 0.045, "required": false},
+		{"id": "bracers", "offset": 0.042, "required": false},
+		{"id": "greaves", "offset": 0.042, "required": false},
+		{"id": "boots", "offset": 0.045, "required": false}
 	]
 	for definition in definitions:
-		var built := _build_component(body, definition)
+		var built := _build_component(body, definition, params)
 		if not built.get("ok", false):
 			if bool(definition.required):
 				return _failure("Leather armour %s failed: %s" % [String(definition.id), String(built.get("error", "no fitted surface"))])
@@ -50,9 +32,12 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size()}}
 
 
-static func _build_component(body: AraRuntimeBody, definition: Dictionary) -> Dictionary:
+static func _build_component(body: AraRuntimeBody, definition: Dictionary, params: Dictionary) -> Dictionary:
+	var component_id := String(definition.get("id", ""))
+	var covers := func(info: Dictionary, _point: Vector3) -> bool:
+		return _component_covers(component_id, info, params)
 	var result := AraRuntimeShellGeometry.build_shell(body, {
-		"covers": definition.covers,
+		"covers": covers,
 		"offset": float(definition.offset),
 		"hem_depth": 0.008,
 		"tile": 0.25,
@@ -74,6 +59,31 @@ static func _build_component(body: AraRuntimeBody, definition: Dictionary) -> Di
 	if skin_at.size() != positions.size():
 		return _failure("Shell body references do not match the generated vertex count.")
 	return {"ok": true, "mesh": mesh, "skin_at": skin_at}
+
+
+static func _component_covers(component_id: String, info: Dictionary, params: Dictionary) -> bool:
+	var region := int(info.get("region", -1))
+	var t := float(info.get("t", 0.0))
+	var tt := float(info.get("tt", 0.0))
+	match component_id:
+		"cuirass":
+			return region == AraRuntimeBody.REGION_TORSO and tt >= float(params.cuirass_bottom) and tt <= float(params.cuirass_top)
+		"shoulder_straps":
+			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
+			return region == AraRuntimeBody.REGION_TORSO and theta >= 0.62 and theta <= 0.96 and tt >= 0.58 and tt <= 0.94
+		"belt":
+			return region == AraRuntimeBody.REGION_HIPS and tt >= float(params.belt_bottom) and tt <= float(params.belt_top)
+		"pteruges":
+			return region == AraRuntimeBody.REGION_HIPS and tt >= float(params.pteruges_bottom) and tt <= float(params.pteruges_top)
+		"spaulders":
+			return region == AraRuntimeBody.REGION_UPPERARM and t >= 0.0 and t <= float(params.spaulder_length)
+		"bracers":
+			return region == AraRuntimeBody.REGION_LOWERARM and t >= float(params.bracer_start) and t <= float(params.bracer_end)
+		"greaves":
+			return region == AraRuntimeBody.REGION_LOWERLEG and t >= float(params.greave_start) and t <= float(params.greave_end)
+		"boots":
+			return (region == AraRuntimeBody.REGION_LOWERLEG and t >= float(params.boot_shaft_start)) or (region == AraRuntimeBody.REGION_FOOT and t >= 0.0 and t <= 1.08)
+	return false
 
 
 static func _failure(message: String) -> Dictionary:
