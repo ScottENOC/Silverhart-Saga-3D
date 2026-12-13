@@ -27,6 +27,7 @@ The version-2 campaign snapshot enforces a shared typed contract across the Holl
 - The complete player character-creator profile (the recipe, not a baked mesh).
 - CharacterState changes keyed by stable character ID.
 - Full records for characters created after the initial baseline.
+- Complete inventory and equipped-item records, including stable item instance IDs, catalogue style/visual IDs, garment fit sliders, fabric/material and colour selections, opacity and per-region appearance recipes.
 - NPC appearance parameter overrides relative to their authored params profile.
 - Party membership and active party member.
 - World clock and campaign journal state.
@@ -39,8 +40,7 @@ The version-2 campaign snapshot enforces a shared typed contract across the Holl
 
 Static world geometry, NPC definitions, authored loadouts and base appearance profiles
 remain in the shipped game data. CharacterState diffs are merged over those definitions
-when loading. The player's appearance is regenerated from the saved profile by the
-existing Ara character pipeline; generated meshes are not embedded in the save.
+when loading. Equipped garments are also plain item data: fitted appearance parameters are restored with the CharacterState, then the presentation layer reconstructs the garment. Runtime-generated meshes and prebaked skinned mesh instances are deliberately not embedded in saves. Wren's standard bra uses its body-hash/fit-signature-validated prebake; other fitted garments regenerate through the live Ara generator when no matching prebake exists. Ironman uses the same item-state and reconstruction path.
 
 
 ## Restoration ownership
@@ -79,7 +79,7 @@ Run the project with Godot 4.7.2 and verify:
 3. Autosaves rotate and appear in the load list.
 12. Open a source-authored storage chest, transfer an item, save/reload, and confirm the item remains removed; damage a durable object and confirm its health/destruction state remains changed after reload.
 4. Character position, health, attributes, skills, inventory, equipment and party
-   membership survive a reload.
+   membership survive a reload. Wren's standard bra retains its item identity, fit, fabric, colour and regional appearance, and reattaches from its prebake; runtime-generated garments regenerate from their restored item data.
 5. Quest decisions/objectives, reputation and world time survive a reload; unknown quest IDs fail closed.\n13. A persistent map-cell override survives reload and is applied again when its terrain chunk is loaded later.\n14. Household resident assignments and their daytime/overnight schedule selection survive reload.
 6. Player appearance reconstructs identically from the saved creator profile.
 7. Corrupt, missing and newer-version saves fail cleanly without destroying another slot.
