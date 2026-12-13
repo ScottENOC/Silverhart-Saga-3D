@@ -78,7 +78,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		profile,
 		starting_loadouts
 	)
-	NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile)
+	NPC_GARMENT_ALLOCATOR.apply_to_state(state)
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	actor.name = "StartingOutfitBake_" + character_id
 	actor.character_id = character_id
