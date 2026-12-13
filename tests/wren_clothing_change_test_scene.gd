@@ -258,13 +258,21 @@ func _fit_during_stage(stage_name: String, garment_id: String, appearance: Dicti
 		return {"ok": false, "error": "Could not start garment worker thread (error %d)." % start_error}
 
 	var animation_duration_ms := animation.length * 1000.0
+	var last_frame_usec := Time.get_ticks_usec()
+	var maximum_frame_gap_ms := 0.0
 	while float(Time.get_ticks_usec() - worker_started) / 1000.0 < animation_duration_ms:
 		await get_tree().process_frame
+		var frame_now := Time.get_ticks_usec()
+		maximum_frame_gap_ms = maxf(maximum_frame_gap_ms, float(frame_now - last_frame_usec) / 1000.0)
+		last_frame_usec = frame_now
 	var animation_elapsed_ms := _elapsed_ms(worker_started)
 	if thread.is_alive():
 		_ara.hold_current_animation_at_end(clip)
 		while thread.is_alive():
 			await get_tree().process_frame
+			var frame_now := Time.get_ticks_usec()
+			maximum_frame_gap_ms = maxf(maximum_frame_gap_ms, float(frame_now - last_frame_usec) / 1000.0)
+			last_frame_usec = frame_now
 	var result: Dictionary = thread.wait_to_finish()
 	var worker_ms := _elapsed_ms(worker_started)
 	if not result.get("ok", false):
@@ -305,6 +313,7 @@ func _fit_during_stage(stage_name: String, garment_id: String, appearance: Dicti
 		"worker_ms": worker_ms,
 		"worker_timings_ms": result.get("timings_ms", {}),
 		"wait_after_animation_ms": maxf(0.0, worker_ms - animation_elapsed_ms),
+		"maximum_main_thread_frame_gap_ms_while_worker_ran": maximum_frame_gap_ms,
 		"main_thread_attachment_ms": _elapsed_ms(attach_started),
 		"mesh_parts": attached.size(),
 		"fit_completed_before_animation_end": worker_ms <= animation_elapsed_ms
@@ -378,9 +387,8 @@ func _fail(message: String) -> void:
 	push_error("[WrenClothingChange] " + message)
 	_write_report()
 	if _capture_active:
-		await get_tree().create_timer(0.5).timeout
 		_capture_active = false
-		get_tree().quit(2)
+	get_tree().quit(2)
 
 
 func _elapsed_ms(started_usec: int) -> float:
