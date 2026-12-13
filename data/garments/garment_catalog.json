@@ -661,7 +661,7 @@
         "male": ""
       },
       "default_material": "solid",
-      "npc_weight": 0,
+      "npc_weight": 15,
       "regions": [
         "body"
       ],
