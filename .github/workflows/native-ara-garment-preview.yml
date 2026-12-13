@@ -1,4 +1,4 @@
-name: Native Ara garment visual preview
+name: Male Ara briefs support visual preview
 
 on:
   pull_request:
@@ -24,8 +24,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  render-production-wearer:
-    name: Render native garments on production Ara player body
+  render-male-briefs-preview:
+    name: Render male briefs support on Ara player body
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -111,7 +111,7 @@ jobs:
           sudo apt-get install -y xvfb libgl1-mesa-dri
       - name: Import production Ara player GLB
         run: godot --headless --editor --path . --quit
-      - name: Render native garment geometry on production wearer
+      - name: Render male briefs support and runtime fit
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
@@ -126,32 +126,3 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-  render-parametric-pants-on-production-wearer:
-    name: Render parametric trousers and shorts on production Ara body
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install Godot 4.7.2
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.7.2
-          use-dotnet: false
-      - name: Install virtual display and software OpenGL
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri
-      - name: Import production Ara player GLB
-        run: godot --headless --editor --path . --quit
-      - name: Render and time parametric trousers and shorts
-        env:
-          LIBGL_ALWAYS_SOFTWARE: "1"
-        run: xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/ara_native_pants_preview.gd
-      - name: Upload pants renders and build timing
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: ara-parametric-pants-preview-${{ github.run_number }}
-          path: build/ara-native-garment-preview/pants/
-          if-no-files-found: warn
-          retention-days: 30
