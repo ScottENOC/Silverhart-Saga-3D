@@ -703,7 +703,7 @@
       "item_id": "bikini_bottom",
       "garment_type": "bikini_bottom",
       "slot": "underBottom",
-      "wear_category": "female",
+      "wear_category": "unisex",
       "garment_visual": "bikini_bottom",
       "assets": {
         "female": "female_bikini_bottom.glb"

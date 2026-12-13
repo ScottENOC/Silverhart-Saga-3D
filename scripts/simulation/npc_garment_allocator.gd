@@ -53,6 +53,11 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 			for slot in ["underBottom", "underTop"]:
 				if not state.equipped_item_data.has(slot):
 					changed = _ensure_slot(state, slot, "female", "female", rng) or changed
+	elif body_variant == "male":
+		# Male characters receive the shared fitted briefs style by default. Authored
+		# outer clothing remains untouched; only an absent underwear slot is filled.
+		if not state.equipped_item_data.has("underBottom"):
+			changed = _ensure_slot(state, "underBottom", "male", "male", rng) or changed
 	# This call runs after the underwear backstop, so the outer shirt is layered
 	# over it and remains an ordinary owned/equipped inventory item.
 	if not state.equipped_item_data.has("shirt"):
@@ -260,6 +265,8 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 			preferred_style = "bikini_bottom"
 		elif body_variant == "female" and slot == "skirt":
 			preferred_style = "skirt"
+		elif body_variant == "male" and slot == "underBottom":
+			preferred_style = "bikini_bottom"
 		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
 		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
 			return false
@@ -299,7 +306,12 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	item["garment_visual"] = String(selected.get("garment_visual", item.get("garment_visual", "")))
 	item["garment_style_id"] = String(selected.get("id", ""))
 	item["npc_wear_category"] = String(selected.get("wear_category", "unisex"))
-	item["garment_appearance"] = _make_appearance(selected, rng, _garment_identity_for_state(state))
+	var appearance := _make_appearance(selected, rng, _garment_identity_for_state(state))
+	if body_variant == "male" and String(selected.get("id", "")) == "bikini_bottom":
+		var sliders: Dictionary = appearance.get("fit_sliders", {}).duplicate(true)
+		sliders["back_coverage"] = clampf(_stable_slider(_garment_identity_for_state(state), "back_coverage") + 0.15, 0.0, 1.0)
+		appearance["fit_sliders"] = sliders
+	item["garment_appearance"] = appearance
 	if not state.add_inventory_item(item):
 		return false
 	if not state.equip_inventory_item(instance_id):
@@ -402,6 +414,8 @@ static func _companion_garment_override(wearer_id: String) -> Dictionary:
 			return {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0, "slider": 0.7}
 		"companion_reyna_fletcher":
 			return {"material_id": "lace", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.8, "slider": 0.5}
+		"companion_ser_aldric_thorne":
+			return {"material_id": "solid", "colour_id": "white", "colour": "#E9E5D9", "opacity": 1.0}
 	return {}
 
 
@@ -424,7 +438,7 @@ static func _apply_companion_overrides(state: CharacterState) -> bool:
 		appearance["colour_id"] = String(override["colour_id"])
 		appearance["colour"] = String(override["colour"])
 		appearance["opacity"] = float(override["opacity"])
-		if style_id == "bikini_bottom":
+		if style_id == "bikini_bottom" and override.has("slider"):
 			var slider := float(override["slider"])
 			appearance["fit_sliders"] = {"rise": slider, "front_coverage": slider, "back_coverage": slider, "leg_cut": slider, "fabric_tension": slider}
 		var regions: Dictionary = appearance.get("regions", {}).duplicate(true)
@@ -508,6 +522,8 @@ static func _canonical_garment_wearer_id(wearer_id: String) -> String:
 			return "companion_reyna_fletcher"
 		"mirabel_quill", "companion_mirabel_quill":
 			return "companion_mirabel_quill"
+		"ser_aldric_thorne", "ser_aldric_thorne_human_male", "companion_ser_aldric_thorne":
+			return "companion_ser_aldric_thorne"
 	return wearer_id.to_lower().replace("-", "_")
 
 static func _stable_seed(value: String) -> int:
