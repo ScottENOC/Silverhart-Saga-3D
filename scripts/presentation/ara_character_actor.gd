@@ -478,7 +478,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
 			"armour":
-				if item_id in ["reinforced_leather_armor", "light_armor"]:
+				if item_id in ["reinforced_leather_armor", "light_armor"]
 					if not visible_garments.has("leather_armor"):
 						visible_garments.append("leather_armor")
 					garment_render_priorities["leather_armor"] = GarmentCatalog.get_layer_order_for_item(item)
@@ -488,6 +488,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				offhand_id = item_id
 			"helmet":
 				helmet_id = item_id
+				if item_id == "leather_cap" and not visible_garments.has("leather_cap"):
+					visible_garments.append("leather_cap")
+					garment_appearances["leather_cap"] = {}
+					garment_render_priorities["leather_cap"] = 60
 
 	helmet_hides_hair = helmet_id == "leather_cap" and helmet_visible
 	# Recompute the body from the currently equipped shaping garments before
@@ -1039,13 +1043,13 @@ func _collect_skinned_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
 	for child in node.get_children():
 		_collect_skinned_meshes(child, output)
 
-## Hide or show the native leather cap without changing equipment state.
 func set_helmet_visible(visible: bool) -> void:
 	helmet_visible = visible
 	var helmet_value: Variant = _last_equipped_item_data.get("helmet", {})
 	var helmet_item: Dictionary = helmet_value if helmet_value is Dictionary else {}
-	helmet_hides_hair = visible and String(helmet_item.get("id", "")) == "leather_cap"
-	_set_garment_attachment_visible("leather_cap", visible)
+	var cap_equipped := String(helmet_item.get("id", "")) == "leather_cap"
+	helmet_hides_hair = visible and cap_equipped
+	_set_garment_attachment_visible("leather_cap", visible and cap_equipped)
 	_apply_helmet_hair_visibility()
 	refresh_portrait()
 

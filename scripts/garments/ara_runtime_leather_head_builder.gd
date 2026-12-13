@@ -37,7 +37,16 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
 		if positions.is_empty():
 			continue
-		parts.append({"region": String(definition.id), "mesh": mesh})
+		var references: PackedInt32Array = mesh.get("ref", PackedInt32Array())
+		var skin_at := PackedFloat32Array()
+		for vertex in references:
+			var point := body.p(int(vertex))
+			skin_at.append(point.x)
+			skin_at.append(point.y)
+			skin_at.append(point.z)
+		if skin_at.size() != positions.size():
+			return _failure("Cap body references do not match the generated vertex count.")
+		parts.append({"region": String(definition.id), "mesh": mesh, "skin_at": skin_at})
 	if parts.is_empty():
 		return _failure("Leather cap generated no fitted components.")
 	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size()}}

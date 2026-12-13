@@ -2,7 +2,8 @@ class_name AraRuntimeLeatherArmourParams
 extends RefCounted
 
 static func for_appearance(appearance: Dictionary) -> Dictionary:
-	var fit: Dictionary = appearance.get("armour_params", {}).duplicate(true)
+	var fit_value: Variant = appearance.get("armour_params", {})
+	var fit: Dictionary = fit_value.duplicate(true) if fit_value is Dictionary else {}
 	var slider_value: Variant = appearance.get("fit_sliders", {})
 	if slider_value is Dictionary:
 		for key in slider_value:

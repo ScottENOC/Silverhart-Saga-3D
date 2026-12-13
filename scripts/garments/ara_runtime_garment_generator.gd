@@ -290,7 +290,7 @@ static func _build_garment_parts(
 				if not armour_part_value is Dictionary:
 					return _failure("Leather armour builder returned an invalid component.")
 				var armour_part: Dictionary = armour_part_value
-				_append_mesh(output, armour_part.get("mesh", {}), String(armour_part.get("region", "cuirass")), garment_id, PackedFloat32Array(), appearance)
+				_append_mesh(output, armour_part.get("mesh", {}), String(armour_part.get("region", "cuirass")), garment_id, armour_part.get("skin_at", PackedFloat32Array()), appearance)
 		"leather_cap":
 			var cap := AraRuntimeLeatherHeadBuilder.build(body, appearance)
 			if not cap.get("ok", false):
@@ -299,7 +299,7 @@ static func _build_garment_parts(
 				if not cap_part_value is Dictionary:
 					return _failure("Leather cap builder returned an invalid component.")
 				var cap_part: Dictionary = cap_part_value
-				_append_mesh(output, cap_part.get("mesh", {}), String(cap_part.get("region", "cap_crown")), garment_id, PackedFloat32Array(), appearance)
+				_append_mesh(output, cap_part.get("mesh", {}), String(cap_part.get("region", "cap_crown")), garment_id, cap_part.get("skin_at", PackedFloat32Array()), appearance)
 	return {"ok": not output.is_empty()}
 
 

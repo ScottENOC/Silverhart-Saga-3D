@@ -41,7 +41,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 			if bool(definition.required):
 				return _failure("Leather armour %s failed: %s" % [String(definition.id), String(built.get("error", "no fitted surface"))])
 			continue
-		parts.append({"region": String(definition.id), "mesh": built.mesh})
+		parts.append({"region": String(definition.id), "mesh": built.mesh, "skin_at": built.skin_at})
 	if parts.is_empty():
 		return _failure("Leather armour generated no fitted components.")
 	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size()}}
@@ -61,7 +61,16 @@ static func _build_component(body: AraRuntimeBody, definition: Dictionary) -> Di
 	var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
 	if positions.is_empty():
 		return _failure("Shell builder returned an empty component.")
-	return {"ok": true, "mesh": mesh}
+	var references: PackedInt32Array = mesh.get("ref", PackedInt32Array())
+	var skin_at := PackedFloat32Array()
+	for vertex in references:
+		var point := body.p(int(vertex))
+		skin_at.append(point.x)
+		skin_at.append(point.y)
+		skin_at.append(point.z)
+	if skin_at.size() != positions.size():
+		return _failure("Shell body references do not match the generated vertex count.")
+	return {"ok": true, "mesh": mesh, "skin_at": skin_at}
 
 
 static func _failure(message: String) -> Dictionary:

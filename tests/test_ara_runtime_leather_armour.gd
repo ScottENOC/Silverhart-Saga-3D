@@ -79,6 +79,11 @@ func _run() -> void:
 	var cap_regions: Array[String] = []
 	for part in cap.get("parts", []):
 		cap_regions.append(String(part.get("region", "")))
+		var cap_mesh: Dictionary = part.get("mesh", {})
+		var cap_positions: PackedFloat32Array = cap_mesh.get("positions", PackedFloat32Array())
+		var cap_skin_at: PackedFloat32Array = part.get("skin_at", PackedFloat32Array())
+		if not _check(cap_skin_at.size() == cap_positions.size(), "every cap shell vertex must use its exact source-body vertex for skin transfer"):
+			return
 	if not _check(cap_regions.has("cap_crown"), "leather cap must generate a crown shell"):
 		return
 	var catalogue_errors := CATALOG.validate_catalogue()
@@ -88,7 +93,7 @@ func _run() -> void:
 	if not _check(item_file != null, "item definitions file must be readable"):
 		return
 	var definitions: Dictionary = JSON.parse_string(item_file.get_as_text()).get("items", {})
-	for forbidden_id in ["leather_bracers", "leather_spaulders", "leather_boots", "leather_greaves"]:
+	for forbidden_id in ["leather_bracers", "leather_spaulders", "leather_boots", "leather_greaves", "leather_belt", "leather_pteruges", "leather_shoulder_straps"]:
 		if not _check(not definitions.has(forbidden_id), "armour component must not be a separate inventory item: " + forbidden_id):
 			return
 	if not _check(String(definitions.reinforced_leather_armor.equipment_slot) == "armour", "leather components must belong to the single armour slot"):
