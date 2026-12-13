@@ -98,6 +98,17 @@ func _test_wren_and_player_start_with_light_armour() -> void:
 		push_error("The default male Fighter player should receive and equip reinforced leather armour.")
 		quit(1)
 		return
+	var female_profile := {"race": "human", "character_class": "fighter", "body_variant": "female", "gender_presentation": "Feminine"}
+	var female_player := PLAYER_RULES.create_player_state(female_profile, "armour_test_female_player", Vector2i.ZERO)
+	var female_has_armour := false
+	for carried in female_player.inventory:
+		if String(carried.get("id", "")) == "reinforced_leather_armor":
+			female_has_armour = true
+			break
+	if not female_has_armour or female_player.equipped_item_data.has("armour"):
+		push_error("A female Fighter should retain light armour in inventory without replacing the authored starting outfit.")
+		quit(1)
+		return
 
 
 func _test_shops_stock_the_live_leather_armour_item() -> void:
