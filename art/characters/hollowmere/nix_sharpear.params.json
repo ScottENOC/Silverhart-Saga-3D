@@ -39,5 +39,6 @@
   "faceBones": true,
   "faceShapes": true,
   "speechShapes": false,
-  "expression": "neutral"
+  "expression": "neutral",
+  "ageYears": 30
 }
