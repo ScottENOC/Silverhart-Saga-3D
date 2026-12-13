@@ -183,8 +183,32 @@ func _run_sequence() -> void:
 	}
 	_report["starting_garments"] = _ara.garment_attachments.keys()
 
-	_status("Wren removes her shirt...")
+	# Build the reusable anatomical BVH while the first undressing animation
+	# plays, rather than charging its construction to the first bra fitting.
+	var prewarm_worker := BACKGROUND_WORKER.new()
+	var prewarm_thread := Thread.new()
+	var prewarm_started := Time.get_ticks_usec()
+	var prewarm_error := prewarm_thread.start(Callable(prewarm_worker, "prepare_spatial_cache").bind(_skin_source, {}))
+	if prewarm_error != OK:
+		_fail("Could not start skinning-cache prewarm worker (error %d)." % prewarm_error)
+		return
+
+	_status("Wren removes her shirt while the skinning cache warms in the background...")
 	var remove_shirt := await _play_stage("Remove shirt", ["remove_shirt", "undress", "take_off", "pick_up"])
+	while prewarm_thread.is_alive():
+		await get_tree().process_frame
+	var prewarm_result: Dictionary = prewarm_thread.wait_to_finish()
+	var prewarm_elapsed_ms := _elapsed_ms(prewarm_started)
+	if not prewarm_result.get("ok", false):
+		_fail(String(prewarm_result.get("error", "Skinning-cache prewarm failed.")))
+		return
+	_spatial_cache = prewarm_result.get("spatial_cache", {})
+	_report["preparation_ms"]["skinning_spatial_cache_prewarm"] = {
+		"worker_ms": prewarm_elapsed_ms,
+		"bvh_build_ms": float(prewarm_result.get("build_ms", 0.0)),
+		"triangle_count": int(prewarm_result.get("triangle_count", 0)),
+		"overlapped_remove_shirt_animation": true
+	}
 	if not remove_shirt.get("ok", false):
 		_fail(String(remove_shirt.get("error", "No usable removal animation.")))
 		return
