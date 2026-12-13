@@ -263,6 +263,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"body_asset": model_path,
 		"body_sha256": FileAccess.get_sha256(model_path),
 		"body_shape_signature": actor.body_shape_signature,
+		"body_appearance_signature": String(actor.model_root.get_meta("ara_npc_body_appearance_signature", "")),
 		"garments": garment_manifest,
 		"generator": "AraRuntimeGarmentGenerator"
 	}
