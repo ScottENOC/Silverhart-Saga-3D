@@ -66,12 +66,32 @@ static func attach(
 		instance.set_meta("garment_region", String(source_mesh.get_meta("garment_region", "cups")))
 		target_parent.add_child(instance)
 		instance.skeleton = instance.get_path_to(skeleton)
+		_apply_appearance_material(instance, appearance)
 		instance.visible = false
 		attached.append(instance)
 	source_root.free()
 	if attached.is_empty():
 		return _failure("No valid prebaked bra mesh parts could be attached.")
 	return {"ok": true, "meshes": attached, "source": ASSET_PATH}
+
+
+static func _apply_appearance_material(mesh_instance: MeshInstance3D, appearance: Dictionary) -> void:
+	var region_id := String(mesh_instance.get_meta("garment_region", "cups"))
+	var regions: Dictionary = appearance.get("regions", {})
+	var region: Dictionary = regions.get(region_id, appearance)
+	var colour := Color.from_string(String(region.get("colour", appearance.get("colour", "#FFFFFF"))), Color.WHITE)
+	var opacity := clampf(float(region.get("opacity", appearance.get("opacity", 1.0))), 0.0, 1.0)
+	var material_id := String(region.get("material_id", appearance.get("material_id", "solid")))
+	for surface_index in range(mesh_instance.mesh.get_surface_count() if mesh_instance.mesh != null else 0):
+		var material := StandardMaterial3D.new()
+		material.resource_name = "Prebaked Wren Bra %s" % region_id
+		material.albedo_color = colour
+		material.albedo_color.a = opacity
+		material.roughness = 0.82
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if opacity < 0.999 or material_id in ["lace", "open_lace", "fishnet"]:
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mesh_instance.set_surface_override_material(surface_index, material)
 
 
 static func _geometry_signature(body_shape_signature: String, appearance: Dictionary) -> String:
