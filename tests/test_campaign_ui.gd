@@ -256,6 +256,11 @@ func _test_character_portrait_renderer() -> void:
 	# Headless CI may not emit frame_post_draw for an isolated SubViewport.
 	# The renderer's configuration, texture, camera and live-update contract are
 	# asserted above; don't block this SceneTree test on a GPU draw completion.
+	# Stop the isolated viewport before tearing down its duplicated meshes. The
+	# headless dummy renderer can otherwise query a surface material while the
+	# SubViewport is being destroyed and emit a fatal null-material engine error.
+	if renderer._viewport != null:
+		renderer._viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	await process_frame
 	renderer.queue_free()
 	source.queue_free()
