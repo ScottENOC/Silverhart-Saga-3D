@@ -8,6 +8,10 @@ on:
       - "data/campaign/campaign2_named_npc_placements.json"
       - "tools/campaign2_npc_housing_audit.py"
       - "tests/test_campaign2_npc_housing_audit.py"
+      - "scripts/simulation/campaign_dwelling_state.gd"
+      - "scripts/campaign/campaign_simulation_snapshot_builder.gd"
+      - "scripts/campaign/campaign_simulation_snapshot_restorer.gd"
+      - "scripts/save/campaign_save_schema.gd"
       - ".github/workflows/campaign2-npc-housing-audit.yml"
   workflow_dispatch:
 
