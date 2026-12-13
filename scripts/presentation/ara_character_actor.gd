@@ -485,6 +485,23 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
 	else:
 		body_shape_signature = ""
+	if body_variant == "male" and model_root != null and is_instance_valid(model_root):
+		var briefs: Variant = garment_appearances.get("bikini_bottom", {})
+		var briefs_fit: Dictionary = briefs.get("fit_sliders", {}) if briefs is Dictionary else {}
+		var tension := float(briefs_fit.get("fabric_tension", briefs.get("fabric_tension", 0.6))) if briefs is Dictionary else 0.6
+		var previous_male_support := float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+		var current_male_support := AraRuntimeMaleSupport.apply(model_root, AraRuntimeMaleSupport.support_for(visible_garments.has("bikini_bottom"), tension))
+		if not is_equal_approx(previous_male_support, current_male_support):
+			# Support changes alter the extracted body surface and must rebuild the briefs.
+			if has_meta("ara_runtime_garment_fitting_cache"):
+				remove_meta("ara_runtime_garment_fitting_cache")
+			garment_attachment_signatures.erase("bikini_bottom")
+		var sizes: Dictionary = get_meta("male_anatomy_size_scales", {})
+		if not sizes.is_empty():
+			apply_male_anatomy_size(float(sizes.get("length", 1.0)), float(sizes.get("girth", 1.0)))
+	elif model_root != null and is_instance_valid(model_root):
+		# A body-variant swap must not leave a stale male-support flag on the new model.
+		AraRuntimeMaleSupport.apply(model_root, 0.0)
 	if previous_body_shape_signature != body_shape_signature and has_meta("ara_runtime_garment_fitting_cache"):
 		remove_meta("ara_runtime_garment_fitting_cache")
 	if profile_garment_startup:
@@ -827,7 +844,11 @@ func apply_male_anatomy_size(length_scale: float, girth_scale: float) -> bool:
 		set_meta("male_anatomy_base_pose_scale", base_scale)
 	var safe_length := clampf(length_scale, 0.70, 1.30)
 	var safe_girth := clampf(girth_scale, 0.70, 1.30)
-	skeleton.set_bone_pose_scale(root_bone, base_scale * Vector3(safe_girth, safe_length, safe_girth))
+	# Fitted underwear holds larger sizes to the baseline the pouch is cut for.
+	var contained := float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
+	var shown_length := minf(safe_length, 1.0) if contained else safe_length
+	var shown_girth := minf(safe_girth, 1.0) if contained else safe_girth
+	skeleton.set_bone_pose_scale(root_bone, base_scale * Vector3(shown_girth, shown_length, shown_girth))
 	set_meta("male_anatomy_size_scales", {"length": safe_length, "girth": safe_girth})
 	return true
 

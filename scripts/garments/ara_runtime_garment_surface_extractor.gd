@@ -157,7 +157,15 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 					skeleton_bones[i] = _bind_skeleton_bone(mesh_instance.skin, bind_index, skeleton)
 					if skeleton_bones[i] < 0:
 						return _failure("Ara anatomy surface bind %d (%s) names a bone the skeleton does not have." % [bind_index, mesh_instance.skin.get_bind_name(bind_index)])
-				input_surface["skeletonBoneIndices"] = skeleton_bones
+				# Garments must not inherit anatomy-size bones; remap only those influences to their parent.
+				var garment_bones := skeleton_bones.duplicate()
+				for i in range(garment_bones.size()):
+					var bone := garment_bones[i]
+					while bone >= 0 and skeleton.get_bone_name(bone).begins_with("Anatomy"):
+						bone = skeleton.get_bone_parent(bone)
+					if bone >= 0:
+						garment_bones[i] = bone
+				input_surface["skeletonBoneIndices"] = garment_bones
 				input_surface["weights"] = raw_weights
 				input_surface["influencesPerVertex"] = influences
 			surfaces.append(input_surface)

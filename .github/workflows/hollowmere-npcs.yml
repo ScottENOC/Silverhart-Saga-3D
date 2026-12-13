@@ -20,8 +20,6 @@ on:
       - "tools/blender/add_adult_anatomy.py"
       - "tools/blender/add_female_anatomy_surface.py"
       - "tools/blender/plan_female_anatomy_subdivision.py"
-      - "tools/blender/add_male_anatomy.py"
-      - ".github/workflows/hollowmere-npcs.yml"
   push:
     branches: [dev, feature/opening-village, feature/character-runtime-asset-integration, feature/garment-lace-variety-mira-dev-controls-20261208]
     paths:
