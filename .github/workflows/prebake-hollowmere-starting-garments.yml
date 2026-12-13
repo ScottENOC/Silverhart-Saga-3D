@@ -34,6 +34,92 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - name: Detect authored goblin appearance changes
+        id: goblin_profiles
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" | grep -Eq '^art/characters/hollowmere/(nix_sharpear|snik_fangtooth)\.params\.json      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import production character and garment assets
+        run: godot --headless --editor --path . --quit
+      - name: Bake every authored Hollowmere NPC starting outfit and verify production attachment
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
+      - name: Commit generated prebakes to the PR or manually dispatched branch
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        env:
+          # pull_request runs use refs/pull/<n>/merge for github.ref; always push to the PR source branch.
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/ara_runtime/garments/prebaked/
+          if git diff --cached --quiet; then
+            echo "All starting-outfit prebakes are already current."
+          else
+            git commit -m "Prebake authored Hollowmere NPC starting outfits"
+            git push origin "HEAD:${TARGET_BRANCH}"
+          fi
+      - name: Upload prebaked outfit scenes and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: hollowmere-starting-garment-prebakes-${{ github.run_number }}
+          path: |
+            art/characters/ara_runtime/garments/prebaked/
+            hollowmere-starting-garment-prebake.log
+          if-no-files-found: warn
+          retention-days: 30
+; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Regenerate adult goblin bodies from their authored Ara profiles
+        if: ${{ steps.goblin_profiles.outputs.changed == 'true' }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/adult-goblins/nix build/adult-goblins/snik
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for key in ("nix_sharpear", "snik_fangtooth"):
+              params = json.loads(Path(f"art/characters/hollowmere/{key}.params.json").read_text())
+              # Ara's current character schema uses chronological ageYears;
+              # the normalized age slider is retained for the game's appearance profile.
+              params["ageYears"] = 30
+              params.pop("age", None)
+              profile = {
+                  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+                  "kind": "ara-character",
+                  "version": 1,
+                  "preset": "The Adventurer",
+                  "params": params,
+              }
+              out = Path(f"build/adult-goblins/{'nix' if key.startswith('nix') else 'snik'}/profile.json")
+              out.write_text(json.dumps(profile, indent=2) + "\\n")
+          PY
+          for key in nix_sharpear snik_fangtooth; do
+            folder=build/adult-goblins/$([[ "$key" == "nix_sharpear" ]] && echo nix || echo snik)
+            npx --yes ara3d@0.7.4 export \
+              --params "$folder/profile.json" \
+              --detail medium --formats glb,zip --out "$folder/export"
+            generated="$(find "$folder/export" -maxdepth 1 -type f -name '*.glb' -print -quit)"
+            test -n "$generated"
+            test -s "$generated"
+            cp "$generated" "art/characters/hollowmere/$key.glb"
+          done
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
