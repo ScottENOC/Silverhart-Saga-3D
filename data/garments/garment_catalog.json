@@ -435,7 +435,45 @@
     "max_white_transparency": 0.2
   },
   "garments": [
-    {"id":"corset","name":"Laced corset","item_id":"corset","garment_type":"corset","slot":"corset","wear_category":"female","garment_visual":"corset","assets":{},"default_material":"satin","npc_weight":0,"regions":["body","boning","busk","binding","laces"],"material_selection":"npc_weighted","coverage_regions":["torso"],"layer_role":"shaping","layer_order":20,"fit_profile":{"layer_role":"shaping","fits_over_slots":["underTop","underBottom"],"body_morph":{"support":0.6,"compression":0.15,"firmness":0.5,"cinch":0.6,"busk":0.7}}},
+    {
+      "id": "corset",
+      "name": "Laced corset",
+      "item_id": "corset",
+      "garment_type": "corset",
+      "slot": "corset",
+      "wear_category": "female",
+      "garment_visual": "corset",
+      "assets": {},
+      "default_material": "satin",
+      "npc_weight": 0,
+      "regions": [
+        "body",
+        "boning",
+        "busk",
+        "binding",
+        "laces"
+      ],
+      "material_selection": "npc_weighted",
+      "coverage_regions": [
+        "torso"
+      ],
+      "layer_role": "shaping",
+      "layer_order": 20,
+      "fit_profile": {
+        "layer_role": "shaping",
+        "fits_over_slots": [
+          "underTop",
+          "underBottom"
+        ],
+        "body_morph": {
+          "support": 0.6,
+          "compression": 0.15,
+          "firmness": 0.5,
+          "cinch": 0.6,
+          "busk": 0.7
+        }
+      }
+    },
     {
       "id": "classic_briefs",
       "name": "Classic briefs",
@@ -988,6 +1026,41 @@
       ],
       "layer_role": "outer",
       "layer_order": 30
+    },
+    {
+      "id": "leather_armor",
+      "name": "Leather armour",
+      "item_id": "reinforced_leather_armor",
+      "garment_type": "armour",
+      "slot": "armour",
+      "wear_category": "unisex",
+      "garment_visual": "leather_armor",
+      "coverage_regions": [
+        "torso",
+        "hips",
+        "upperarm",
+        "lowerarm",
+        "lowerleg",
+        "foot"
+      ],
+      "layer_role": "armour",
+      "layer_order": 50,
+      "npc_weight": 0
+    },
+    {
+      "id": "leather_cap",
+      "name": "Leather cap",
+      "item_id": "leather_cap",
+      "garment_type": "armour",
+      "slot": "helmet",
+      "wear_category": "unisex",
+      "garment_visual": "leather_cap",
+      "coverage_regions": [
+        "head"
+      ],
+      "layer_role": "armour",
+      "layer_order": 60,
+      "npc_weight": 0
     }
   ],
   "recipes": {

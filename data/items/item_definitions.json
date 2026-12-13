@@ -1,6 +1,6 @@
 {
   "source": "ScottENOC/Hex-crpg equipment.js, with partyInventory.js runtime weight/container rules",
-  "item_count": 92,
+  "item_count": 93,
   "icon_atlas": {
     "path": "res://art/ui/item_icon_atlas.svg",
     "columns": 8,
@@ -726,12 +726,13 @@
       "name": "Reinforced Leather Armor",
       "type": "armor",
       "reduction": 2,
-      "description": "Boiled and layered hide, worked supple instead of stiff — as much stopping power as a smith's steel, none of the weight.",
+      "description": "Layered leather cuirass with a belt, shoulder straps, spaulders, bracers, pteruges, greaves and boots.",
       "equipment_slot": "armour",
       "weight_class": "light",
       "weight": 12,
       "icon_key": "reinforced_leather_armor",
-      "icon_index": 49
+      "icon_index": 49,
+      "garment_visual": "leather_armor"
     },
     "elder_locket": {
       "id": "elder_locket",
@@ -1061,6 +1062,19 @@
       "garment_visual": "shorts",
       "weight": 1.2,
       "description": "Practical short legwear."
+    },
+    "leather_cap": {
+      "id": "leather_cap",
+      "name": "Leather Cap",
+      "type": "armor",
+      "reduction": 1,
+      "description": "A close-fitting leather cap with a brow band and cheek flaps.",
+      "equipment_slot": "helmet",
+      "weight_class": "light",
+      "weight": 1.2,
+      "garment_visual": "leather_cap",
+      "icon_key": "g-armour",
+      "icon_index": 6
     }
   }
 }

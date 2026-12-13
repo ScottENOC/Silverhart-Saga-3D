@@ -28,7 +28,9 @@ var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var body_shape_signature: String = ""
 var _last_equipped_item_data: Dictionary = {}
-const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]
+var helmet_hides_hair: bool = false
+var helmet_visible: bool = true
+const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -39,7 +41,7 @@ var character_id: String = ""
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
-const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
+const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "leather_armor", "leather_cap", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
 var _camp_sleep_transition_pending: bool = false
 var _camp_fire_prop_attachments: Array[BoneAttachment3D] = []
@@ -254,6 +256,10 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
+		"leather_armor", "leather_cap":
+			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
+			geometry["armour_params"] = appearance.get("armour_params", {})
+			geometry["helmet_params"] = appearance.get("helmet_params", {})
 		"corset":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 		"bra":
@@ -472,7 +478,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
 			"armour":
-				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
+				if item_id in ["reinforced_leather_armor", "light_armor"]:
 					if not visible_garments.has("leather_armor"):
 						visible_garments.append("leather_armor")
 					garment_render_priorities["leather_armor"] = GarmentCatalog.get_layer_order_for_item(item)
@@ -483,6 +489,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			"helmet":
 				helmet_id = item_id
 
+	helmet_hides_hair = helmet_id == "leather_cap" and helmet_visible
 	# Recompute the body from the currently equipped shaping garments before
 	# generating clothing. Refresh restores pristine meshes before applying a new
 	# shape, so equipment changes never accumulate deformation.
@@ -593,7 +600,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		var appearance: Variant = garment_appearances.get(garment_id, {})
-		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {}, int(garment_render_priorities.get(garment_id, -1)))
+		var should_show_garment := garment_id != "leather_cap" or helmet_visible
+		_set_garment_attachment_visible(garment_id, should_show_garment, appearance if appearance is Dictionary else {}, int(garment_render_priorities.get(garment_id, -1)))
 		if garment_attachments.has(garment_id):
 			active_replacements.append(garment_id)
 			if appearance is Dictionary and not appearance.is_empty():
@@ -643,6 +651,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		"helmet": _helmet_prop_id(helmet_id)
 	}
 	equipment_socket_names = {"weapon": "WeaponR", "offhand": "WeaponL", "helmet": "Head"}
+	_apply_helmet_hair_visibility()
 	equipment_stowed.clear()
 	for slot in equipment_prop_ids:
 		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
@@ -919,9 +928,10 @@ func set_hairstyle(glb_path: String) -> bool:
 		hair_instances.append(instance)
 	source_root.free()
 	if hair_instances.is_empty():
-		_set_embedded_hair_visible(true)
+		_set_embedded_hair_visible(not helmet_hides_hair)
 		return false
 	_tint_attached_hair(current_hair_colour)
+	_apply_helmet_hair_visibility()
 	refresh_portrait()
 	return true
 
@@ -930,7 +940,7 @@ func clear_hairstyle() -> void:
 		if is_instance_valid(instance):
 			instance.queue_free()
 	hair_instances.clear()
-	_set_embedded_hair_visible(true)
+	_set_embedded_hair_visible(not helmet_hides_hair)
 	refresh_portrait()
 
 func _remap_hair_skin_to_skeleton(mesh_instance: MeshInstance3D, source_skeleton: Skeleton3D, target_skeleton: Skeleton3D) -> bool:
@@ -1028,6 +1038,24 @@ func _collect_skinned_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
 			output.append(mesh_instance)
 	for child in node.get_children():
 		_collect_skinned_meshes(child, output)
+
+## Hide or show the native leather cap without changing equipment state.
+func set_helmet_visible(visible: bool) -> void:
+	helmet_visible = visible
+	var helmet_value: Variant = _last_equipped_item_data.get("helmet", {})
+	var helmet_item: Dictionary = helmet_value if helmet_value is Dictionary else {}
+	helmet_hides_hair = visible and String(helmet_item.get("id", "")) == "leather_cap"
+	_set_garment_attachment_visible("leather_cap", visible)
+	_apply_helmet_hair_visibility()
+	refresh_portrait()
+
+
+func _apply_helmet_hair_visibility() -> void:
+	for instance in hair_instances:
+		if is_instance_valid(instance):
+			instance.visible = not helmet_hides_hair
+	_set_embedded_hair_visible(not helmet_hides_hair)
+
 
 func _set_embedded_hair_visible(visible: bool) -> void:
 	if model_root == null:
