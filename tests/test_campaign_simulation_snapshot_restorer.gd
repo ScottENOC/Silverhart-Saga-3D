@@ -23,6 +23,9 @@ func _run() -> void:
 	var player := CharacterState.new("player", "Original Hero", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
+	var rowan := CharacterState.new("rowan_fletcher", "Rowan Fletcher", Vector2i(0, 1))
+	rowan.side = "neutral"
+	simulation.register_character(rowan)
 
 	var saved_player := player.to_dict()
 	saved_player["display_name"] = "Restored Hero"
@@ -66,7 +69,7 @@ func _run() -> void:
 		},
 		"camera": {"zoom_distance": 28.0, "rotation": Vector3.ZERO},
 		"playtime_seconds": 0.0,
-		"character_diffs": {"player": {"__full_record": saved_player}, "the_bone_trader_human_male": {"__full_record": legacy_bone_trader.to_dict()}},
+		"character_diffs": {"player": {"__full_record": saved_player}, "rowan_fletcher": {"__full_record": rowan.to_dict()}, "the_bone_trader_human_male": {"__full_record": legacy_bone_trader.to_dict()}},
 		"appearance_diffs": {},
 		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict(), "the_bone_trader_human_male": legacy_bone_trader.to_dict()},
 		"mutable_map_cells": simulation.map_data.persistent_cell_overrides_to_dict(),
@@ -128,6 +131,7 @@ func _run() -> void:
 	_check(float(restored_quest.get("objectives", {}).get("house_guardians_defeated", {}).get("progress", 0.0)) == 1.0, "Quest objective progress should restore.")
 	_check(String(restored_quest.get("decisions", {}).get("approach", "")) == "careful", "Quest decisions should restore.")
 	_check(simulation.campaign_dwellings.residents.has("rowan_fletcher"), "Household resident assignments should survive the full campaign snapshot restore.")
+	_check(simulation.get_character("rowan_fletcher") != null and simulation.get_character("rowan_fletcher").axial == Vector2i(0, 1), "A household resident character and their saved world position should restore alongside the household assignment.")
 	_check(String(simulation.campaign_dwellings.resident_schedule_for("rowan_fletcher", 10.0).get("activity", "")) == "watch", "A resident should resume their authored household routine after loading.")
 	_check(String(simulation.campaign_dwellings.resident_schedule_for("rowan_fletcher", 22.0).get("activity", "")) == "sleep", "A resident's overnight schedule should remain consistent after loading.")
 	var restored_door := simulation.building_registry.get_door("restore_test_door")
