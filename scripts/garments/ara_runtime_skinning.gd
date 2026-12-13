@@ -165,7 +165,7 @@ static func prepare_spatial_cache(source: Dictionary, spatial_cache: Dictionary 
 	for index in face_verts:
 		if index < 0 or index >= vertex_count:
 			return _failure("Runtime anatomical skin topology references a missing vertex.")
-	var cache_matches := (
+	var cache_matches: bool = (
 		spatial_cache.has("tree")
 		and spatial_cache.get("coords", PackedFloat32Array()) == coords
 		and spatial_cache.get("face_sizes", PackedByteArray()) == face_sizes
