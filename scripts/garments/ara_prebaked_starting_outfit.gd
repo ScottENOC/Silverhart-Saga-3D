@@ -46,6 +46,10 @@ static func attach(
 		return _failure("Body asset hash does not match the starting-outfit bake for %s." % character_id)
 	if String(manifest.get("body_shape_signature", "")) != body_shape_signature:
 		return _failure("Body-shape signature does not match the starting-outfit bake for %s." % character_id)
+	var expected_body_appearance_signature := String(manifest.get("body_appearance_signature", ""))
+	var actual_body_appearance_signature := String(model_root.get_meta("ara_npc_body_appearance_signature", ""))
+	if expected_body_appearance_signature != actual_body_appearance_signature:
+		return _failure("Body-appearance signature does not match the starting-outfit bake for %s." % character_id)
 
 	var garment_manifest: Variant = manifest.get("garments", {})
 	if not garment_manifest is Dictionary:
