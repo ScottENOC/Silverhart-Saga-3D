@@ -78,6 +78,24 @@ func _test_faction_colours_are_applied_to_authored_npc_loadouts() -> void:
 		push_error("Two members of the same faction must receive identical armour appearance data.")
 		quit(1)
 		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/hollowmere_npcs.json"))
+	var authored_profiles: Dictionary = {}
+	for profile_value in parsed.get("characters", []):
+		if profile_value is Dictionary and String(profile_value.get("id", "")) in ["tomlin", "hask"]:
+			authored_profiles[String(profile_value.get("id", ""))] = profile_value
+	var loadouts := CHARACTER_FACTORY.load_starting_loadouts()
+	var tomlin := CHARACTER_FACTORY.create_npc_state("tomlin_brask", "Tomlin Brask", Vector2i.ZERO, authored_profiles.get("tomlin", {}), loadouts)
+	var hask := CHARACTER_FACTORY.create_npc_state("hask_greel", "Hask Greel", Vector2i.ZERO, authored_profiles.get("hask", {}), loadouts)
+	var tomlin_armour: Dictionary = tomlin.equipped_item_data.get("armour", {})
+	var hask_armour: Dictionary = hask.equipped_item_data.get("armour", {})
+	if tomlin_armour.is_empty() or hask_armour.is_empty():
+		push_error("Tomlin and Hask must both equip their authored Ironbond light armour.")
+		quit(1)
+		return
+	if tomlin_armour.get("garment_appearance", {}) != hask_armour.get("garment_appearance", {}):
+		push_error("Tomlin and Hask must share the same standard Ironbond armour palette.")
+		quit(1)
+		return
 
 func _test_wren_and_player_start_with_light_armour() -> void:
 	var loadouts := CHARACTER_FACTORY.load_starting_loadouts()
