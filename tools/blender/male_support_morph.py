@@ -1,11 +1,12 @@
 """Pouch-support shape for adult male anatomy (pure Python, no bpy).
 
 Blender axes: Z up, character faces -Y. The map reduces forward projection
-and lifts the lower contour while preserving the attachment edge.
+and raises the lower contour while preserving the attachment edge. The
+stronger tuck keeps the supported anatomy inside the briefs' front gusset.
 """
 
-DEPTH_SQUASH = 0.32
-LIFT = 0.18
+DEPTH_SQUASH = 0.52
+LIFT = 0.32
 SPREAD = 0.06
 FALLOFF = 0.35
 
