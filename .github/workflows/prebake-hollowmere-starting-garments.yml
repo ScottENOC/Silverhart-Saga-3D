@@ -1,0 +1,124 @@
+name: Prebake all Hollowmere NPC starting garments
+# Goblin appearance changes regenerate adult Ara bodies before garment fitting.
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/garments/ara_prebaked_starting_outfit.gd"
+      - "tools/bake_hollowmere_starting_garments.gd"
+      - "data/characters/hollowmere_npcs.json"
+      - "data/characters/hollowmere_loadouts.json"
+      - "art/characters/hollowmere/**"
+      - "art/characters/companions/**"
+      - ".github/workflows/prebake-hollowmere-starting-garments.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hollowmere-starting-garment-prebake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prebake:
+    # This bake is deterministic and idempotent. Allow bot-authored PR updates
+    # (for example, the separate Wren bra bake) to trigger it.
+    name: Generate and verify all authored NPC starting outfits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Detect authored goblin appearance changes
+        id: goblin_profiles
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" | grep -Eq '^art/characters/hollowmere/(nix_sharpear|snik_fangtooth)\.params\.json$'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Regenerate adult goblin bodies from their authored Ara profiles
+        if: ${{ steps.goblin_profiles.outputs.changed == 'true' }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/adult-goblins/nix build/adult-goblins/snik
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for key, folder in (("nix_sharpear", "nix"), ("snik_fangtooth", "snik")):
+              params = json.loads(Path(f"art/characters/hollowmere/{key}.params.json").read_text())
+              params["ageYears"] = 30
+              params.pop("age", None)
+              profile = {
+                  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+                  "kind": "ara-character",
+                  "version": 1,
+                  "preset": "The Adventurer",
+                  "params": params,
+              }
+              out = Path(f"build/adult-goblins/{folder}/profile.json")
+              out.write_text(json.dumps(profile, indent=2) + "\n")
+          PY
+          for key in nix_sharpear snik_fangtooth; do
+            if [[ "$key" == "nix_sharpear" ]]; then folder=nix; else folder=snik; fi
+            npx --yes ara3d@0.7.4 export --params "build/adult-goblins/$folder/profile.json" --detail medium --formats glb,zip --out "build/adult-goblins/$folder/export"
+            generated="$(find "build/adult-goblins/$folder/export" -maxdepth 1 -type f -name '*.glb' -print -quit)"
+            test -n "$generated"
+            test -s "$generated"
+            cp "$generated" "art/characters/hollowmere/$key.glb"
+          done
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import production character and garment assets
+        run: godot --headless --editor --path . --quit
+
+      - name: Bake every authored Hollowmere NPC starting outfit and verify production attachment
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
+
+      - name: Commit regenerated goblin bodies and generated prebakes to the PR or manually dispatched branch
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        env:
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/hollowmere/nix_sharpear.glb art/characters/hollowmere/snik_fangtooth.glb art/characters/ara_runtime/garments/prebaked/
+          if git diff --cached --quiet; then
+            echo "All starting-outfit prebakes are already current."
+          else
+            git commit -m "Regenerate adult goblin bodies and prebake starting outfits"
+            git push origin "HEAD:${TARGET_BRANCH}"
+          fi
+
+      - name: Upload prebaked outfit scenes and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: hollowmere-starting-garment-prebakes-${{ github.run_number }}
+          path: |
+            art/characters/ara_runtime/garments/prebaked/
+            hollowmere-starting-garment-prebake.log
+            build/adult-goblins/
+          if-no-files-found: warn
+          retention-days: 30
