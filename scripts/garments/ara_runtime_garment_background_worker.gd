@@ -72,3 +72,8 @@ func prepare(
 			"total": float(Time.get_ticks_usec() - total_started) / 1000.0
 		}
 	}
+
+
+## Prepare the wearer's reusable BVH without generating a garment.
+func prepare_spatial_cache(skin_source: Dictionary, spatial_cache: Dictionary = {}) -> Dictionary:
+	return AraRuntimeSkinning.prepare_spatial_cache(skin_source, spatial_cache)

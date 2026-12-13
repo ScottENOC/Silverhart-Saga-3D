@@ -51,6 +51,22 @@ func _run() -> void:
 	assert(cached_result.get("spatial_cache_hit", false), "Repeated garment builds should reuse the wearer's skinning BVH")
 	assert(spatial_cache.has("tree") and spatial_cache.has("triangles"), "The spatial cache should retain its BVH and triangle data")
 
+
+	var prewarmed_cache: Dictionary = {}
+	var prewarm := SKINNING.prepare_spatial_cache(source, prewarmed_cache)
+	assert(prewarm.get("ok", false), String(prewarm.get("error", "BVH prewarm failed")))
+	assert(not prewarm.get("cache_hit", true), "An empty cache should build the anatomical BVH")
+	assert(prewarm.get("triangle_count", 0) == 1)
+	var warm_again := SKINNING.prepare_spatial_cache(source, prewarmed_cache)
+	assert(warm_again.get("ok", false) and warm_again.get("cache_hit", false), "Prewarming the same body twice should reuse the BVH")
+	var prewarmed_parts: Array = [{
+		"mesh": {"positions": PackedFloat32Array([0.4, 0.4, 0.0])},
+		"skin_at": PackedFloat32Array([0.4, 0.4, 0.0])
+	}]
+	var prewarmed_transfer := SKINNING.transfer_runtime_skin_weights(prewarmed_parts, source, prewarmed_cache)
+	assert(prewarmed_transfer.get("ok", false), String(prewarmed_transfer.get("error", "Transfer using prewarmed BVH failed")))
+	assert(prewarmed_transfer.get("spatial_cache_hit", false), "A prewarmed BVH must be reused by garment skin transfer")
+
 	var invalid_source := source.duplicate(true)
 	invalid_source.face_sizes = PackedByteArray()
 	var invalid_result: Dictionary = SKINNING.transfer_runtime_skin_weights(parts, invalid_source)
