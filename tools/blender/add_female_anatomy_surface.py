@@ -141,7 +141,7 @@ FEMALE_ANATOMY = {
     # local mesh density target (faces with longer edges are split)
     "target_edge": 0.0013,
     "posterior_floor": 0.03, "underside_ease": 0.0,   # keep relief out of the thigh gap
-    "smooth_passes": 3, "smooth_factor": 0.35,   # post-sculpt softening of the folds
+    "smooth_passes": 3, "smooth_factor": 0.35,   # preserve the established anatomy sculpt
 }
 
 
@@ -277,6 +277,330 @@ def _female_displacement(t, x, P):
     return d
 
 
+
+def _boundary_topology_metrics(bm):
+    """Describe boundary shape without treating edge subdivision as new holes."""
+    boundary_edges = [edge for edge in bm.edges if edge.is_boundary]
+    adjacency = {}
+    for edge in boundary_edges:
+        a, b = edge.verts
+        adjacency.setdefault(a, set()).add(b)
+        adjacency.setdefault(b, set()).add(a)
+
+    unseen = set(adjacency)
+    components = 0
+    loops = 0
+    irregular_degrees = []
+    while unseen:
+        components += 1
+        stack = [unseen.pop()]
+        component = []
+        while stack:
+            vertex = stack.pop()
+            component.append(vertex)
+            for neighbour in adjacency[vertex]:
+                if neighbour in unseen:
+                    unseen.remove(neighbour)
+                    stack.append(neighbour)
+        degrees = [len(adjacency[vertex]) for vertex in component]
+        if all(degree == 2 for degree in degrees):
+            loops += 1
+        else:
+            irregular_degrees.extend(degree for degree in degrees if degree != 2)
+
+    return {
+        "boundary_edges": len(boundary_edges),
+        "boundary_vertices": len(adjacency),
+        "boundary_components": components,
+        "boundary_loops": loops,
+        # Subdividing a boundary edge inserts a degree-2 vertex; the existing
+        # endpoints and any malformed boundary junctions remain unchanged.
+        "boundary_irregular_degrees": sorted(irregular_degrees),
+    }
+
+
+def mesh_integrity_snapshot(mesh, weld_vertices=False, triangulate_faces=False):
+    """Return topology and geometric-health metrics for a skin mesh.
+
+    GLB splits vertices at UV/normal/material seams and triangulates polygons.
+    Optional temporary triangulation lets the source be compared at the same
+    face granularity as the imported GLB without changing the actual mesh.
+    """
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    if triangulate_faces and bm.faces:
+        bmesh.ops.triangulate(
+            bm, faces=list(bm.faces), quad_method="BEAUTY", ngon_method="BEAUTY"
+        )
+    if weld_vertices and bm.verts:
+        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-7)
+    bm.normal_update()
+    boundary = _boundary_topology_metrics(bm)
+    non_manifold_interior_edges = [
+        edge for edge in bm.edges if not edge.is_manifold and not edge.is_boundary
+    ]
+    non_manifold_interior = len(non_manifold_interior_edges)
+    non_manifold_interior_samples = [
+        {
+            "vertices": [[round(float(c), 8) for c in vertex.co] for vertex in edge.verts],
+            "linked_face_count": len(edge.link_faces),
+            "linked_face_areas": [round(float(face.calc_area()), 12) for face in edge.link_faces],
+            "linked_face_materials": [int(face.material_index) for face in edge.link_faces],
+            "wire": bool(edge.is_wire),
+        }
+        for edge in non_manifold_interior_edges[:20]
+    ]
+    face_areas = [(face.calc_area(), face) for face in bm.faces]
+    degenerate_face_list = [face for area, face in face_areas if area <= 1e-12]
+    near_degenerate_face_list = sorted(
+        ((area, face) for area, face in face_areas if area <= 1e-8),
+        key=lambda item: item[0],
+    )
+    degenerate_faces = len(degenerate_face_list)
+    def face_geometry_sample(face, area):
+        points = [vertex.co.copy() for vertex in face.verts]
+        edge_lengths = [
+            round(float((points[(i + 1) % len(points)] - points[i]).length), 9)
+            for i in range(len(points))
+        ]
+        return {
+            "center": [round(float(c), 8) for c in face.calc_center_median()],
+            "area": round(float(area), 14),
+            "vertices": [[round(float(c), 8) for c in point] for point in points],
+            "edge_lengths": edge_lengths,
+            "material": int(face.material_index),
+        }
+    degenerate_face_samples = [
+        face_geometry_sample(face, area) for area, face in
+        sorted(((area, face) for area, face in face_areas if area <= 1e-12),
+               key=lambda item: item[0])[:20]
+    ]
+    near_degenerate_face_samples = [
+        face_geometry_sample(face, area) for area, face in near_degenerate_face_list[:30]
+    ]
+    unseen = set(bm.faces)
+    components = 0
+    while unseen:
+        components += 1
+        stack = [unseen.pop()]
+        while stack:
+            face = stack.pop()
+            for edge in face.edges:
+                for linked in edge.link_faces:
+                    if linked in unseen:
+                        unseen.remove(linked)
+                        stack.append(linked)
+    result = {
+        "vertices": len(bm.verts),
+        "edges": len(bm.edges),
+        "faces": len(bm.faces),
+        **boundary,
+        "non_manifold_edges": sum(1 for edge in bm.edges if not edge.is_manifold),
+        "non_manifold_interior_edges": non_manifold_interior,
+        "non_manifold_interior_edge_samples": non_manifold_interior_samples,
+        "degenerate_faces": degenerate_faces,
+        "degenerate_face_samples": degenerate_face_samples,
+        "near_degenerate_face_threshold": 1e-8,
+        "near_degenerate_face_count": len(near_degenerate_face_list),
+        "near_degenerate_face_samples": near_degenerate_face_samples,
+        "connected_face_components": components,
+    }
+    bm.free()
+    return result
+
+
+def boundary_component_spatial_report(bm, matrix_world, region):
+    """Locate existing open skin boundaries in a world-space region without editing them."""
+    boundary_edges = [edge for edge in bm.edges if edge.is_boundary]
+    adjacency = {}
+    for edge in boundary_edges:
+        a, b = edge.verts
+        adjacency.setdefault(a, set()).add(b)
+        adjacency.setdefault(b, set()).add(a)
+    unseen = set(adjacency)
+    components = []
+    region_edge_samples = []
+    region_edge_count = 0
+    for edge in boundary_edges:
+        a, b = (matrix_world @ vertex.co for vertex in edge.verts)
+        if all(region["z_min"] <= p.z <= region["z_max"]
+               and abs(p.x) <= region["x_abs"]
+               and region["y_min"] <= p.y <= region["y_max"] for p in (a, b)):
+            region_edge_count += 1
+            midpoint = (a + b) * 0.5
+            linked = edge.link_faces[0] if edge.link_faces else None
+            region_edge_samples.append({
+                "midpoint": [round(float(c), 6) for c in midpoint],
+                "endpoints": [[round(float(c), 6) for c in point] for point in (a, b)],
+                "length": round(float((a - b).length), 7),
+                "distance_to_midline": round(
+                    math.hypot(midpoint.x, midpoint.z - region["z_center"]), 6
+                ),
+                "adjacent_face_center": (
+                    [round(float(c), 6) for c in (matrix_world @ linked.calc_center_median())]
+                    if linked else None
+                ),
+                "adjacent_face_normal": (
+                    [round(float(c), 6) for c in
+                     (matrix_world.to_3x3() @ linked.normal).normalized()]
+                    if linked else None
+                ),
+                "adjacent_face_area": round(float(linked.calc_area()), 10) if linked else None,
+            })
+    # Detect coincident boundary edges on the sagittal seam. A pair of
+    # geometrically coincident edges with opposing face normals is evidence
+    # of a split skin seam, not a missing patch of surface. Keep this
+    # diagnostic-only: do not weld or fill anything here.
+    paired_edges = {}
+    for edge in boundary_edges:
+        a, b = (matrix_world @ vertex.co for vertex in edge.verts)
+        if not all(region["z_min"] <= p.z <= region["z_max"]
+                   and abs(p.x) <= region["x_abs"]
+                   and region["y_min"] <= p.y <= region["y_max"] for p in (a, b)):
+            continue
+        qa = tuple(round(float(value), 6) for value in a)
+        qb = tuple(round(float(value), 6) for value in b)
+        signature = tuple(sorted((qa, qb)))
+        paired_edges.setdefault(signature, []).append((a.copy(), b.copy(), edge))
+    coincident_boundary_pairs = []
+    for signature, group in paired_edges.items():
+        if len(group) < 2:
+            continue
+        for left_index in range(len(group)):
+            for right_index in range(left_index + 1, len(group)):
+                a0, b0, e0 = group[left_index]
+                a1, b1, e1 = group[right_index]
+                direct = max((a0-a1).length, (b0-b1).length)
+                reverse = max((a0-b1).length, (b0-a1).length)
+                delta = min(direct, reverse)
+                n0 = (matrix_world.to_3x3() @ e0.link_faces[0].normal).normalized() if e0.link_faces else Vector()
+                n1 = (matrix_world.to_3x3() @ e1.link_faces[0].normal).normalized() if e1.link_faces else Vector()
+                coincident_boundary_pairs.append({
+                    "endpoint_delta": round(float(delta), 10),
+                    "normal_dot": round(float(n0.dot(n1)), 6),
+                    "edge_a": [[round(float(v), 9) for v in p] for p in (a0, b0)],
+                    "edge_b": [[round(float(v), 9) for v in p] for p in (a1, b1)],
+                })
+    coincident_boundary_pairs.sort(key=lambda item: (item["endpoint_delta"], item["normal_dot"]))
+    while unseen:
+        seed = unseen.pop()
+        stack = [seed]
+        vertices = [seed]
+        while stack:
+            vertex = stack.pop()
+            for neighbour in adjacency[vertex]:
+                if neighbour in unseen:
+                    unseen.remove(neighbour)
+                    stack.append(neighbour)
+                    vertices.append(neighbour)
+        points = [matrix_world @ vertex.co for vertex in vertices]
+        local = [p for p in points if (
+            region["z_min"] <= p.z <= region["z_max"]
+            and abs(p.x) <= region["x_abs"]
+            and region["y_min"] <= p.y <= region["y_max"]
+        )]
+        if not local:
+            continue
+        components.append({
+            "component_vertices": len(vertices),
+            "vertices_in_region": len(local),
+            "bounds_world": [
+                [round(min(p[i] for p in local), 5) for i in range(3)],
+                [round(max(p[i] for p in local), 5) for i in range(3)],
+            ],
+            "nearest_to_midline": round(min(math.hypot(p.x, p.z - region["z_center"])
+                                               for p in local), 5),
+        })
+    components.sort(key=lambda item: (item["nearest_to_midline"], -item["vertices_in_region"]))
+    report = {
+        "region": {key: round(value, 5) for key, value in region.items()},
+        "boundary_edges_wholly_in_region": region_edge_count,
+        "coincident_boundary_pair_count": len(coincident_boundary_pairs),
+        "coincident_boundary_pairs_nearest_first": coincident_boundary_pairs[:60],
+        "boundary_edge_samples_nearest_midline": sorted(
+            region_edge_samples, key=lambda item: item["distance_to_midline"]
+        )[:100],
+        "intersecting_boundary_components": len(components),
+        "components_nearest_first": components[:30],
+    }
+    print("Pelvis boundary spatial diagnostics: " + json.dumps(report, sort_keys=True))
+    return report
+
+
+def bmesh_integrity_snapshot(bm):
+    """Snapshot topology plus face normals while a sculpt is in progress."""
+    bm.normal_update()
+    boundary = _boundary_topology_metrics(bm)
+    metrics = {
+        "vertices": len(bm.verts),
+        "edges": len(bm.edges),
+        "faces": len(bm.faces),
+        **boundary,
+        "non_manifold_edges": sum(1 for edge in bm.edges if not edge.is_manifold),
+        "non_manifold_interior_edges": sum(
+            1 for edge in bm.edges if not edge.is_manifold and not edge.is_boundary
+        ),
+        "degenerate_faces": sum(1 for face in bm.faces if face.calc_area() <= 1e-12),
+        "connected_face_components": 0,
+        "face_normals": [face.normal.copy() for face in bm.faces],
+    }
+    unseen = set(bm.faces)
+    while unseen:
+        metrics["connected_face_components"] += 1
+        stack = [unseen.pop()]
+        while stack:
+            face = stack.pop()
+            for edge in face.edges:
+                for linked in edge.link_faces:
+                    if linked in unseen:
+                        unseen.remove(linked)
+                        stack.append(linked)
+    return metrics
+
+
+def validate_subdivision_integrity(before, after):
+    """Subdivision may split boundary edges, but must preserve boundary topology."""
+    keys = ("boundary_components", "boundary_loops", "boundary_irregular_degrees",
+            "non_manifold_interior_edges", "connected_face_components",
+            "degenerate_faces")
+    changed = {key: (before[key], after[key]) for key in keys if before[key] != after[key]}
+    if changed:
+        raise RuntimeError(
+            "Female anatomy subdivision damaged the canonical Ara skin mesh; "
+            f"refusing to continue: {changed}"
+        )
+
+
+class SculptIntegrityError(RuntimeError):
+    """Validation failure with machine-readable metrics for safe adaptive retries."""
+    def __init__(self, changed):
+        self.changed = changed
+        super().__init__(
+            "Female anatomy sculpt damaged the Ara skin mesh; "
+            f"sculpt rolled back and export stopped: {changed}"
+        )
+
+
+def validate_sculpt_integrity(before, after):
+    """Ensure the sculpt changes positions, not mesh connectivity or face existence."""
+    keys = ("vertices", "edges", "faces", "boundary_edges",
+            "non_manifold_edges", "connected_face_components",
+            "boundary_components", "boundary_loops", "boundary_irregular_degrees",
+            "non_manifold_interior_edges")
+    changed = {key: (before[key], after[key]) for key in keys if before[key] != after[key]}
+    new_degenerate = after["degenerate_faces"] - before["degenerate_faces"]
+    if new_degenerate > 0:
+        changed["new_degenerate_faces"] = (0, new_degenerate)
+    if changed:
+        raise SculptIntegrityError(changed)
+    return {key: after[key] for key in (
+        "vertices", "edges", "faces", "boundary_edges", "boundary_vertices",
+        "boundary_components", "boundary_loops", "boundary_irregular_degrees",
+        "non_manifold_edges", "non_manifold_interior_edges",
+        "connected_face_components", "degenerate_faces",
+    )}
+
 def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scale=1.65, hipline_z=None, subdivision_plan_path=None):
     """Sculpt the existing skin mesh in place (UVs, material, weights and rig are kept)."""
     import bmesh
@@ -294,8 +618,18 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     bm = bmesh.new()
     bm.from_mesh(skin.data)
     bm.normal_update()
+    source_integrity = bmesh_integrity_snapshot(bm)
     mw, inv, rot = skin.matrix_world, skin.matrix_world.inverted(), skin.matrix_world.to_3x3()
     z_lo, z_hi = hipline_z - 0.15 * k, hipline_z + 0.10 * k
+    pelvis_region = {
+        "x_abs": 0.12 * k,
+        "y_min": -0.25 * k,
+        "y_max": 0.05 * k,
+        "z_min": hipline_z - 0.18 * k,
+        "z_max": hipline_z + 0.12 * k,
+        "z_center": hipline_z - 0.03 * k,
+    }
+    boundary_component_spatial_report(bm, mw, pelvis_region)
     t_lo = P["t_fourchette"] - 0.025
     t_ref_hi = P["t_hood"] + 0.030        # refine only the vulva zone; the broad mons needs no extra vertices
     t_top = P["t_mons"] + 0.055           # the mons fades to exactly zero here
@@ -352,12 +686,19 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
             "Shared subdivision did not reproduce the neutral topology exactly; "
             "refusing to sculpt a morph-incompatible mesh"
         )
+    subdivision_integrity = bmesh_integrity_snapshot(bm)
+    validate_subdivision_integrity(source_integrity, subdivision_integrity)
+    boundary_component_spatial_report(bm, mw, pelvis_region)
     print(
         "Applied shared subdivision plan: "
         f"{len(subdivision_plan['passes'])} passes, "
-        f"{len(bm.verts)} vertices, {len(bm.faces)} faces"
+        f"{len(bm.verts)} vertices, {len(bm.faces)} faces; "
+        "source boundary/non-manifold/component counts preserved"
     )
 
+    integrity_before = subdivision_integrity
+    # Preserve the established anatomy displacement exactly. Mesh integrity
+    # checks below verify connectivity; they must not attenuate the sculpt.
     sel = []
     for v in bm.verts:
         p = mw @ v.co
@@ -370,8 +711,8 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
         for (v, p), t, dist in zip(sel, ts, ds):
             if not (t_lo <= t <= t_top) or dist > 0.035:
                 continue
-            w_t = _ss(t_lo, t_lo + 0.025, t) * (1.0 - _ss(t_top - 0.045, t_top, t))     # smooth window ends
-            fine = _female_displacement(t, p.x / k, P) * (1.0 - _ss(0.006, 0.016, dist))   # stay off the inner thighs
+            w_t = _ss(t_lo, t_lo + 0.025, t) * (1.0 - _ss(t_top - 0.045, t_top, t))
+            fine = _female_displacement(t, p.x / k, P) * (1.0 - _ss(0.006, 0.016, dist))
             mons = _female_mons(t, p.x / k, P) * (1.0 - _ss(0.032, 0.060, abs(p.x) / k)) \
                 * (1.0 - _ss(0.010, 0.030, dist))
             d = (fine + mons) * w_t * k * amp
@@ -379,9 +720,6 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
                 continue
             n = (rot @ v.normal).normalized()
             if d > 0:
-                # The folds merge into the perineum rather than hanging below the pelvis:
-                # taper raised relief toward the posterior, and ease it on downward-facing skin
-                # so nothing protrudes into the gap between the thighs (visible from behind).
                 d *= (P["posterior_floor"] + (1.0 - P["posterior_floor"]) * _ss(-0.006, 0.020, t)) \
                     * (1.0 - P["underside_ease"] * _ss(0.55, 0.95, -n.z))
             v.co = inv @ (p + n * d)
@@ -391,11 +729,17 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
         bmesh.ops.smooth_vert(bm, verts=touched, factor=P["smooth_factor"],
                               use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
+    integrity_after = bmesh_integrity_snapshot(bm)
+    boundary_component_spatial_report(bm, mw, pelvis_region)
+    integrity_report = validate_sculpt_integrity(integrity_before, integrity_after)
+    integrity_report["sculpt_scale_factor"] = 1.0
+    integrity_report["requested_deformation_scale"] = float(deformation_scale)
     bm.to_mesh(skin.data)
     bm.free()
     skin.data.update()
     for poly in skin.data.polygons:
         poly.use_smooth = True
+    print("Female anatomy mesh integrity: " + json.dumps(integrity_report, sort_keys=True))
 
     def anchor(t_land):
         s = sA - t_land * k
@@ -411,6 +755,7 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     skin["anatomy_profile"] = "adult_female_integrated_skin"
     skin["review_status"] = "integrated_mesh_blockout_for_art_review"
     skin["anatomy_method"] = "surface_following_displacement_v2"
+    skin["anatomy_mesh_integrity"] = json.dumps(integrity_report, sort_keys=True)
     skin["anatomy_parts"] = ("mons,labia_majora,labia_minora,clitoral_hood,clitoral_glans,"
                              "urethral_meatus,vaginal_introitus,posterior_fourchette")
     skin["anatomy_hood_anchor"] = anchor(P["t_hood"] - 0.004)
@@ -418,7 +763,7 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     _FRAME.clear()
     _FRAME.update(line=line, arc=arc, sA=sA, k=k, P=P, hipline_z=hipline_z)
     print(f"Female anatomy v2: {moved} skin vertices displaced")
-    return skin
+    return integrity_report
 
 
 def _pigment_weights(t, x, P):
@@ -682,7 +1027,7 @@ def main():
     hipline_z = pelvis_landmark_from_leg_roots(armature, height)
     anatomy_z = hipline_z - height * 0.035
 
-    integrate_anatomy_into_skin(
+    integrity_report = integrate_anatomy_into_skin(
         skin, anatomy_z, width, height, args.deformation_scale,
         hipline_z=hipline_z, subdivision_plan_path=args.subdivision_plan
     )
@@ -713,6 +1058,19 @@ def main():
 
     output_path = os.path.abspath(args.output)
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    # Snapshot geometric connectivity before export. The GLB exporter may
+    # duplicate vertices at UV/material/normal seams, so compare welded
+    # geometric topology on both sides of the round-trip.
+    roundtrip_source_integrity = mesh_integrity_snapshot(
+        skin.data, weld_vertices=True, triangulate_faces=True
+    )
+    print(
+        "Pre-export near-degenerate triangle diagnostics: "
+        + json.dumps({
+            "count": roundtrip_source_integrity["near_degenerate_face_count"],
+            "samples": roundtrip_source_integrity["near_degenerate_face_samples"][:30],
+        }, sort_keys=True)
+    )
     bpy.ops.export_scene.gltf(
         filepath=output_path,
         export_format="GLB",
@@ -745,6 +1103,35 @@ def main():
     )
     if exported_skin is None:
         raise RuntimeError("Exported GLB re-import contains no identifiable skin mesh")
+    exported_integrity = mesh_integrity_snapshot(
+        exported_skin.data, weld_vertices=True, triangulate_faces=True
+    )
+    # The in-memory skin has already passed strict boundary/component
+    # comparisons before export. GLB import can partition a single skin into
+    # material/attribute primitives, so exact boundary-component counts are
+    # not stable across this serialization boundary. Still reject actual
+    # interior non-manifold edges and degenerate faces in the imported mesh.
+    for metric in ("non_manifold_interior_edges", "degenerate_faces"):
+        if exported_integrity[metric] > roundtrip_source_integrity[metric]:
+            raise RuntimeError(
+                "Exported GLB introduced skin mesh damage during round-trip: "
+                f"{metric} was {roundtrip_source_integrity[metric]}, "
+                f"now {exported_integrity[metric]}; "
+                f"imported edge samples: {exported_integrity.get('non_manifold_interior_edge_samples', [])}; "
+                f"degenerate face samples: {exported_integrity.get('degenerate_face_samples', [])}"
+            )
+    roundtrip_boundary_diagnostics = {
+        metric: {
+            "before": roundtrip_source_integrity[metric],
+            "after": exported_integrity[metric],
+        }
+        for metric in ("boundary_components", "boundary_loops",
+                       "boundary_irregular_degrees", "connected_face_components")
+    }
+    print(
+        "GLB round-trip boundary diagnostics (exporter may partition primitives): "
+        + json.dumps(roundtrip_boundary_diagnostics, sort_keys=True)
+    )
     exported_colour = next(
         (attribute for attribute in exported_skin.data.color_attributes
          if len(attribute.data) in (len(exported_skin.data.vertices), len(exported_skin.data.loops))),
@@ -778,6 +1165,8 @@ def main():
         "vertex_colour_export_mode": "ACTIVE",
         "anatomy_profile": original_anatomy_profile,
         "anatomy_method": original_anatomy_method,
+        "skin_mesh_integrity": integrity_report,
+        "exported_skin_mesh_integrity": exported_integrity,
         "anatomy_pigmented_vertex_count": original_pigmented_vertices,
         "clothing_operations": "not run",
     }
