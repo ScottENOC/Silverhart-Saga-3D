@@ -1,5 +1,8 @@
 class_name AraRuntimeGarmentGenerator
 extends RefCounted
+
+const LEATHER_ARMOUR_BUILDER = preload("res://scripts/garments/ara_runtime_leather_armour_builder.gd")
+const LEATHER_HEAD_BUILDER = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
 ## Builds equipped Ara clothing directly against the wearer's stored body GLB.
 ## No per-character garment GLBs or body-slider presets are involved.
 
@@ -43,7 +46,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]:
+		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -295,6 +298,24 @@ static func _build_garment_parts(
 			_append_mesh(output, skirt.get("waistband", {}), "waistband", garment_id, PackedFloat32Array(), appearance)
 			if output.size() - skirt_part_start != 2:
 				return _failure("Parametric skirt assembly omitted the skirt surface or waistband.")
+		"leather_armor":
+			var armour := LEATHER_ARMOUR_BUILDER.build(body, appearance)
+			if not armour.get("ok", false):
+				return armour
+			for armour_part_value in armour.get("parts", []):
+				if not armour_part_value is Dictionary:
+					return _failure("Leather armour builder returned an invalid component.")
+				var armour_part: Dictionary = armour_part_value
+				_append_mesh(output, armour_part.get("mesh", {}), String(armour_part.get("region", "cuirass")), garment_id, armour_part.get("skin_at", PackedFloat32Array()), appearance)
+		"leather_cap":
+			var cap := LEATHER_HEAD_BUILDER.build(body, appearance)
+			if not cap.get("ok", false):
+				return cap
+			for cap_part_value in cap.get("parts", []):
+				if not cap_part_value is Dictionary:
+					return _failure("Leather cap builder returned an invalid component.")
+				var cap_part: Dictionary = cap_part_value
+				_append_mesh(output, cap_part.get("mesh", {}), String(cap_part.get("region", "cap_crown")), garment_id, cap_part.get("skin_at", PackedFloat32Array()), appearance)
 	return {"ok": not output.is_empty()}
 
 

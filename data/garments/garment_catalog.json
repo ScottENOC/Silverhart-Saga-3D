@@ -988,7 +988,9 @@
       ],
       "layer_role": "outer",
       "layer_order": 30
-    }
+    },
+    {"id":"leather_armor","name":"Leather armour","item_id":"reinforced_leather_armor","garment_type":"armour","slot":"armour","wear_category":"unisex","garment_visual":"leather_armor","coverage_regions":["torso","hips","upperarm","lowerarm","lowerleg","foot"],"layer_role":"armour","layer_order":50,"npc_weight":0},
+    {"id":"leather_cap","name":"Leather cap","item_id":"leather_cap","garment_type":"armour","slot":"helmet","wear_category":"unisex","garment_visual":"leather_cap","coverage_regions":["head"],"layer_role":"armour","layer_order":60,"npc_weight":0}
   ],
   "recipes": {
     "open_lace_jersey_gusset": {
