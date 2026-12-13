@@ -522,7 +522,7 @@ static func _canonical_garment_wearer_id(wearer_id: String) -> String:
 			return "companion_reyna_fletcher"
 		"mirabel_quill", "companion_mirabel_quill":
 			return "companion_mirabel_quill"
-		"ser_aldric_thorne", "companion_ser_aldric_thorne":
+		"ser_aldric_thorne", "ser_aldric_thorne_human_male", "companion_ser_aldric_thorne":
 			return "companion_ser_aldric_thorne"
 	return wearer_id.to_lower().replace("-", "_")
 
