@@ -99,7 +99,7 @@ func _run() -> void:
 	_check(not bool(unknown_quest_result.get("ok", false)), "Saved quest state without a registered definition must fail closed rather than be silently discarded.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Unknown quest rejection must happen before mutating live characters.")
 	var malformed_map_cell_snapshot := snapshot.duplicate(true)
-	malformed_map_cell_snapshot["mutable_map_cells"] = {"1,1": {"walkable": "false"}}
+	malformed_map_cell_snapshot["mutable_map_cells"] = {"0|1,1": {"walkable": "false"}}
 	var malformed_map_cell_result: Dictionary = RESTORER.restore(simulation, malformed_map_cell_snapshot)
 	_check(not bool(malformed_map_cell_result.get("ok", false)), "Malformed mutable map-cell overrides must be rejected before restore.")
 	var malformed_loot_snapshot := snapshot.duplicate(true)
