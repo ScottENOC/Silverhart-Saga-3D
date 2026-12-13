@@ -32,11 +32,14 @@ func _run_tests() -> void:
 	assert(capital_stock.size() == 3, "Capital stores should carry three garment offers.")
 	var village_has_bra := false
 	var capital_has_bra := false
+	var capital_has_corset := false
 	for entry in village_stock:
 		village_has_bra = village_has_bra or String(entry.get("garment_id", "")).ends_with("_bra")
 	for entry in capital_stock:
 		capital_has_bra = capital_has_bra or String(entry.get("garment_id", "")).ends_with("_bra")
+		capital_has_corset = capital_has_corset or String(entry.get("garment_id", "")) == "corset"
 	assert(village_has_bra and capital_has_bra, "Both general stores should carry a bra on every stock refresh.")
+	assert(capital_has_corset, "Capital clothing shops should reserve a corset in every stock refresh.")
 	var refreshed_stock := CLOTHING.stock_for("wick_hallow", "village", 3.0 * WorldClock.SECONDS_PER_DAY)
 	assert(refreshed_stock.size() == 2 and int(refreshed_stock[0].get("refresh_index", -1)) == 1, "Village stock should refresh after three in-game days.")
 	for entry in village_stock + capital_stock:
