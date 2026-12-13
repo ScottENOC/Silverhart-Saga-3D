@@ -71,14 +71,28 @@ func _run() -> void:
 	root.add_child(material_free_prebake)
 	var appearance_changes := GarmentAppearance.apply_to(
 		[material_free_prebake],
-		{"regions": {"body": {"colour": "#080808", "opacity": 0.9}}},
+		{"colour": "#080808", "opacity": 0.9},
 		false
 	)
-	assert(appearance_changes == 1, "Material-free prebaked garment surface should receive its equipped appearance")
+	assert(appearance_changes == 1, "Material-free prebaked garment surface should receive a flat equipped appearance")
 	var prebaked_material := material_free_prebake.get_active_material(0) as StandardMaterial3D
 	assert(prebaked_material != null, "Material-free prebaked garment should receive a StandardMaterial3D")
 	assert(prebaked_material.albedo_color.is_equal_approx(Color("#080808", 0.9)), "Material-free prebaked garment should receive its item colour and opacity")
 	assert(prebaked_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "Translucent prebaked garment should enable alpha transparency")
+
+	var regional_prebake := MeshInstance3D.new()
+	regional_prebake.mesh = BoxMesh.new()
+	regional_prebake.set_meta("garment_region", "body")
+	root.add_child(regional_prebake)
+	var regional_changes := GarmentAppearance.apply_to(
+		[regional_prebake],
+		{"regions": {"body": {"colour": "#315A7D", "opacity": 0.65}}},
+		false
+	)
+	assert(regional_changes == 1, "Material-free prebaked garment should also support per-region appearance")
+	var regional_material := regional_prebake.get_active_material(0) as StandardMaterial3D
+	assert(regional_material != null and regional_material.albedo_color.is_equal_approx(Color("#315A7D", 0.65)), "Per-region tint and opacity should be applied to a material-free prebake")
+	assert(regional_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "Per-region translucent prebake should enable alpha transparency")
 	await process_frame
 	var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	assert(model != null, "Settlement NPC should use the shared Ara renderer")
