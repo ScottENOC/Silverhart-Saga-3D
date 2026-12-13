@@ -10,6 +10,8 @@ on:
       - "data/characters/hollowmere_npcs.json"
       - "data/characters/hollowmere_loadouts.json"
       - "art/characters/hollowmere/**"
+      - "art/characters/hollowmere/nix_sharpear.params.json"
+      - "art/characters/hollowmere/snik_fangtooth.params.json"
       - "art/characters/companions/**"
       - ".github/workflows/prebake-hollowmere-starting-garments.yml"
   workflow_dispatch:
