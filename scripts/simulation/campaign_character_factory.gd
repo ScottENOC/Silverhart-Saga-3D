@@ -3,6 +3,7 @@ extends RefCounted
 
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 const CAMPING_STARTING_GEAR = preload("res://scripts/simulation/camping_starting_gear.gd")
+const ARMOUR_APPEARANCE = preload("res://scripts/simulation/armour_appearance_service.gd")
 
 
 static func load_starting_loadouts() -> Dictionary:
@@ -113,6 +114,15 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 		if item.is_empty():
 			push_error("Unknown starting item '%s' for %s." % [item_id, state.id])
 			continue
+		if String(item.get("equipment_slot", "")) == "armour":
+			var faction_id := ""
+			for tag_value in state.tags:
+				var tag := String(tag_value)
+				if tag.begins_with("faction:"):
+					faction_id = tag.trim_prefix("faction:")
+					break
+			if not faction_id.is_empty():
+				item = ARMOUR_APPEARANCE.apply_faction_palette(item, faction_id)
 		if not state.add_inventory_item(item):
 			push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
 			continue

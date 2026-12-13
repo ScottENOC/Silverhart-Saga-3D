@@ -28,6 +28,7 @@ signal merchant_closed
 signal dev_teleport_reyna_requested
 signal dev_level_up_requested(class_id: String)
 signal dev_tailor_requested(garment_id: String, appearance: Dictionary)
+signal dev_armour_requested(appearance: Dictionary)
 signal tailor_commission_requested(garment_id: String, appearance: Dictionary)
 signal tailor_open_requested
 signal narrative_cutscene_choice_selected(choice: Dictionary)
@@ -286,6 +287,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dev_tailor_panel.name = "DevTailorPanel"
 	dev_tailor_panel.dev_free = true
 	dev_tailor_panel.commission_requested.connect(func(garment_id: String, appearance: Dictionary): dev_tailor_requested.emit(garment_id, appearance))
+	dev_tailor_panel.armour_created.connect(func(appearance: Dictionary): dev_armour_requested.emit(appearance))
 	layer.add_child(dev_tailor_panel)
 	campaign_tailor_panel = DEV_TAILOR_SCRIPT.new() as CampaignTailorPanel
 	campaign_tailor_panel.name = "CampaignTailorPanel"

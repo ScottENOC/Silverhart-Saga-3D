@@ -226,9 +226,9 @@ bind/68/name = &"AnatomyTip"
 bind/68/bone = -1
 bind/68/pose = Transform3D(1, -1.4669364e-23, -2.5494734e-24, -8.924257e-15, -0.17007409, 0.9854312, 8.577775e-15, -0.9854311, -0.17007396, 2.8049835e-16, 0.00016854699, 0.87163734)
 
-[node name="StartingOutfit_tavern_patron" type="Node3D" unique_id=1052787468]
+[node name="StartingOutfit_tavern_patron" type="Node3D" unique_id=304864993]
 
-[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=1178902535]
+[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=1785563972]
 visible = false
 mesh = SubResource("ArrayMesh_r7u33")
 skin = SubResource("Skin_seel4")

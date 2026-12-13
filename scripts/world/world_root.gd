@@ -186,6 +186,26 @@ func _on_campaign_tailor_commission_requested(garment_id: String, appearance: Di
 	])
 
 
+func _on_dev_armour_requested(appearance: Dictionary) -> void:
+	if not DEV_MODE_ACCESS.is_enabled() or simulation == null:
+		return
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return
+	var instance_id := "dev_armour:%s:%d" % [player.id, Time.get_ticks_usec()]
+	var item := ItemCatalog.create_instance("reinforced_leather_armor", instance_id)
+	if item.is_empty():
+		push_warning("Developer armour maker could not create the leather armour item.")
+		return
+	item["garment_visual"] = "leather_armor"
+	item["garment_appearance"] = appearance.duplicate(true)
+	if not player.add_inventory_item(item) or not player.equip_inventory_item(instance_id):
+		player.remove_inventory_item(instance_id)
+		push_warning("Developer armour maker could not equip the custom leather armour.")
+		return
+	if campaign_hud != null:
+		campaign_hud.show_social_notification("Developer armour maker created and equipped custom leather armour.")
+
 func _on_dev_tailor_requested(garment_id: String, appearance: Dictionary) -> void:
 	if not DEV_MODE_ACCESS.is_enabled() or simulation == null:
 		return
@@ -261,6 +281,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
 	campaign_hud.dev_level_up_requested.connect(_on_dev_level_up_requested)
 	campaign_hud.dev_tailor_requested.connect(_on_dev_tailor_requested)
+	campaign_hud.dev_armour_requested.connect(_on_dev_armour_requested)
 	campaign_hud.tailor_commission_requested.connect(_on_campaign_tailor_commission_requested)
 	campaign_hud.tailor_open_requested.connect(_on_campaign_tailor_open_requested)
 
