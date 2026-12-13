@@ -11,6 +11,9 @@ const NORMAL_OFFSET := 0.025
 
 
 static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictionary) -> Dictionary:
+	var total_started := Time.get_ticks_usec()
+	var timings_ms := {"caster_build": 0.0, "cup_sampling_and_surface": 0.0, "mesh_components": 0.0}
+	var stage_started := total_started
 	if body == null or body.face_sizes.is_empty():
 		return _failure("Bra requires a fitted Ara body surface.")
 	var fit_value: Variant = appearance.get("fit_sliders", {})
@@ -34,6 +37,8 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 	if not radial_result.get("ok", false):
 		return _failure(String(radial_result.get("error", "Could not build the radial chest caster.")))
 	var radial: AraRuntimeRadialCaster = radial_result.caster
+	timings_ms["caster_build"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	var skin := AraRuntimeBikiniTopGeometry._upper_skin(body)
 	var skin_points: Array[Vector3] = skin.get("points", [])
 	var skin_normals: Array[Vector3] = skin.get("normals", [])
@@ -151,6 +156,8 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 
 	if builds.size() != 2:
 		return _failure("Bra requires two fitted cups.")
+	timings_ms["cup_sampling_and_surface"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	var parts: Array[Dictionary] = []
 	for cup_build in builds:
 		var outer_result := AraRuntimeProjection.grid_mesh(cup_build.outer, 0.12)
@@ -189,10 +196,14 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 		if not straps.get("ok", false):
 			return straps
 		parts.append({"mesh": straps.mesh, "region": "straps"})
+	timings_ms["mesh_components"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	timings_ms["total"] = float(Time.get_ticks_usec() - total_started) / 1000.0
+	print("[AraBraGeometry] ", JSON.stringify(timings_ms))
 	return {
 		"ok": true,
 		"parts": parts,
 		"diagnostics": {
+			"timings_ms": timings_ms,
 			"coverage": coverage,
 			"padding_cm": padding_cm,
 			"support": support,
