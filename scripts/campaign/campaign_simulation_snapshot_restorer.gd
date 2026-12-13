@@ -6,11 +6,18 @@ extends RefCounted
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const CHARACTER_REGISTRY := preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const SAVE_SCHEMA := preload("res://scripts/save/campaign_save_schema.gd")
 
 
 static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "reason": "missing_simulation"}
+	var schema_result: Dictionary = SAVE_SCHEMA.validate_snapshot(data)
+	if not bool(schema_result.get("ok", false)):
+		return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
+	var preflight_result := _preflight_snapshot(simulation, data)
+	if not bool(preflight_result.get("ok", false)):
+		return preflight_result
 
 	simulation.reset_transient_combat_state()
 	var restored_states: Array[CharacterState] = []
@@ -30,7 +37,7 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 			var character_id := String(character_id_variant)
 			var diff: Variant = normalized_diffs[character_id_variant]
 			if not diff is Dictionary:
-				continue
+				return {"ok": false, "reason": "invalid_character_diff", "character_id": character_id}
 			var restored: CharacterState
 			if diff.has("__full_record"):
 				restored = CharacterState.from_dict(diff["__full_record"])
@@ -42,6 +49,8 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 				var merged := existing.to_dict()
 				merged.merge(diff, true)
 				restored = CharacterState.from_dict(merged)
+			if restored == null:
+				return {"ok": false, "reason": "invalid_character_record", "character_id": character_id}
 			restored.id = character_id
 			restored_states.append(restored)
 	var dynamic_records: Variant = data.get("dynamic_campaign_characters", {})
@@ -66,8 +75,9 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 		if simulation.get_character(character_id) != null or not (normalized_dynamic_records[character_id_value] is Dictionary):
 			continue
 		var dynamic_state := CharacterState.from_dict(normalized_dynamic_records[character_id_value])
-		if dynamic_state != null:
-			simulation.register_character(dynamic_state)
+		if dynamic_state == null:
+			return {"ok": false, "reason": "invalid_dynamic_character_record", "character_id": character_id}
+		simulation.register_character(dynamic_state)
 
 	# Older saves stored both a location-side roster and a simulation roster.
 	# Prefer the former for historical party ordering, then retain simulation-only
@@ -159,4 +169,99 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 			push_warning("Saved mutable world-object state was invalid and has been reset.")
 			simulation.world_objects = CampaignWorldObjectState.new()
 
+	return {"ok": true}
+
+
+static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -> Dictionary:
+	var staged_ids: Dictionary = {}
+	var diffs: Dictionary = data["character_diffs"]
+	for saved_id_value in diffs.keys():
+		var character_id := CHARACTER_REGISTRY.canonical_character_id(String(saved_id_value))
+		if staged_ids.has(character_id):
+			return {"ok": false, "reason": "duplicate_character_alias_state", "character_id": character_id}
+		var diff: Variant = diffs[saved_id_value]
+		if not diff is Dictionary:
+			return {"ok": false, "reason": "invalid_character_diff", "character_id": character_id}
+		var candidate: CharacterState
+		if diff.has("__full_record"):
+			if not diff["__full_record"] is Dictionary:
+				return {"ok": false, "reason": "invalid_character_record", "character_id": character_id}
+			var record: Dictionary = diff["__full_record"].duplicate(true)
+			record["id"] = character_id
+			candidate = CharacterState.from_dict(record)
+		else:
+			var existing := simulation.get_character(character_id)
+			if existing == null:
+				return {"ok": false, "reason": "unknown_base_character", "character_id": character_id}
+			var merged := existing.to_dict()
+			merged.merge(diff, true)
+			candidate = CharacterState.from_dict(merged)
+		if candidate == null:
+			return {"ok": false, "reason": "invalid_character_record", "character_id": character_id}
+		staged_ids[character_id] = true
+
+	var dynamic_records: Dictionary = data["dynamic_campaign_characters"]
+	for saved_id_value in dynamic_records.keys():
+		var character_id := CHARACTER_REGISTRY.canonical_character_id(String(saved_id_value))
+		if staged_ids.has(character_id) or simulation.get_character(character_id) != null:
+			continue
+		if not dynamic_records[saved_id_value] is Dictionary:
+			return {"ok": false, "reason": "invalid_dynamic_character", "character_id": character_id}
+		var dynamic_record: Dictionary = dynamic_records[saved_id_value].duplicate(true)
+		dynamic_record["id"] = character_id
+		var dynamic_state := CharacterState.from_dict(dynamic_record)
+		if dynamic_state == null:
+			return {"ok": false, "reason": "invalid_dynamic_character_record", "character_id": character_id}
+		staged_ids[character_id] = true
+
+	var party_ids: Array = data["party_member_ids"]
+	var seen_party: Dictionary = {}
+	for member_value in party_ids:
+		var member_id := CHARACTER_REGISTRY.canonical_character_id(String(member_value))
+		if seen_party.has(member_id):
+			continue
+		if simulation.get_character(member_id) == null and not staged_ids.has(member_id):
+			return {"ok": false, "reason": "unknown_party_member", "character_id": member_id}
+		seen_party[member_id] = true
+	var active_id := CHARACTER_REGISTRY.canonical_character_id(String(data["active_character_id"]))
+	var active_index := int(data["active_party_index"])
+	if active_index < 0 or active_index >= party_ids.size():
+		return {"ok": false, "reason": "active_party_index_out_of_range"}
+	if CHARACTER_REGISTRY.canonical_character_id(String(party_ids[active_index])) != active_id:
+		return {"ok": false, "reason": "active_character_party_mismatch"}
+
+	var weather_candidate := WorldWeatherState.new()
+	if not data["world_weather"].is_empty() and not weather_candidate.load_dict(data["world_weather"]):
+		return {"ok": false, "reason": "invalid_section", "section": "world_weather"}
+	var loot_candidate := WorldLootSystem.new()
+	if not data["world_loot"].is_empty() and not loot_candidate.from_dict(data["world_loot"]):
+		return {"ok": false, "reason": "invalid_section", "section": "world_loot"}
+	var camp_candidate := CampSimulation.new()
+	if not data["camp_simulation"].is_empty() and not camp_candidate.from_dict(data["camp_simulation"]):
+		return {"ok": false, "reason": "invalid_section", "section": "camp_simulation"}
+	var dwelling_candidate := CampaignDwellingState.new()
+	if not data["campaign_dwellings"].is_empty() and not dwelling_candidate.from_dict(data["campaign_dwellings"]):
+		return {"ok": false, "reason": "invalid_section", "section": "campaign_dwellings"}
+	var bond_candidate := CompanionBondState.new()
+	if not data["companion_bonds"].is_empty() and not bond_candidate.from_dict(data["companion_bonds"]):
+		return {"ok": false, "reason": "invalid_section", "section": "companion_bonds"}
+	var object_candidate := CampaignWorldObjectState.new()
+	if not data["world_objects"].is_empty() and not object_candidate.from_dict(data["world_objects"]):
+		return {"ok": false, "reason": "invalid_section", "section": "world_objects"}
+	for location_id_value in data["multistory_locations"]:
+		if String(location_id_value).strip_edges().is_empty() or not data["multistory_locations"][location_id_value] is Dictionary:
+			return {"ok": false, "reason": "invalid_multistory_location_record", "location_id": String(location_id_value)}
+	for order in data["clothing_orders"]:
+		if not order is Dictionary:
+			return {"ok": false, "reason": "invalid_clothing_order"}
+
+	var staged_simulation := WorldSimulation.new()
+	staged_simulation.campaign_journal.load_dict(data["campaign_journal"])
+	if not PERSISTENT_RELATIONSHIP_STORE.restore(staged_simulation, data["persistent_character_relationships"]):
+		staged_simulation.free()
+		return {"ok": false, "reason": "invalid_section", "section": "persistent_character_relationships"}
+	if not COMPANION_RUNTIME_STORE.restore(staged_simulation, data["companion_campaign_runtime"]):
+		staged_simulation.free()
+		return {"ok": false, "reason": "invalid_section", "section": "companion_campaign_runtime"}
+	staged_simulation.free()
 	return {"ok": true}

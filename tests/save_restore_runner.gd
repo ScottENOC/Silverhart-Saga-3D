@@ -62,7 +62,7 @@ func _run() -> void:
 	}
 
 	var snapshot := {
-		"schema_version": 1,
+		"schema_version": 2,
 		"location": "Save/Restore Integration Test",
 		"player_profile": profile,
 		"character_diffs": saved_character_diffs,
@@ -70,20 +70,35 @@ func _run() -> void:
 			"companion_wren_talbot": {"hairColor": "#123456"}
 		},
 		"party_member_ids": ["player"],
-		"simulation_party_member_ids": ["player"],
 		"active_character_id": "player",
 		"active_party_index": 0,
+		"active_multistory_location_id": "",
 		"clock": clock_data,
+		"world_weather": {},
 		"campaign_journal": journal_data,
+		"persistent_character_relationships": {},
+		"companion_campaign_runtime": {},
 		"wilderness_resources": resource_data,
 		"multistory_locations": multistory_locations,
+		"buildings": {},
+		"camp_simulation": {},
+		"world_loot": {},
+		"world_objects": {},
+		"companion_bonds": {},
+		"campaign_dwellings": {},
+		"clothing_orders": [],
+		"clothing_sold_stock": {},
+		"dynamic_campaign_characters": {},
 		"world_flags": {
 			"ambient_security": 3,
 			"shakedown_started": true,
 			"shakedown_resolved": true,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
 			"farm_wolves_spawned": true,
 			"farm_wolves_retry_armed": false,
-			"wilderness_steps_since_spawn": 4
+			"wilderness_steps_since_spawn": 4,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
 		},
 		"camera": {
 			"zoom_distance": 22.0,
