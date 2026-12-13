@@ -11,11 +11,11 @@
     },
     "aldric.glb": {
       "character": "Ser Aldric Thorne",
-      "workflow_run": 48180267313,
-      "build": 264,
-      "source_commit": "16941e78a89e89568f80bc5222bcd1c182dcf5a7",
-      "size_bytes": 32492740,
-      "sha256": "dc0d29fb624614bec6354c2c760afe92adf9f6c1a83ea532a80420d914529be7"
+      "workflow_run": 49170829255,
+      "build": 265,
+      "source_commit": "ce72899c0b81b74fa2b2b4d2faa4118246ddbfd3",
+      "size_bytes": 34845892,
+      "sha256": "7f09aed50614239a92dd329ac2990bca6a46cef56366a443498a8e9e53c3b151"
     },
     "dagna.glb": {
       "character": "Dagna Stoneward",
