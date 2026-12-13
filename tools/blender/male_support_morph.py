@@ -1,12 +1,10 @@
 """Pouch-support shape for adult male anatomy (pure Python, no bpy).
 
-Blender axes: Z up, character faces -Y. The map reduces forward projection
-and raises the lower contour while preserving the attachment edge. The
-stronger tuck keeps the supported anatomy inside the briefs' front gusset.
+Blender axes: Z up, character faces -Y. The map applies a moderate support shape while preserving the attachment edge. Garment clearance is handled by the briefs pouch geometry, not by aggressively deforming anatomy.
 """
 
-DEPTH_SQUASH = 0.52
-LIFT = 0.32
+DEPTH_SQUASH = 0.32
+LIFT = 0.18
 SPREAD = 0.06
 FALLOFF = 0.35
 
