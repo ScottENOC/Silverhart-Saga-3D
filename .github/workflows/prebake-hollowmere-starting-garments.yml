@@ -23,7 +23,9 @@ concurrency:
 
 jobs:
   prebake:
-    if: ${{ github.actor != 'github-actions[bot]' }}
+    # This bake is deterministic and idempotent. Allow bot-authored PR updates
+    # (for example, the separate Wren bra bake) to trigger it; the generated
+    # output commit causes at most one follow-up no-op run.
     name: Generate and verify all authored NPC starting outfits
     runs-on: ubuntu-24.04
     timeout-minutes: 90
