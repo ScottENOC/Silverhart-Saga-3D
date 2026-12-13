@@ -79,6 +79,9 @@ jobs:
           for key, folder in (("nix_sharpear", "nix"), ("snik_fangtooth", "snik")):
               params = json.loads(Path(f"art/characters/hollowmere/{key}.params.json").read_text())
               params["ageYears"] = 30
+              # Ara's character schema caps seeds at 1,000,000,000;
+              # legacy in-game profiles may use a wider integer range.
+              params["seed"] = int(params.get("seed", 0)) % 1_000_000_001
               params.pop("age", None)
               profile = {
                   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
