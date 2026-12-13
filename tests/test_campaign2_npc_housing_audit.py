@@ -29,8 +29,14 @@ class Campaign2NpcHousingAuditTests(unittest.TestCase):
         self.assertEqual(summary["family_relationship_record_rows"], 0)
         self.assertEqual(summary["schedule_record_rows"], 0)
         self.assertEqual(summary["bed_assignment_rows"], 0)
-        self.assertEqual(report["persistence_boundary"]["save_schema_version"], 2)
-        self.assertFalse(report["persistence_boundary"]["save_schema_changed"])
+        persistence = report["persistence_boundary"]
+        self.assertEqual(persistence["save_schema_version"], 2)
+        self.assertFalse(persistence["save_schema_changed"])
+        self.assertEqual(persistence["snapshot_section"], "campaign_dwellings")
+        self.assertEqual(persistence["simulation_owner"], "WorldSimulation.campaign_dwellings")
+        self.assertIn("residents", persistence["existing_persisted_fields"])
+        self.assertIn("resident_schedule_for", persistence["schedule_model"])
+        self.assertIn("Do not create a parallel", persistence["reason"])
 
     def _fixture(self, settlement_npcs=None, interior_actors=None, beds=None):
         return (
