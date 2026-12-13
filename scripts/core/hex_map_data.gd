@@ -63,7 +63,12 @@ func apply_persistent_cell_override(hex: Vector2i) -> bool:
 
 func apply_persistent_cell_overrides() -> void:
 	for key_value in persistent_cell_overrides:
-		var coordinates := String(key_value).split(",")
+		var key_parts := String(key_value).split("|")
+		if key_parts.size() != 2 or not key_parts[0].is_valid_int():
+			continue
+		if int(key_parts[0]) != active_floor:
+			continue
+		var coordinates := key_parts[1].split(",")
 		if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
 			continue
 		apply_persistent_cell_override(Vector2i(int(coordinates[0]), int(coordinates[1])))
@@ -77,9 +82,10 @@ func restore_persistent_cell_overrides(data: Dictionary) -> bool:
 	var validated: Dictionary = {}
 	for key_value in data:
 		var key := String(key_value)
-		var coordinates := key.split(",")
+		var key_parts := key.split("|")
+		var coordinates: PackedStringArray = key_parts[1].split(",") if key_parts.size() == 2 else PackedStringArray()
 		var changes: Variant = data[key_value]
-		if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
+		if key_parts.size() != 2 or not key_parts[0].is_valid_int() or coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
 			return false
 		if not changes is Dictionary or changes.is_empty() or not _valid_persistent_cell_changes(changes):
 			return false
@@ -109,8 +115,8 @@ func _valid_persistent_cell_changes(changes: Dictionary) -> bool:
 	return true
 
 
-static func _cell_key(hex: Vector2i) -> String:
-	return "%d,%d" % [hex.x, hex.y]
+func _cell_key(hex: Vector2i) -> String:
+	return "%d|%d,%d" % [active_floor, hex.x, hex.y]
 
 
 func set_walkable(hex: Vector2i, walkable: bool) -> bool:
