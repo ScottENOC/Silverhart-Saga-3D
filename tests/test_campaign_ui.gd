@@ -261,9 +261,11 @@ func _test_character_portrait_renderer() -> void:
 	# SubViewport is being destroyed and emit a fatal null-material engine error.
 	if renderer._viewport != null:
 		renderer._viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	await process_frame
-	renderer.queue_free()
-	source.queue_free()
+	# Free the isolated renderer synchronously: queue_free() yields to the
+	# SceneTree and can let the headless dummy renderer process one last frame
+	# against materials being torn down.
+	renderer.free()
+	source.free()
 	await process_frame
 
 
