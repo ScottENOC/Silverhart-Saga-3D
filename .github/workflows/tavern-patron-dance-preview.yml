@@ -1,0 +1,61 @@
+name: Tavern patron upper-body dance preview
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tests/capture_tavern_patron_dance.gd"
+      - ".github/workflows/tavern-patron-dance-preview.yml"
+      - "scripts/posing/**"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "art/characters/hollowmere/tavern_patron.glb"
+      - "art/characters/ara_runtime/ara_person_benchmark.glb"
+  push:
+    branches: ["test/**"]
+    paths:
+      - "tests/capture_tavern_patron_dance.gd"
+      - ".github/workflows/tavern-patron-dance-preview.yml"
+      - "scripts/posing/**"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "art/characters/hollowmere/tavern_patron.glb"
+      - "art/characters/ara_runtime/ara_person_benchmark.glb"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-dance:
+    name: Render real-Ara tavern patron dance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Install virtual display and GIF encoder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg
+      - name: Import project and GLB assets
+        run: godot --headless --path . --editor --quit
+      - name: Render dance frames and validate pose stack
+        env:
+          GODOT_SILENCE_ROOT_WARNING: "1"
+        run: |
+          xvfb-run -a godot --path . --rendering-method gl_compatibility --fixed-fps 24 --script res://tests/capture_tavern_patron_dance.gd
+      - name: Assemble looping GIF
+        run: |
+          mkdir -p artifacts
+          ffmpeg -y -framerate 24 -i "artifacts/tavern_patron_dance_frames/frame_%04d.png" -vf "fps=16,scale=640:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer" -loop 0 artifacts/tavern-patron-upper-body-dance.gif
+      - name: Upload dance GIF and raw frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: tavern-patron-upper-body-dance
+          path: |
+            artifacts/tavern-patron-upper-body-dance.gif
+            artifacts/tavern_patron_dance_frames/
+          if-no-files-found: error
