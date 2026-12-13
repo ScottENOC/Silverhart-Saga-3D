@@ -63,6 +63,14 @@ jobs:
         run: chmod +x "$(command -v godot)"
       - name: Import the project
         run: godot --headless --editor --path . --quit
+      # Keep fast parser checks ahead of expensive live-body generation tests.
+      # A parser failure in any new builder should fail immediately with its own diagnostic.
+      - name: Parse live leather armour and cap builders
+        run: |
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_armour_params.gd
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_params.gd
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_armour_builder.gd
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_builder.gd
       - name: Parse native Ara top builder in isolation
         run: godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_top_builder.gd
       - name: Test native Ara top builder on live Wren body
@@ -85,10 +93,6 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_projection.gd
       - name: Test native fitted shell construction and hems
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_shell_geometry.gd
-      - name: Parse live leather armour and cap builders
-        run: |
-          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_armour_builder.gd
-          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_builder.gd
       - name: Test unified live leather armour and helmet components
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_leather_armour.gd
       - name: Test native radial garment casting and nearest-surface projection
