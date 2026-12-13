@@ -428,6 +428,9 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 
 ## Render the actual equipped item instances from CharacterState.
 func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
+	var profile_garment_startup := not has_meta("ara_startup_garment_profile_emitted")
+	var garment_profile_started_usec := Time.get_ticks_usec()
+	var garment_profile_stage_started_usec := garment_profile_started_usec
 	_last_equipped_item_data = equipped_item_data.duplicate(true)
 	var hide_npc_outer := false
 	var hide_npc_underwear := false
@@ -484,6 +487,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		body_shape_signature = ""
 	if previous_body_shape_signature != body_shape_signature and has_meta("ara_runtime_garment_fitting_cache"):
 		remove_meta("ara_runtime_garment_fitting_cache")
+	if profile_garment_startup:
+		print("[GarmentStartupProfile] character=%s stage=body_shaping ms=%.2f" % [character_id, float(Time.get_ticks_usec() - garment_profile_stage_started_usec) / 1000.0])
+	garment_profile_stage_started_usec = Time.get_ticks_usec()
 
 	# Reset previous attachments first. A failed/missing replacement must never
 	# hide the source garment and leave a character naked.
@@ -540,6 +546,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if generated_batch.has("diagnostics"):
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 
+	if profile_garment_startup:
+		print("[GarmentStartupProfile] character=%s stage=geometry_generation ms=%.2f runtime_requests=%d" % [character_id, float(Time.get_ticks_usec() - garment_profile_stage_started_usec) / 1000.0, runtime_requests.size()])
+	garment_profile_stage_started_usec = Time.get_ticks_usec()
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		var appearance: Variant = garment_appearances.get(garment_id, {})
@@ -585,6 +594,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					_set_modular_surface_visible(mesh_instance, surface, false)
 					mesh_instance.set_meta(hidden_key, true)
 
+	if profile_garment_startup:
+		print("[GarmentStartupProfile] character=%s stage=attachment_materials_and_source_visibility ms=%.2f" % [character_id, float(Time.get_ticks_usec() - garment_profile_stage_started_usec) / 1000.0])
 	equipment_prop_ids = {
 		"weapon": _weapon_prop_id(weapon_id),
 		"offhand": "round_shield" if offhand_id == "wooden_shield" else ("kite_shield" if offhand_id == "bulwark_shield" else ""),
@@ -595,6 +606,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for slot in equipment_prop_ids:
 		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
 	refresh_portrait()
+	if profile_garment_startup:
+		print("[GarmentStartupProfile] character=%s stage=total ms=%.2f garments=%d" % [character_id, float(Time.get_ticks_usec() - garment_profile_started_usec) / 1000.0, visible_garments.size()])
+		set_meta("ara_startup_garment_profile_emitted", true)
 
 
 static func _safe_text(value: Variant, fallback: String = "") -> String:
