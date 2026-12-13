@@ -135,17 +135,19 @@
     },
     "deepholds_trader": {
       "name": "Ingra Silvertongue",
-      "title": "Armourer",
+      "title": "Keeper of the Vault",
       "dialogue_id": "deepholds_trader",
       "stock_mode": "unlimited",
       "item_ids": [
+        "sword",
+        "axe",
         "reinforced_leather_armor",
         "medium_armor",
         "heavy_armor",
-        "nasal_helm",
-        "wooden_shield"
+        "wooden_shield",
+        "nasal_helm"
       ],
-      "source": "Silverhart armourer stock"
+      "source": "Hex-crpg campaign2DwarfTrader shop inventory, plus reinforced leather armour"
     }
   }
 }
