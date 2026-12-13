@@ -194,6 +194,19 @@ static func attach_equipped_garments(
 	}
 
 
+## Data-only geometry entry point for background garment preparation. The caller must
+## pass an AraRuntimeBody and skin source assembled on the main thread. This method
+## must remain free of SceneTree, Node, Mesh and Resource access.
+static func build_garment_parts(
+	body: AraRuntimeBody,
+	body_variant: String,
+	garment_id: String,
+	appearance: Dictionary,
+	output: Array[Dictionary]
+) -> Dictionary:
+	return _build_garment_parts(body, body_variant, garment_id, appearance, output)
+
+
 static func _build_garment_parts(
 	body: AraRuntimeBody,
 	body_variant: String,
