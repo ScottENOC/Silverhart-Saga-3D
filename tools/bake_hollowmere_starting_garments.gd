@@ -141,16 +141,23 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		fitting_cache
 	)
 	var generation_ms := float(Time.get_ticks_usec() - generation_started) / 1000.0
-	if not generated.get("ok", false):
+	var attachments: Dictionary = generated.get("attachments", {})
+	if attachments.is_empty():
+		# No currently supported starting garment could be baked for this actor.
+		# This is a valid partial-coverage result: keep the existing runtime path
+		# available and continue baking the rest of the authored NPC population.
 		actor.queue_free()
 		await process_frame
-		return _failure(String(generated.get("error", "Native garment generator failed.")))
-	var attachments: Dictionary = generated.get("attachments", {})
+		print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify({
+			"character": character_id,
+			"reason": String(generated.get("error", "No supported starting garment geometry was produced.")),
+			"runtime_fallback_garments": runtime_requests.keys()
+		}))
+		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no supported starting garments could be prebaked"}
+	var deferred_garments: Array[String] = []
 	for garment_id in runtime_requests:
 		if not attachments.has(garment_id):
-			actor.queue_free()
-			await process_frame
-			return _failure("Native garment generator omitted starting garment: " + garment_id)
+			deferred_garments.append(String(garment_id))
 
 	var baked_root := Node3D.new()
 	baked_root.name = "StartingOutfit_" + character_id
@@ -245,22 +252,22 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	var production_apply_ms := float(Time.get_ticks_usec() - production_apply_started_usec) / 1000.0
 	var total_character_ms := float(Time.get_ticks_usec() - character_started_usec) / 1000.0
 	_total_actor_setup_ms += configure_ms + production_apply_ms
-	for garment_id in runtime_requests:
+	for garment_id in garment_manifest:
 		var loaded_attachments: Array = actor.garment_attachments.get(garment_id, [])
 		if loaded_attachments.is_empty():
 			actor.queue_free()
 			await process_frame
-			return _failure("Production actor failed to attach starting garment " + garment_id)
+			return _failure("Production actor failed to attach prebaked starting garment " + garment_id)
 		for mesh_value in loaded_attachments:
 			var mesh := mesh_value as MeshInstance3D
 			if mesh == null or mesh.mesh == null or mesh.skin == null:
 				actor.queue_free()
 				await process_frame
-				return _failure("Production actor attached an invalid or unskinned mesh for " + garment_id)
+				return _failure("Production actor attached an invalid or unskinned prebaked mesh for " + garment_id)
 			if not String(mesh.name).begins_with("Prebaked_") and not String(mesh.name).begins_with("PrebakedWrenBra_"):
 				actor.queue_free()
 				await process_frame
-				return _failure("Production actor used runtime generation instead of a prebake for %s: %s" % [garment_id, mesh.name])
+				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh.name])
 
 	actor.queue_free()
 	await process_frame
@@ -271,6 +278,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"character": character_id,
 		"body": model_path,
 		"garments": garment_manifest.keys(),
+		"runtime_fallback_garments": deferred_garments,
 		"mesh_parts": character_mesh_parts,
 		"generation_ms": generation_ms,
 		"configure_ms": configure_ms,
