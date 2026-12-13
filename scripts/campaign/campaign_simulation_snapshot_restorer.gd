@@ -7,6 +7,7 @@ const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persist
 const CHARACTER_REGISTRY := preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const SAVE_SCHEMA := preload("res://scripts/save/campaign_save_schema.gd")
+const QUEST_REGISTRY := preload("res://scripts/quests/campaign_quest_registry.gd")
 
 
 static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary:
@@ -143,8 +144,8 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 				simulation.clothing_orders.append(order.duplicate(true))
 
 	var journal_data: Variant = data.get("campaign_journal", {})
-	if journal_data is Dictionary:
-		simulation.campaign_journal.load_dict(journal_data)
+	if journal_data is Dictionary and not simulation.campaign_journal.load_dict(journal_data):
+		return {"ok": false, "reason": "invalid_section", "section": "campaign_journal"}
 	var persistent_relationship_data: Variant = data.get("persistent_character_relationships", {})
 	if persistent_relationship_data is Dictionary:
 		if not PERSISTENT_RELATIONSHIP_STORE.restore(simulation, persistent_relationship_data):
@@ -255,8 +256,14 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 		if not order is Dictionary:
 			return {"ok": false, "reason": "invalid_clothing_order"}
 
+	var journal_validation := simulation.campaign_journal.validate_dict(data["campaign_journal"])
+	if not bool(journal_validation.get("ok", false)):
+		return {"ok": false, "reason": "invalid_section", "section": "campaign_journal", "validation": journal_validation}
 	var staged_simulation := WorldSimulation.new()
-	staged_simulation.campaign_journal.load_dict(data["campaign_journal"])
+	QUEST_REGISTRY.register_definitions(staged_simulation)
+	if not staged_simulation.campaign_journal.load_dict(data["campaign_journal"]):
+		staged_simulation.free()
+		return {"ok": false, "reason": "invalid_section", "section": "campaign_journal"}
 	if not PERSISTENT_RELATIONSHIP_STORE.restore(staged_simulation, data["persistent_character_relationships"]):
 		staged_simulation.free()
 		return {"ok": false, "reason": "invalid_section", "section": "persistent_character_relationships"}
