@@ -4,6 +4,7 @@ extends RefCounted
 ## Exact triangle tests; no nearest-vertex approximation.
 
 var _triangles: Array[Dictionary] = []
+var _bvh: Dictionary = {}
 
 static func build(body: AraRuntimeBody, keep_faces: Callable) -> Dictionary:
 	if body == null or not keep_faces.is_valid():
@@ -17,45 +18,120 @@ static func build(body: AraRuntimeBody, keep_faces: Callable) -> Dictionary:
 		if bool(keep_faces.call(face)):
 			var a := body.p(int(body.face_verts[cursor]))
 			for corner in range(1, count - 1):
-				caster._triangles.append({"a": a, "b": body.p(int(body.face_verts[cursor + corner])), "c": body.p(int(body.face_verts[cursor + corner + 1])), "face": face})
-		cursor += count
+				var b := body.p(int(body.face_verts[cursor + corner]))
+				var c := body.p(int(body.face_verts[cursor + corner + 1]))
+				var minimum := Vector3(minf(a.x, minf(b.x, c.x)), minf(a.y, minf(b.y, c.y)), minf(a.z, minf(b.z, c.z)))
+				var maximum := Vector3(maxf(a.x, maxf(b.x, c.x)), maxf(a.y, maxf(b.y, c.y)), maxf(a.z, maxf(b.z, c.z)))
+				caster._triangles.append({
+					"a": a, "b": b, "c": c, "face": face,
+					"min": minimum, "max": maximum, "center": (minimum + maximum) * 0.5
+				})
 	if caster._triangles.is_empty():
 		return _failure("Radial caster face filter selected no triangles.")
+	caster._bvh = _build_bvh(caster._triangles.duplicate())
+	if caster._bvh.is_empty():
+		return _failure("Radial caster spatial index could not be built.")
 	return {"ok": true, "caster": caster}
+
 
 func hit(origin: Vector3, direction: Vector3) -> Dictionary:
 	if direction.length_squared() < 1.0e-18:
 		return {}
-	var best_t := 0.0
-	var best: Dictionary = {}
-	for triangle in _triangles:
-		var a: Vector3 = triangle.a
-		var b: Vector3 = triangle.b
-		var c: Vector3 = triangle.c
-		var edge1 := b - a
-		var edge2 := c - a
-		var pvec := direction.cross(edge2)
-		var determinant := edge1.dot(pvec)
-		if absf(determinant) < 1.0e-12:
+	var best := {"distance": 0.0, "hit": {}}
+	_visit_ray_node(origin, direction, _bvh, best)
+	return best.hit
+
+
+static func _build_bvh(triangles: Array) -> Dictionary:
+	if triangles.is_empty():
+		return {}
+	var minimum := Vector3(INF, INF, INF)
+	var maximum := Vector3(-INF, -INF, -INF)
+	for triangle in triangles:
+		minimum = minimum.min(triangle.min)
+		maximum = maximum.max(triangle.max)
+	if triangles.size() <= 8:
+		return {"min": minimum, "max": maximum, "triangles": triangles}
+	var extent := maximum - minimum
+	var axis := 0
+	if extent.y > extent.x and extent.y >= extent.z:
+		axis = 1
+	elif extent.z > extent.x and extent.z > extent.y:
+		axis = 2
+	triangles.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.center[axis] < b.center[axis]
+	)
+	var middle := triangles.size() / 2
+	return {
+		"min": minimum, "max": maximum,
+		"left": _build_bvh(triangles.slice(0, middle)),
+		"right": _build_bvh(triangles.slice(middle))
+	}
+
+
+static func _visit_ray_node(origin: Vector3, direction: Vector3, node: Dictionary, best: Dictionary) -> void:
+	if node.is_empty() or not _ray_intersects_bounds(origin, direction, node):
+		return
+	if node.has("triangles"):
+		for triangle in node.triangles:
+			var a: Vector3 = triangle.a
+			var b: Vector3 = triangle.b
+			var c: Vector3 = triangle.c
+			var edge1 := b - a
+			var edge2 := c - a
+			var pvec := direction.cross(edge2)
+			var determinant := edge1.dot(pvec)
+			if absf(determinant) < 1.0e-12:
+				continue
+			var inverse := 1.0 / determinant
+			var tvec := origin - a
+			var u := tvec.dot(pvec) * inverse
+			if u < 0.0 or u > 1.0:
+				continue
+			var qvec := tvec.cross(edge1)
+			var v := direction.dot(qvec) * inverse
+			if v < 0.0 or u + v > 1.0:
+				continue
+			var distance := edge2.dot(qvec) * inverse
+			# Preserve the original caster semantics: choose the farthest
+			# forward-facing intersection, not the first triangle encountered.
+			if distance <= float(best.distance):
+				continue
+			var normal := edge1.cross(edge2).normalized()
+			if normal.dot(direction) < 0.0:
+				normal = -normal
+			best.distance = distance
+			best.hit = {"p": origin + direction * distance, "n": normal, "face": int(triangle.face), "distance": distance}
+		return
+	var left: Dictionary = node.get("left", {})
+	var right: Dictionary = node.get("right", {})
+	_visit_ray_node(origin, direction, left, best)
+	_visit_ray_node(origin, direction, right, best)
+
+
+static func _ray_intersects_bounds(origin: Vector3, direction: Vector3, bounds: Dictionary) -> bool:
+	var minimum: Vector3 = bounds.min
+	var maximum: Vector3 = bounds.max
+	var near_t := -INF
+	var far_t := INF
+	for axis in range(3):
+		var ray := direction[axis]
+		var position := origin[axis]
+		if absf(ray) < 1.0e-10:
+			if position < minimum[axis] or position > maximum[axis]:
+				return false
 			continue
-		var inverse := 1.0 / determinant
-		var tvec := origin - a
-		var u := tvec.dot(pvec) * inverse
-		if u < 0.0 or u > 1.0:
-			continue
-		var qvec := tvec.cross(edge1)
-		var v := direction.dot(qvec) * inverse
-		if v < 0.0 or u + v > 1.0:
-			continue
-		var distance := edge2.dot(qvec) * inverse
-		if distance <= best_t:
-			continue
-		best_t = distance
-		var normal := edge1.cross(edge2).normalized()
-		if normal.dot(direction) < 0.0:
-			normal = -normal
-		best = {"p": origin + direction * distance, "n": normal, "face": int(triangle.face), "distance": distance}
-	return best
+		var first := (minimum[axis] - position) / ray
+		var second := (maximum[axis] - position) / ray
+		if first > second:
+			var swap := first
+			first = second
+			second = swap
+		near_t = maxf(near_t, first)
+		far_t = minf(far_t, second)
+		if far_t < near_t:
+			return false
+	return far_t > maxf(near_t, 0.0)
 
 func nearest(point: Vector3) -> Dictionary:
 	var best_distance := INF
