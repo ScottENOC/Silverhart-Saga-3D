@@ -180,6 +180,34 @@ func _run() -> void:
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		var player_slider := float(player_fit_sliders.get(slider_name, -1.0))
 		_check(player_slider >= 0.4 and player_slider <= 0.7, "Unspecified player brief slider %s should use the procedural 0.4–0.7 range" % slider_name)
+
+	var shared_female_start := PLAYER_CREATION.create_player_state({
+		"name": "Shared Fit Baseline",
+		"body_variant": "female",
+		"gender_presentation": "Feminine"
+	}, "shared_start_fit_test", Vector2i(8, 1))
+	var male_player_start := PLAYER_CREATION.create_player_state({
+		"name": "Male Starter",
+		"body_variant": "male",
+		"gender_presentation": "Masculine"
+	}, "shared_start_fit_test", Vector2i(9, 1))
+	var male_player_bottom: Dictionary = male_player_start.equipped_item_data.get("underBottom", {})
+	var male_player_appearance: Dictionary = male_player_bottom.get("garment_appearance", {})
+	var male_player_fit: Dictionary = male_player_appearance.get("fit_sliders", {})
+	var female_player_fit: Dictionary = shared_female_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
+	_check(String(male_player_bottom.get("garment_style_id", "")) == "bikini_bottom", "Male player should start with the same fitted briefs style as female player")
+	_check(is_equal_approx(float(male_player_fit.get("back_coverage", -1.0)), float(female_player_fit.get("back_coverage", -1.0)) + 0.15), "Male player starting briefs should add exactly 0.15 rear coverage")
+	_check(String(male_player_appearance.get("material_id", "")) == String(shared_female_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("material_id", "")), "Male player starting briefs should retain the same baseline fabric selection")
+
+	var aldric := CharacterState.new("ser_aldric_thorne", "Ser Aldric Thorne", Vector2i.ZERO)
+	aldric.race = "human"
+	aldric.gender_presentation = "Masculine"
+	aldric.tags.append("garment_identity:companion_ser_aldric_thorne")
+	var aldric_profile := {"race": "human", "params": {"gender": 1, "top": "long_tunic", "bottom": "trousers"}}
+	NpcGarmentAllocator.apply_to_state(aldric, aldric_profile)
+	var aldric_briefs: Dictionary = aldric.equipped_item_data.get("underBottom", {})
+	_check(String(aldric_briefs.get("garment_style_id", "")) == "bikini_bottom", "Aldric should receive the shared fitted briefs style")
+	_check(String(aldric_briefs.get("garment_appearance", {}).get("colour_id", "")) == "white", "Aldric should receive white briefs")
 	_check(String(player_start.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt" and String(player_start.equipped_item_data.get("shirt", {}).get("garment_appearance", {}).get("colour", "")) == "#777777", "Main character should start wearing a grey shirt")
 	_check(not player_start.equipped_item_data.has("pants") and player_start.equipped_item_data.has("skirt") and not player_start.equipped_item_data.has("armour"), "Unequipped pants and armour must not be visually equipped on the starting player")
 	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
