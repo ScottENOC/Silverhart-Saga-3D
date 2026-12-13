@@ -980,7 +980,7 @@
       "params": {
         "seed": 1094319253,
         "gender": 1,
-        "age": 0.28,
+        "age": 0.5,
         "muscle": 0.38,
         "weight": 0.3,
         "height": 0.25,
@@ -1326,7 +1326,7 @@
       "params": {
         "seed": 1400925785,
         "gender": 1,
-        "age": 0.24,
+        "age": 0.5,
         "muscle": 0.35,
         "weight": 0.28,
         "height": 0.22,
