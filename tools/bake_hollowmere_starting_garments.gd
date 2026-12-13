@@ -151,7 +151,9 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify({
 			"character": character_id,
 			"reason": String(generated.get("error", "No supported starting garment geometry was produced.")),
-			"runtime_fallback_garments": runtime_requests.keys()
+			"runtime_fallback_garments": runtime_requests.keys(),
+			"runtime_fallback_errors": generated.get("errors", {}),
+			"generator_diagnostics": generated.get("diagnostics", {})
 		}))
 		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no supported starting garments could be prebaked"}
 	var deferred_garments: Array[String] = []
@@ -279,6 +281,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"body": model_path,
 		"garments": garment_manifest.keys(),
 		"runtime_fallback_garments": deferred_garments,
+		"runtime_fallback_errors": _errors_for_garments(generated.get("errors", {}), deferred_garments),
 		"mesh_parts": character_mesh_parts,
 		"generation_ms": generation_ms,
 		"configure_ms": configure_ms,
@@ -287,6 +290,17 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"timings_ms": generated.get("diagnostics", {}).get("timings_ms", {})
 	}))
 	return {"ok": true, "character": character_id, "garments": garment_manifest.size(), "mesh_parts": character_mesh_parts}
+
+
+func _errors_for_garments(errors_value: Variant, garment_ids: Array[String]) -> Dictionary:
+	if not errors_value is Dictionary:
+		return {}
+	var errors: Dictionary = errors_value
+	var result: Dictionary = {}
+	for garment_id in garment_ids:
+		if errors.has(garment_id):
+			result[garment_id] = errors[garment_id]
+	return result
 
 
 func _read_json(path: String) -> Dictionary:
