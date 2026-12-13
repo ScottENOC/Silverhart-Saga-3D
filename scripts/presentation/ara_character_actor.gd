@@ -11,6 +11,7 @@ const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtim
 const ARA_RUNTIME_TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
 const ARA_PREBAKED_WREN_BRA = preload("res://scripts/garments/ara_prebaked_wren_bra.gd")
 const ARA_PREBAKED_STARTING_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
+const ARA_PREBAKED_BODY_SHAPE = preload("res://scripts/garments/ara_prebaked_body_shape.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
@@ -489,7 +490,15 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var previous_body_shape_signature := body_shape_signature
 	if model_root != null and is_instance_valid(model_root):
 		var body_morph_required := AraRuntimeBodyShaping._has_active_body_morph(body_variant, garment_appearances)
-		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
+		var prebaked_body_shape: Dictionary = {}
+		if body_morph_required and character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+			prebaked_body_shape = ARA_PREBAKED_BODY_SHAPE.attach(
+				model_root, loaded_asset_path, "companion_wren_talbot", body_variant, garment_appearances
+			)
+		if bool(prebaked_body_shape.get("ok", false)):
+			body_shape_signature = String(prebaked_body_shape.get("signature", ""))
+		else:
+			body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
 		if body_shape_signature.is_empty() and not body_morph_required and character_id != "player":
 			body_shape_signature = ARA_PREBAKED_STARTING_OUTFIT.base_body_shape_signature(body_variant)
 	else:
