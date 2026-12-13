@@ -25,10 +25,13 @@ static func apply_to(meshes: Array, appearance: Dictionary, apply_geometry_param
 				source = mesh_instance.get_meta(base_key) as Material
 			else:
 				source = mesh_instance.get_active_material(surface)
-				if source != null:
-					mesh_instance.set_meta(base_key, source)
-			if source == null:
-				continue
+				if source == null:
+					# Generated/prebaked garment surfaces may intentionally ship without
+					# an authored material. They still need a real material so the
+					# equipped item's colour, opacity and fabric profile can be applied.
+					source = StandardMaterial3D.new()
+					source.resource_name = "GarmentAppearanceFallback"
+				mesh_instance.set_meta(base_key, source)
 			if appearance.is_empty():
 				mesh_instance.set_surface_override_material(surface, null)
 				continue
