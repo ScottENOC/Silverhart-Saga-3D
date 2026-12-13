@@ -38,6 +38,20 @@ class Campaign2NpcHousingAuditTests(unittest.TestCase):
         self.assertIn("resident_schedule_for", persistence["schedule_model"])
         self.assertIn("Do not create a parallel", persistence["reason"])
 
+    def test_existing_dwelling_residents_remain_on_the_authoritative_save_path(self):
+        dwelling = (ROOT / "scripts/simulation/campaign_dwelling_state.gd").read_text(encoding="utf-8")
+        builder = (ROOT / "scripts/campaign/campaign_simulation_snapshot_builder.gd").read_text(encoding="utf-8")
+        restorer = (ROOT / "scripts/campaign/campaign_simulation_snapshot_restorer.gd").read_text(encoding="utf-8")
+        schema = (ROOT / "scripts/save/campaign_save_schema.gd").read_text(encoding="utf-8")
+
+        self.assertIn("var residents: Dictionary", dwelling)
+        self.assertIn('"residents": residents.duplicate(true)', dwelling)
+        self.assertIn("func resident_schedule_for(", dwelling)
+        self.assertIn("var saved_residents: Variant = data.get(\"residents\", {})", dwelling)
+        self.assertIn('"campaign_dwellings": simulation.campaign_dwellings.to_dict()', builder)
+        self.assertIn("simulation.campaign_dwellings.from_dict(saved_dwellings)", restorer)
+        self.assertIn('"campaign_dwellings"', schema)
+
     def _fixture(self, settlement_npcs=None, interior_actors=None, beds=None):
         return (
             {
