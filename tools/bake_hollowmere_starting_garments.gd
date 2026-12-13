@@ -9,6 +9,7 @@ const CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_f
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
+const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
 const NPC_PROFILES_PATH := "res://data/characters/hollowmere_npcs.json"
 const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
@@ -119,11 +120,14 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		await process_frame
 		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no runtime-generated starting garments"}
 
+	var body_morph_required := BODY_SHAPING._has_active_body_morph(body_variant, appearances)
 	actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, body_variant, appearances)
+	if actor.body_shape_signature.is_empty() and not body_morph_required:
+		actor.body_shape_signature = PREBAKED_OUTFIT.base_body_shape_signature(body_variant)
 	if actor.body_shape_signature.is_empty():
 		actor.queue_free()
 		await process_frame
-		return _failure("Body-shape signature could not be calculated.")
+		return _failure("Required body-shape morph could not be calculated.")
 	var geometry_signatures: Dictionary = {}
 	for garment_id in runtime_requests:
 		geometry_signatures[garment_id] = actor._runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
