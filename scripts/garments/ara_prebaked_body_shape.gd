@@ -164,7 +164,9 @@ static func attach(
 		target.mesh = shaped
 		target.set_meta(BODY_SHAPE_MORPH.INSTALLED_META, shaped)
 		target.set_meta(BODY_SHAPE_MORPH.SIGNATURE_META, signature)
-		target.set_meta(BODY_SHAPE_MORPH.CACHE_META, {signature: shaped})
+		var shape_cache: Dictionary = {}
+		shape_cache[signature] = shaped
+		target.set_meta(BODY_SHAPE_MORPH.CACHE_META, shape_cache)
 
 	model_root.set_meta("ara_body_shape_signature", signature)
 	model_root.set_meta("ara_body_shape_signature_by_garment", manifest.get("signature_by_garment", {}))
