@@ -14,6 +14,9 @@ var blocked_edges: Dictionary = {}
 var active_floor: int = 0
 ## Ground-floor wall cells that are actually another building's walkable floor.
 var shared_boundary_hexes: Dictionary = {}
+## Persistent gameplay mutations only. Authored/deterministic terrain is regenerated.
+## Keys are stable axial coordinates; overrides are applied when a cell is materialised.
+var persistent_cell_overrides: Dictionary = {}
 
 const TERRAIN_MOVE_MULTIPLIERS := {
 	"grass": 1.0, "forest": 1.5, "mountain": 2.0, "sand": 1.5,
@@ -34,6 +37,81 @@ func add_cell(hex: Vector2i, elevation: float = 0.0, walkable: bool = true, terr
 		"terrain_id": terrain_id,
 		"movement_multiplier": resolved_multiplier,
 	}
+	apply_persistent_cell_override(hex)
+
+
+func set_persistent_cell_state(hex: Vector2i, changes: Dictionary) -> bool:
+	if changes.is_empty() or not _valid_persistent_cell_changes(changes):
+		return false
+	var key := _cell_key(hex)
+	var merged: Dictionary = persistent_cell_overrides.get(key, {}).duplicate(true)
+	merged.merge(changes, true)
+	persistent_cell_overrides[key] = merged
+	apply_persistent_cell_override(hex)
+	return true
+
+
+func apply_persistent_cell_override(hex: Vector2i) -> bool:
+	var key := _cell_key(hex)
+	if not cells.has(hex) or not persistent_cell_overrides.has(key):
+		return false
+	var cell: Dictionary = cells[hex].duplicate(true)
+	cell.merge(persistent_cell_overrides[key], true)
+	cells[hex] = cell
+	return true
+
+
+func apply_persistent_cell_overrides() -> void:
+	for key_value in persistent_cell_overrides:
+		var coordinates := String(key_value).split(",")
+		if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
+			continue
+		apply_persistent_cell_override(Vector2i(int(coordinates[0]), int(coordinates[1])))
+
+
+func persistent_cell_overrides_to_dict() -> Dictionary:
+	return persistent_cell_overrides.duplicate(true)
+
+
+func restore_persistent_cell_overrides(data: Dictionary) -> bool:
+	var validated: Dictionary = {}
+	for key_value in data:
+		var key := String(key_value)
+		var coordinates := key.split(",")
+		var changes: Variant = data[key_value]
+		if coordinates.size() != 2 or not coordinates[0].is_valid_int() or not coordinates[1].is_valid_int():
+			return false
+		if not changes is Dictionary or changes.is_empty() or not _valid_persistent_cell_changes(changes):
+			return false
+		validated[key] = changes.duplicate(true)
+	persistent_cell_overrides = validated
+	apply_persistent_cell_overrides()
+	return true
+
+
+func _valid_persistent_cell_changes(changes: Dictionary) -> bool:
+	const NUMERIC_FIELDS := ["elevation", "movement_multiplier", "vision_block_height", "cover_rating"]
+	const BOOLEAN_FIELDS := ["walkable", "blocks_vision", "destructible", "destroyed"]
+	for field_value in changes:
+		var field := String(field_value)
+		var value: Variant = changes[field_value]
+		if field in NUMERIC_FIELDS:
+			if not (value is int or value is float) or not is_finite(float(value)):
+				return false
+		elif field in BOOLEAN_FIELDS:
+			if not value is bool:
+				return false
+		elif field == "terrain_id":
+			if not value is String or String(value).strip_edges().is_empty():
+				return false
+		else:
+			return false
+	return true
+
+
+static func _cell_key(hex: Vector2i) -> String:
+	return "%d,%d" % [hex.x, hex.y]
+
 
 func set_walkable(hex: Vector2i, walkable: bool) -> bool:
 	if not cells.has(hex):
