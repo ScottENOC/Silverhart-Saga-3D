@@ -33,7 +33,10 @@ func _run() -> void:
 	var clock := simulation.clock.to_dict()
 	clock["world_seconds"] = 98765.0
 	clock["tick_index"] = 123
-	_check(simulation.map_data.set_persistent_cell_state(Vector2i(3, 3), {"walkable": false, "terrain_id": "rubble", "movement_multiplier": 1.5}), "Persistent map-cell mutations should be recorded through HexMapData.")
+	_check(simulation.map_data.set_persistent_cell_state(Vector2i(1, 1), {"walkable": false, "terrain_id": "rubble", "movement_multiplier": 1.5}), "Persistent map-cell mutations should be recorded through HexMapData.")
+	simulation.campaign_dwellings.owned["crossroads_cottage"] = true
+	simulation.campaign_dwellings.placed_furniture["crossroads_cottage"] = [{"instance_id": "restore_bed", "item_id": "bed_single", "position": Vector2.ZERO, "rotation_degrees": 0, "floor_index": 0}]
+	simulation.campaign_dwellings.residents["rowan_fletcher"] = {"character_id": "rowan_fletcher", "dwelling_id": "crossroads_cottage", "preferred_activity": "watch", "household_role": "resident", "duties": ["watch"]}
 	var journal := simulation.campaign_journal.to_dict()
 	journal["faction_standings"] = {"restorer_test_faction": -17.0}
 	var relationship_state := PersistentCharacterRelationshipState.new()
@@ -83,7 +86,7 @@ func _run() -> void:
 		"world_loot": simulation.world_loot.to_dict(),
 		"world_objects": simulation.world_objects.to_dict(),
 		"companion_bonds": {},
-		"campaign_dwellings": {},
+		"campaign_dwellings": simulation.campaign_dwellings.to_dict(),
 		"clothing_orders": [],
 		"clothing_sold_stock": {}
 	}
@@ -96,7 +99,7 @@ func _run() -> void:
 	_check(not bool(unknown_quest_result.get("ok", false)), "Saved quest state without a registered definition must fail closed rather than be silently discarded.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Unknown quest rejection must happen before mutating live characters.")
 	var malformed_map_cell_snapshot := snapshot.duplicate(true)
-	malformed_map_cell_snapshot["mutable_map_cells"] = {"3,3": {"walkable": "false"}}
+	malformed_map_cell_snapshot["mutable_map_cells"] = {"1,1": {"walkable": "false"}}
 	var malformed_map_cell_result: Dictionary = RESTORER.restore(simulation, malformed_map_cell_snapshot)
 	_check(not bool(malformed_map_cell_result.get("ok", false)), "Malformed mutable map-cell overrides must be rejected before restore.")
 	var malformed_loot_snapshot := snapshot.duplicate(true)
@@ -106,14 +109,14 @@ func _run() -> void:
 	_check(simulation.get_character("player").display_name == "Original Hero", "Subsystem preflight must reject malformed state before mutating characters.")
 
 	simulation.map_data.persistent_cell_overrides.clear()
-	simulation.map_data.cells[Vector2i(3, 3)] = {"elevation": 0.0, "walkable": true, "terrain_id": "grass", "movement_multiplier": 1.0}
+	simulation.map_data.cells[Vector2i(1, 1)] = {"elevation": 0.0, "walkable": true, "terrain_id": "grass", "movement_multiplier": 1.0}
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
 	var restored_player := simulation.get_character("player")
 	_check(restored_player != null and restored_player.display_name == "Restored Hero", "Full character records should restore the saved identity.")
 	_check(restored_player != null and restored_player.health == 37, "Full character records should restore character state.")
 	_check(simulation.get_character("dynamic_test_npc") != null, "Dynamic campaign characters should be recreated in simulation state.")
-	_check(not simulation.map_data.is_walkable(Vector2i(3, 3)) and simulation.map_data.terrain_id_at(Vector2i(3, 3)) == "rubble", "Persistent map-cell walkability and terrain changes should restore.")
+	_check(not simulation.map_data.is_walkable(Vector2i(1, 1)) and simulation.map_data.terrain_id_at(Vector2i(1, 1)) == "rubble", "Persistent map-cell walkability and terrain changes should restore.")
 	var restored_bone_trader := simulation.get_character("bone_trader")
 	_check(restored_bone_trader != null and restored_bone_trader.id == "bone_trader", "A legacy Bone Trader save ID must restore under the canonical ID.")
 	_check(simulation.get_character("the_bone_trader_human_male") == null, "The legacy Bone Trader save ID must not create a second CharacterState.")
@@ -124,6 +127,9 @@ func _run() -> void:
 	_check(String(restored_quest.get("status", "")) == "active", "Active quest status should restore.")
 	_check(float(restored_quest.get("objectives", {}).get("house_guardians_defeated", {}).get("progress", 0.0)) == 1.0, "Quest objective progress should restore.")
 	_check(String(restored_quest.get("decisions", {}).get("approach", "")) == "careful", "Quest decisions should restore.")
+	_check(simulation.campaign_dwellings.residents.has("rowan_fletcher"), "Household resident assignments should survive the full campaign snapshot restore.")
+	_check(String(simulation.campaign_dwellings.resident_schedule_for("rowan_fletcher", 10.0).get("activity", "")) == "watch", "A resident should resume their authored household routine after loading.")
+	_check(String(simulation.campaign_dwellings.resident_schedule_for("rowan_fletcher", 22.0).get("activity", "")) == "sleep", "A resident's overnight schedule should remain consistent after loading.")
 	var restored_door := simulation.building_registry.get_door("restore_test_door")
 	_check(restored_door != null and not restored_door.is_open() and restored_door.locked, "Mutable door open/locked state should restore over its authored definition.")
 	_check(simulation.world_loot.ground_items.has("ground_loot_00000001"), "Ground loot should restore from the campaign snapshot.")
