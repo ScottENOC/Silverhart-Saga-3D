@@ -10,6 +10,8 @@ const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allo
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
+const PREBAKED_BODY_SHAPE = preload("res://scripts/garments/ara_prebaked_body_shape.gd")
+const PROCEDURAL_NPC_PROFILES = preload("res://scripts/simulation/procedural_npc_profile_factory.gd")
 const NPC_PROFILES_PATH := "res://data/characters/hollowmere_npcs.json"
 const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
@@ -41,8 +43,16 @@ func _run() -> void:
 		_fail("Hollowmere starting loadouts are missing or invalid.")
 		return
 	var starting_loadouts: Dictionary = loadouts.get("characters", {})
+	var bake_profiles: Array = profiles.get("characters", []).duplicate(true)
+	var has_old_mac := false
+	for profile_value in bake_profiles:
+		if profile_value is Dictionary and String(profile_value.get("game_id", profile_value.get("id", ""))) == "old_mac":
+			has_old_mac = true
+			break
+	if not has_old_mac:
+		bake_profiles.append(_old_mac_profile())
 	var failures: Array[String] = []
-	for profile_value in profiles.get("characters", []):
+	for profile_value in bake_profiles:
 		if not profile_value is Dictionary:
 			continue
 		var profile: Dictionary = profile_value
@@ -94,6 +104,14 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		return _failure("Could not configure production actor from " + model_path)
 	await process_frame
 	var configure_ms := float(Time.get_ticks_usec() - configure_started_usec) / 1000.0
+	# Generic shared bodies receive the same deterministic NPC parameters and
+	# male anatomy sizing as CampaignCharacterActorFactory at runtime.
+	if model_path in [ACTOR_FACTORY.PLAYER_MALE_ASSET, ACTOR_FACTORY.PLAYER_FEMALE_ASSET]:
+		actor.apply_npc_parameters(params)
+		if body_variant == "male":
+			var variation_seed := str(params.get("seed", character_id))
+			var generated_size: Dictionary = ACTOR_FACTORY._male_anatomy_scales_for_id(variation_seed)
+			actor.apply_male_anatomy_size(float(generated_size.get("length_scale", 1.0)), float(generated_size.get("girth_scale", 1.0)))
 
 	var appearances: Dictionary = {}
 	var runtime_requests: Dictionary = {}
@@ -122,6 +140,24 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 
 	var body_morph_required := BODY_SHAPING._has_active_body_morph(body_variant, appearances)
 	actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, body_variant, appearances)
+	var expected_wren_shape_signature := actor.body_shape_signature
+	if character_id == "companion_wren_talbot" and body_morph_required:
+		var shape_bake := PREBAKED_BODY_SHAPE.bake(
+			actor.model_root, model_path, character_id, body_variant, appearances, actor.body_shape_signature
+		)
+		if not bool(shape_bake.get("ok", false)):
+			actor.queue_free()
+			await process_frame
+			return _failure("Could not prebake Wren's exact starting body shape: " + String(shape_bake.get("error", "unknown error")))
+		# Restore the imported source meshes, then prove the cache reproduces the
+		# exact runtime signature before generating matching clothes.
+		BODY_SHAPING.refresh_model(actor.model_root, body_variant, {})
+		var shape_load := PREBAKED_BODY_SHAPE.attach(actor.model_root, model_path, character_id, body_variant, appearances)
+		if not bool(shape_load.get("ok", false)) or String(shape_load.get("signature", "")) != expected_wren_shape_signature:
+			actor.queue_free()
+			await process_frame
+			return _failure("Wren's prebaked body shape did not round-trip: " + String(shape_load.get("error", "signature mismatch")))
+		actor.body_shape_signature = String(shape_load.signature)
 	if actor.body_shape_signature.is_empty() and not body_morph_required:
 		actor.body_shape_signature = PREBAKED_OUTFIT.base_body_shape_signature(body_variant)
 	if actor.body_shape_signature.is_empty():
@@ -239,19 +275,27 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
 
-	# Remove temporary generated meshes, then exercise the actor's real equipment
-	# path. Every runtime-generated starting garment must now come from a prebake;
-	# a RuntimeGarment_* mesh here means the cache missed and CI must fail.
+	# Remove temporary generated meshes, restore Wren's imported source body,
+	# and exercise the actor's real startup path. This proves both the shaped-body
+	# cache and matching outfit meshes load without runtime generation.
 	for garment_value in attachments.values():
 		for mesh_value in garment_value:
 			if is_instance_valid(mesh_value):
 				(mesh_value as Node).queue_free()
 	await process_frame
+	if character_id == "companion_wren_talbot" and body_morph_required:
+		BODY_SHAPING.refresh_model(actor.model_root, body_variant, {})
+		actor.body_shape_signature = ""
 	var production_apply_started_usec := Time.get_ticks_usec()
 	actor.apply_equipment_visuals(state.equipped_item_data)
 	await process_frame
 	await process_frame
 	var production_apply_ms := float(Time.get_ticks_usec() - production_apply_started_usec) / 1000.0
+	if character_id == "companion_wren_talbot" and body_morph_required:
+		if actor.body_shape_signature != expected_wren_shape_signature or String(actor.model_root.get_meta("ara_body_shape_source", "")) != "prebaked":
+			actor.queue_free()
+			await process_frame
+			return _failure("Production actor did not load Wren's matching prebaked body shape.")
 	var total_character_ms := float(Time.get_ticks_usec() - character_started_usec) / 1000.0
 	_total_actor_setup_ms += configure_ms + production_apply_ms
 	for garment_id in garment_manifest:
@@ -290,6 +334,26 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"timings_ms": generated.get("diagnostics", {}).get("timings_ms", {})
 	}))
 	return {"ok": true, "character": character_id, "garments": garment_manifest.size(), "mesh_parts": character_mesh_parts}
+
+
+func _old_mac_profile() -> Dictionary:
+	# Old Mac's source defines his identity, progression and club. His legacy
+	# appearance record and deterministic procedural profile supply his outfit.
+	var profile := PROCEDURAL_NPC_PROFILES.create_profile("old_mac", "Old Mac", "farmer")
+	profile["id"] = "old_mac"
+	profile["game_id"] = "old_mac"
+	profile["name"] = "Old Mac"
+	profile["role"] = "farmer"
+	profile["progression"] = {
+		"race": "human",
+		"class_levels": ["fighter"],
+		"skill_picks": ["health"],
+		"seed": "Hex-crpg:campaign2OldMac"
+	}
+	profile["extra_inventory"] = ["club"]
+	profile["side"] = "neutral"
+	profile["faction_id"] = "silverhart_kingdom"
+	return profile
 
 
 func _errors_for_garments(errors_value: Variant, garment_ids: Array[String]) -> Dictionary:
