@@ -101,7 +101,7 @@ jobs:
                   "params": params,
               }
               out = Path(f"build/adult-goblins/{folder}/profile.json")
-              out.write_text(json.dumps(profile, indent=2) + "\\n")
+              out.write_text(json.dumps(profile, indent=2) + "\n")
           PY
           for key in nix_sharpear snik_fangtooth; do
             if [[ "$key" == "nix_sharpear" ]]; then folder=nix; else folder=snik; fi
