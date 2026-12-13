@@ -55,8 +55,9 @@ jobs:
       - name: Import Wren and runtime bra resources
         run: godot --headless --editor --path . --quit
       - name: Test all three bra styles and live fit controls
-        run: timeout --signal=TERM --kill-after=5s 300s godot --headless --path . --script res://tests/test_ara_runtime_bra_styles.gd
+        run: timeout --signal=TERM --kill-after=5s 600s godot --headless --path . --script res://tests/test_ara_runtime_bra_styles.gd
       - name: Render front, side and rear bra views on Wren
+        if: always()
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |

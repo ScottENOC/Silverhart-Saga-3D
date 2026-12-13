@@ -95,7 +95,7 @@ func _run() -> void:
 	assert(not actor.body_shape_signature.is_empty(), "Support/compression should shape Wren's live body")
 	actor.apply_equipment_visuals({})
 	await process_frame
-	assert(actor.body_shape_signature.is_empty(), "Removing the bra should restore Wren's original body shape")
+	assert(actor.body_shape_signature == AraPrebakedStartingOutfit.base_body_shape_signature("female"), "Removing the bra should restore Wren's original unshaped body and its stable NPC cache signature")
 	for mesh_value in actor.garment_attachments.get("bra", []):
 		var mesh := mesh_value as MeshInstance3D
 		if is_instance_valid(mesh):

@@ -1,0 +1,15 @@
+{
+	"body_asset": "res://art/characters/hollowmere/tavern_patron.glb",
+	"body_sha256": "84940380dfdb56e97f035468f636cdf2cb32abc382b5c0c7557de05cee0936a7",
+	"body_shape_signature": "base-v1:male",
+	"character_id": "tavern_patron",
+	"display_name": "Bram Fenwick",
+	"garments": {
+		"trousers": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\"}",
+			"mesh_parts": 1
+		}
+	},
+	"generator": "AraRuntimeGarmentGenerator",
+	"schema": 1
+}

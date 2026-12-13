@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   bake:
-    if: ${{ github.event_name != 'pull_request' || (github.actor != 'github-actions[bot]' && !contains(github.event.pull_request.title, '[profile-only]')) }}
+    if: ${{ github.event_name != 'pull_request' || (github.actor != 'github-actions[bot]' && !contains(github.event.pull_request.title, '[profile-only]') && !contains(github.event.pull_request.title, '[bulk-prebake]')) }}
     name: Generate and commit Wren's fitted standard bra
     runs-on: ubuntu-24.04
     timeout-minutes: 30

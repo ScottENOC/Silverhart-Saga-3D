@@ -1,0 +1,19 @@
+{
+	"body_asset": "res://art/characters/hollowmere/rowan_fletcher.glb",
+	"body_sha256": "8e0de456c0f37244914c716a928383546cfa5d8367ddb4b45167992075619c33",
+	"body_shape_signature": "base-v1:male",
+	"character_id": "rowan_fletcher",
+	"display_name": "Rowan Fletcher",
+	"garments": {
+		"tattered_shirt": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"garment\":\"tattered_shirt\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":42.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":0.25,\"stretch\":0.25}}",
+			"mesh_parts": 3
+		},
+		"trousers": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\"}",
+			"mesh_parts": 1
+		}
+	},
+	"generator": "AraRuntimeGarmentGenerator",
+	"schema": 1
+}
