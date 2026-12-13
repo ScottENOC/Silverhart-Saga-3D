@@ -183,7 +183,7 @@ func _run_sequence() -> void:
 	}
 	_report["starting_garments"] = _ara.garment_attachments.keys()
 
-	# Build the reusable anatomical BVH while the first undressing animation
+	# Build the reusable anatomical BVH (validated typed cache result) while the first undressing animation
 	# plays, rather than charging its construction to the first bra fitting.
 	var prewarm_worker := BACKGROUND_WORKER.new()
 	var prewarm_thread := Thread.new()
