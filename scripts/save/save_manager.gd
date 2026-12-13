@@ -1,7 +1,8 @@
 extends Node
 ## Versioned campaign save storage. Runtime game systems provide plain-data snapshots;
 ## this service owns slot metadata, validation, safe writes and rotation.
-const FORMAT_VERSION := 1
+const FORMAT_VERSION := 2
+const CAMPAIGN_SAVE_SCHEMA := preload("res://scripts/save/campaign_save_schema.gd")
 const SAVE_ROOT := "user://saves"
 const MANUAL_SLOT_COUNT := 8
 const QUICK_SLOT := "quicksave"
@@ -71,6 +72,8 @@ func _read_metadata_cache(slot_id: String) -> Dictionary:
 	if int(parsed.get("source_file_size", -1)) != _save_file_size(_slot_path(slot_id)):
 		return {}
 	var metadata: Dictionary = parsed.get("metadata", {})
+	if int(metadata.get("format_version", 0)) != FORMAT_VERSION:
+		return {}
 	return metadata.duplicate(true)
 
 func _valid_slot_id(slot_id: String) -> bool:
@@ -124,6 +127,9 @@ func save_snapshot(slot_id: String, snapshot: Dictionary, label: String = "Manua
 		return {"ok": false, "reason": "invalid_slot"}
 	if snapshot.is_empty():
 		return {"ok": false, "reason": "empty_snapshot"}
+	var schema_result: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(snapshot)
+	if not bool(schema_result.get("ok", false)):
+		return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
 	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_ROOT))
 	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
 		return {"ok": false, "reason": "directory_error", "error": directory_error}
@@ -224,14 +230,35 @@ func load_snapshot(slot_id: String) -> Dictionary:
 	if not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"):
 		return {"ok": false, "reason": "empty_slot"}
 	var envelope: Variant = _read_envelope(path)
-	if not _valid_envelope(envelope) and FileAccess.file_exists(path + ".bak"):
-		envelope = _read_envelope(path + ".bak")
+	var primary_error := ""
 	if not _valid_envelope(envelope):
-		return {"ok": false, "reason": "corrupt_save"}
+		primary_error = "corrupt_save"
+	else:
+		var primary_metadata: Dictionary = envelope["metadata"]
+		var primary_version := int(primary_metadata.get("format_version", 0))
+		if primary_version != FORMAT_VERSION:
+			primary_error = "unsupported_save_version"
+		else:
+			var primary_schema: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(envelope["snapshot"])
+			if not bool(primary_schema.get("ok", false)):
+				primary_error = "invalid_campaign_snapshot"
+	if not primary_error.is_empty() and FileAccess.file_exists(path + ".bak"):
+		var backup_envelope: Variant = _read_envelope(path + ".bak")
+		if _valid_envelope(backup_envelope):
+			var backup_metadata: Dictionary = backup_envelope["metadata"]
+			var backup_version := int(backup_metadata.get("format_version", 0))
+			var backup_schema: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(backup_envelope["snapshot"])
+			if backup_version == FORMAT_VERSION and bool(backup_schema.get("ok", false)):
+				envelope = backup_envelope
+				primary_error = ""
+	if not primary_error.is_empty():
+		if primary_error == "unsupported_save_version":
+			return {"ok": false, "reason": primary_error, "version": int(envelope.get("metadata", {}).get("format_version", 0)) if envelope is Dictionary else 0}
+		if primary_error == "invalid_campaign_snapshot":
+			var validation: Dictionary = CAMPAIGN_SAVE_SCHEMA.validate_snapshot(envelope.get("snapshot", {}) if envelope is Dictionary else {})
+			return {"ok": false, "reason": primary_error, "validation": validation}
+		return {"ok": false, "reason": primary_error}
 	var metadata: Dictionary = envelope["metadata"]
-	var version := int(metadata.get("format_version", 0))
-	if version > FORMAT_VERSION or version < 1:
-		return {"ok": false, "reason": "unsupported_save_version", "version": version}
 	return {"ok": true, "metadata": metadata.duplicate(true), "snapshot": envelope["snapshot"].duplicate(true)}
 
 func get_slot_metadata(slot_id: String) -> Dictionary:
