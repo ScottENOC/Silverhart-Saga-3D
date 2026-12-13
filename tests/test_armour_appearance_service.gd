@@ -2,11 +2,15 @@ extends SceneTree
 
 const ARMOUR := preload("res://scripts/simulation/armour_appearance_service.gd")
 const ITEMS := preload("res://scripts/simulation/item_catalog.gd")
+const PLAYER_RULES := preload("res://scripts/simulation/character_creation_rules.gd")
+const CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
 
 func _initialize() -> void:
 	_test_faction_palettes_are_deterministic()
 	_test_custom_colours_cover_all_armour_regions()
 	_test_item_instances_keep_appearance_data()
+	_test_faction_colours_are_applied_to_authored_npc_loadouts()
+	_test_wren_and_player_start_with_light_armour()
 	print("Armour appearance service tests passed.")
 	quit(0)
 
@@ -53,5 +57,42 @@ func _test_item_instances_keep_appearance_data() -> void:
 	var faction_item := ARMOUR.apply_faction_palette(item, "ironbond_company")
 	if String(faction_item.garment_appearance.palette_id) != "faction:ironbond_company":
 		push_error("Faction appearance must be stored on the individual inventory item.")
+		quit(1)
+		return
+
+
+func _test_faction_colours_are_applied_to_authored_npc_loadouts() -> void:
+	var loadout := {"enforcer_one": ["light_armor"], "enforcer_two": ["light_armor"]}
+	var profile := {"race": "human", "gender": "male", "faction_id": "ironbond_company"}
+	var first := CHARACTER_FACTORY.create_npc_state("enforcer_one", "Enforcer One", Vector2i.ZERO, profile, loadout)
+	var second := CHARACTER_FACTORY.create_npc_state("enforcer_two", "Enforcer Two", Vector2i.ZERO, profile, loadout)
+	var first_item: Dictionary = first.equipped_item_data.get("armour", {})
+	var second_item: Dictionary = second.equipped_item_data.get("armour", {})
+	if first_item.is_empty() or second_item.is_empty():
+		push_error("Authored faction enforcers must equip their light armour.")
+		quit(1)
+		return
+	if first_item.get("garment_appearance", {}) != second_item.get("garment_appearance", {}):
+		push_error("Two members of the same faction must receive identical armour appearance data.")
+		quit(1)
+		return
+
+func _test_wren_and_player_start_with_light_armour() -> void:
+	var loadouts := CHARACTER_FACTORY.load_starting_loadouts()
+	var wren_profile := {"race": "human", "gender": "female", "body_variant": "female"}
+	var wren := CHARACTER_FACTORY.create_npc_state("companion_wren_talbot", "Wren", Vector2i.ZERO, wren_profile, loadouts)
+	var wren_has_armour := false
+	for item in wren.inventory:
+		if String(item.get("id", "")) == "reinforced_leather_armor":
+			wren_has_armour = true
+			break
+	if not wren_has_armour or wren.equipped_item_data.has("armour"):
+		push_error("Wren should carry reinforced leather armour while retaining her authored unequipped outfit.")
+		quit(1)
+		return
+	var player_profile := {"race": "human", "character_class": "rogue", "body_variant": "male", "gender_presentation": "Masculine"}
+	var player := PLAYER_RULES.create_player_state(player_profile, "armour_test_player", Vector2i.ZERO)
+	if not player.equipped_item_data.has("armour") or String(player.equipped_item_data.armour.get("id", "")) != "reinforced_leather_armor":
+		push_error("A new male player should receive and equip light leather armour even outside the fighter class.")
 		quit(1)
 		return
