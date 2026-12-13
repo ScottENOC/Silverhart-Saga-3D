@@ -36,7 +36,7 @@ art/characters/ara_runtime/garments/prebaked/<character_id>/
 
 It then removes the temporary generated meshes and calls the actual `AraCharacterActor.apply_equipment_visuals()` path. It fails if any supported starting garment is missing, unskinned, or attached from a runtime-generated mesh instead of the prebake.
 
-The GitHub Actions workflow runs the bake and verification on the PR and uploads the generated scenes as an artifact. A manual `workflow_dispatch` on the target branch runs the same bake and commits the generated assets. This keeps generated assets out of ordinary PR commits and avoids a bot-commit/workflow-trigger loop.
+The GitHub Actions workflow runs the bake and verification on the PR, commits the generated scenes to the same-repository PR branch, and uploads the scenes as an artifact. A job-level actor guard skips the workflow when that generated-assets commit triggers a PR synchronization event, preventing a bot-commit/workflow-trigger loop. A manual `workflow_dispatch` on another target branch (for example, `dev`) runs the same bake and commits the generated assets there.
 
 ## NPC clothing changes after startup
 
