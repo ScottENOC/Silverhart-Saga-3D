@@ -17,6 +17,7 @@ on:
       - "tests/test_ara_runtime_ring_geometry.gd"
       - "tests/test_ara_runtime_projection.gd"
       - "tests/test_ara_runtime_shell_geometry.gd"
+      - "tests/test_ara_runtime_leather_armour.gd"
       - "tests/test_ara_runtime_radial_caster.gd"
       - "tests/test_ara_runtime_skirt_geometry.gd"
       - "tests/test_ara_runtime_bikini_bottom_geometry.gd"
@@ -84,6 +85,12 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_projection.gd
       - name: Test native fitted shell construction and hems
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_shell_geometry.gd
+      - name: Parse live leather armour and cap builders
+        run: |
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_armour_builder.gd
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_builder.gd
+      - name: Test unified live leather armour and helmet components
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_leather_armour.gd
       - name: Test native radial garment casting and nearest-surface projection
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_radial_caster.gd
       - name: Test native wearer-fitted skirt and waistband geometry
