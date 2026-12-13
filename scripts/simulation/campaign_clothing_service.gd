@@ -36,8 +36,10 @@ static func stock_for(merchant_id: String, tier: String, world_seconds: float) -
 	rng.seed = _stable_seed(seed_text)
 	var count := 2 if tier == "village" else 3
 	var available := garments.duplicate(true)
-	# Every general-store refresh carries at least one bra, while the remaining
-	# slots retain the ordinary mixed clothing selection.
+	# Every general-store refresh carries at least one bra. Town and capital
+	# clothing counters also reserve one offer for a corset, rather than leaving
+	# this specialist garment to chance in the rotating stock pool.
+	var guaranteed_garments: Array[String] = []
 	var bra_candidates: Array[Dictionary] = []
 	for candidate in available:
 		if String(candidate.get("garment_type", "")) == "bra":
@@ -46,10 +48,18 @@ static func stock_for(merchant_id: String, tier: String, world_seconds: float) -
 		var chosen_bra: Dictionary = bra_candidates[rng.randi_range(0, bra_candidates.size() - 1)]
 		available.erase(chosen_bra)
 		available.insert(0, chosen_bra)
+		guaranteed_garments.append(String(chosen_bra.get("id", "")))
+	if tier != "village":
+		for candidate in available:
+			if String(candidate.get("id", "")) == "corset":
+				available.erase(candidate)
+				available.insert(mini(guaranteed_garments.size(), available.size()), candidate)
+				guaranteed_garments.append("corset")
+				break
 	for index in range(mini(count, garments.size())):
 		if available.is_empty():
 			available = garments.duplicate(true)
-		var chosen_index := 0 if index == 0 and not bra_candidates.is_empty() else rng.randi_range(0, available.size() - 1)
+		var chosen_index := 0 if index < guaranteed_garments.size() else rng.randi_range(0, available.size() - 1)
 		var garment: Dictionary = available.pop_at(chosen_index)
 		var stock_id := "%s:%d:%s:%d" % [merchant_id, refresh_index, String(garment.get("id", "")), index]
 		if _sold_stock_ids.has(stock_id):
