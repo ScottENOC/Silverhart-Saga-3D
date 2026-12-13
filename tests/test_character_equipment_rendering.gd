@@ -61,6 +61,24 @@ func _run() -> void:
 	assert(presentation_only_state.inventory.is_empty() and presentation_only_state.equipped_item_data.is_empty(), "Campaign actor construction must not allocate NPC clothing")
 	campaign_actor.free()
 	root.add_child(actor)
+
+	# Starting-outfit prebakes store geometry without per-item materials. The
+	# appearance layer must supply a neutral base and still apply item tint/alpha.
+	var material_free_prebake := MeshInstance3D.new()
+	material_free_prebake.name = "MaterialFreePrebakedGarment"
+	material_free_prebake.mesh = BoxMesh.new()
+	material_free_prebake.set_meta("garment_region", "body")
+	root.add_child(material_free_prebake)
+	var appearance_changes := GarmentAppearance.apply_to(
+		[material_free_prebake],
+		{"regions": {"body": {"colour": "#080808", "opacity": 0.9}}},
+		false
+	)
+	assert(appearance_changes == 1, "Material-free prebaked garment surface should receive its equipped appearance")
+	var prebaked_material := material_free_prebake.get_active_material(0) as StandardMaterial3D
+	assert(prebaked_material != null, "Material-free prebaked garment should receive a StandardMaterial3D")
+	assert(prebaked_material.albedo_color.is_equal_approx(Color("#080808", 0.9)), "Material-free prebaked garment should receive its item colour and opacity")
+	assert(prebaked_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "Translucent prebaked garment should enable alpha transparency")
 	await process_frame
 	var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	assert(model != null, "Settlement NPC should use the shared Ara renderer")
