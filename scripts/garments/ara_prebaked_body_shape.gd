@@ -154,17 +154,29 @@ static func attach(
 		var shaped := load(resource_path) as ArrayMesh
 		if shaped == null or shaped.get_surface_count() != int(entry.get("surface_count", -1)):
 			return _failure("A Wren prebaked body-shape mesh is invalid or has changed surfaces.")
-		prepared.append({"target": target, "shaped": shaped})
+		var pristine := target.mesh as ArrayMesh
+		if target.has_meta(BODY_SHAPE_MORPH.PRISTINE_META):
+			var saved_pristine := target.get_meta(BODY_SHAPE_MORPH.PRISTINE_META) as ArrayMesh
+			var installed: Variant = target.get_meta(BODY_SHAPE_MORPH.INSTALLED_META, null)
+			if saved_pristine != null and (target.mesh == saved_pristine or target.mesh == installed):
+				pristine = saved_pristine
+			else:
+				BODY_SHAPE_MORPH._forget_if_replaced(target)
+				pristine = target.mesh as ArrayMesh
+		prepared.append({"target": target, "pristine": pristine, "shaped": shaped})
 
 	for item in prepared:
 		var target := item.target as MeshInstance3D
-		var pristine := target.mesh as ArrayMesh
+		var pristine := item.pristine as ArrayMesh
 		var shaped := item.shaped as ArrayMesh
 		target.set_meta(BODY_SHAPE_MORPH.PRISTINE_META, pristine)
-		target.mesh = shaped
+		if target.mesh != shaped:
+			target.mesh = shaped
 		target.set_meta(BODY_SHAPE_MORPH.INSTALLED_META, shaped)
 		target.set_meta(BODY_SHAPE_MORPH.SIGNATURE_META, signature)
-		var shape_cache: Dictionary = {}
+		var shape_cache: Variant = target.get_meta(BODY_SHAPE_MORPH.CACHE_META, {})
+		if not shape_cache is Dictionary:
+			shape_cache = {}
 		shape_cache[signature] = shaped
 		target.set_meta(BODY_SHAPE_MORPH.CACHE_META, shape_cache)
 
