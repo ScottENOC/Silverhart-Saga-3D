@@ -4,6 +4,7 @@ const ARMOUR := preload("res://scripts/simulation/armour_appearance_service.gd")
 const ITEMS := preload("res://scripts/simulation/item_catalog.gd")
 const PLAYER_RULES := preload("res://scripts/simulation/character_creation_rules.gd")
 const CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
+const MERCHANTS := preload("res://scripts/simulation/campaign_merchant_service.gd")
 
 func _initialize() -> void:
 	_test_faction_palettes_are_deterministic()
@@ -11,6 +12,7 @@ func _initialize() -> void:
 	_test_item_instances_keep_appearance_data()
 	_test_faction_colours_are_applied_to_authored_npc_loadouts()
 	_test_wren_and_player_start_with_light_armour()
+	_test_shops_stock_the_live_leather_armour_item()
 	print("Armour appearance service tests passed.")
 	quit(0)
 
@@ -96,3 +98,16 @@ func _test_wren_and_player_start_with_light_armour() -> void:
 		push_error("A new male player should receive and equip light leather armour even outside the fighter class.")
 		quit(1)
 		return
+
+
+func _test_shops_stock_the_live_leather_armour_item() -> void:
+	for merchant_id in ["wick_hallow", "silverhart_general_goods", "deepholds_trader"]:
+		var found := false
+		for stock_item in MERCHANTS.stock_for(merchant_id):
+			if String(stock_item.get("item_id", "")) == "reinforced_leather_armor":
+				found = int(stock_item.get("price", 0)) == 65
+				break
+		if not found:
+			push_error("%s must sell reinforced leather armour at its authored price." % merchant_id)
+			quit(1)
+			return
