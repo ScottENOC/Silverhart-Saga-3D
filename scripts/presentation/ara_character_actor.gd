@@ -1637,6 +1637,16 @@ func apply_npc_parameters(params: Dictionary) -> void:
 	if model_root == null:
 		return
 	var gender := int(params.get("gender", 0))
+	var body_appearance_signature := {
+		"body_variant": "male" if gender == 1 else "female",
+		"height": float(params.get("height", 0.5)),
+		"muscle": float(params.get("muscle", 0.5)),
+		"weight": float(params.get("weight", 0.5)),
+		"proportions": float(params.get("proportions", 0.5)),
+		"breasts": float(params.get("breasts", 0.5)),
+		"legs": float(params.get("legs", 0.5))
+	}
+	model_root.set_meta("ara_npc_body_appearance_signature", JSON.stringify(body_appearance_signature))
 	# Blend the Ara complexion sliders instead of collapsing them into three
 	# hard thresholds. An explicit skinTint can refine an individual character.
 	var african := maxf(0.0, float(params.get("african", 0.0)))
