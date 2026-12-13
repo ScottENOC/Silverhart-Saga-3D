@@ -1,4 +1,5 @@
 name: Wren clothing-change background fitting GIF
+# Also serves as the post-#902 pre-optimisation correspondence baseline.
 
 on:
   pull_request:
