@@ -222,26 +222,33 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
 
-	# Remove temporary generated meshes, then verify the exact production loader
-	# can attach every saved garment to this live body.
+	# Remove temporary generated meshes, then exercise the actor's real equipment
+	# path. Every runtime-generated starting garment must now come from a prebake;
+	# a RuntimeGarment_* mesh here means the cache missed and CI must fail.
 	for garment_value in attachments.values():
 		for mesh_value in garment_value:
 			if is_instance_valid(mesh_value):
 				(mesh_value as Node).queue_free()
 	await process_frame
-	var loaded := PREBAKED_OUTFIT.attach(actor.model_root, model_path, character_id, actor.body_shape_signature, geometry_signatures)
-	var loaded_attachments: Dictionary = loaded.get("attachments", {})
+	actor.apply_equipment_visuals(state.equipped_item_data)
+	await process_frame
+	await process_frame
 	for garment_id in runtime_requests:
-		if not loaded_attachments.has(garment_id):
+		var loaded_attachments: Array = actor.garment_attachments.get(garment_id, [])
+		if loaded_attachments.is_empty():
 			actor.queue_free()
 			await process_frame
-			return _failure("Saved prebake failed production attachment verification for " + garment_id)
-		for mesh_value in loaded_attachments[garment_id]:
+			return _failure("Production actor failed to attach starting garment " + garment_id)
+		for mesh_value in loaded_attachments:
 			var mesh := mesh_value as MeshInstance3D
 			if mesh == null or mesh.mesh == null or mesh.skin == null:
 				actor.queue_free()
 				await process_frame
-				return _failure("Loaded prebake contains an invalid or unskinned mesh for " + garment_id)
+				return _failure("Production actor attached an invalid or unskinned mesh for " + garment_id)
+			if not String(mesh.name).begins_with("Prebaked_") and not String(mesh.name).begins_with("PrebakedWrenBra_"):
+				actor.queue_free()
+				await process_frame
+				return _failure("Production actor used runtime generation instead of a prebake for %s: %s" % [garment_id, mesh.name])
 
 	actor.queue_free()
 	await process_frame
