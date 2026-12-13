@@ -46,21 +46,11 @@ static func transfer_runtime_skin_weights(parts: Array, source: Dictionary, spat
 		if not is_finite(weight) or weight < 0.0:
 			return _failure("Runtime source skin contains an invalid weight.")
 
-	var triangles: Array
-	var tree: Dictionary
-	if spatial_cache_hit:
-		triangles = spatial_cache.triangles
-		tree = spatial_cache.tree
-	else:
-		triangles = _make_triangles(coords, face_sizes, face_verts)
-		if triangles.is_empty():
-			return _failure("Runtime anatomical skin contains no triangles.")
-		tree = _build_bvh(triangles)
-		spatial_cache["coords"] = coords
-		spatial_cache["face_sizes"] = face_sizes
-		spatial_cache["face_verts"] = face_verts
-		spatial_cache["triangles"] = triangles
-		spatial_cache["tree"] = tree
+	var cache_result := prepare_spatial_cache(source, spatial_cache)
+	if not cache_result.get("ok", false):
+		return _failure(String(cache_result.get("error", "Could not prepare runtime skinning spatial cache.")))
+	var triangles: Array = spatial_cache.triangles
+	var tree: Dictionary = spatial_cache.tree
 	var garment_vertices := 0
 	var maximum_distance := 0.0
 	var total_influences := 0
@@ -150,6 +140,60 @@ static func transfer_runtime_skin_weights(parts: Array, source: Dictionary, spat
 		"average_influences_per_vertex": float(total_influences) / maxf(1.0, float(garment_vertices)),
 		"max_influences_per_vertex": maximum_influences,
 		"method": "nearest anatomical skin triangle; barycentric interpolation; strongest four mapped deform-bone influences normalised"
+	}
+
+
+## Build the reusable anatomical BVH independently of garment fitting. This lets
+## character loading warm the cache in the background before the first garment
+## needs skin transfer.
+static func prepare_spatial_cache(source: Dictionary, spatial_cache: Dictionary = {}) -> Dictionary:
+	var started := Time.get_ticks_usec()
+	var coords: PackedFloat32Array = source.get("coords", PackedFloat32Array())
+	var face_sizes: PackedByteArray = source.get("face_sizes", PackedByteArray())
+	var face_verts: PackedInt32Array = source.get("face_verts", PackedInt32Array())
+	var vertex_count := coords.size() / 3
+	if coords.size() % 3 != 0 or vertex_count < 3:
+		return _failure("Runtime source skin has invalid anatomical coordinates.")
+	if face_sizes.is_empty() or face_verts.size() != _sum_face_sizes(face_sizes):
+		return _failure("Runtime anatomical skin topology is inconsistent.")
+	for face_size in face_sizes:
+		if face_size < 3:
+			return _failure("Runtime anatomical skin contains a face with fewer than three vertices.")
+	for value in coords:
+		if not is_finite(value):
+			return _failure("Runtime anatomical skin coordinates contain non-finite values.")
+	for index in face_verts:
+		if index < 0 or index >= vertex_count:
+			return _failure("Runtime anatomical skin topology references a missing vertex.")
+	var cache_matches := (
+		spatial_cache.has("tree")
+		and spatial_cache.get("coords", PackedFloat32Array()) == coords
+		and spatial_cache.get("face_sizes", PackedByteArray()) == face_sizes
+		and spatial_cache.get("face_verts", PackedInt32Array()) == face_verts
+	)
+	if cache_matches:
+		return {
+			"ok": true,
+			"cache_hit": true,
+			"triangle_count": spatial_cache.get("triangles", []).size(),
+			"build_ms": float(Time.get_ticks_usec() - started) / 1000.0
+		}
+	var triangles := _make_triangles(coords, face_sizes, face_verts)
+	if triangles.is_empty():
+		return _failure("Runtime anatomical skin contains no triangles.")
+	var tree := _build_bvh(triangles)
+	if tree.is_empty():
+		return _failure("Runtime anatomical skin BVH could not be built.")
+	spatial_cache["coords"] = coords
+	spatial_cache["face_sizes"] = face_sizes
+	spatial_cache["face_verts"] = face_verts
+	spatial_cache["triangles"] = triangles
+	spatial_cache["tree"] = tree
+	return {
+		"ok": true,
+		"cache_hit": false,
+		"triangle_count": triangles.size(),
+		"build_ms": float(Time.get_ticks_usec() - started) / 1000.0
 	}
 
 
