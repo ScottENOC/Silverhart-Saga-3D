@@ -195,7 +195,6 @@ func _run() -> void:
 	var aldric := CharacterState.new("ser_aldric_thorne_human_male", "Ser Aldric Thorne", Vector2i.ZERO)
 	aldric.race = "human"
 	aldric.gender_presentation = "Masculine"
-	aldric.tags.append("garment_identity:companion_ser_aldric_thorne")
 	var aldric_profile := {"race": "human", "params": {"gender": 1, "top": "long_tunic", "bottom": "trousers"}}
 	NpcGarmentAllocator.apply_to_state(aldric, aldric_profile)
 	var aldric_briefs: Dictionary = aldric.equipped_item_data.get("underBottom", {})
