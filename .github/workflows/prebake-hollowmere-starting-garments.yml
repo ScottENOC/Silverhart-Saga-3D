@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   prebake:
+    if: ${{ github.actor != 'github-actions[bot]' }}
     name: Generate and verify all authored NPC starting outfits
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -42,8 +43,8 @@ jobs:
         run: |
           set -o pipefail
           timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
-      - name: Commit generated prebakes when manually dispatched
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Commit generated prebakes to the PR or manually dispatched branch
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
           TARGET_BRANCH: ${{ github.ref_name }}
         run: |
