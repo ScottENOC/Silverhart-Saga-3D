@@ -1,6 +1,6 @@
 class_name AraRuntimeBodyShaping
 extends RefCounted
-## Applies the same deterministic support/compression field to the live Ara body
+## Applies deterministic chest support/compression and waist shaping to the live Ara body
 ## and supplies a reversible body signature for outfit regeneration.
 
 const METRES_PER_ARA := 0.1
@@ -54,34 +54,32 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 			var appearance_value: Variant = garment_appearances.get(garment_id, {})
 			if not appearance_value is Dictionary:
 				continue
-			var appearance: Dictionary = appearance_value
-			var style_id := String(appearance.get("garment_style_id", ""))
-			var entry := GarmentCatalog.get_garment(style_id) if not style_id.is_empty() else {}
-			if entry.is_empty():
-				entry = GarmentCatalog.get_garment_for_visual(garment_id)
-			var profile: Dictionary = entry.get("fit_profile", {})
-			var morph: Dictionary = profile.get("body_morph", {}).duplicate(true)
-			var appearance_morph: Dictionary = appearance.get("body_morph", {})
-			for key in appearance_morph:
-				morph[key] = appearance_morph[key]
-			var fit: Dictionary = appearance.get("fit_sliders", {})
-			for key in ["support", "compression", "firmness"]:
-				if fit.has(key):
-					morph[key] = fit[key]
+			var morph := _resolve_morph(garment_id, appearance_value)
+			if not _is_active(morph):
+				continue
 			var support := clampf(float(morph.get("support", 0.0)), 0.0, 1.0)
 			var compression := clampf(float(morph.get("compression", 0.0)), 0.0, 1.0)
 			var firmness := clampf(float(morph.get("firmness", 0.5)), 0.0, 1.0)
-			if support <= 0.0001 and compression <= 0.0001:
-				continue
+			# When a bra is present it owns chest support/compression; the corset still shapes the waist.
+			if garment_id == "corset" and garment_appearances.has("bra"):
+				support = 0.0
+				compression = 0.0
 			var made := make_spec(assembled.surface, support, compression, firmness)
 			if bool(made.get("ok", false)):
 				var spec: Dictionary = made.get("spec", {})
+				var cinch := float(morph.get("cinch", 0.0))
+				var busk := float(morph.get("busk", 0.0))
+				if cinch > 0.0001 or busk > 0.0001:
+					var waist := BodyShaping.make_waist(assembled.surface, cinch, busk)
+					if not waist.is_empty():
+						spec["waist"] = waist
 				specs.append(spec)
 				specs_by_garment[garment_id] = spec
 			else:
 				push_warning("Could not derive runtime body shape for %s: %s" % [garment_id, String(made.get("error", "unknown error"))])
 	if specs.is_empty():
 		return ""
+	BodyShaping.resolve_overlaps(specs)
 	var grouped: Dictionary = {}
 	for surface_value in extracted.get("surfaces", []):
 		if not surface_value is Dictionary:
@@ -103,6 +101,10 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 	if grouped.is_empty():
 		return ""
 	var signature := BodyShaping.signature(specs)
+	var signatures_by_garment: Dictionary = {}
+	for garment_id in specs_by_garment:
+		signatures_by_garment[garment_id] = BodyShaping.signature([specs_by_garment[garment_id]])
+	model_root.set_meta("ara_body_shape_signature_by_garment", signatures_by_garment)
 	model_root.set_meta("ara_body_shape_specs", specs.duplicate(true))
 	model_root.set_meta("ara_body_shape_specs_by_garment", specs_by_garment.duplicate(true))
 	var shaped_joints: Dictionary = assembled.surface.get("joint_positions", {}).duplicate(true)
@@ -127,7 +129,7 @@ static func refresh_model(model_root: Node3D, body_variant: String, garment_appe
 
 
 ## Resolve only the inexpensive catalogue/appearance data needed to determine whether
-## a live body rebuild is necessary. Zero support and compression are a true no-op.
+## a live body rebuild is necessary. Zero support, compression, cinch and busk are a true no-op.
 static func _has_active_body_morph(body_variant: String, garment_appearances: Dictionary) -> bool:
 	if body_variant not in ["female", "male"]:
 		return false
@@ -136,23 +138,32 @@ static func _has_active_body_morph(body_variant: String, garment_appearances: Di
 		var appearance_value: Variant = garment_appearances.get(garment_id, {})
 		if not appearance_value is Dictionary:
 			continue
-		var appearance: Dictionary = appearance_value
-		var style_id := String(appearance.get("garment_style_id", ""))
-		var entry := GarmentCatalog.get_garment(style_id) if not style_id.is_empty() else {}
-		if entry.is_empty():
-			entry = GarmentCatalog.get_garment_for_visual(garment_id)
-		var profile: Dictionary = entry.get("fit_profile", {})
-		var morph: Dictionary = profile.get("body_morph", {}).duplicate(true)
-		var appearance_morph: Dictionary = appearance.get("body_morph", {})
-		for key in appearance_morph:
-			morph[key] = appearance_morph[key]
-		var fit: Dictionary = appearance.get("fit_sliders", {})
-		for key in ["support", "compression", "firmness"]:
-			if fit.has(key):
-				morph[key] = fit[key]
-		var support := clampf(float(morph.get("support", 0.0)), 0.0, 1.0)
-		var compression := clampf(float(morph.get("compression", 0.0)), 0.0, 1.0)
-		if support > 0.0001 or compression > 0.0001:
+		if _is_active(_resolve_morph(garment_id, appearance_value)):
+			return true
+	return false
+
+
+
+static func _resolve_morph(garment_id: String, appearance: Dictionary) -> Dictionary:
+	var style_id := String(appearance.get("garment_style_id", ""))
+	var entry := GarmentCatalog.get_garment(style_id) if not style_id.is_empty() else {}
+	if entry.is_empty():
+		entry = GarmentCatalog.get_garment_for_visual(garment_id)
+	var profile: Dictionary = entry.get("fit_profile", {})
+	var morph: Dictionary = profile.get("body_morph", {}).duplicate(true)
+	var appearance_morph: Dictionary = appearance.get("body_morph", {})
+	for key in appearance_morph:
+		morph[key] = appearance_morph[key]
+	var fit: Dictionary = appearance.get("fit_sliders", {})
+	for key in ["support", "compression", "firmness", "cinch", "busk"]:
+		if fit.has(key):
+			morph[key] = fit[key]
+	return morph
+
+
+static func _is_active(morph: Dictionary) -> bool:
+	for key in ["support", "compression", "cinch", "busk"]:
+		if float(morph.get(key, 0.0)) > 0.0001:
 			return true
 	return false
 
@@ -162,6 +173,7 @@ static func _clear_shape_metadata(model_root: Node3D) -> void:
 		"ara_body_shape_signature",
 		"ara_body_shape_specs",
 		"ara_body_shape_specs_by_garment",
+		"ara_body_shape_signature_by_garment",
 		"ara_body_shape_joint_positions",
 		"ara_body_reference_mesh",
 		"ara_body_reference_surface_indices"

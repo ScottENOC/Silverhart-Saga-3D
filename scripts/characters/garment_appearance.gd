@@ -45,6 +45,8 @@ static func apply_to(meshes: Array, appearance: Dictionary, apply_geometry_param
 			var source_alpha := source_base.albedo_color.a if source_base != null else 1.0
 			var source_transparency := source_base.transparency if source_base != null else BaseMaterial3D.TRANSPARENCY_DISABLED
 			var tinted_colour := Color.from_string(colour, material.albedo_color)
+			var shade := float(mesh_instance.get_meta("garment_shade", 1.0))
+			tinted_colour = Color(tinted_colour.r * shade, tinted_colour.g * shade, tinted_colour.b * shade)
 			tinted_colour.a = source_alpha * opacity
 			material.albedo_color = tinted_colour
 			material.roughness = clampf(float(profile.get("roughness", material.roughness)), 0.0, 1.0)

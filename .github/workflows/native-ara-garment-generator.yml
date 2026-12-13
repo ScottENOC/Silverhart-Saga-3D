@@ -100,6 +100,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bikini_top_geometry.gd
       - name: Test connected live-body trousers, shorts and tights underlayers
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_parametric_pants_geometry.gd
+      - name: Test live corset fit, restoration and Wren prebaked bra compatibility
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_corset.gd
       - name: Test trousers and shorts tailor catalogue/service
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_pants_clothing_service.gd
       - name: Test Godot mesh winding at the native garment adapter

@@ -27,7 +27,7 @@ var garment_attachments: Dictionary = {}
 var garment_attachment_signatures: Dictionary = {}
 var body_shape_signature: String = ""
 var _last_equipped_item_data: Dictionary = {}
-const RUNTIME_GENERATED_GARMENTS := ["bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]
+const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -38,7 +38,7 @@ var character_id: String = ""
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
-const GARMENT_VISUALS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
+const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
 var _camp_sleep_transition_pending: bool = false
 var _camp_fire_prop_attachments: Array[BoneAttachment3D] = []
@@ -253,6 +253,8 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
+		"corset":
+			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 		"bra":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			for key in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "strapless"]:
@@ -299,7 +301,10 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["skirt_top_ease_ratio"] = appearance.get("skirt_top_ease_ratio", 0.006)
 			geometry["skirt_profile"] = appearance.get("skirt_profile", [])
 			geometry["skirt_slits"] = appearance.get("skirt_slits", [])
-	geometry["body_shape_signature"] = body_shape_signature
+	var shape_signature := body_shape_signature
+	if garment_id == "bra" and model_root != null:
+		shape_signature = String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", shape_signature))
+	geometry["body_shape_signature"] = shape_signature
 	return JSON.stringify(geometry)
 
 
@@ -509,7 +514,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# fail visibly and require an explicit rebake instead.
 	if runtime_requests.has("bra") and character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		var bra_appearance: Dictionary = runtime_requests["bra"]
-		var prebaked := ARA_PREBAKED_WREN_BRA.attach(model_root, loaded_asset_path, body_shape_signature, bra_appearance)
+		var prebaked := ARA_PREBAKED_WREN_BRA.attach(model_root, loaded_asset_path, String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", body_shape_signature)), bra_appearance)
 		if prebaked.get("ok", false):
 			garment_attachments["bra"] = prebaked.meshes
 			garment_attachment_signatures["bra"] = _runtime_garment_geometry_signature("bra", bra_appearance)

@@ -3,6 +3,123 @@ extends RefCounted
 ## Deterministic garment-driven body displacement. Spec positions and displacements are metres
 ## in the Ara/glTF local coordinate system (x lateral, y up, z forward).
 
+
+## Waist field strengths: fraction of the distance to the torso axis removed at full cinch.
+const CINCH_SIDE := 0.15
+const CINCH_FRONT := 0.08
+const CINCH_BACK := 0.05
+const WAIST_EDGE := 0.2
+const WAIST_FALLOFF := 0.045
+const WAIST_ROWS := 16
+
+static func make_waist(surface: Dictionary, cinch: float, busk: float) -> Dictionary:
+	var coords: PackedFloat32Array = surface.get("coords", PackedFloat32Array())
+	var regions: PackedByteArray = surface.get("regions", PackedByteArray())
+	var joints: Dictionary = surface.get("joint_positions", {})
+	var hip := _as_vector3(joints.get("upperleg01.L____head", null)) * 0.1
+	var nipple := _as_vector3(joints.get("chest.L____tail", null)) * 0.1
+	if hip == Vector3.ZERO or nipple == Vector3.ZERO or regions.size() * 3 != coords.size():
+		return {}
+	var radius := clampf(absf(nipple.x) - 0.01, 0.055, 0.095)
+	var y0 := hip.y + 0.05
+	var y1 := maxf(nipple.y - 0.9 * radius, y0 + 0.08)
+	var low := y0 - WAIST_FALLOFF
+	var step := (y1 + WAIST_FALLOFF - low) / float(WAIST_ROWS - 1)
+	var trunk := PackedVector3Array()
+	for index in range(regions.size()):
+		if regions[index] in [AraRuntimeBodySurfaceAssembler.REGION_TORSO, AraRuntimeBodySurfaceAssembler.REGION_HIPS]:
+			trunk.append(Vector3(coords[index * 3], coords[index * 3 + 1], coords[index * 3 + 2]) * 0.1)
+	var samples: Array = []
+	for row in range(WAIST_ROWS):
+		var y := low + step * float(row)
+		var half := 0.0
+		var front := -INF
+		var back := INF
+		var middle := -INF
+		for point in trunk:
+			if absf(point.y - y) > maxf(step * 0.75, 0.012):
+				continue
+			half = maxf(half, absf(point.x))
+			front = maxf(front, point.z)
+			back = minf(back, point.z)
+			if absf(point.x) < 0.025:
+				middle = maxf(middle, point.z)
+		if half <= 0.0:
+			return {}
+		samples.append([y, half, front, back, middle if middle > -INF else front])
+	var waist_row: Array = samples[WAIST_ROWS / 2]
+	for sample in samples:
+		var along: float = (sample[0] - y0) / (y1 - y0)
+		if along >= 0.25 and along <= 0.75 and sample[1] < waist_row[1]:
+			waist_row = sample
+	return {"y0": y0, "yw": waist_row[0], "y1": y1, "cz": (float(waist_row[2]) + float(waist_row[3])) * 0.5, "rows": samples, "cinch": clampf(cinch, 0.0, 1.0), "busk": clampf(busk, 0.0, 1.0)}
+
+static func displace_waist(point: Vector3, waist: Dictionary) -> Vector3:
+	var y0 := float(waist.y0)
+	var yw := float(waist.yw)
+	var y1 := float(waist.y1)
+	if point.y <= y0 - WAIST_FALLOFF or point.y >= y1 + WAIST_FALLOFF:
+		return Vector3.ZERO
+	var profile := 0.0
+	if point.y < y0:
+		profile = WAIST_EDGE * _smooth(1.0 - (y0 - point.y) / WAIST_FALLOFF)
+	elif point.y > y1:
+		profile = WAIST_EDGE * _smooth(1.0 - (point.y - y1) / WAIST_FALLOFF)
+	elif point.y < yw:
+		profile = lerpf(WAIST_EDGE, 1.0, _smooth((point.y - y0) / maxf(yw - y0, 0.001)))
+	else:
+		profile = lerpf(1.0, WAIST_EDGE, _smooth((point.y - yw) / maxf(y1 - yw, 0.001)))
+	var rows: Array = waist.rows
+	var step: float = rows[1][0] - rows[0][0]
+	var at := clampf((point.y - float(rows[0][0])) / step, 0.0, float(rows.size() - 1))
+	var index := mini(floori(at), rows.size() - 2)
+	var blend := at - float(index)
+	var half := lerpf(rows[index][1], rows[index + 1][1], blend)
+	var cz := float(waist.cz)
+	var dz := point.z - cz
+	var side := 2 if dz >= 0.0 else 3
+	var depth := maxf(absf(lerpf(rows[index][side], rows[index + 1][side], blend) - cz), 0.01)
+	var envelope := Vector2(point.x / half, dz / depth).length()
+	var reach := _smooth((1.55 - envelope) / 0.25)
+	if reach <= 0.0:
+		return Vector3.ZERO
+	var cinch := float(waist.cinch)
+	var delta := Vector3(-point.x * cinch * CINCH_SIDE, 0.0, -dz * cinch * (CINCH_FRONT if dz >= 0.0 else CINCH_BACK)) * profile * reach
+	if dz > 0.0 and point.y > y0 and point.y < y1:
+		var line := lerpf(_row_value(rows, y0, 4), _row_value(rows, y1, 4), (point.y - y0) / (y1 - y0))
+		var excess := maxf(point.z + delta.z - line, 0.0)
+		var across := _smooth(1.0 - pow(point.x / half, 2.0))
+		var inside := _smooth(minf(point.y - y0, y1 - point.y) / 0.025)
+		delta.z -= float(waist.busk) * excess * across * inside * reach
+	return delta
+
+static func _row_value(rows: Array, y: float, column: int) -> float:
+	var step: float = rows[1][0] - rows[0][0]
+	var at := clampf((y - float(rows[0][0])) / step, 0.0, float(rows.size() - 1))
+	var index := mini(floori(at), rows.size() - 2)
+	return lerpf(rows[index][column], rows[index + 1][column], at - float(index))
+
+static func resolve_overlaps(specs: Array) -> void:
+	for key in ["support", "compression"]:
+		var best := -1
+		for i in range(specs.size()):
+			if best < 0 or float(specs[i].get(key, 0.0)) > float(specs[best].get(key, 0.0)):
+				best = i
+		for i in range(specs.size()):
+			if i != best:
+				specs[i][key] = 0.0
+	var tightest_index := -1
+	var tightest_cinch := -1.0
+	for i in range(specs.size()):
+		var waist: Dictionary = specs[i].get("waist", {})
+		var cinch := float(waist.get("cinch", 0.0))
+		if not waist.is_empty() and cinch > tightest_cinch:
+			tightest_index = i
+			tightest_cinch = cinch
+	for i in range(specs.size()):
+		if i != tightest_index:
+			specs[i].erase("waist")
+
 static func make_spec(surface: Dictionary, support: float, compression: float, firmness: float = 0.5) -> Dictionary:
 	var coords: PackedFloat32Array = surface.get("coords", PackedFloat32Array())
 	var normals: PackedFloat32Array = surface.get("normals", PackedFloat32Array())
@@ -100,6 +217,9 @@ static func displace(points: PackedVector3Array, spec: Dictionary) -> PackedVect
 			delta.z += -weight * compression * 0.5 * softness * height
 			delta.x += weight * compression * 0.15 * (point.x - centre.x)
 			delta.y += weight * compression * 0.08 * (point.y - centre.y)
+		var waist: Dictionary = spec.get("waist", {})
+		if not waist.is_empty():
+			delta += displace_waist(point, waist)
 		output[index] = delta
 	return output
 
