@@ -82,19 +82,19 @@ jobs:
           profile.pop("character_details", None)
           folder = Path("build/player-ara/male")
           folder.mkdir(parents=True, exist_ok=True)
-          (folder / "profile.json").write_text(json.dumps(profile, indent=2) + "\\n")
+          (folder / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
           PY
-          npx --yes ara3d@0.7.4 export \\
-            --params build/player-ara/male/profile.json \\
-            --detail high --formats glb,zip \\
+          npx --yes ara3d@0.7.4 export \
+            --params build/player-ara/male/profile.json \
+            --detail high --formats glb,zip \
             --out build/player-ara/male/export
           raw="$(find build/player-ara/male/export -maxdepth 1 -type f -name '*.glb' -print -quit)"
           test -n "$raw" && test -s "$raw"
           export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
-          blender --background --python-exit-code 1 \\
-            --python tools/blender/add_male_anatomy.py -- \\
-            --input "$raw" \\
-            --output art/characters/ara_runtime/ara_player_male_body.glb \\
+          blender --background --python-exit-code 1 \
+            --python tools/blender/add_male_anatomy.py -- \
+            --input "$raw" \
+            --output art/characters/ara_runtime/ara_player_male_body.glb \
             --adult --profile-name "Silverhart Player Male Base" --no-animations
           test -s art/characters/ara_runtime/ara_player_male_body.glb
       - name: Install Godot 4.7.2
