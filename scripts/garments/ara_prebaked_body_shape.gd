@@ -173,7 +173,9 @@ static func attach(
 	model_root.set_meta("ara_body_shape_joint_positions", manifest.get("joint_positions", {}))
 	model_root.set_meta("ara_body_reference_surface_indices", manifest.get("reference_surface_indices", []))
 	var reference_path := NodePath(String(manifest.get("reference_mesh_path", "")))
-	var reference_mesh := model_root.get_node_or_null(reference_path) as MeshInstance3D if not reference_path.is_empty() else null
+	var reference_mesh: MeshInstance3D = null
+	if not reference_path.is_empty():
+		reference_mesh = model_root.get_node_or_null(reference_path) as MeshInstance3D
 	if reference_mesh != null:
 		model_root.set_meta("ara_body_reference_mesh", reference_mesh)
 	model_root.set_meta("ara_body_shape_source", "prebaked")
