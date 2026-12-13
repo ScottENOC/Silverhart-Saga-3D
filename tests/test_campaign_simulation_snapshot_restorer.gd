@@ -2,6 +2,7 @@ extends SceneTree
 
 const RESTORER := preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const QUEST_REGISTRY := preload("res://scripts/quests/campaign_quest_registry.gd")
 
 var failures := 0
 
@@ -15,6 +16,10 @@ func _run() -> void:
 	for q in range(-2, 3):
 		for r in range(-2, 3):
 			simulation.map_data.add_cell(Vector2i(q, r), 0.0, true, "grass")
+	_check(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)), "Campaign quest definitions should register before snapshot restoration.")
+	_check(bool(simulation.campaign_journal.start_quest("abandoned_house_cleared").get("ok", false)), "The test quest should start before snapshot capture.")
+	_check(bool(simulation.campaign_journal.set_objective_progress("abandoned_house_cleared", "house_guardians_defeated", 1.0).get("ok", false)), "The test quest should record objective progress.")
+	_check(bool(simulation.campaign_journal.record_decision("abandoned_house_cleared", "approach", "careful").get("ok", false)), "The test quest should record a decision.")
 	var player := CharacterState.new("player", "Original Hero", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
@@ -83,6 +88,11 @@ func _run() -> void:
 	var incomplete_result: Dictionary = RESTORER.restore(simulation, {"clock": clock})
 	_check(not bool(incomplete_result.get("ok", false)), "Incomplete campaign snapshots must be rejected.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Schema rejection must happen before mutating the live simulation.")
+	var unknown_quest_snapshot := snapshot.duplicate(true)
+	unknown_quest_snapshot["campaign_journal"]["quests"]["removed_quest_id"] = {"status": "completed", "objectives": {}, "decisions": {}, "started_at": 0.0, "completed_at": null, "failed_at": null, "failure_reason": ""}
+	var unknown_quest_result: Dictionary = RESTORER.restore(simulation, unknown_quest_snapshot)
+	_check(not bool(unknown_quest_result.get("ok", false)), "Saved quest state without a registered definition must fail closed rather than be silently discarded.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Unknown quest rejection must happen before mutating live characters.")
 	var malformed_loot_snapshot := snapshot.duplicate(true)
 	malformed_loot_snapshot["world_loot"] = {"ground_items": "not-a-dictionary"}
 	var malformed_loot_result: Dictionary = RESTORER.restore(simulation, malformed_loot_snapshot)
@@ -101,6 +111,10 @@ func _run() -> void:
 	_check(simulation.get_party_member_ids() == ["player", "dynamic_test_npc", "bone_trader"], "Legacy and canonical Bone Trader party IDs must collapse to one party member.")
 	_check(is_equal_approx(simulation.clock.world_seconds, 98765.0) and simulation.clock.tick_index == 123, "The campaign clock should restore.")
 	_check(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("restorer_test_faction", 0.0)), -17.0), "Campaign journal state should restore.")
+	var restored_quest := simulation.campaign_journal.quest_state("abandoned_house_cleared")
+	_check(String(restored_quest.get("status", "")) == "active", "Active quest status should restore.")
+	_check(float(restored_quest.get("objectives", {}).get("house_guardians_defeated", {}).get("progress", 0.0)) == 1.0, "Quest objective progress should restore.")
+	_check(String(restored_quest.get("decisions", {}).get("approach", "")) == "careful", "Quest decisions should restore.")
 	var restored_door := simulation.building_registry.get_door("restore_test_door")
 	_check(restored_door != null and not restored_door.is_open() and restored_door.locked, "Mutable door open/locked state should restore over its authored definition.")
 	_check(simulation.world_loot.ground_items.has("ground_loot_00000001"), "Ground loot should restore from the campaign snapshot.")
