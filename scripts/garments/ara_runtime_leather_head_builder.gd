@@ -1,6 +1,8 @@
 class_name AraRuntimeLeatherHeadBuilder
 extends RefCounted
 
+const HEAD_PARAMS = preload("res://scripts/garments/ara_runtime_leather_head_params.gd")
+
 static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	if body == null:
 		return _failure("Leather cap requires the wearer's live Ara body.")
@@ -10,7 +12,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	if slider_value is Dictionary:
 		for key in slider_value:
 			fit[key] = slider_value[key]
-	var defaults := AraRuntimeLeatherHeadParams.defaults()
+	var defaults := HEAD_PARAMS.defaults()
 	var crown_start := clampf(float(fit.get("crown_start", defaults.get("crown_start", 0.58))), 0.48, 0.72)
 	var parts: Array[Dictionary] = []
 	var definitions: Array[Dictionary] = [
