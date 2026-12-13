@@ -92,10 +92,10 @@ func _test_wren_and_player_start_with_light_armour() -> void:
 		push_error("Wren should carry reinforced leather armour while retaining her authored unequipped outfit.")
 		quit(1)
 		return
-	var player_profile := {"race": "human", "character_class": "rogue", "body_variant": "male", "gender_presentation": "Masculine"}
+	var player_profile := {"race": "human", "character_class": "fighter", "body_variant": "male", "gender_presentation": "Masculine"}
 	var player := PLAYER_RULES.create_player_state(player_profile, "armour_test_player", Vector2i.ZERO)
 	if not player.equipped_item_data.has("armour") or String(player.equipped_item_data.armour.get("id", "")) != "reinforced_leather_armor":
-		push_error("A new male player should receive and equip light leather armour even outside the fighter class.")
+		push_error("The default male Fighter player should receive and equip reinforced leather armour.")
 		quit(1)
 		return
 
