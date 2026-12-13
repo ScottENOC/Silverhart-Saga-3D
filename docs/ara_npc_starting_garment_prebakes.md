@@ -8,7 +8,7 @@ Remove native garment geometry generation from the first presentation of authore
 
 - `AraPrebakedStartingOutfit` loads one packed, skinned starting-outfit scene per authored NPC.
 - A manifest must match the exact source body GLB SHA-256, the post-shaping body signature, and each requested garment's geometry signature.
-- Only matching garments are attached. A missing or stale garment remains on the existing runtime-generation fallback; a cache mismatch can never silently attach a wrong fit.
+- Only matching garments are attached. A missing or stale garment remains on the existing runtime-generation fallback; a cache mismatch can never silently attach a wrong fit. The batch accepts partial coverage: if an NPC has no currently supported prebakeable garments, it records a skip; if only some garments can be generated, it prebakes those and records the remainder for runtime fallback. Neither case blocks baking other NPCs.
 - Materials, colours, opacity, and layer priority remain runtime appearance data. Geometry is baked.
 - `AraCharacterActor.apply_equipment_visuals()` checks the generic NPC prebake after Wren's existing one-off standard-bra path and before invoking the runtime generator.
 - The batch baker uses the campaign NPC factory, starting loadouts, and NPC garment allocator, then runs the production actor attachment path to verify every generated starting garment is loaded from a prebake rather than regenerated.
@@ -28,7 +28,7 @@ After importing the project assets:
 godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd
 ```
 
-The script writes `starting_outfit.tscn` and `manifest.json` under:
+The script writes `starting_outfit.tscn` and `manifest.json` under characters with at least one successfully generated garment. NPCs with no prebakeable garments are recorded as skipped; unsupported or failed individual garment generation is reported as runtime fallback rather than invalidating other successful prebakes. Genuine invalid meshes, corrupt scenes/manifests, or failed attachment of a garment that was actually prebaked still fail validation. It writes under:
 
 ```
 art/characters/ara_runtime/garments/prebaked/<character_id>/
