@@ -286,11 +286,26 @@ def audit_data(
         "persistence_boundary": {
             "save_schema_version": 2,
             "save_schema_changed": False,
+            "snapshot_section": "campaign_dwellings",
+            "simulation_owner": "WorldSimulation.campaign_dwellings",
+            "state_owner": "CampaignDwellingState",
+            "existing_persisted_fields": [
+                "owned", "upgrades", "furniture_inventory", "placed_furniture",
+                "residents", "steward_breakfast_day", "steward_supper_day",
+                "steward_meals_ready", "next_furniture_instance_id",
+            ],
+            "schedule_model": (
+                "Resident routines are derived by CampaignDwellingState.resident_schedule_for "
+                "from each saved resident record; there is no separate schedule table."
+            ),
             "reason": (
-                "This audit validates shipped authoring data only. Mutable household "
-                "occupancy and schedules belong to WorldSimulation snapshot state and "
-                "must be added through the existing schema, builder, restorer and "
-                "round-trip tests in coordination with the save-system work."
+                "This audit validates shipped authoring data only. Existing player-dwelling "
+                "residents already persist through WorldSimulation.campaign_dwellings and "
+                "the required campaign_dwellings snapshot section. Do not create a parallel "
+                "NPC housing save section. Any expansion to settlement NPC residences must "
+                "reuse this state owner where semantics fit, or be explicitly coordinated "
+                "with the save-system work across the schema, snapshot builder, restorer, "
+                "preflight validation and round-trip tests."
             ),
         },
     }
