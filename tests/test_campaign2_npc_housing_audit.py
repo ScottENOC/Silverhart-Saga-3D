@@ -43,6 +43,7 @@ class Campaign2NpcHousingAuditTests(unittest.TestCase):
         builder = (ROOT / "scripts/campaign/campaign_simulation_snapshot_builder.gd").read_text(encoding="utf-8")
         restorer = (ROOT / "scripts/campaign/campaign_simulation_snapshot_restorer.gd").read_text(encoding="utf-8")
         schema = (ROOT / "scripts/save/campaign_save_schema.gd").read_text(encoding="utf-8")
+        dwelling_test = (ROOT / "tests/test_campaign_dwelling_state.gd").read_text(encoding="utf-8")
 
         self.assertIn("var residents: Dictionary", dwelling)
         self.assertIn('"residents": residents.duplicate(true)', dwelling)
@@ -51,6 +52,8 @@ class Campaign2NpcHousingAuditTests(unittest.TestCase):
         self.assertIn('"campaign_dwellings": simulation.campaign_dwellings.to_dict()', builder)
         self.assertIn("simulation.campaign_dwellings.from_dict(saved_dwellings)", restorer)
         self.assertIn('"campaign_dwellings"', schema)
+        self.assertIn("restored.from_dict(state.to_dict())", dwelling_test)
+        self.assertIn("resident schedules should round-trip", dwelling_test)
 
     def _fixture(self, settlement_npcs=None, interior_actors=None, beds=None):
         return (
