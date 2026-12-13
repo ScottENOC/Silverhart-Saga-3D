@@ -1,0 +1,84 @@
+name: Wren clothing-change background fitting GIF
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/garments/ara_runtime_garment_generator.gd"
+      - "scripts/garments/ara_runtime_radial_caster.gd"
+      - "scripts/garments/ara_runtime_bra_geometry.gd"
+      - "scripts/garments/ara_runtime_skinning.gd"
+      - "scripts/garments/ara_runtime_garment_background_worker.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/presentation/campaign_character_actor_factory.gd"
+      - "tests/wren_clothing_change_test_scene.gd"
+      - "scenes/prototypes/wren_clothing_change_test_scene.tscn"
+      - "data/characters/hollowmere_npcs.json"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/**"
+      - ".github/workflows/wren-clothing-change-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wren-clothing-change-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    name: Animate Wren clothing change and measure background fitting
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import Wren and Ara resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Install GIF capture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg
+
+      - name: Run Wren clothing-change sequence
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          timeout --signal=TERM --kill-after=10s 300s env WREN_CLOTHING_CHANGE_CAPTURE=1 xvfb-run -a -s "-screen 0 960x540x24" godot \
+            --path . \
+            --scene res://scenes/prototypes/wren_clothing_change_test_scene.tscn \
+            --rendering-method gl_compatibility \
+            --resolution 960x540
+          test -s artifacts/wren-clothing-change-report.json
+          test -n "$(find artifacts/wren-clothing-change-frames -maxdepth 1 -name 'frame_*.png' -print -quit)"
+
+      - name: Assemble Wren clothing-change GIF
+        if: always()
+        run: |
+          if find artifacts/wren-clothing-change-frames -maxdepth 1 -name 'frame_*.png' -print -quit | grep -q .; then
+            ffmpeg -hide_banner -loglevel warning -y \
+              -framerate 12 -i artifacts/wren-clothing-change-frames/frame_%04d.png \
+              -vf "fps=12,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3" \
+              -loop 0 artifacts/wren-clothing-change.gif
+          fi
+
+      - name: Upload GIF, frames and timing diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wren-clothing-change-background-fit
+          path: |
+            artifacts/wren-clothing-change.gif
+            artifacts/wren-clothing-change-report.json
+            artifacts/wren-clothing-change-frames/
+          if-no-files-found: warn
+          retention-days: 14
