@@ -483,7 +483,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# shape, so equipment changes never accumulate deformation.
 	var previous_body_shape_signature := body_shape_signature
 	if model_root != null and is_instance_valid(model_root):
+		var body_morph_required := AraRuntimeBodyShaping._has_active_body_morph(body_variant, garment_appearances)
 		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
+		if body_shape_signature.is_empty() and not body_morph_required and character_id != "player":
+			body_shape_signature = ARA_PREBAKED_STARTING_OUTFIT.base_body_shape_signature(body_variant)
 	else:
 		body_shape_signature = ""
 	if previous_body_shape_signature != body_shape_signature and has_meta("ara_runtime_garment_fitting_cache"):
