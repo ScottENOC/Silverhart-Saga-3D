@@ -26,6 +26,7 @@ static func build(body: AraRuntimeBody, keep_faces: Callable) -> Dictionary:
 					"a": a, "b": b, "c": c, "face": face,
 					"min": minimum, "max": maximum, "center": (minimum + maximum) * 0.5
 				})
+		cursor += count
 	if caster._triangles.is_empty():
 		return _failure("Radial caster face filter selected no triangles.")
 	caster._bvh = _build_bvh(caster._triangles.duplicate())
