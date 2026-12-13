@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: hollowmere-starting-garment-prebake-${ github.ref }}
+  group: hollowmere-starting-garment-prebake-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -30,8 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${ github.event.pull_request.head.ref || github.ref_name }}
-          token: ${ secrets.GITHUB_TOKEN }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v6
@@ -42,16 +42,16 @@ jobs:
         id: goblin_profiles
         run: |
           set -euo pipefail
-          if [[ "${ github.event_name }}" == "workflow_dispatch" ]]; then
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "${ github.event.pull_request.base.sha }}" "${ github.event.pull_request.head.sha }}" | grep -Eq '^art/characters/hollowmere/(nix_sharpear|snik_fangtooth)\.params\.json$'; then
+          elif git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" | grep -Eq '^art/characters/hollowmere/(nix_sharpear|snik_fangtooth)\.params\.json$'; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Regenerate adult goblin bodies from their authored Ara profiles
-        if: ${ steps.goblin_profiles.outputs.changed == 'true' }}
+        if: ${{ steps.goblin_profiles.outputs.changed == 'true' }}
         run: |
           set -euo pipefail
           mkdir -p build/adult-goblins/nix build/adult-goblins/snik
@@ -96,9 +96,9 @@ jobs:
           timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
 
       - name: Commit regenerated goblin bodies and generated prebakes to the PR or manually dispatched branch
-        if: ${ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
-          TARGET_BRANCH: ${ github.event.pull_request.head.ref || github.ref_name }}
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -114,7 +114,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: hollowmere-starting-garment-prebakes-${ github.run_number }}
+          name: hollowmere-starting-garment-prebakes-${{ github.run_number }}
           path: |
             art/characters/ara_runtime/garments/prebaked/
             hollowmere-starting-garment-prebake.log
