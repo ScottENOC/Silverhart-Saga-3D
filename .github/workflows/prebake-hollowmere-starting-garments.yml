@@ -1,6 +1,12 @@
 name: Prebake all Hollowmere NPC starting garments
 # Goblin appearance changes regenerate adult Ara bodies before garment fitting.
 on:
+  push:
+    branches: [fix/npc-starting-outfit-and-wren-body-prebake-20261213]
+    paths:
+      - "art/characters/hollowmere/nix_sharpear.params.json"
+      - "art/characters/hollowmere/snik_fangtooth.params.json"
+      - ".github/workflows/prebake-hollowmere-starting-garments.yml"
   pull_request:
     branches: [dev]
     paths:
