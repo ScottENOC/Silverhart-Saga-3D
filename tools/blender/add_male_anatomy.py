@@ -32,6 +32,10 @@ def arguments():
     parser.add_argument("--adult", action="store_true")
     parser.add_argument("--profile-name", default="adult_male")
     parser.add_argument(
+        "--no-animations", action="store_true",
+        help="Omit source animation clips from a temporary preview body; mesh, rig, and morph targets are retained.",
+    )
+    parser.add_argument(
         "--anatomy-state", choices=("erect", "flaccid"), default="flaccid",
         help="Initial morph weight only: flaccid = 0, erect = 1. Both forms are always in the file (Anatomy_Erect morph target).",
     )
@@ -1802,7 +1806,7 @@ def main():
     print("[male-body] Exporting final male body GLB", flush=True)
     bpy.ops.export_scene.gltf(
         filepath=os.path.abspath(args.output), export_format="GLB",
-        use_selection=True, export_apply=False, export_animations=True
+        use_selection=True, export_apply=False, export_animations=not args.no_animations
     )
     print(f"[male-body] Final GLB export completed in {time.perf_counter() - phase:.1f}s", flush=True)
     print(
