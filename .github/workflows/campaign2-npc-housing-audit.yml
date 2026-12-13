@@ -12,6 +12,7 @@ on:
       - "scripts/campaign/campaign_simulation_snapshot_builder.gd"
       - "scripts/campaign/campaign_simulation_snapshot_restorer.gd"
       - "scripts/save/campaign_save_schema.gd"
+      - "tests/test_campaign_dwelling_state.gd"
       - ".github/workflows/campaign2-npc-housing-audit.yml"
   workflow_dispatch:
 
