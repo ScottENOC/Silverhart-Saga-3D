@@ -14,6 +14,13 @@ class SupportMorphTest(unittest.TestCase):
         self.assertGreater(moved[1][1], points[1][1])
         self.assertGreater(moved[1][2], points[1][2])
 
+    def test_support_tuck_is_strong_enough_to_reduce_front_projection(self):
+        points = [(0.0, 0.0, 1.0), (0.0, -0.06, 0.92), (0.0, -0.03, 0.90)]
+        moved = supported_positions(points)
+        original_depth = max(p[1] for p in points) - min(p[1] for p in points)
+        supported_depth = max(p[1] for p in moved) - min(p[1] for p in moved)
+        self.assertLess(supported_depth, original_depth * 0.55)
+
     def test_depth_order_is_preserved(self):
         moved = supported_positions([(0.0, -0.001 * i, 1.0) for i in range(61)])
         depths = [p[1] for p in moved]
