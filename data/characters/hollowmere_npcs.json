@@ -1007,7 +1007,8 @@
         "accessories": [],
         "hairColor": "#30251B",
         "legs": 0.38,
-        "skinTint": "#B98260"
+        "skinTint": "#B98260",
+        "ageYears": 30
       },
       "dialogue_id": "nix_sharpear",
       "companion_dialogue_id": "companion_nix_sharpear"
@@ -1353,7 +1354,8 @@
         "accessories": [],
         "hairColor": "#5A3826",
         "legs": 0.36,
-        "skinTint": "#D0A17D"
+        "skinTint": "#D0A17D",
+        "ageYears": 30
       },
       "dialogue_id": "snik_fangtooth",
       "companion_dialogue_id": "snik_fangtooth"
