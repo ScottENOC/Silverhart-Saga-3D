@@ -5,6 +5,9 @@ on:
     branches: [dev]
     paths:
       - "scripts/garments/ara_runtime_garment_generator.gd"
+      - "scripts/garments/ara_runtime_radial_caster.gd"
+      - "scripts/garments/ara_runtime_bra_geometry.gd"
+      - "scripts/garments/ara_runtime_skinning.gd"
       - "scripts/garments/ara_runtime_garment_background_worker.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
