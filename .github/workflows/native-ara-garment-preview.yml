@@ -6,12 +6,10 @@ on:
     paths:
       - "scripts/garments/ara_runtime_*.gd"
       - "tools/review/ara_native_garment_preview.gd"
-      - "tools/review/ara_native_pants_preview.gd"
       - "tools/blender/add_male_anatomy.py"
       - "tools/blender/male_support_morph.py"
       - "character-preview/wren-ara.json"
       - "scripts/simulation/campaign_clothing_service.gd"
-      - "art/characters/ara_runtime/ara_player_female_body.glb"
       - "art/characters/ara_runtime/ara_player_male_body.glb"
       - ".github/workflows/native-ara-garment-preview.yml"
   workflow_dispatch:
