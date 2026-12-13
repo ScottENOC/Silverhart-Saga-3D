@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_settlement_footprints_and_paths_are_logical_cells()
 	_test_generation_is_stable_across_chunk_load_order()
 	_test_negative_chunk_coordinates()
+	_test_persistent_cell_override_survives_later_chunk_materialisation()
 	_test_renderer_delegates_gameplay_registration_to_simulation_loader()
 	_test_player_can_reach_hollowmere_riverbank()
 	if failures > 0:
@@ -66,6 +67,22 @@ func _test_generation_is_stable_across_chunk_load_order() -> void:
 	for hex in [Vector2i(120, -100), Vector2i(216, -100), Vector2i(121, -99), Vector2i(217, -99)]:
 		_check(first_map.terrain_id_at(hex) == second_map.terrain_id_at(hex), "Terrain must not depend on chunk load order at %s" % hex)
 		_check(is_equal_approx(first_map.elevation_at(hex), second_map.elevation_at(hex)), "Elevation must not depend on chunk load order at %s" % hex)
+
+
+func _test_persistent_cell_override_survives_later_chunk_materialisation() -> void:
+	var map_data := HexMapData.new()
+	var loader = CELL_LOADER.new()
+	var target := Vector2i(30, 30)
+	_check(map_data.set_persistent_cell_state(target, {"walkable": false, "terrain_id": "rubble"}), "A persistent map-cell override should be recordable before its terrain chunk is loaded.")
+	loader.load_around(map_data, target, 0)
+	_check(map_data.has_cell(target), "The overridden target cell should materialise from deterministic terrain.")
+	_check(not map_data.is_walkable(target) and map_data.terrain_id_at(target) == "rubble", "A persistent override should apply after the base terrain cell is materialised.")
+	var restored := HexMapData.new()
+	_check(restored.restore_persistent_cell_overrides(map_data.persistent_cell_overrides_to_dict()), "Persistent map-cell overrides should validate and restore.")
+	var restored_loader = CELL_LOADER.new()
+	restored_loader.load_around(restored, target, 0)
+	_check(not restored.is_walkable(target) and restored.terrain_id_at(target) == "rubble", "Restored overrides should also apply to chunks loaded later.")
+
 
 func _test_negative_chunk_coordinates() -> void:
 	var loader = CELL_LOADER.new()
