@@ -176,6 +176,7 @@ static func prepare_spatial_cache(source: Dictionary, spatial_cache: Dictionary 
 			"ok": true,
 			"cache_hit": true,
 			"triangle_count": spatial_cache.get("triangles", []).size(),
+			"spatial_cache": spatial_cache,
 			"build_ms": float(Time.get_ticks_usec() - started) / 1000.0
 		}
 	var triangles := _make_triangles(coords, face_sizes, face_verts)
@@ -193,6 +194,7 @@ static func prepare_spatial_cache(source: Dictionary, spatial_cache: Dictionary 
 		"ok": true,
 		"cache_hit": false,
 		"triangle_count": triangles.size(),
+		"spatial_cache": spatial_cache,
 		"build_ms": float(Time.get_ticks_usec() - started) / 1000.0
 	}
 
