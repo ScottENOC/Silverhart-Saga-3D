@@ -73,15 +73,15 @@ func _run() -> void:
 		actor.apply_equipment_visuals(state.equipped_item_data)
 
 		for slot_visual in [
-			{"slot": "underTop", "visual": "bikini_top"},
-			{"slot": "underBottom", "visual": "bikini_bottom"},
-			{"slot": "skirt", "visual": "skirt"}
+			{"slot": "underTop", "allowed_visuals": ["bra", "bikini_top", "halter_bra_lace", "halter_bra_fishnet"]},
+			{"slot": "underBottom", "allowed_visuals": ["briefs", "bikini_bottom", "lace_briefs", "fishnet_briefs"]},
+			{"slot": "skirt", "allowed_visuals": ["skirt"]}
 		]:
 			var slot := String(slot_visual.slot)
-			var visual := String(slot_visual.visual)
 			var item: Dictionary = state.equipped_item_data.get(slot, {})
-			if String(item.get("garment_visual", "")) != visual:
-				_fail("%s equipped %s in the wrong visual slot." % [String(wearer_data.name), slot])
+			var visual := String(item.get("garment_visual", ""))
+			if not visual in slot_visual.allowed_visuals:
+				_fail("%s equipped %s visual '%s' in the wrong visual slot; allowed=%s." % [String(wearer_data.name), slot, visual, str(slot_visual.allowed_visuals)])
 				return
 			var instance_id := String(item.get("instance_id", ""))
 			if not _inventory_has_matching_instance(state, instance_id, item.get("garment_appearance", {})):
@@ -123,9 +123,9 @@ func _run() -> void:
 				"skirt": equipped_skirt.get("id", "")
 			},
 			"runtime_parts": {
-				"bikini_top": actor.garment_attachments.bikini_top.size(),
-				"bikini_bottom": actor.garment_attachments.bikini_bottom.size(),
-				"skirt": actor.garment_attachments.skirt.size()
+				String(equipped_top.get("garment_visual", "")): actor.garment_attachments.get(String(equipped_top.get("garment_visual", "")), []).size(),
+				String(equipped_bottom.get("garment_visual", "")): actor.garment_attachments.get(String(equipped_bottom.get("garment_visual", "")), []).size(),
+				String(equipped_skirt.get("garment_visual", "")): actor.garment_attachments.get(String(equipped_skirt.get("garment_visual", "")), []).size()
 			}
 		})
 		_create_camera(actor.model_root)
