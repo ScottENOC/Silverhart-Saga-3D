@@ -3,9 +3,13 @@ extends Window
 ## Full-control, free and instant version of the campaign tailor.
 
 signal commission_requested(garment_id: String, appearance: Dictionary)
+signal armour_created(appearance: Dictionary)
 signal collect_requested
 
 const SERVICE := preload("res://scripts/simulation/campaign_clothing_service.gd")
+const ARMOUR_SERVICE := preload("res://scripts/simulation/armour_appearance_service.gd")
+var armour_main_colour: ColorPickerButton
+var armour_trim_colour: ColorPickerButton
 var garment_picker: OptionButton
 var material_picker: OptionButton
 var colour_picker: ColorPickerButton
@@ -16,8 +20,8 @@ var order_status: Label
 
 func _ready() -> void:
 	title = "Developer Tailor — Free / Instant" if dev_free else "Silverhart Tailor"
-	size = Vector2i(520, 650)
-	min_size = Vector2i(460, 520)
+	size = Vector2i(560, 760)
+	min_size = Vector2i(500, 620)
 	close_requested.connect(hide)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -82,6 +86,23 @@ func _ready() -> void:
 			elif key == "back_ruching":
 				initial = 0.0
 		sliders[key] = _add_slider(layout, key.replace("_", " ").capitalize(), key, minimum, maximum, initial)
+	if dev_free:
+		var armour_header := Label.new()
+		armour_header.text = "ARMOUR MAKER — custom leather armour"
+		armour_header.add_theme_font_size_override("font_size", 16)
+		layout.add_child(armour_header)
+		armour_main_colour = ColorPickerButton.new()
+		armour_main_colour.color = Color(ARMOUR_SERVICE.DEFAULT_MAIN)
+		armour_main_colour.edit_alpha = false
+		_field(layout, "Main leather colour", armour_main_colour)
+		armour_trim_colour = ColorPickerButton.new()
+		armour_trim_colour.color = Color(ARMOUR_SERVICE.DEFAULT_TRIM)
+		armour_trim_colour.edit_alpha = false
+		_field(layout, "Straps / trim colour", armour_trim_colour)
+		var create_armour := Button.new()
+		create_armour.text = "Create custom leather armour (free / instant)"
+		create_armour.pressed.connect(_create_custom_armour)
+		layout.add_child(create_armour)
 	order_status = Label.new()
 	order_status.name = "TailorOrderStatus"
 	order_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -186,3 +207,14 @@ func set_orders(orders: Array[Dictionary], world_seconds: float) -> void:
 		var state := "Ready to collect" if remaining <= 0.0 else "In progress — %.1f game hours remaining" % (remaining / WorldClock.SECONDS_PER_HOUR)
 		lines.append("%s: %s" % [String(garment.get("name", order.get("garment_id", "Garment"))), state])
 	order_status.text = "Your orders:\n" + "\n".join(lines) if not lines.is_empty() else "You have no outstanding tailor orders."
+
+
+func _create_custom_armour() -> void:
+	if not dev_free or armour_main_colour == null or armour_trim_colour == null:
+		return
+	var appearance := ARMOUR_SERVICE.make_custom_appearance(
+		"#" + armour_main_colour.color.to_html(false),
+		"#" + armour_trim_colour.color.to_html(false)
+	)
+	armour_created.emit(appearance)
+	hide()
