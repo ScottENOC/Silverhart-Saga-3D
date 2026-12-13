@@ -879,6 +879,15 @@ func apply_male_anatomy_size(length_scale: float, girth_scale: float) -> bool:
 	var safe_girth := clampf(girth_scale, 0.70, 1.30)
 	skeleton.set_bone_pose_scale(root_bone, base_scale * Vector3(safe_girth, safe_length, safe_girth))
 	set_meta("male_anatomy_size_scales", {"length": safe_length, "girth": safe_girth})
+	var base_appearance_signature := String(model_root.get_meta(
+		"ara_npc_body_appearance_base_signature",
+		model_root.get_meta("ara_npc_body_appearance_signature", "")
+	))
+	if not base_appearance_signature.is_empty():
+		model_root.set_meta("ara_npc_body_appearance_signature", JSON.stringify({
+			"appearance": base_appearance_signature,
+			"male_anatomy_size": {"length": safe_length, "girth": safe_girth}
+		}))
 	return true
 
 ## Attach a standalone Ara hair GLB to this character's existing skeleton.
@@ -1646,7 +1655,9 @@ func apply_npc_parameters(params: Dictionary) -> void:
 		"breasts": float(params.get("breasts", 0.5)),
 		"legs": float(params.get("legs", 0.5))
 	}
-	model_root.set_meta("ara_npc_body_appearance_signature", JSON.stringify(body_appearance_signature))
+	var base_body_appearance_signature := JSON.stringify(body_appearance_signature)
+	model_root.set_meta("ara_npc_body_appearance_base_signature", base_body_appearance_signature)
+	model_root.set_meta("ara_npc_body_appearance_signature", base_body_appearance_signature)
 	# Blend the Ara complexion sliders instead of collapsing them into three
 	# hard thresholds. An explicit skinTint can refine an individual character.
 	var african := maxf(0.0, float(params.get("african", 0.0)))
