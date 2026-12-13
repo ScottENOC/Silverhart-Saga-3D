@@ -10,6 +10,7 @@ const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_st
 const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const ARA_RUNTIME_TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
 const ARA_PREBAKED_WREN_BRA = preload("res://scripts/garments/ara_prebaked_wren_bra.gd")
+const ARA_PREBAKED_STARTING_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
@@ -522,6 +523,36 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_attachments.erase("bra")
 			garment_attachment_signatures.erase("bra")
 		runtime_requests.erase("bra")
+	# Authored NPC starting outfits are baked once against their exact body GLB,
+	# body shape and per-garment geometry signatures. Player-created outfits remain
+	# dynamic; unmatched NPC garments retain the existing runtime fallback.
+	if not runtime_requests.is_empty() and character_id != "player":
+		var starting_geometry_signatures: Dictionary = {}
+		for garment_variant in runtime_requests.keys():
+			var garment_id := String(garment_variant)
+			starting_geometry_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+		var starting_outfit := ARA_PREBAKED_STARTING_OUTFIT.attach(
+			model_root,
+			loaded_asset_path,
+			character_id,
+			body_shape_signature,
+			starting_geometry_signatures
+		)
+		var prebaked_attachments: Dictionary = starting_outfit.get("attachments", {})
+		for garment_variant in prebaked_attachments.keys():
+			var garment_id := String(garment_variant)
+			for old_instance in garment_attachments.get(garment_id, []):
+				if is_instance_valid(old_instance):
+					old_instance.queue_free()
+			garment_attachments[garment_id] = prebaked_attachments[garment_id]
+			garment_attachment_signatures[garment_id] = starting_geometry_signatures[garment_id]
+			runtime_requests.erase(garment_id)
+		if not prebaked_attachments.is_empty():
+			print("[Ara prebaked starting outfit] character=%s garments=%s source=%s" % [character_id, str(prebaked_attachments.keys()), String(starting_outfit.get("source", ""))])
+		var prebake_missing: Array = starting_outfit.get("missing", [])
+		if not prebake_missing.is_empty():
+			print("[Ara starting outfit fallback] character=%s runtime_garments=%s" % [character_id, str(prebake_missing)])
+
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
 	# dedicated garment tests exercise the runtime generator separately.
