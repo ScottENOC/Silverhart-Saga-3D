@@ -17,6 +17,7 @@ import os
 import sys
 import math
 import random
+import time
 
 import bpy
 from mathutils import Vector
@@ -677,19 +678,18 @@ def create_symmetric_phallus(skin, material, armature, pelvis_bone,
     tol = 0.0015 * k          # the fillet may stand at most this far off the skin
 
     def hugging(make, extra):
-        """Largest fillet extra (<= extra) whose vertex stays within `tol` of the skin."""
+        """Clamp the fillet with a two-sample local estimate, not seven BVH bisections."""
         if extra <= 1e-6 or tree is None:
             return make(extra)
-        if signed_gap(make(extra)) <= tol:
-            return make(extra)
-        lo, hi = 0.0, extra
-        for _ in range(7):
-            mid = 0.5 * (lo + hi)
-            if signed_gap(make(mid)) <= tol:
-                lo = mid
-            else:
-                hi = mid
-        return make(lo)
+        candidate = make(extra)
+        candidate_gap = signed_gap(candidate)
+        if candidate_gap <= tol:
+            return candidate
+        base_gap = signed_gap(make(0.0))
+        if base_gap >= tol or candidate_gap <= base_gap:
+            return make(0.0)
+        fraction = max(0.0, min(1.0, (tol - base_gap) / (candidate_gap - base_gap)))
+        return make(extra * fraction)
 
     def fillet(arc, exit_arc):
         d = exit_arc + lead - arc
@@ -1242,56 +1242,63 @@ def merge_anatomy_into_skin(skin, anatomy, armature, pelvis_bone):
     return skin
 
 def masculinise_body_mesh(skin):
-    """Apply a restrained male torso/pelvis silhouette to the shared Ara rig.
+    """Apply a restrained male silhouette to the base and every Ara shape key.
 
-    Ara's gender=1 export currently produces the exact same skin vertices as
-    gender=0. This pass therefore changes the actual skinned body surface before
-    adding male anatomy. It preserves topology, UVs, vertex groups, modifiers
-    and applies the same spatial transform to every existing shape-key block.
+    Use Blender's bulk collection access and NumPy rather than iterating through
+    every vertex in Python. Ara facial rigs carry many shape keys, so the old
+    per-vertex Vector/math.exp loop made clean-body generation take tens of
+    minutes on GitHub runners.
     """
+    import numpy as np
+
     lo, hi = bounds(skin)
     height = hi.z - lo.z
     width = hi.x - lo.x
     if height <= 0.0 or width <= 0.0:
         raise RuntimeError("Cannot masculinise Ara body with invalid bounds")
 
-    inverse_world = skin.matrix_world.inverted()
+    matrix = np.asarray([list(row) for row in skin.matrix_world], dtype=np.float64)
+    linear = matrix[:3, :3]
+    translation = matrix[:3, 3]
+    inverse_linear = np.linalg.inv(linear)
     shape_keys = skin.data.shape_keys
     blocks = list(shape_keys.key_blocks) if shape_keys else [None]
     moved = 0
+    total = 0
     max_displacement = 0.0
     squared_displacement = 0.0
+
     for block in blocks:
         coordinates = block.data if block is not None else skin.data.vertices
-        for vertex in coordinates:
-            original_local = vertex.co.copy()
-            point = skin.matrix_world @ original_local
-            ratio = (point.z - lo.z) / height
-            shoulder = math.exp(-0.5 * ((ratio - 0.795) / 0.095) ** 2)
-            ribcage = math.exp(-0.5 * ((ratio - 0.685) / 0.085) ** 2)
-            waist = math.exp(-0.5 * ((ratio - 0.595) / 0.075) ** 2)
-            pelvis = math.exp(-0.5 * ((ratio - 0.485) / 0.085) ** 2)
+        flat = np.empty(len(coordinates) * 3, dtype=np.float64)
+        coordinates.foreach_get("co", flat)
+        local = flat.reshape((-1, 3))
+        world = local @ linear.T + translation
+        ratio = (world[:, 2] - lo.z) / height
 
-            # Broader shoulder/ribcage line and a narrower waist/hip silhouette.
-            lateral_scale = 1.0 + 0.115 * shoulder + 0.035 * ribcage - 0.105 * waist - 0.085 * pelvis
-            point.x *= lateral_scale
+        shoulder = np.exp(-0.5 * ((ratio - 0.795) / 0.095) ** 2)
+        ribcage = np.exp(-0.5 * ((ratio - 0.685) / 0.085) ** 2)
+        waist = np.exp(-0.5 * ((ratio - 0.595) / 0.075) ** 2)
+        pelvis = np.exp(-0.5 * ((ratio - 0.485) / 0.085) ** 2)
+        lateral_scale = 1.0 + 0.115 * shoulder + 0.035 * ribcage - 0.105 * waist - 0.085 * pelvis
 
-            # Reduce the Ara female breast projection into a flatter male chest.
-            # Ara faces -Y; only the front-facing chest surface is moved.
-            chest_band = math.exp(-0.5 * ((ratio - 0.705) / 0.075) ** 2)
-            chest_side = math.exp(-0.5 * ((abs(point.x) - width * 0.105) / (width * 0.075)) ** 2)
-            front_surface = max(0.0, min(1.0, (-point.y - width * 0.015) / (width * 0.16)))
-            point.y += height * 0.018 * chest_band * chest_side * front_surface
+        shaped = world.copy()
+        shaped[:, 0] *= lateral_scale
 
-            new_local = inverse_world @ point
-            displacement = (new_local - original_local).length
-            if displacement > 1e-8:
-                moved += 1
-                max_displacement = max(max_displacement, displacement)
-                squared_displacement += displacement * displacement
-            vertex.co = new_local
+        chest_band = np.exp(-0.5 * ((ratio - 0.705) / 0.075) ** 2)
+        chest_side = np.exp(-0.5 * ((np.abs(shaped[:, 0]) - width * 0.105) / (width * 0.075)) ** 2)
+        front_surface = np.clip((-shaped[:, 1] - width * 0.015) / (width * 0.16), 0.0, 1.0)
+        shaped[:, 1] += height * 0.018 * chest_band * chest_side * front_surface
 
-    total = sum(len(block.data) if block is not None else len(skin.data.vertices) for block in blocks)
+        new_local = (shaped - translation) @ inverse_linear.T
+        displacement = np.linalg.norm(new_local - local, axis=1)
+        moved += int(np.count_nonzero(displacement > 1e-8))
+        total += len(coordinates)
+        if displacement.size:
+            max_displacement = max(max_displacement, float(displacement.max()))
+            squared_displacement += float(np.dot(displacement, displacement))
+        coordinates.foreach_set("co", new_local.astype(np.float32, copy=False).reshape(-1))
+
     rms = math.sqrt(squared_displacement / max(moved, 1))
     skin["male_body_shape"] = "masculinised_torso_shoulders_waist_pelvis"
     skin["male_body_shape_vertices_moved"] = moved
@@ -1300,7 +1307,8 @@ def masculinise_body_mesh(skin):
     print(
         "Ara male body silhouette: "
         f"moved={moved}/{total} shape-key vertices, "
-        f"RMS={rms:.6f} m, max={max_displacement:.6f} m"
+        f"RMS={rms:.6f} m, max={max_displacement:.6f} m",
+        flush=True,
     )
     if moved < 100:
         raise RuntimeError("Male silhouette pass changed too few vertices; refusing a female-shaped male base")
@@ -1683,16 +1691,22 @@ def main():
     args = arguments()
     if not args.adult:
         raise SystemExit("Refusing to add external genital anatomy without explicit --adult confirmation")
+    started = time.perf_counter()
+    print("[male-body] Importing source Ara GLB", flush=True)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(args.input))
+    print(f"[male-body] Source GLB imported in {time.perf_counter() - started:.1f}s", flush=True)
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
     armature = next((obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None)
     if not meshes or armature is None:
         raise RuntimeError("Expected Ara male meshes and game armature")
     skin, skin_material = find_skin(meshes)
     pelvis_bone = find_pelvis_bone(armature)
+    phase = time.perf_counter()
+    print("[male-body] Applying male silhouette to base and shape keys", flush=True)
     masculinise_body_mesh(skin)
+    print(f"[male-body] Silhouette pass completed in {time.perf_counter() - phase:.1f}s", flush=True)
     lo, hi = bounds(skin)
     height = hi.z - lo.z
     width = hi.x - lo.x
@@ -1700,7 +1714,10 @@ def main():
         raise RuntimeError("Ara skin mesh has invalid dimensions")
     centre_x, hipline_z = pelvis_landmark_from_leg_roots(armature, height)
     anatomy_z = hipline_z - height * 0.035
+    phase = time.perf_counter()
+    print("[male-body] Building body surface BVH", flush=True)
     surface_tree = build_surface_tree(skin)
+    print(f"[male-body] Body surface BVH built in {time.perf_counter() - phase:.1f}s", flush=True)
 
     # Fail early if the front pelvis surface cannot be sampled.
     pelvic_surface_y = front_surface_y(surface_tree, centre_x, anatomy_z)
@@ -1709,14 +1726,20 @@ def main():
     size = resolve_penis_size(args.length_scale, args.girth_scale, args.variation_seed,
                               args.variation_strength, height)
     PHALLUS["style"] = args.penis_style
+    phase = time.perf_counter()
+    print("[male-body] Building phallus geometry", flush=True)
     phallus = create_symmetric_phallus(
         skin, skin_material, armature, pelvis_bone, height, anatomy_z,
         pelvic_surface_y, "erect", centre_x, tree=surface_tree
     )
+    print(f"[male-body] Phallus geometry built in {time.perf_counter() - phase:.1f}s", flush=True)
+    phase = time.perf_counter()
+    print("[male-body] Building scrotum geometry", flush=True)
     scrotum = create_scrotum(
         surface_tree, skin_material, armature, pelvis_bone, width, height, anatomy_z,
         pelvic_surface_y, "erect", centre_x
     )
+    print(f"[male-body] Scrotum geometry built in {time.perf_counter() - phase:.1f}s", flush=True)
     # Colour is painted by vertex membership, so it follows the vertices through the morph.
     paint_male_anatomy_detail(phallus, centre_x, anatomy_z, height, pelvic_surface_y, "erect", "phallus",
                               MALE_TRANSITION["erect_length_scale"], MALE_TRANSITION["erect_girth_scale"])
@@ -1744,7 +1767,10 @@ def main():
     # Join into the original Ara body mesh so the exported GLB retains one
     # full-rig skin rather than a separate pelvis-only skeleton palette.
     ensure_skin_colour_layer(skin)
+    phase = time.perf_counter()
+    print("[male-body] Transferring skin UVs to anatomy", flush=True)
     transfer_skin_uvs(skin, anatomy, Vector((centre_x, pelvic_surface_y, anatomy_z)))
+    print(f"[male-body] UV transfer completed in {time.perf_counter() - phase:.1f}s", flush=True)
     first_anatomy_vertex = len(skin.data.vertices)
     skin = merge_anatomy_into_skin(skin, anatomy, armature, pelvis_bone)
     skin["penis_erect_length_cm"] = size["length_cm"]
@@ -1772,10 +1798,13 @@ def main():
             obj.select_set(True)
     bpy.context.view_layer.objects.active = armature
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
+    phase = time.perf_counter()
+    print("[male-body] Exporting final male body GLB", flush=True)
     bpy.ops.export_scene.gltf(
         filepath=os.path.abspath(args.output), export_format="GLB",
         use_selection=True, export_apply=False, export_animations=True
     )
+    print(f"[male-body] Final GLB export completed in {time.perf_counter() - phase:.1f}s", flush=True)
     print(
         f"Exported Ara-derived adult male anatomy (default {args.anatomy_state}; Anatomy_Erect morph 0=flaccid..1=erect) "
         "with paired scrotal contours, integrated into the original full-rig skin mesh."
