@@ -121,6 +121,17 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 		if state.add_inventory_item(item) and equipped_ids.has(item_id):
 			if not state.equip_inventory_item(String(item.instance_id)):
 				push_error("Could not equip starting item: %s" % item_id)
+	# Ensure every player has light armour available, regardless of starting class.
+	# Fighter already receives reinforced leather through its authored class loadout.
+	var has_light_armour := false
+	for carried in state.inventory:
+		if String(carried.get("id", "")) in ["light_armor", "reinforced_leather_armor"]:
+			has_light_armour = true
+			break
+	if not has_light_armour:
+		var armour := ITEM_CATALOG.create_instance("reinforced_leather_armor", "start_%s_light_armour" % character_id)
+		if not armour.is_empty() and state.add_inventory_item(armour) and not feminine_body:
+			state.equip_inventory_item(String(armour.get("instance_id", "")))
 	if feminine_body:
 		# Keep the requested bikini top and skirt as the visible starting outfit. Other
 		# clothing/armour remains in inventory and can be equipped later.
