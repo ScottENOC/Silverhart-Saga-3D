@@ -91,6 +91,10 @@ func _test_faction_colours_are_applied_to_authored_npc_loadouts() -> void:
 	var loadouts := CHARACTER_FACTORY.load_starting_loadouts()
 	var tomlin_profile: Dictionary = authored_profiles.get("tomlin", {})
 	var hask_profile: Dictionary = authored_profiles.get("hask", {})
+	if String(tomlin_profile.get("faction_id", "")) != "ironbond_company" or String(hask_profile.get("faction_id", "")) != "ironbond_company":
+		push_error("Tomlin and Hask must be explicitly authored as Ironbond Company soldiers.")
+		quit(1)
+		return
 	var tomlin := CHARACTER_FACTORY.create_npc_state("tomlin_brask", "Tomlin Brask", Vector2i.ZERO, tomlin_profile, loadouts)
 	var hask := CHARACTER_FACTORY.create_npc_state("hask_greel", "Hask Greel", Vector2i.ZERO, hask_profile, loadouts)
 	var tomlin_armour: Dictionary = tomlin.equipped_item_data.get("armour", {})
@@ -101,6 +105,10 @@ func _test_faction_colours_are_applied_to_authored_npc_loadouts() -> void:
 		return
 	if tomlin_armour.get("garment_appearance", {}) != hask_armour.get("garment_appearance", {}):
 		push_error("Tomlin and Hask must share the same standard Ironbond armour palette.")
+		quit(1)
+		return
+	if String(tomlin_armour.get("garment_appearance", {}).get("palette_id", "")) != "faction:ironbond_company":
+		push_error("Ironbond armour must use the shared faction palette, not the neutral default.")
 		quit(1)
 		return
 
