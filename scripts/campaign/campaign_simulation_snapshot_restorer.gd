@@ -21,6 +21,8 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 		return preflight_result
 
 	simulation.reset_transient_combat_state()
+	if not simulation.map_data.restore_persistent_cell_overrides(data["mutable_map_cells"]):
+		return {"ok": false, "reason": "invalid_section", "section": "mutable_map_cells"}
 	var restored_states: Array[CharacterState] = []
 	var saved_diffs: Variant = data.get("character_diffs", {})
 	if saved_diffs is Dictionary:
@@ -246,6 +248,9 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 	var bond_candidate := CompanionBondState.new()
 	if not data["companion_bonds"].is_empty() and not bond_candidate.from_dict(data["companion_bonds"]):
 		return {"ok": false, "reason": "invalid_section", "section": "companion_bonds"}
+	var map_cell_candidate := HexMapData.new()
+	if not map_cell_candidate.restore_persistent_cell_overrides(data["mutable_map_cells"]):
+		return {"ok": false, "reason": "invalid_section", "section": "mutable_map_cells"}
 	var object_candidate := CampaignWorldObjectState.new()
 	if not data["world_objects"].is_empty() and not object_candidate.from_dict(data["world_objects"]):
 		return {"ok": false, "reason": "invalid_section", "section": "world_objects"}
