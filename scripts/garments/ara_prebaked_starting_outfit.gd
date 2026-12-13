@@ -6,6 +6,12 @@ extends RefCounted
 const PREBAKED_ROOT := "res://art/characters/ara_runtime/garments/prebaked/"
 
 
+static func base_body_shape_signature(body_variant: String) -> String:
+	# An NPC with no support/compression morph retains its authored body GLB
+	# unchanged. The body hash is validated separately in the manifest.
+	return "base-v1:" + body_variant
+
+
 static func attach(
 	model_root: Node3D,
 	body_asset_path: String,
