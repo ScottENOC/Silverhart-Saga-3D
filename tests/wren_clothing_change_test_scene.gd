@@ -139,6 +139,12 @@ func _run_sequence() -> void:
 	new_bra_appearance["fit_sliders"] = bra_fit
 	new_bra_appearance["garment_style_id"] = "experiment_new_bra"
 	new_bra_appearance["colour"] = "#6d405c"
+	var bra_regions: Dictionary = new_bra_appearance.get("regions", {}).duplicate(true)
+	for region_id in bra_regions.keys():
+		var region: Dictionary = bra_regions[region_id]
+		region["colour"] = "#6d405c"
+		bra_regions[region_id] = region
+	new_bra_appearance["regions"] = bra_regions
 
 	var new_shirt_appearance: Dictionary = original_shirt.get("garment_appearance", {}).duplicate(true)
 	var top_params: Dictionary = new_shirt_appearance.get("top_params", {}).duplicate(true)
@@ -148,14 +154,19 @@ func _run_sequence() -> void:
 	top_params["looseness"] = 0.48
 	new_shirt_appearance["top_params"] = top_params
 	new_shirt_appearance["colour"] = "#3f6478"
+	new_shirt_appearance["regions"] = {
+		"body": {"material_id": String(new_shirt_appearance.get("material_id", "solid")), "colour": "#3f6478", "opacity": 1.0}
+	}
 
 	# The wearer is extracted/analysed once on the main thread. Only plain data
 	# (AraRuntimeBody arrays and the skin-source dictionary) crosses to the worker.
-	var prepare_started := Time.get_ticks_usec()
+	var extraction_started := Time.get_ticks_usec()
 	_extracted = GARMENT_EXTRACTOR.new().extract(_ara.model_root, "female")
+	var extraction_ms := _elapsed_ms(extraction_started)
 	if not _extracted.get("ok", false):
 		_fail("Wren body extraction failed: %s" % String(_extracted.get("error", "unknown error")))
 		return
+	var assembly_started := Time.get_ticks_usec()
 	var assembled := BODY_ASSEMBLER.assemble(_extracted)
 	if not assembled.get("ok", false):
 		_fail("Wren body surface assembly failed: %s" % String(assembled.get("error", "unknown error")))
@@ -167,8 +178,8 @@ func _run_sequence() -> void:
 	_body = body_result.body as AraRuntimeBody
 	_skin_source = assembled.surface.get("skin_source", {})
 	_report["preparation_ms"] = {
-		"body_extraction": float(_extracted.get("timings_ms", {}).get("total", 0.0)),
-		"body_surface_assembly_and_model": _elapsed_ms(prepare_started)
+		"body_extraction": extraction_ms,
+		"body_surface_assembly_and_model": _elapsed_ms(assembly_started)
 	}
 	_report["starting_garments"] = _ara.garment_attachments.keys()
 
