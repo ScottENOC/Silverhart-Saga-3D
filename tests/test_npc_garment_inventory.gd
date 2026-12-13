@@ -192,7 +192,7 @@ func _run() -> void:
 	_check(is_equal_approx(float(male_player_fit.get("back_coverage", -1.0)), float(female_player_fit.get("back_coverage", -1.0)) + 0.15), "Male player starting briefs should add exactly 0.15 rear coverage")
 	_check(String(male_player_appearance.get("material_id", "")) == String(shared_female_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("material_id", "")), "Male player starting briefs should retain the same baseline fabric selection")
 
-	var aldric := CharacterState.new("ser_aldric_thorne", "Ser Aldric Thorne", Vector2i.ZERO)
+	var aldric := CharacterState.new("ser_aldric_thorne_human_male", "Ser Aldric Thorne", Vector2i.ZERO)
 	aldric.race = "human"
 	aldric.gender_presentation = "Masculine"
 	aldric.tags.append("garment_identity:companion_ser_aldric_thorne")
