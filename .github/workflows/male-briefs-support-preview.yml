@@ -35,6 +35,8 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+      - name: Test the support-morph geometry
+        run: python3 tests/test_male_support_morph.py
       - name: Generate a clean male Ara body with current support morph
         shell: bash
         run: |
