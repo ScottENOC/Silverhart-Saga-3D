@@ -162,6 +162,12 @@ func _run_capture() -> void:
 		camera_rig.zoom_distance = 18.0
 		camera_rig.rotation_degrees.y = 18.0
 		camera_rig.pitch_pivot.rotation_degrees.x = -54.0
+	var campaign_hud: Node = tavern.get("campaign_hud")
+	if campaign_hud != null:
+		for panel_name in ["campaign_tailor_panel", "dev_tailor_panel", "character_panel", "world_map_panel", "merchant_panel"]:
+			var panel: Node = campaign_hud.get(panel_name) as Node
+			if panel != null:
+				panel.set("visible", false)
 	var combat_hud: Node = tavern.get("combat_hud")
 	if combat_hud != null:
 		combat_hud.set("visible", true)
