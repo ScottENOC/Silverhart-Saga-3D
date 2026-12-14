@@ -85,8 +85,8 @@ func _try_setup_choreography() -> void:
 			"goal_speed_m_s": 0.6,
 			"blend_seconds": 0.8,
 			"planner": {
-				"max_bone_turn_deg": 8.0,
-				"max_dir_turn_deg": 8.0
+				"max_bone_turn_deg": 12.0,
+				"max_dir_turn_deg": 12.0
 			}
 		}
 	})
