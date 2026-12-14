@@ -49,6 +49,109 @@ static func get_base_spell(spell_id: String) -> Dictionary:
     return value.duplicate(true) if value is Dictionary else {}
 
 
+static func is_base_spell_learned(caster: CharacterState, spell_id: String) -> bool:
+    if caster == null or get_base_spell(spell_id).is_empty():
+        return false
+    return caster.unlocked_base_spells.has(spell_id) or int(caster.skills.get("learn_%s" % spell_id, 0)) > 0
+
+
+static func prepared_spell_capacity(caster: CharacterState) -> int:
+    if caster == null:
+        return 0
+    var bonus := 2 * (
+        maxi(0, int(caster.skills.get("arcane_spell_slots", 0)))
+        + maxi(0, int(caster.skills.get("divine_spell_slots", 0)))
+        + maxi(0, int(caster.skills.get("nature_spell_slots", 0)))
+    )
+    return maxi(caster.max_spell_slots, 8 + bonus)
+
+
+static func modifier_limits(caster: CharacterState, spell_id: String, burst_selected: bool = false) -> Dictionary:
+    var base := get_base_spell(spell_id)
+    if base.is_empty():
+        return {}
+    var skills: Dictionary = caster.skills if caster != null else {}
+    var school := String(base.get("school", ""))
+    var base_type := String(base.get("type", ""))
+    var base_range := int(base.get("base_range", 1)) if base.get("base_range") != null else 1
+    var has_magnitude := base.get("base_magnitude") != null
+    var has_range := base.get("base_range") != null
+    var has_radius := base.get("base_radius") != null
+    var radius_supported := has_radius or (burst_selected and spell_id in ["firebolt", "heal"])
+    var speed_options: Array[String] = ["default"]
+    if int(skills.get("%s_quickened" % school, 0)) > 0:
+        speed_options.append("quickened")
+    if int(skills.get("%s_slowed" % school, 0)) > 0:
+        speed_options.append("slowed")
+    var summon_choices: Array[String] = ["wolf"]
+    if int(skills.get("learn_boar_summon", 0)) > 0:
+        summon_choices.append("boar")
+    if int(skills.get("learn_tiger_summon", 0)) > 0:
+        summon_choices.append("tiger")
+    if int(skills.get("learn_eagle_summon", 0)) > 0:
+        summon_choices.append("eagle")
+    if int(skills.get("learn_unicorn_summon", 0)) > 0 and int(skills.get("animal_companion", 0)) > 0:
+        summon_choices.append("unicorn")
+    var burst_skill_rank := int(skills.get("%s_burst" % school, 0))
+    return {
+        "school": school,
+        "magnitude_max": maxi(0, int(skills.get("%s_magnitude" % school, 0))) if has_magnitude else 0,
+        "range_max": maxi(0, int(skills.get("%s_range" % school, 0))) if has_range else 0,
+        "radius_max": maxi(0, int(skills.get("%s_expand" % school, 0))) if radius_supported else 0,
+        "target_bonus_max": maxi(0, int(skills.get("%s_targets" % school, 0))),
+        "target_bonus_supported": false,
+        "speed_options": speed_options,
+        "burst_available": burst_skill_rank > 0 and spell_id in ["firebolt", "heal"],
+        "burst_learned_but_unsupported": burst_skill_rank > 0 and base_type in ["damage", "heal"] and spell_id not in ["firebolt", "heal"],
+        "subtle_available": int(skills.get("subtle_spell", 0)) > 0 and base_type != "damage",
+        "touch_available": int(skills.get("%s_touch" % school, 0)) > 0 and base_range > 1,
+        "summon_choices": summon_choices if spell_id == "summon_animal" else [],
+        "calm_modes": ["stay", "come", "chase"] if spell_id == "calm_animal" else []
+    }
+
+
+static func validate_prepared_spell(caster: CharacterState, prepared: PreparedSpell) -> Dictionary:
+    if caster == null or prepared == null or not prepared.is_valid():
+        return {"ok": false, "reason": "invalid_prepared_spell"}
+    var spell_id := prepared.base_spell_id
+    if not is_base_spell_learned(caster, spell_id):
+        return {"ok": false, "reason": "spell_not_learned"}
+    var modifiers: Dictionary = prepared.modifiers
+    var limits := modifier_limits(caster, spell_id, bool(modifiers.get("burst", false)))
+    if int(modifiers.get("magnitude_bonus", 0)) > int(limits.get("magnitude_max", 0)):
+        return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "magnitude_bonus"}
+    if int(modifiers.get("range_bonus", 0)) > int(limits.get("range_max", 0)):
+        return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "range_bonus"}
+    if int(modifiers.get("radius_bonus", 0)) > int(limits.get("radius_max", 0)):
+        return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "radius_bonus"}
+    if int(modifiers.get("target_bonus", 0)) > int(limits.get("target_bonus_max", 0)):
+        return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "target_bonus"}
+    if int(modifiers.get("target_bonus", 0)) > 0:
+        return {"ok": false, "reason": "spell_variant_effect_not_implemented"}
+    if not limits.get("speed_options", ["default"]).has(String(modifiers.get("speed", "default"))):
+        return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "speed"}
+    if bool(modifiers.get("burst", false)) and not bool(limits.get("burst_available", false)):
+        if bool(limits.get("burst_learned_but_unsupported", false)):
+            return {"ok": false, "reason": "spell_variant_effect_not_implemented"}
+        return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "burst"}
+    if bool(modifiers.get("subtle", false)) and not bool(limits.get("subtle_available", false)):
+        return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "subtle"}
+    if bool(modifiers.get("touch", false)) and not bool(limits.get("touch_available", false)):
+        return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "touch"}
+    if spell_id == "summon_animal":
+        if not limits.get("summon_choices", ["wolf"]).has(String(modifiers.get("summon_id", "wolf"))):
+            return {"ok": false, "reason": "summon_choice_not_learned"}
+    if spell_id == "calm_animal":
+        if not limits.get("calm_modes", []).has(String(modifiers.get("calm_mode", "stay"))):
+            return {"ok": false, "reason": "invalid_calm_mode"}
+    var variant := compute_variant(spell_id, modifiers, caster.skills)
+    if not bool(variant.get("ok", false)):
+        return {"ok": false, "reason": String(variant.get("reason", "invalid_spell_variant"))}
+    if not supports_initial_cast(spell_id, variant):
+        return {"ok": false, "reason": "spell_variant_effect_not_implemented"}
+    return {"ok": true, "variant": variant, "limits": limits}
+
+
 static func compute_variant(
     spell_id: String,
     modifiers: Dictionary = {},
