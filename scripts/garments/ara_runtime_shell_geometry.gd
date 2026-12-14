@@ -187,7 +187,7 @@ static func _select_faces(body_face_sizes: PackedByteArray, face_verts: PackedIn
 		var covered_corners := 0
 		for corner in range(polygon_size):
 			covered_corners += int(vertex_covered[face_verts[start + corner]])
-		var required_coverage := maxi(2, ceili(float(polygon_size) * 0.75))
+		var required_coverage := maxi(2, ceili(float(polygon_size) * 0.66))
 		selected[face] = 1 if covered_corners >= required_coverage else 0
 		for corner in range(polygon_size):
 			var a := int(face_verts[start + corner])
