@@ -105,7 +105,7 @@ jobs:
           xvfb-run -a -s "-screen 0 960x720x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/garrick_bar_wipe_preview.gd
           test -s build/garrick-bar-wipe/preview-report.json
           test -s build/garrick-bar-wipe/frames/frame_0000.png
-          test -s build/garrick-bar-wipe/frames/frame_0191.png
+          test -s build/garrick-bar-wipe/frames/frame_0413.png
           ffmpeg -y -framerate 30 -i build/garrick-bar-wipe/frames/frame_%04d.png -filter_complex "[0:v]fps=15,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" -loop 0 build/garrick-bar-wipe/garrick-bar-wipe.gif
           test -s build/garrick-bar-wipe/garrick-bar-wipe.gif
       - name: Upload Garrick bar-wipe measurements and GIF
