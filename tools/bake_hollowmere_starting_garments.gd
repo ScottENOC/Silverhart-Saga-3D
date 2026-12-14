@@ -149,6 +149,39 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		actor.queue_free()
 		await process_frame
 		return _failure("Required body-shape morph could not be calculated.")
+	# Match the production actor's male anatomy support before extracting the
+	# fitting surface. A cache built against the unsupported base body is stale
+	# as soon as the live actor applies its briefs/trouser support.
+	if body_variant == "male":
+		var has_briefs := state.equipped_item_data.has("underBottom")
+		var has_pants := false
+		var pants_appearance: Dictionary = {}
+		var briefs_value: Variant = state.equipped_item_data.get("underBottom", {})
+		var briefs: Dictionary = briefs_value if briefs_value is Dictionary else {}
+		for slot_value in state.equipped_item_data.keys():
+			var item_value: Variant = state.equipped_item_data[slot_value]
+			if not item_value is Dictionary:
+				continue
+			var item: Dictionary = item_value
+			var visual := actor._garment_asset_id(String(item.get("garment_visual", "")))
+			if visual in ["pants", "trousers", "shorts", "fatigue_pants"]:
+				has_pants = true
+				var candidate: Variant = item.get("garment_appearance", {})
+				if candidate is Dictionary and not candidate.is_empty():
+					pants_appearance = candidate.duplicate(true)
+					break
+		var briefs_fit: Dictionary = briefs.get("garment_appearance", {}).get("fit_sliders", {}) if briefs.get("garment_appearance", {}) is Dictionary else {}
+		var pants_fit: Dictionary = pants_appearance.get("fit_sliders", {})
+		var tension := 0.6
+		if has_briefs:
+			var briefs_appearance: Dictionary = briefs.get("garment_appearance", {})
+			tension = float(briefs_fit.get("fabric_tension", briefs_appearance.get("fabric_tension", 0.6)))
+		elif has_pants:
+			tension = float(pants_fit.get("fabric_tension", pants_appearance.get("fabric_tension", pants_appearance.get("elasticity", 0.6))))
+		AraRuntimeMaleSupport.apply(
+			actor.model_root,
+			AraRuntimeMaleSupport.support_for(has_briefs or has_pants, tension)
+		)
 	var geometry_signatures: Dictionary = {}
 	for garment_id in runtime_requests:
 		geometry_signatures[garment_id] = actor._runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
