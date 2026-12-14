@@ -27,5 +27,10 @@ func _initialize() -> void:
 		"garment": "leather_armor"
 	})
 	assert(not PREBAKED_OUTFIT._geometry_signatures_match(expected, changed), "Different garment geometry must not match.")
+	var opaque_expected := JSON.stringify({"garment": "leather_armor", "fitting_layers": {"legacy_layer": ""}})
+	var opaque_same := JSON.stringify({"fitting_layers": {"legacy_layer": ""}, "garment": "leather_armor"})
+	var opaque_changed := JSON.stringify({"fitting_layers": {"legacy_layer": "not-json"}, "garment": "leather_armor"})
+	assert(PREBAKED_OUTFIT._geometry_signatures_match(opaque_expected, opaque_same), "Empty opaque fitting-layer signatures must compare without JSON parse errors.")
+	assert(not PREBAKED_OUTFIT._geometry_signatures_match(opaque_expected, opaque_changed), "Different opaque fitting-layer signatures must not match.")
 	print("PREBAKED_STARTING_OUTFIT_SIGNATURE_MATCH_TEST: PASS")
 	quit(0)
