@@ -71,6 +71,8 @@ jobs:
           godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_params.gd
           godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_armour_builder.gd
           godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_builder.gd
+      - name: Test faction and custom leather armour appearances
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_armour_appearance_service.gd
       - name: Parse native Ara top builder in isolation
         run: godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_top_builder.gd
       - name: Test native Ara top builder on live Wren body

@@ -1,14 +1,10 @@
 {
 	"body_asset": "res://art/characters/companions/aldric.glb",
-	"body_sha256": "7f09aed50614239a92dd329ac2990bca6a46cef56366a443498a8e9e53c3b151",
+	"body_sha256": "dc0d29fb624614bec6354c2c760afe92adf9f6c1a83ea532a80420d914529be7",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "companion_ser_aldric_thorne",
 	"display_name": "Ser Aldric Thorne",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.670670536076962,\"fabric_tension\":0.587215088441603,\"front_coverage\":0.679839776353836,\"leg_cut\":0.641632157769814,\"rise\":0.561530523543027},\"garment\":\"bikini_bottom\"}",
-			"mesh_parts": 11
-		},
 		"long_tunic": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"garment\":\"long_tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":70.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
 			"mesh_parts": 3
