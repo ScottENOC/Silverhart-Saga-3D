@@ -940,9 +940,9 @@ bind/71/name = &"AnatomyTip"
 bind/71/bone = -1
 bind/71/pose = Transform3D(1, -2.5217148e-24, -4.3576755e-25, -2.0239976e-14, -0.17007467, 0.9854312, 3.2490923e-14, -0.985431, -0.17007425, -1.9576877e-16, -0.014669191, 0.8648717)
 
-[node name="StartingOutfit_old_mac" type="Node3D" unique_id=2135101103]
+[node name="StartingOutfit_old_mac" type="Node3D" unique_id=15456343]
 
-[node name="Baked_fatigue_shirt_00" type="MeshInstance3D" parent="." unique_id=1159549526]
+[node name="Baked_fatigue_shirt_00" type="MeshInstance3D" parent="." unique_id=1722945125]
 visible = false
 mesh = SubResource("ArrayMesh_p6f1v")
 skin = SubResource("Skin_1nvx6")
@@ -950,7 +950,7 @@ metadata/ara_runtime_garment = "fatigue_shirt"
 metadata/ara_source_garment = "fatigue_shirt"
 metadata/garment_region = "body"
 
-[node name="Baked_fatigue_shirt_01" type="MeshInstance3D" parent="." unique_id=1849600775]
+[node name="Baked_fatigue_shirt_01" type="MeshInstance3D" parent="." unique_id=165984009]
 visible = false
 mesh = SubResource("ArrayMesh_geyra")
 skin = SubResource("Skin_sqfkf")
@@ -958,7 +958,7 @@ metadata/ara_runtime_garment = "fatigue_shirt"
 metadata/ara_source_garment = "fatigue_shirt"
 metadata/garment_region = "sleeve"
 
-[node name="Baked_fatigue_shirt_02" type="MeshInstance3D" parent="." unique_id=2099069149]
+[node name="Baked_fatigue_shirt_02" type="MeshInstance3D" parent="." unique_id=102349088]
 visible = false
 mesh = SubResource("ArrayMesh_s32k6")
 skin = SubResource("Skin_gefmj")
@@ -966,7 +966,7 @@ metadata/ara_runtime_garment = "fatigue_shirt"
 metadata/ara_source_garment = "fatigue_shirt"
 metadata/garment_region = "sleeve"
 
-[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=837526848]
+[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=574176906]
 visible = false
 mesh = SubResource("ArrayMesh_sl67f")
 skin = SubResource("Skin_k7j3s")
