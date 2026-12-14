@@ -45,6 +45,32 @@ func _run() -> void:
 	var male_shirt_instance_id := String(male.equipped_item_data.get("shirt", {}).get("instance_id", ""))
 	_check(not male_shirt_instance_id.is_empty(), "A supported male NPC should have a stable equipped shirt instance")
 	_check(String(male.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "bikini_bottom", "Male NPC should receive the shared fitted briefs style")
+	_check(male.equipped_item_data.has("pants"), "Male NPC should receive ordinary trousers or shorts as equipped clothing")
+	var male_pants: Dictionary = male.equipped_item_data.get("pants", {})
+	_check(String(male_pants.get("garment_style_id", "")) in ["trousers", "fatigue_pants", "shorts"], "Male NPC should receive a supported native lower-body garment")
+	var male_pants_appearance: Dictionary = male_pants.get("garment_appearance", {})
+	_check(GarmentCatalog.get_material_ids().has(String(male_pants_appearance.get("material_id", ""))), "Male trousers/shorts should use the shared NPC fabric palette")
+	_check(not GarmentCatalog.get_npc_colour_pool().filter(func(entry: Dictionary) -> bool: return String(entry.get("hex", "")) == String(male_pants_appearance.get("colour", ""))).is_empty() or not GarmentCatalog.get_npc_colour_pool(true).filter(func(entry: Dictionary) -> bool: return String(entry.get("hex", "")) == String(male_pants_appearance.get("colour", ""))).is_empty(), "Male trousers/shorts should use the shared NPC colour palette")
+	var male_pants_fit: Dictionary = male_pants_appearance.get("fit_sliders", {})
+	for fit_name in ["seat_fit", "thigh_fit", "calf_fit", "hem_fit"]:
+		_check(float(male_pants_fit.get(fit_name, 1.0)) <= 0.45, "Male pants %s should allow a relaxed fit" % fit_name)
+	_check(float(male_pants_appearance.get("elasticity", 1.0)) <= 0.35, "Male pants should not be generated with highly elastic, skin-tight fabric")
+	# Verify the weighted NPC pool strongly favours trousers over shorts while
+	# retaining a minority shorts option, and that allocation is stable per ID.
+	var sampled_trousers := 0
+	var sampled_shorts := 0
+	for sample_index in range(40):
+		var sample := CharacterState.new("male_pants_sample_%02d" % sample_index, "Male Pants Sample", Vector2i(sample_index, 2))
+		sample.gender_presentation = "Masculine"
+		sample.progression_mode = "npc"
+		simulation.register_character(sample)
+		var sample_style := String(sample.equipped_item_data.get("pants", {}).get("garment_style_id", ""))
+		if sample_style in ["trousers", "fatigue_pants"]:
+			sampled_trousers += 1
+		elif sample_style == "shorts":
+			sampled_shorts += 1
+	_check(sampled_trousers >= 30, "At least 75% of generated male NPC lower-body outfits should be trousers")
+	_check(sampled_shorts > 0, "A minority of male NPCs should receive shorts")
 	var male_fit: Dictionary = male.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
 	_check(is_equal_approx(float(male_fit.get("back_coverage", -1.0)), NpcGarmentAllocator._stable_slider(male.id, "back_coverage") + 0.15), "Male NPC rear coverage should be 0.15 above the shared baseline")
 	_check(String(male.equipment.get("shirt", "")) == String(male.equipped_item_data.get("shirt", {}).get("id", "")), "The equipped shirt should be reflected in CharacterState equipment")

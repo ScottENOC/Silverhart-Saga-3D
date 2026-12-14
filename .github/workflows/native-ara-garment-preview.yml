@@ -11,6 +11,9 @@ on:
       - "tools/review/ara_runtime_corset_preview.gd"
       - "scripts/simulation/campaign_clothing_service.gd"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
+      - "art/characters/ara_runtime/ara_player_male_body.glb"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "data/garments/garment_catalog.json"
       - ".github/workflows/native-ara-garment-preview.yml"
   workflow_dispatch:
 
@@ -37,7 +40,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
-      - name: Import production Ara player GLB
+      - name: Import production male Ara player GLB
         run: godot --headless --editor --path . --quit
       - name: Render native garment geometry on production wearer
         env:
@@ -117,7 +120,7 @@ jobs:
           retention-days: 30
 
   render-parametric-pants-on-production-wearer:
-    name: Render parametric trousers and shorts on production Ara body
+    name: Render male parametric trousers and shorts on production Ara body
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

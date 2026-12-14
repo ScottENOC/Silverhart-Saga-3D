@@ -54,10 +54,12 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 				if not state.equipped_item_data.has(slot):
 					changed = _ensure_slot(state, slot, "female", "female", rng) or changed
 	elif body_variant == "male":
-		# Male characters receive the shared fitted briefs style by default. Authored
-		# outer clothing remains untouched; only an absent underwear slot is filled.
+		# Male characters receive briefs and ordinary outer legwear by default.
+		# Existing authored trousers are preserved; an absent pants slot is filled.
 		if not state.equipped_item_data.has("underBottom"):
 			changed = _ensure_slot(state, "underBottom", "male", "male", rng) or changed
+		if not state.equipped_item_data.has("pants"):
+			changed = _ensure_slot(state, "pants", "unisex", "male", rng) or changed
 	# This call runs after the underwear backstop, so the outer shirt is layered
 	# over it and remains an ordinary owned/equipped inventory item.
 	if not state.equipped_item_data.has("shirt"):
@@ -280,6 +282,8 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
 			continue
+		if body_variant == "male" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) not in ["trousers", "fatigue_pants", "shorts"]:
+			continue
 		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_top":
 			continue
 		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_bottom":
@@ -293,6 +297,12 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 			continue
 		return state.equip_inventory_item(String(item.get("instance_id", "")))
 	var candidates := GarmentCatalog.get_garments_for_slot(slot, wearer_category, body_variant)
+	if body_variant == "male" and slot == "pants":
+		# The native pants builder supports these silhouettes on male bodies.
+		# Exclude female-only wrapper meshes until their male runtime fit exists.
+		candidates = candidates.filter(func(candidate: Dictionary) -> bool:
+			return String(candidate.get("id", "")) in ["trousers", "fatigue_pants", "shorts"]
+		)
 	if candidates.is_empty():
 		return changed
 	var selected := _weighted_pick(candidates, rng, "npc_weight")
@@ -307,6 +317,8 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	item["garment_style_id"] = String(selected.get("id", ""))
 	item["npc_wear_category"] = String(selected.get("wear_category", "unisex"))
 	var appearance := _make_appearance(selected, rng, _garment_identity_for_state(state))
+	if body_variant == "male" and slot == "pants":
+		_apply_male_pants_fit(appearance, String(selected.get("id", "")), _garment_identity_for_state(state))
 	if body_variant == "male" and String(selected.get("id", "")) == "bikini_bottom":
 		var sliders: Dictionary = appearance.get("fit_sliders", {}).duplicate(true)
 		sliders["back_coverage"] = clampf(_stable_slider(_garment_identity_for_state(state), "back_coverage") + 0.15, 0.0, 1.0)
@@ -318,6 +330,25 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		state.remove_inventory_item(instance_id)
 		return false
 	return true
+
+static func _apply_male_pants_fit(appearance: Dictionary, style_id: String, wearer_id: String) -> void:
+	# Lower fit slider values create more wearing ease in the native pants builder.
+	# Keep male trousers visibly relaxed on average rather than skin-tight.
+	var sliders := {
+		"top": 0.55,
+		"seat_fit": snappedf(0.20 + _stable_slider(wearer_id, "pants_seat_fit") * 0.25, 0.01),
+		"thigh_fit": snappedf(0.20 + _stable_slider(wearer_id, "pants_thigh_fit") * 0.25, 0.01),
+		"calf_fit": snappedf(0.20 + _stable_slider(wearer_id, "pants_calf_fit") * 0.25, 0.01),
+		"hem_fit": snappedf(0.20 + _stable_slider(wearer_id, "pants_hem_fit") * 0.25, 0.01)
+	}
+	appearance["fit_sliders"] = sliders
+	appearance["elasticity"] = snappedf(0.20 + _stable_slider(wearer_id, "pants_elasticity") * 0.15, 0.01)
+	if style_id == "shorts":
+		sliders["length"] = snappedf(0.38 + _stable_slider(wearer_id, "shorts_length") * 0.18, 0.01)
+	else:
+		sliders["length"] = 1.0
+	appearance["fit_sliders"] = sliders
+
 
 static func _has_catalog_visual(item: Dictionary) -> bool:
 	var visual := String(item.get("garment_visual", ""))
