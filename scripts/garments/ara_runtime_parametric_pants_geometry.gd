@@ -5,8 +5,8 @@ extends RefCounted
 ## Rings are real slices of the wearer's surface, so one recipe fits every body.
 ## Ara coordinates are decimetres; +Z is the front, +X is the wearer's left.
 
-const AROUND := 64 # Must stay divisible by 4: index 0 is front, AROUND/2 is back.
-const ROW_HEIGHT := 0.22
+const AROUND := 96 # Must stay divisible by 4: index 0 is front, AROUND/2 is back.
+const ROW_HEIGHT := 0.10
 const BIN_HEIGHT := 0.25
 const SEAM_DROP := 0.05
 const HEM_ABOVE_ANKLE := 0.3
