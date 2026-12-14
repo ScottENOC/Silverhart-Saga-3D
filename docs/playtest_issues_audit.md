@@ -1,6 +1,6 @@
 # Playtest Issues Audit
 
-**Status:** Initial capture — investigation and fixes not yet started  
+**Status:** Active audit — issues are being investigated in separate workstreams  
 **Last updated:** 2026-12-14  
 **Purpose:** Record observed in-game issues and requested improvements so they can be investigated and resolved individually. This document is an issue list, not a claim that any suspected cause has been confirmed.
 
@@ -147,6 +147,25 @@ This is a provisional order for diagnosis, not a commitment to implementation or
 3. **Garrick's animation** — capture and measure the full animation loop before changing its timing or keys.
 4. **Tomlin's shirt colour** — likely a contained authored appearance correction once the correct garment/material assignment is identified.
 5. **Spell creation and casting** — treat as a feature workstream requiring a short design/architecture pass before implementation, rather than a quick playtest bug fix.
+
+
+
+## Current workstream status
+
+The following records where work has started. A draft PR or diagnostic capture is not considered a fix; acceptance criteria remain open until checks pass and the result is reviewed in-game.
+
+| Issue | Current action | Status |
+|---|---|---|
+| 1 — Yvette lower-body clothing | PR #920 adds runtime support for the missing female garment wrappers. | Draft; CI and visual verification pending. |
+| 2 — Bra cups | PR #920 adds front, side and rear captures of Yvette and Hendra wearing their actual starting underwear, plus attachment diagnostics. | Diagnosis pending capture review. |
+| 3 — Rear briefs panel | Included in the same Yvette/Hendra underwear capture so the rear geometry can be inspected directly. | Diagnosis pending capture review. |
+| 4 — Tomlin/Hask black-red patches | Being handled separately in the PR #912 workstream. | Deferred to the armour investigation. |
+| 5 — Dev-mode armour/helmet visibility | Being handled separately in the PR #912 workstream. | Deferred to the armour investigation. |
+| 6 — Garrick bar-cleaning animation | PR #922 removes the first-frame target jump, changes the loop to a 6.4-second out-and-back motion, and adds live-rig pose metrics plus a GIF capture. | Draft; CI measurements and GIF review pending. |
+| 7 — Tomlin green shirt | Tomlin and Hask already have the same authored shirt colour value (`#394b38`). No data-only colour edit is planned; check the live appearance after the armour/rendering work. | Authored data matches; visual verification deferred. |
+| 8 — Spell creation and casting | PR #926 adds a Magic tab with learned-base selection, learned modifiers, prepared slots, target selection and casting through the shared simulation action. | Draft; CI pending. |
+
+**Important:** None of these workstreams is marked complete yet. Keep the original acceptance criteria above open until the relevant CI checks and in-game results have been reviewed.
 
 ## Tracking
 
