@@ -5,6 +5,7 @@ on:
     branches: [dev]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/presentation/ara_character_actor.gd"
       - "tools/review/ara_male_briefs_support_preview.gd"
       - "tools/blender/add_male_anatomy.py"
       - "tools/blender/male_support_morph.py"
