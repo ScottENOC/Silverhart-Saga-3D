@@ -146,9 +146,9 @@ func _run() -> void:
 		"side": 0
 	})
 	var locally_fitted: Array[Vector3] = BUILDER._fit_over_layered_section(body, local_body_ring, 7.1, Vector3.ZERO, 0.015)
-	assert(locally_fitted.size() == 128, "Local contour fitting should preserve the denser angular sampling.")
-	assert(locally_fitted[32].x > 3.2, "The outer garment should follow a raised local inner-garment feature.")
-	assert(locally_fitted[96].x < -2.3, "A local feature must not inflate the opposite side of the garment.")
+	assert(locally_fitted.size() == 192, "Local contour fitting should preserve the denser angular sampling.")
+	assert(locally_fitted[48].x > 3.2, "The outer garment should follow a raised local inner-garment feature.")
+	assert(locally_fitted[144].x < -2.3, "A local feature must not inflate the opposite side of the garment.")
 
 
 	# A sleeve section uses a plane perpendicular to its local arm tangent,
@@ -164,7 +164,8 @@ func _run() -> void:
 		var b1 := Vector3(1.0, cos(angle_b) * 0.4, sin(angle_b) * 0.3)
 		arm_triangles.append(PackedVector3Array([a0, b0, b1]))
 		arm_triangles.append(PackedVector3Array([a0, b1, a1]))
-	var arm_section: Array[Vector3] = BUILDER._fit_over_surface_plane(arm_triangles, [], Vector3.ZERO, Vector3.RIGHT, 0.015, 64)
+	var no_layer_triangles: Array[Dictionary] = []
+	var arm_section: Array[Vector3] = BUILDER._fit_over_surface_plane(arm_triangles, no_layer_triangles, Vector3.ZERO, Vector3.RIGHT, 0.015, 64)
 	assert(arm_section.size() == 64, "Arbitrary-plane sleeve fitting must retain dense local surface samples.")
 	for point in arm_section:
 		assert(point.length() > 0.29 and point.length() < 0.42, "Sleeve section should follow the actual elliptical arm surface with only a small offset.")
