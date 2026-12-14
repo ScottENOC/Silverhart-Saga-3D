@@ -6,13 +6,18 @@ const ACTOR_FACTORY := preload("res://scripts/presentation/campaign_character_ac
 const CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
 const NPC_GARMENT_ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
 const NPC_DATA_PATH := "res://data/characters/hollowmere_npcs.json"
-const REPORT_PATH := "res://artifacts/faction-armour-character-review/report.json"
-const OUTPUT_DIR := "res://artifacts/faction-armour-character-review"
+@export var armour_only: bool = false
 
+var _output_dir := "res://artifacts/faction-armour-character-review"
+var _report_path := "res://artifacts/faction-armour-character-review/report.json"
 var _report: Dictionary = {"capture": "faction armour over standard garments", "characters": {}}
 
 
 func _ready() -> void:
+	if armour_only:
+		_output_dir = "res://artifacts/faction-armour-character-review/armour-only"
+		_report_path = _output_dir.path_join("report.json")
+		_report["capture"] = "reinforced leather armour only; no clothing"
 	_build_stage()
 	call_deferred("_build_characters")
 
@@ -78,6 +83,11 @@ func _build_characters() -> void:
 	if wren_state == null or aldric_state == null:
 		_fail("Could not create both companions through CampaignCharacterFactory.")
 		return
+	if armour_only:
+		# Clear every authored clothing/equipment slot before equipping the test
+		# armour. The character body remains unchanged; only armour is rendered.
+		wren_state.equipped_item_data.clear()
+		aldric_state.equipped_item_data.clear()
 	if not _equip_review_armour(wren_state) or not _equip_review_armour(aldric_state):
 		_fail("Could not equip reinforced leather armour on both companions.")
 		return
@@ -139,7 +149,11 @@ func _build_characters() -> void:
 	if not wren_has_armour or not aldric_has_armour:
 		_fail("Leather armour did not attach to both live companion actors. See report.")
 		return
-	if not _has_non_armour_clothing(wren_garments) or not _has_non_armour_clothing(aldric_garments):
+	if armour_only:
+		if wren_garments != ["leather_armor"] or aldric_garments != ["leather_armor"]:
+			_fail("Armour-only capture unexpectedly contains clothing or is missing armour. See report.")
+			return
+	elif not _has_non_armour_clothing(wren_garments) or not _has_non_armour_clothing(aldric_garments):
 		_fail("At least one companion is missing visible standard clothing beneath the armour. See report.")
 		return
 
@@ -152,6 +166,22 @@ func _build_characters() -> void:
 		_fail("Could not save front full-body review.")
 		return
 
+	camera.position = Vector3(6.6, 1.35, 0.0)
+	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	await get_tree().create_timer(0.35).timeout
+	await RenderingServer.frame_post_draw
+	if not _save_view("side.png"):
+		_fail("Could not save side review.")
+		return
+
+	camera.position = Vector3(0.0, 1.35, -6.6)
+	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	await get_tree().create_timer(0.35).timeout
+	await RenderingServer.frame_post_draw
+	if not _save_view("back.png"):
+		_fail("Could not save back review.")
+		return
+
 	camera.position = Vector3(4.5, 1.35, 5.1)
 	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	await get_tree().create_timer(0.35).timeout
@@ -161,7 +191,7 @@ func _build_characters() -> void:
 		return
 
 	_report["success"] = true
-	_report["views"] = ["front.png", "three-quarter.png"]
+	_report["views"] = ["front.png", "side.png", "back.png", "three-quarter.png"]
 	_write_report()
 	print("[FactionArmourReview] ", JSON.stringify(_report))
 	get_tree().quit(0)
@@ -282,7 +312,7 @@ func _has_non_armour_clothing(garments: Array) -> bool:
 
 
 func _save_view(filename: String) -> bool:
-	var absolute_dir := ProjectSettings.globalize_path(OUTPUT_DIR)
+	var absolute_dir := ProjectSettings.globalize_path(_output_dir)
 	DirAccess.make_dir_recursive_absolute(absolute_dir)
 	var image := get_viewport().get_texture().get_image()
 	if image.is_empty():
@@ -291,7 +321,7 @@ func _save_view(filename: String) -> bool:
 
 
 func _write_report() -> void:
-	var absolute_path := ProjectSettings.globalize_path(REPORT_PATH)
+	var absolute_path := ProjectSettings.globalize_path(_report_path)
 	DirAccess.make_dir_recursive_absolute(absolute_path.get_base_dir())
 	var file := FileAccess.open(absolute_path, FileAccess.WRITE)
 	if file == null:
