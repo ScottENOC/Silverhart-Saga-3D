@@ -26,6 +26,7 @@ const HeadLookLayer := preload("res://scripts/posing/head_look_layer.gd")
 const ArmReachLayer := preload("res://scripts/posing/arm_reach_layer.gd")
 const FingerGripLayer := preload("res://scripts/posing/finger_grip_layer.gd")
 const LegFootPlantLayer := preload("res://scripts/posing/leg_foot_plant_layer.gd")
+const PelvisOffsetLayer := preload("res://scripts/posing/pelvis_offset_layer.gd")
 const FootSupportPatchBuilder := preload("res://scripts/posing/foot_support_patch_builder.gd")
 const SkeletonComProxy := preload("res://scripts/posing/skeleton_com_proxy.gd")
 const SupportPolygonSolver := preload("res://scripts/posing/support_polygon_solver.gd")
@@ -45,6 +46,7 @@ var head_layer: Node
 var reach_layer: Node
 var finger_layer: Node
 var foot_layer: Node
+var pelvis_layer: Node
 var anchor_recorder: SkeletonModifier3D
 
 var _caps := {}
@@ -74,6 +76,7 @@ func setup(p_skeleton: Skeleton3D, options: Dictionary = {}) -> Dictionary:
 	head_layer = _make_layer(HeadLookLayer, options.get("head", {}))
 	reach_layer = _make_layer(ArmReachLayer, options.get("reach", {}))
 	finger_layer = _make_layer(FingerGripLayer, options.get("fingers", {}))
+	pelvis_layer = _make_layer(PelvisOffsetLayer, options.get("pelvis", {}))
 	foot_layer = _make_layer(LegFootPlantLayer, options.get("feet", {}))
 	_look_proxy = Node3D.new()
 	_look_proxy.name = "LookTarget"
@@ -93,13 +96,14 @@ func teardown() -> void:
 		if registry != null:
 			registry.remove(name)
 	_registered.clear()
-	for layer in [head_layer, reach_layer, finger_layer, foot_layer, _look_proxy, anchor_recorder]:
+	for layer in [head_layer, pelvis_layer, reach_layer, finger_layer, foot_layer, _look_proxy, anchor_recorder]:
 		if is_instance_valid(layer):
 			layer.queue_free()
 	head_layer = null
 	reach_layer = null
 	finger_layer = null
 	foot_layer = null
+	pelvis_layer = null
 	anchor_recorder = null
 	_look_proxy = null
 	_look_getter = Callable()
@@ -114,7 +118,7 @@ func _exit_tree() -> void:
 ## What this character can do, based on the live skeleton's discovered bone chains.
 func capabilities() -> Dictionary:
 	var out := _caps.duplicate(true)
-	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false)) or bool(out.get("feet", false))
+	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false)) or bool(out.get("feet", false)) or bool(out.get("pelvis", false))
 	out["legs"] = bool(out.get("legs", false))
 	out["feet"] = bool(out.get("feet", false))
 	return out
@@ -126,7 +130,7 @@ func ensure_chain() -> void:
 	if skeleton == null:
 		return
 	var order: Array = []
-	for layer in [head_layer, reach_layer, finger_layer, foot_layer]:
+	for layer in [head_layer, pelvis_layer, reach_layer, finger_layer, foot_layer]:
 		if layer != null:
 			order.append_array(layer.chain_nodes())
 	if anchor_recorder != null:
@@ -172,6 +176,12 @@ func stop_looking() -> Dictionary:
 
 ## Lean the torso (degrees; forward > 0 leans forward, side > 0 to the character's right, twist > 0 turns the chest right).
 ## All zeros gives the torso back.
+func adjust_pelvis(offset: Vector3, speed_m_s: float = 0.8) -> Dictionary:
+	if pelvis_layer == null or not pelvis_layer.is_ready():
+		return _fail("this character has no usable pelvis adjustment bone")
+	return pelvis_layer.set_offset(offset, speed_m_s)
+
+
 func lean(forward_deg: float = 0.0, side_deg: float = 0.0, twist_deg: float = 0.0) -> Dictionary:
 	if head_layer == null or not head_layer.has_torso():
 		return _fail("this character has no torso control")
@@ -537,6 +547,7 @@ func _build_capabilities() -> Dictionary:
 	var caps := {
 		"look": head_layer != null,
 		"lean": head_layer != null and head_layer.has_torso(),
+		"pelvis": pelvis_layer != null and pelvis_layer.is_ready(),
 		"legs": foot_layer != null and foot_layer.is_ready(),
 		"feet": foot_layer != null and foot_layer.is_ready(),
 	}
