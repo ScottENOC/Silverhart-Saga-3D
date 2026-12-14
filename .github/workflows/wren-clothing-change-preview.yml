@@ -10,6 +10,7 @@ on:
       - "scripts/garments/ara_runtime_skinning.gd"
       - "scripts/garments/ara_runtime_garment_background_worker.gd"
       - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/presentation/briefs_removal_choreography.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
       - "tests/wren_clothing_change_test_scene.gd"
       - "scenes/prototypes/wren_clothing_change_test_scene.tscn"
