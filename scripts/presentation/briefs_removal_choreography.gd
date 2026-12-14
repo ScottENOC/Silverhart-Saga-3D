@@ -175,8 +175,8 @@ func play_removal(
 	var right_forward: Vector3 = _ground_plane_forward(right_support.get("forward_world", Vector3.ZERO))
 	if right_forward.length_squared() <= 1e-8:
 		return _finish_failure("right foot toe direction has no usable ground-plane component")
-	var right_anchor: Vector3 = right_support.get("anchor_world", actor.global_position)
-	var right_foot := right_anchor + right_forward * 0.16
+	var right_ankle: Vector3 = right_support.get("ankle_world", right_support.get("anchor_world", actor.global_position))
+	var right_foot := right_ankle + right_forward * 0.16
 	var right_step: Dictionary = _pose.call("step_foot", &"right", right_foot, 0.58 * scale, right_forward, 0.10)
 	if not bool(right_step.get("ok", false)):
 		return _finish_failure("right foot could not step out: " + str(right_step))
@@ -190,8 +190,8 @@ func play_removal(
 	var left_forward: Vector3 = _ground_plane_forward(left_support.get("forward_world", Vector3.ZERO))
 	if left_forward.length_squared() <= 1e-8:
 		return _finish_failure("left foot toe direction has no usable ground-plane component")
-	var left_anchor: Vector3 = left_support.get("anchor_world", actor.global_position)
-	var left_foot := left_anchor + left_forward * 0.16
+	var left_ankle: Vector3 = left_support.get("ankle_world", left_support.get("anchor_world", actor.global_position))
+	var left_foot := left_ankle + left_forward * 0.16
 	var left_step: Dictionary = _pose.call("step_foot", &"left", left_foot, 0.58 * scale, left_forward, 0.10)
 	if not bool(left_step.get("ok", false)):
 		return _finish_failure("left foot could not step out: " + str(left_step))
