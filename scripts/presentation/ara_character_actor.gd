@@ -136,7 +136,11 @@ func configure(glb_path: String) -> bool:
 	if animation_player != null and not animation_player.animation_finished.is_connected(_on_camp_animation_finished):
 		animation_player.animation_finished.connect(_on_camp_animation_finished)
 	_camp_sleep_transition_pending = false
-	call_deferred("_play_idle_if_available")
+	# The headless dummy renderer cannot evaluate material tracks embedded in
+	# the Ara animation carrier. Animation is presentation-only, so leave the
+	# authored rest pose in headless CI and keep normal playback on real displays.
+	if DisplayServer.get_name() != "headless":
+		call_deferred("_play_idle_if_available")
 	call_deferred("_dump_garment_surface_report")
 	return true
 
