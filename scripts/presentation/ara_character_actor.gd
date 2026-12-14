@@ -30,7 +30,7 @@ var body_shape_signature: String = ""
 var _last_equipped_item_data: Dictionary = {}
 var helmet_hides_hair: bool = false
 var helmet_visible: bool = true
-const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
+const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "wrapper_long", "wrapper_knee", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -280,6 +280,25 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			var partial_value: Variant = appearance.get("top_params", appearance)
 			var partial: Dictionary = partial_value.duplicate(true) if partial_value is Dictionary else {}
 			geometry["top_params"] = ARA_RUNTIME_TOP_PARAMS.for_garment(garment_id, partial)
+		"wrapper_long", "wrapper_knee":
+			# Legacy Ara wrappers use the native skirt loft until a dedicated wrap
+			# pattern exists. Their distinct default lengths are part of the cache key.
+			geometry["skirt_length_ratio"] = appearance.get("skirt_length_ratio", 0.9 if garment_id == "wrapper_long" else 0.56)
+			for key in [
+				"skirt_top", "skirt_hem_width_ratio", "skirt_hem_depth_ratio",
+				"skirt_flare_start", "skirt_flare_curve", "skirt_looseness",
+				"skirt_ease_ratio", "skirt_top_ease_ratio", "skirt_profile", "skirt_slits"
+			]:
+				if appearance.has(key):
+					geometry[key] = appearance[key]
+			geometry["skirt_top"] = appearance.get("skirt_top", 0.5)
+			geometry["skirt_hem_width_ratio"] = appearance.get("skirt_hem_width_ratio", 1.75)
+			geometry["skirt_hem_depth_ratio"] = appearance.get("skirt_hem_depth_ratio", 0.9)
+			geometry["skirt_flare_start"] = appearance.get("skirt_flare_start", 0.25)
+			geometry["skirt_flare_curve"] = appearance.get("skirt_flare_curve", 1.2)
+			geometry["skirt_looseness"] = appearance.get("skirt_looseness", 0.7)
+			geometry["skirt_ease_ratio"] = appearance.get("skirt_ease_ratio", 0.012)
+			geometry["skirt_top_ease_ratio"] = appearance.get("skirt_top_ease_ratio", 0.006)
 		"skirt":
 			# These are the exact keys consumed by AraRuntimeParametricSkirtGeometry.
 			# Include every geometry-affecting parameter so changing any tailor
