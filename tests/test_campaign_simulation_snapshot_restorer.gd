@@ -2,6 +2,7 @@ extends SceneTree
 
 const RESTORER := preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const TROLL_QUEST := preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 
 var failures := 0
 
@@ -24,6 +25,15 @@ func _run() -> void:
 	saved_player["health"] = 37
 	var dynamic_npc := CharacterState.new("dynamic_test_npc", "Saved Traveller", Vector2i(1, 0))
 	var legacy_bone_trader := CharacterState.new("the_bone_trader_human_male", "The Bone Trader", Vector2i(2, 0))
+	var denning_troll := CharacterState.new(TROLL_QUEST.TROLL_ID, "Denning Troll", Vector2i(3, 0))
+	denning_troll.race = "troll"
+	denning_troll.creature_kind = "troll"
+	denning_troll.creature_size = 2
+	denning_troll.health = 60
+	denning_troll.max_health = 60
+	denning_troll.side = "neutral"
+	denning_troll.impassable_to_player = true
+	denning_troll.tags = ["orc_stronghold_denning_troll", "campaign2_streamed_npc"]
 	dynamic_npc.side = "neutral"
 	var clock := simulation.clock.to_dict()
 	clock["world_seconds"] = 98765.0
@@ -57,9 +67,9 @@ func _run() -> void:
 		},
 		"camera": {"zoom_distance": 28.0, "rotation": Vector3.ZERO},
 		"playtime_seconds": 0.0,
-		"character_diffs": {"player": {"__full_record": saved_player}, "the_bone_trader_human_male": {"__full_record": legacy_bone_trader.to_dict()}},
+		"character_diffs": {"player": {"__full_record": saved_player}, "the_bone_trader_human_male": {"__full_record": legacy_bone_trader.to_dict()}, TROLL_QUEST.TROLL_ID: {"__full_record": denning_troll.to_dict()}},
 		"appearance_diffs": {},
-		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict(), "the_bone_trader_human_male": legacy_bone_trader.to_dict()},
+		"dynamic_campaign_characters": {"dynamic_test_npc": dynamic_npc.to_dict(), "the_bone_trader_human_male": legacy_bone_trader.to_dict(), TROLL_QUEST.TROLL_ID: denning_troll.to_dict()},
 		"party_member_ids": ["player", "dynamic_test_npc", "the_bone_trader_human_male", "bone_trader"],
 		"active_character_id": "player",
 		"active_party_index": 0,
@@ -95,6 +105,11 @@ func _run() -> void:
 	_check(restored_player != null and restored_player.display_name == "Restored Hero", "Full character records should restore the saved identity.")
 	_check(restored_player != null and restored_player.health == 37, "Full character records should restore character state.")
 	_check(simulation.get_character("dynamic_test_npc") != null, "Dynamic campaign characters should be recreated in simulation state.")
+	var restored_troll := simulation.get_character(TROLL_QUEST.TROLL_ID)
+	_check(restored_troll != null and restored_troll.alive, "A living Denning Troll must be restored from a full character record.")
+	_check(restored_troll != null and restored_troll.axial == Vector2i(3, 0) and restored_troll.health == 60, "The living troll must retain its world position and health after loading.")
+	_check(restored_troll != null and restored_troll.race == "troll" and restored_troll.creature_size == 2 and restored_troll.side == "neutral", "The living troll must retain its creature profile and neutral allegiance after loading.")
+	_check(restored_troll != null and restored_troll.impassable_to_player and restored_troll.tags.has("orc_stronghold_denning_troll"), "The living troll must retain its encounter identity and physical blocking state after loading.")
 	var restored_bone_trader := simulation.get_character("bone_trader")
 	_check(restored_bone_trader != null and restored_bone_trader.id == "bone_trader", "A legacy Bone Trader save ID must restore under the canonical ID.")
 	_check(simulation.get_character("the_bone_trader_human_male") == null, "The legacy Bone Trader save ID must not create a second CharacterState.")
@@ -111,6 +126,23 @@ func _run() -> void:
 		_check(String(restored_loot.get("item", {}).get("instance_id", "")) == "restore_test_meat" and int(restored_loot.get("item", {}).get("quantity", 0)) == 3, "Ground-loot item identity and quantity should restore.")
 	var restored_relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
 	_check(int(restored_relationships.snapshot("rowan_fletcher").get("friendship", 0)) == 12, "Persistent NPC relationships should restore.")
+
+	# Save after the troll dies, then restore the complete campaign snapshot again.
+	# The defeat flag and the dead CharacterState must agree so streaming cannot respawn it.
+	restored_troll.apply_damage(restored_troll.max_health * 2)
+	_check(not restored_troll.alive, "The test troll should enter its true-death state before the defeated save.")
+	_check(bool(TROLL_QUEST.record_troll_defeated(simulation).get("ok", false)), "Recording the troll defeat should update campaign journal state.")
+	var defeated_snapshot := snapshot.duplicate(true)
+	var defeated_record := restored_troll.to_dict()
+	defeated_snapshot["character_diffs"][TROLL_QUEST.TROLL_ID] = {"__full_record": defeated_record}
+	defeated_snapshot["dynamic_campaign_characters"][TROLL_QUEST.TROLL_ID] = defeated_record
+	defeated_snapshot["campaign_journal"] = simulation.campaign_journal.to_dict()
+	var defeated_result: Dictionary = RESTORER.restore(simulation, defeated_snapshot)
+	_check(bool(defeated_result.get("ok", false)), "A campaign snapshot containing a defeated troll should restore.")
+	var defeated_troll := simulation.get_character(TROLL_QUEST.TROLL_ID)
+	_check(defeated_troll != null and not defeated_troll.alive, "The Denning Troll must remain dead after loading a post-victory save.")
+	_check(defeated_troll != null and defeated_troll.health < 0 and defeated_troll.axial == Vector2i(3, 0), "The defeated troll must retain its terminal health and last world position.")
+	_check(TROLL_QUEST.troll_is_defeated(simulation), "The saved campaign defeat flag must prevent the troll from respawning after load.")
 	simulation.free()
 
 	if failures > 0:
