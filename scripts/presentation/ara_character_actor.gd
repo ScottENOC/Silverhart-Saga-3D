@@ -139,6 +139,8 @@ func configure(glb_path: String) -> bool:
 	call_deferred("_play_idle_if_available")
 	call_deferred("_dump_garment_surface_report")
 	return true
+
+
 func _ensure_mesh_surface_materials(root_node: Node) -> void:
 	var fallback_material := StandardMaterial3D.new()
 	fallback_material.resource_name = "AraMissingSurfaceFallback"
