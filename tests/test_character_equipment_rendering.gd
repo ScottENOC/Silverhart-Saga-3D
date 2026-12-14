@@ -61,6 +61,39 @@ func _run() -> void:
 	assert(presentation_only_state.inventory.is_empty() and presentation_only_state.equipped_item_data.is_empty(), "Campaign actor construction must not allocate NPC clothing")
 	campaign_actor.free()
 	root.add_child(actor)
+
+	# Starting-outfit prebakes intentionally contain geometry/skinning without
+	# per-item materials. Both flat and per-region appearance data must render.
+	var material_free_prebake := MeshInstance3D.new()
+	material_free_prebake.name = "MaterialFreePrebakedGarment"
+	material_free_prebake.mesh = BoxMesh.new()
+	material_free_prebake.set_meta("garment_region", "body")
+	root.add_child(material_free_prebake)
+	var flat_changes := GarmentAppearance.apply_to(
+		[material_free_prebake],
+		{"colour": "#080808", "opacity": 0.9},
+		false
+	)
+	assert(flat_changes == 1, "Material-free prebake should receive flat item appearance")
+	var flat_material := material_free_prebake.get_active_material(0) as StandardMaterial3D
+	assert(flat_material != null, "Material-free prebake should receive a StandardMaterial3D")
+	assert(flat_material.albedo_color.is_equal_approx(Color("#080808", 0.9)), "Flat prebake colour and opacity were not applied")
+	assert(flat_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "Translucent flat prebake must enable alpha")
+
+	var regional_prebake := MeshInstance3D.new()
+	regional_prebake.mesh = BoxMesh.new()
+	regional_prebake.set_meta("garment_region", "body")
+	root.add_child(regional_prebake)
+	var regional_changes := GarmentAppearance.apply_to(
+		[regional_prebake],
+		{"regions": {"body": {"colour": "#315A7D", "opacity": 0.65}}},
+		false
+	)
+	assert(regional_changes == 1, "Material-free prebake should receive per-region appearance")
+	var regional_material := regional_prebake.get_active_material(0) as StandardMaterial3D
+	assert(regional_material != null and regional_material.albedo_color.is_equal_approx(Color("#315A7D", 0.65)), "Per-region prebake colour and opacity were not applied")
+	assert(regional_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA, "Translucent regional prebake must enable alpha")
+
 	await process_frame
 	var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	assert(model != null, "Settlement NPC should use the shared Ara renderer")

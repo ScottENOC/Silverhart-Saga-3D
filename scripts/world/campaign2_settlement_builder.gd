@@ -91,6 +91,7 @@ func add_settlements_in_chunk(parent: Node3D, chunk_min: Vector2i, chunk_size: i
 			var character_id := str(placement.get("character_id", placement.get("id", "")))
 			if character_id.is_empty() or character_id == "player":
 				continue
+			character_id = character_registry.canonical_character_id(character_id)
 			var world_hex := _read_hex(placement.get("position", Vector2i.ZERO)) + origin
 			var existing_state: CharacterState = simulation.get_character(character_id) if simulation != null else null
 			var presentation_hex := existing_state.axial if existing_state != null else world_hex
@@ -299,6 +300,7 @@ func _add_creatures_in_chunk(
 		parent.add_child(actor)
 
 func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -> void:
+	character_id = character_registry.canonical_character_id(character_id)
 	var character := character_registry.get_npc_definition(character_id)
 	if character.is_empty():
 		push_warning("Settlement placement references missing character definition: %s" % character_id)

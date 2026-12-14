@@ -79,19 +79,27 @@ func _initialize() -> void:
 	var reddale_manor_chunk := Node3D.new()
 	root.add_child(reddale_manor_chunk)
 	builder.add_settlements_in_chunk(reddale_manor_chunk, Vector2i(144, 0), 24)
-	for node_name in ["reddale_baron_manor", "NPC_baron_corwin_aldervale", "NPC_steward_halvard_greer"]:
+	for node_name in ["reddale_baron_manor", "NPC_steward_halvard_greer"]:
 		if reddale_manor_chunk.get_node_or_null(node_name) == null:
 			push_error("Reddale source feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+	if not _has_campaign2_npc(reddale_manor_chunk, "baron_corwin_aldervale_human_male"):
+		push_error("Baron Corwin Aldervale must be presented under his canonical NPC identity in the owning Reddale chunk.")
+		quit(1)
+		return
 	var reddale_southeast_chunk := Node3D.new()
 	root.add_child(reddale_southeast_chunk)
 	builder.add_settlements_in_chunk(reddale_southeast_chunk, Vector2i(144, 24), 24)
-	for node_name in ["reddale_ironbond_guildhouse", "NPC_petra_voss", "NPC_osric_vane", "NPC_guild_watchman_corley"]:
+	for node_name in ["reddale_ironbond_guildhouse", "NPC_osric_vane", "NPC_guild_watchman_corley"]:
 		if reddale_southeast_chunk.get_node_or_null(node_name) == null:
 			push_error("Reddale source feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+	if not _has_campaign2_npc(reddale_southeast_chunk, "guildmaster_petra_voss_human_female"):
+		push_error("Petra Voss must be presented under her canonical NPC identity in the owning Reddale chunk.")
+		quit(1)
+		return
 
 	var farmstead_chunk := Node3D.new()
 	root.add_child(farmstead_chunk)
@@ -394,3 +402,10 @@ func _initialize() -> void:
 
 	print("Campaign 2 canonical settlement builder tests passed.")
 	quit(0)
+
+
+func _has_campaign2_npc(parent: Node, canonical_id: String) -> bool:
+	for actor in parent.get_children():
+		if actor.is_in_group("campaign2_npc") and String(actor.get_meta("campaign2_npc_id", "")) == canonical_id:
+			return true
+	return false
