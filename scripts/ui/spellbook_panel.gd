@@ -49,6 +49,14 @@ func configure(world_simulation: WorldSimulation, requested_character_id: String
 
 
 func refresh() -> void:
+	_base_selector = null
+	_prepared_selector = null
+	_target_selector = null
+	_cast_button = null
+	_unprepare_button = null
+	_builder_preview = null
+	_save_button = null
+	_feedback_label = null
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -198,7 +206,7 @@ func _build_prepared_section(state: CharacterState) -> void:
 	_cast_button = Button.new()
 	_cast_button.text = "Cast selected spell"
 	_cast_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_cast_button.disabled = not bool(validation.get("ok", false)) or not _can_cast_now(state) or _target_selector == null or _target_selector.item_count == 0
+	_cast_button.disabled = not bool(validation.get("ok", false)) or not _can_manage_spells(state) or not _can_cast_now(state) or _target_selector == null or _target_selector.item_count == 0
 	_cast_button.pressed.connect(_cast_selected_spell)
 	actions.add_child(_cast_button)
 	_unprepare_button = Button.new()
@@ -302,7 +310,7 @@ func _unprepare_selected_spell() -> void:
 
 func _cast_selected_spell() -> void:
 	var state := _state()
-	if state == null or not _can_cast_now(state):
+	if state == null or not _can_manage_spells(state) or not _can_cast_now(state):
 		_set_feedback("This character cannot cast a spell right now.")
 		return
 	if selected_prepared_index < 0 or selected_prepared_index >= state.prepared_spells.size() or _target_selector == null or _target_selector.item_count == 0:
@@ -486,7 +494,12 @@ func _prepared_spell_label(prepared: PreparedSpell, variant: Dictionary) -> Stri
 		tags.append(String(modifiers.get("summon_id", "wolf")).capitalize())
 	if tags.is_empty():
 		return label
-	return "%s · %s" % [label, ", ".join(tags)]
+	var joined_tags := ""
+	for index in range(tags.size()):
+		if index > 0:
+			joined_tags += ", "
+		joined_tags += tags[index]
+	return "%s · %s" % [label, joined_tags]
 
 
 func _variant_summary(state: CharacterState, variant: Dictionary) -> String:
