@@ -78,10 +78,6 @@ func _start() -> void:
 	_neutral_pose_rotation = neutral_pose.basis.get_rotation_quaternion()
 	reach_modifier.modification_processed.connect(_capture_modified_pose.bind(skeleton, forearm_bone, controller))
 
-	var target_before_first_frame := controller.wipe_target.global_position
-	await process_frame
-	var first_target_delta := target_before_first_frame.distance_to(controller.wipe_target.global_position)
-
 	for _frame in range(180):
 		await process_frame
 		if controller.choreography.state() == "playing" and controller.pose_director.reach_layer.is_reaching(&"right"):
@@ -90,13 +86,25 @@ func _start() -> void:
 	_check(controller.choreography.state() == "playing", "the ambient wipe runs as a repeating shared choreography sequence")
 	_check(controller.pose_director.reach_layer.is_reaching(&"right"), "the shared reach layer owns Garrick's wiping arm")
 
+	var target_before_first_update := controller.wipe_target.global_position
+	await process_frame
+	var first_target_delta := target_before_first_update.distance_to(controller.wipe_target.global_position)
 	var min_target_x := controller.wipe_target.global_position.x
 	var max_target_x := min_target_x
 	var max_target_frame_delta := first_target_delta
 	var previous_target := controller.wipe_target.global_position
+	var previous_pose := skeleton.get_bone_global_pose(forearm_bone)
+	var previous_cycle := int(floor(controller._wipe_elapsed_s / WIPE_CONTROLLER.WIPE_PERIOD_S))
+	var cycle_start_elapsed := controller._wipe_elapsed_s
+	var loop_boundary_position_delta := -1.0
+	var loop_boundary_rotation_delta := -1.0
+	var max_shortfall_m := 0.0
+	var any_clamped := false
 	var saw_valid_reach := false
-	for _sample in range(400):
+	var sample_count := 0
+	while controller._wipe_elapsed_s < cycle_start_elapsed + WIPE_CONTROLLER.WIPE_PERIOD_S and sample_count < 1200:
 		await process_frame
+		sample_count += 1
 		var target_position := controller.wipe_target.global_position
 		max_target_frame_delta = maxf(max_target_frame_delta, previous_target.distance_to(target_position))
 		previous_target = target_position
@@ -105,12 +113,29 @@ func _start() -> void:
 		var result: Dictionary = controller.pose_director.reach_layer.result(&"right")
 		if bool(result.get("valid", false)):
 			saw_valid_reach = true
+			max_shortfall_m = maxf(max_shortfall_m, float(result.get("shortfall_m", 0.0)))
+			any_clamped = any_clamped or bool(result.get("clamped", false))
+		var current_pose := skeleton.get_bone_global_pose(forearm_bone)
+		var current_cycle := int(floor(controller._wipe_elapsed_s / WIPE_CONTROLLER.WIPE_PERIOD_S))
+		if current_cycle > previous_cycle:
+			loop_boundary_position_delta = previous_pose.origin.distance_to(current_pose.origin)
+			loop_boundary_rotation_delta = previous_pose.basis.get_rotation_quaternion().angle_to(current_pose.basis.get_rotation_quaternion())
+			previous_cycle = current_cycle
+		previous_pose = current_pose
 
+	_check(controller._wipe_elapsed_s >= cycle_start_elapsed + WIPE_CONTROLLER.WIPE_PERIOD_S, "the test samples a complete 6.4-second loop")
 	_check(saw_valid_reach, "the moving wipe target produces valid real-rig arm solutions")
+	_check(not any_clamped and max_shortfall_m < 0.05, "the wipe path stays inside the arm's reachable envelope (max shortfall %.3f m)" % max_shortfall_m)
 	_check(max_target_x - min_target_x > 0.25, "the hand target sweeps across the bar during the loop")
 	_check(first_target_delta < 0.08, "the first target update is continuous (%.4f m)" % first_target_delta)
 	_check(max_target_frame_delta < 0.08, "the target remains continuous between sampled frames (max %.4f m)" % max_target_frame_delta)
 	_check(_has_pose_sample and _max_pose_rotation_change > 0.03, "the forearm visibly changes rotation during the loop (max %.3f rad)" % _max_pose_rotation_change)
+	_check(_first_pose_position_delta < 0.12, "neutral-to-first-frame forearm movement is bounded (%.3f m)" % _first_pose_position_delta)
+	_check(_first_pose_rotation_delta < deg_to_rad(15.0), "neutral-to-first-frame forearm rotation is bounded (%.3f rad)" % _first_pose_rotation_delta)
+	_check(_max_pose_frame_position_delta < 0.12, "forearm movement between sampled frames is bounded (max %.3f m)" % _max_pose_frame_position_delta)
+	_check(_max_pose_frame_rotation_delta < deg_to_rad(15.0), "forearm rotation between sampled frames is bounded (max %.3f rad)" % _max_pose_frame_rotation_delta)
+	_check(loop_boundary_position_delta >= 0.0 and loop_boundary_position_delta < 0.12, "last-to-first loop position transition is bounded (%.3f m)" % loop_boundary_position_delta)
+	_check(loop_boundary_rotation_delta >= 0.0 and loop_boundary_rotation_delta < deg_to_rad(15.0), "last-to-first loop rotation transition is bounded (%.3f rad)" % loop_boundary_rotation_delta)
 	_check(actor.global_position.distance_to(STATION) < 0.001, "the choreography never moves Garrick away from his simulation position")
 
 	var pose_before_release := skeleton.get_bone_global_pose(forearm_bone)
@@ -151,10 +176,14 @@ func _start() -> void:
 		"target_span_m": max_target_x - min_target_x,
 		"first_target_delta_m": first_target_delta,
 		"max_target_frame_delta_m": max_target_frame_delta,
+		"max_shortfall_m": max_shortfall_m,
+		"any_clamped": any_clamped,
 		"neutral_to_first_pose_position_m": _first_pose_position_delta,
 		"neutral_to_first_pose_rotation_rad": _first_pose_rotation_delta,
 		"max_forearm_frame_position_delta_m": _max_pose_frame_position_delta,
 		"max_forearm_frame_rotation_delta_rad": _max_pose_frame_rotation_delta,
+		"loop_boundary_position_delta_m": loop_boundary_position_delta,
+		"loop_boundary_rotation_delta_rad": loop_boundary_rotation_delta,
 		"release_first_frame_position_delta_m": release_first_position_delta,
 		"release_first_frame_rotation_delta_rad": release_first_rotation_delta,
 		"release_max_frame_position_delta_m": release_max_position_delta,
