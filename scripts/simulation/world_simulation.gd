@@ -1940,7 +1940,16 @@ func _submit_move(request: SimulationActionRequest) -> Dictionary:
             return {"ok": false, "reason": "turn_movement_exhausted"}
     var cost := request.time_point_cost
     if terrain_cost:
-        cost = MovementRules.step_cost(map_data, movement_state.axial, request.destination, movement_state)
+        if movement_state.footprint_offsets.is_empty():
+            cost = MovementRules.step_cost(map_data, movement_state.axial, request.destination, movement_state)
+        else:
+            cost = 0.0
+            for target_hex in movement_state.occupied_hexes_at(request.destination):
+                var origin_hex := movement_state.axial + (target_hex - request.destination)
+                var footprint_step_cost := MovementRules.step_cost(map_data, origin_hex, target_hex, movement_state)
+                if not is_finite(footprint_step_cost):
+                    return {"ok": false, "reason": "invalid_destination"}
+                cost = maxf(cost, footprint_step_cost)
     var destination_door := building_registry.get_door_at(request.destination)
     if destination_door != null and not destination_door.is_passable():
         var door_permission := _door_open_permission(destination_door)
