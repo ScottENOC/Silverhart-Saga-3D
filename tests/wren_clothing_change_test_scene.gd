@@ -12,6 +12,7 @@ const BODY_MODEL := preload("res://scripts/garments/ara_runtime_body.gd")
 const BACKGROUND_WORKER := preload("res://scripts/garments/ara_runtime_garment_background_worker.gd")
 const MESH_ADAPTER := preload("res://scripts/garments/ara_runtime_garment_mesh_adapter.gd")
 const GARMENT_APPEARANCE := preload("res://scripts/characters/garment_appearance.gd")
+const BRIEFS_REMOVAL := preload("res://scripts/presentation/briefs_removal_choreography.gd")
 
 const CAPTURE_FPS := 12
 const CAPTURE_DIR := "res://artifacts/wren-clothing-change-frames"
@@ -129,6 +130,30 @@ func _run_sequence() -> void:
 		return
 	if not _ara.garment_attachments.has("bra") or not _ara.garment_attachments.has("fatigue_shirt"):
 		_fail("Wren's four-piece prebaked outfit did not attach. Garments: %s" % str(_ara.garment_attachments.keys()))
+		return
+	# Exercise production briefs-removal choreography before the background-fitting timing experiment.
+	# Inventory is mutated only after the detached visual reaches the camping backpack.
+	if not _state.equipped_item_data.has("underBottom") or not _ara.garment_attachments.has("briefs"):
+		_fail("Wren's authored briefs item or visible briefs attachment is missing. Slots=%s garments=%s" % [str(_state.equipped_item_data.keys()), str(_ara.garment_attachments.keys())])
+		return
+	var removal := BRIEFS_REMOVAL.new() as Node3D
+	removal.name = "WrenBriefsRemovalChoreography"
+	add_child(removal)
+	_status("Wren removes her briefs and stows them in her camping backpack...")
+	var removal_result: Dictionary = await removal.play_removal(
+		_ara,
+		"briefs",
+		load("res://art/environment/camp/canvas_backpack_bedroll.glb") as PackedScene,
+		Callable(self, "_commit_wren_briefs_unequip"),
+		{"duration_scale": 0.8}
+	)
+	removal.queue_free()
+	if not removal_result.get("ok", false):
+		_fail("Visible briefs-removal choreography failed: %s" % String(removal_result.get("error", "unknown error")))
+		return
+	_report["briefs_removal"] = removal_result
+	if _state.equipped_item_data.has("underBottom"):
+		_fail("Briefs inventory item was not unequipped after the visual stow.")
 		return
 
 	# Prepare a new bra pattern with different coverage but unchanged support and
@@ -249,6 +274,12 @@ func _run_sequence() -> void:
 		_capture_active = false
 		get_tree().quit(0)
 
+
+func _commit_wren_briefs_unequip() -> bool:
+	if not _state.unequip_equipment_slot("underBottom"):
+		return false
+	_ara.apply_equipment_visuals(_state.equipped_item_data.duplicate(true))
+	return true
 
 func _play_stage(stage_name: String, tokens: Array[String]) -> Dictionary:
 	var clip := _find_clip(tokens)
