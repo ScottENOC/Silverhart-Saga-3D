@@ -1947,7 +1947,7 @@ func _submit_move(request: SimulationActionRequest) -> Dictionary:
             for target_hex in movement_state.occupied_hexes_at(request.destination):
                 var origin_hex := movement_state.axial + (target_hex - request.destination)
                 var footprint_step_cost := MovementRules.step_cost(map_data, origin_hex, target_hex, movement_state)
-                if not is_finite(footprint_step_cost):
+                if is_inf(footprint_step_cost):
                     return {"ok": false, "reason": "invalid_destination"}
                 cost = maxf(cost, footprint_step_cost)
     var destination_door := building_registry.get_door_at(request.destination)
