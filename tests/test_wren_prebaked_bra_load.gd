@@ -52,6 +52,7 @@ func _run() -> void:
 	_check(String(original_bra.get("garment_style_id", "")) == "standard_bra", "Wren should have the standard bra equipped before saving.")
 	_check(String(original_bra.get("garment_appearance", {}).get("colour", "")) == "#29292d", "Wren's saved bra should retain the black appearance.")
 	simulation.register_character(wren_state)
+	simulation.party_member_ids.append(wren_state.id)
 
 	var save_manager := SAVE_MANAGER_SCRIPT.new()
 	root.add_child(save_manager)
