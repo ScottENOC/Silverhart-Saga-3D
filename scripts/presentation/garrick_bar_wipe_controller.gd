@@ -6,7 +6,7 @@ extends Node
 
 const STATION_TOLERANCE_M := 0.24
 const BAR_STATION_FACING_Y := 0.0
-const WIPE_PERIOD_S := 3.2
+const WIPE_PERIOD_S := 6.4
 const POSE_DIRECTOR_SCRIPT := preload("res://scripts/posing/pose_director.gd")
 const CHOREOGRAPHY_DIRECTOR_SCRIPT := preload("res://scripts/posing/choreography_director.gd")
 
@@ -146,9 +146,16 @@ func _start_wipe() -> bool:
 	return true
 
 
+static func wipe_phase(elapsed_s: float) -> float:
+	# A complete out-and-back cycle starts and ends at the same bar edge.
+	# Zero velocity at both ends avoids a target snap when the choreography repeats.
+	var cycle_time := fposmod(maxf(0.0, elapsed_s), WIPE_PERIOD_S)
+	return 0.5 - 0.5 * cos(TAU * cycle_time / WIPE_PERIOD_S)
+
+
 func _update_wipe_target(delta: float) -> void:
 	_wipe_elapsed_s += maxf(0.0, delta)
-	var phase := 0.5 + 0.5 * sin(TAU * _wipe_elapsed_s / WIPE_PERIOD_S)
+	var phase := wipe_phase(_wipe_elapsed_s)
 	wipe_target.global_position = _wipe_start_world.lerp(_wipe_end_world, phase)
 
 
