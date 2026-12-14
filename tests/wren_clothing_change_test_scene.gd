@@ -142,7 +142,7 @@ func _run_sequence() -> void:
 	_status("Wren removes her briefs and stows them in her camping backpack...")
 	var removal_result: Dictionary = await removal.play_removal(
 		_ara,
-		"briefs",
+		"bikini_bottom",
 		load("res://art/environment/camp/canvas_backpack_bedroll.glb") as PackedScene,
 		Callable(self, "_commit_wren_briefs_unequip"),
 		{"duration_scale": 0.8}
