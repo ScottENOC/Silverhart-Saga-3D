@@ -34,7 +34,11 @@ func _test_source_footprint_blocks_all_cells() -> void:
 	var player := CharacterState.new("player", "Player", Vector2i(0, 2))
 	player.side = "player"
 	simulation.register_character(player)
-	assert(not simulation.try_move_character("player", Vector2i(0, 1)), "The player must not walk into either extra troll footprint cell.")
+	var second_player := CharacterState.new("second_player", "Second Player", Vector2i(2, 0))
+	second_player.side = "player"
+	simulation.register_character(second_player)
+	assert(not simulation.try_move_character("player", Vector2i(0, 1)), "The player must not walk into the first extra troll footprint cell.")
+	assert(not simulation.try_move_character("second_player", Vector2i(1, 0)), "The player must not walk into the second extra troll footprint cell.")
 	simulation.free()
 
 
