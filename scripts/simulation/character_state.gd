@@ -150,6 +150,16 @@ func occupied_hexes_at(anchor: Vector2i) -> Array[Vector2i]:
 			result.append(occupied_hex)
 	return result
 
+
+func distance_to_character(other: CharacterState) -> int:
+	if other == null:
+		return 2147483647
+	var best_distance := 2147483647
+	for own_hex in occupied_hexes_at(axial):
+		for other_hex in other.occupied_hexes_at(other.axial):
+			best_distance = mini(best_distance, HexGrid.distance(own_hex, other_hex))
+	return best_distance
+
 func add_inventory_item(item: Dictionary) -> bool:
 	var instance_id := String(item.get("instance_id", ""))
 	var item_id := String(item.get("id", ""))
