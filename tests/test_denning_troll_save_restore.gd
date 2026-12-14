@@ -5,6 +5,9 @@ const SNAPSHOT_BUILDER := preload("res://scripts/campaign/campaign_simulation_sn
 const SNAPSHOT_RESTORER := preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const SAVE_MANAGER_SCRIPT := preload("res://scripts/save/save_manager.gd")
 const DYNAMIC_ACTOR_RESTORER := preload("res://scripts/presentation/campaign_dynamic_actor_restorer.gd")
+const QUEST_REGISTRY := preload("res://scripts/quests/campaign_quest_registry.gd")
+const MONSTER_REGISTRY := preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const MONSTER_FACTORY := preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 const TROLL_CONTENT := preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 const TERRAIN_DATA := preload("res://scripts/world/campaign2_world_terrain_data.gd")
 const WORLD_STREAM := preload("res://scripts/world/campaign2_regional_world_stream.gd")
@@ -38,16 +41,19 @@ func _make_simulation(with_troll: bool, defeat_troll: bool) -> WorldSimulation:
 	TROLL_CONTENT.register_definition(simulation.campaign_journal)
 	simulation.campaign_journal.start_quest(TROLL_CONTENT.QUEST_ID)
 	if with_troll:
-		var troll := CharacterState.new(TROLL_CONTENT.TROLL_ID, "Denning Troll", Vector2i(441, 21))
-		troll.race = "troll"
+		var registry := MONSTER_REGISTRY.new()
+		var profile: Dictionary = registry.get_npc_definition(TROLL_CONTENT.TROLL_ID)
+		profile["monster_template"] = registry.get_monster_template(String(profile.get("monster_type", "troll")))
+		var troll: CharacterState = MONSTER_FACTORY.create_state(profile, Vector2i(441, 21))
+		_check(troll != null, "The save fixture must use the same source-backed monster factory as the live Troll runtime.")
+		if troll == null:
+			return simulation
 		troll.side = "neutral"
 		troll.combat_dormant = false
-		troll.creature_size = 2
-		troll.footprint_offsets = [Vector2i(0, 1), Vector2i(1, 0)]
-		troll.max_health = 60
-		troll.health = 60
-		troll.skills = {"health": 5, "meleeDamage": 3, "club_hit": 1}
-		troll.tags = ["campaign2_streamed_npc", "orc_stronghold_denning_troll"]
+		if not troll.tags.has("campaign2_streamed_npc"):
+			troll.tags.append("campaign2_streamed_npc")
+		if not troll.tags.has("orc_stronghold_denning_troll"):
+			troll.tags.append("orc_stronghold_denning_troll")
 		simulation.register_character(troll)
 		if defeat_troll:
 			troll.apply_damage(troll.max_health * 3)
@@ -106,6 +112,11 @@ func _restore_snapshot(snapshot: Dictionary) -> WorldSimulation:
 	var player := CharacterState.new("player", "Player", Vector2i(435, 20))
 	player.side = "player"
 	restored.register_character(player)
+	# The production CampaignCoordinator registers every quest definition before
+	# applying a save. Mirror that order so CampaignJournal.load_dict can safely
+	# restore authored quest state rather than discarding unknown definitions.
+	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(restored)
+	_check(bool(quest_registration.get("ok", false)), "The campaign quest catalogue must register before save restoration.")
 	var result: Dictionary = SNAPSHOT_RESTORER.restore(restored, loaded_snapshot)
 	_check(bool(result.get("ok", false)), "The complete campaign snapshot must restore: %s" % result)
 	save_manager.call("delete_slot", "test_slot", true)
