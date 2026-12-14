@@ -6,8 +6,8 @@ const WIPE_CONTROLLER := preload("res://scripts/presentation/garrick_bar_wipe_co
 const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
 
 const STATION := Vector3(1.875, 0.0, -3.248)
-const WIPE_START := Vector3(1.95, 1.50, -3.50)
-const WIPE_END := Vector3(2.55, 1.50, -3.50)
+const WIPE_START := Vector3(1.95, 1.50, -3.43)
+const WIPE_END := Vector3(2.55, 1.50, -3.43)
 
 var _interrupted := false
 var _failures := 0
@@ -75,8 +75,10 @@ func _start() -> void:
 		return
 
 	reach_modifier.modification_processed.connect(_capture_modified_pose.bind(skeleton, forearm_bone, controller))
-	# Keep the neutral baseline current until reach ownership begins; Garrick's idle
-	# animation continues moving while the wipe controller is waiting to start.
+	# Let the real idle animation establish a current baseline before the first reach.
+	# Otherwise the first modifier callback can arrive after ownership has already begun.
+	for _baseline_frame in range(30):
+		await process_frame
 	_interrupted = false
 
 	for _frame in range(180):
