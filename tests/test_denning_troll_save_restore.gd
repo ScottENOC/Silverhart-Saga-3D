@@ -5,6 +5,9 @@ const SNAPSHOT_BUILDER := preload("res://scripts/campaign/campaign_simulation_sn
 const SNAPSHOT_RESTORER := preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const DYNAMIC_ACTOR_RESTORER := preload("res://scripts/presentation/campaign_dynamic_actor_restorer.gd")
 const TROLL_CONTENT := preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
+const TERRAIN_DATA := preload("res://scripts/world/campaign2_world_terrain_data.gd")
+const WORLD_STREAM := preload("res://scripts/world/campaign2_regional_world_stream.gd")
+const TROLL_RUNTIME := preload("res://scripts/world/campaign2_denning_troll_runtime.gd")
 
 var failures := 0
 
@@ -107,6 +110,7 @@ func _test_living_troll_round_trip() -> void:
 	_check(troll != null and troll.tags.has("campaign2_streamed_npc"), "The restored troll must retain its streamed-runtime ownership tag.")
 	var dynamic_ids := DYNAMIC_ACTOR_RESTORER.dynamic_character_ids(snapshot.character_diffs, snapshot.dynamic_campaign_characters, {})
 	_check(not dynamic_ids.has(TROLL_CONTENT.TROLL_ID), "A streamed troll's visual must be recreated by its Denning Troll world runtime, not the generic dynamic actor restorer.")
+	_test_troll_runtime_restores_live_visual(restored)
 	source.free()
 	restored.free()
 
@@ -122,10 +126,48 @@ func _test_defeated_troll_round_trip() -> void:
 	var objective := restored.campaign_journal.quest_state(TROLL_CONTENT.QUEST_ID).get("objectives", {}).get("kill_denning_troll", {})
 	_check(float(objective.get("progress", 0.0)) == 1.0, "The kill objective must remain complete after loading.")
 	var dynamic_ids := DYNAMIC_ACTOR_RESTORER.dynamic_character_ids(snapshot.character_diffs, snapshot.dynamic_campaign_characters, {})
-	_check(dynamic_ids.has(TROLL_CONTENT.TROLL_ID), "The generic presentation restorer may still classify the dead record, but must not instantiate a living actor for it.")
+	_check(not dynamic_ids.has(TROLL_CONTENT.TROLL_ID), "A defeated streamed troll must remain owned by its world runtime and must not be recreated by the generic actor restorer.")
+	_test_troll_runtime_hides_defeated_visual(restored)
 	source.free()
 	restored.free()
 
+
+
+func _make_troll_runtime(simulation: WorldSimulation) -> Campaign2DenningTrollRuntime:
+	var terrain := TERRAIN_DATA.new() as Campaign2WorldTerrainData
+	var stream := WORLD_STREAM.new() as Campaign2RegionalWorldStream
+	stream.terrain_data = terrain
+	stream.ecology_simulation = simulation
+	stream.set_process(false)
+	stream.chunk_nodes["18,0"] = Node3D.new()
+	var runtime := TROLL_RUNTIME.new() as Campaign2DenningTrollRuntime
+	var configured: Dictionary = runtime.configure(simulation, terrain, stream)
+	_check(bool(configured.get("ok", false)), "The troll presentation runtime must configure after loading.")
+	runtime.set_process(false)
+	root.add_child(runtime)
+	var presented: Dictionary = runtime.present_chunk(null, Vector2i(432, 0), 24)
+	_check(bool(presented.get("ok", false)), "The troll's streamed chunk must present after loading.")
+	return runtime
+
+
+func _test_troll_runtime_restores_live_visual(simulation: WorldSimulation) -> void:
+	var runtime := _make_troll_runtime(simulation)
+	await process_frame
+	var actor := runtime.actors_by_id.get(TROLL_CONTENT.TROLL_ID) as CreatureActor
+	_check(actor != null, "Loading a living troll must recreate its streamed creature actor.")
+	_check(actor != null and actor.model_path == "res://art/characters/monsters/denning_troll_ara.glb", "The restored troll must use the Ara troll GLB.")
+	_check(actor != null and actor.model_root != null, "The restored troll GLB must instantiate as a visible model.")
+	_check(actor != null and actor.animation_player != null and not actor.available_animations().is_empty(), "The restored troll must expose its animation clips.")
+	runtime.queue_free()
+	await process_frame
+
+
+func _test_troll_runtime_hides_defeated_visual(simulation: WorldSimulation) -> void:
+	var runtime := _make_troll_runtime(simulation)
+	await process_frame
+	_check(not runtime.actors_by_id.has(TROLL_CONTENT.TROLL_ID), "Loading a defeated troll must not recreate a living visual actor.")
+	runtime.queue_free()
+	await process_frame
 
 func _check(condition: bool, message: String) -> void:
 	if condition:
