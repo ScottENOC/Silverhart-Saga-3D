@@ -63,6 +63,8 @@ const CAMPAIGN_MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campa
 const CAMPAIGN_CHARACTER_SPAWNER = preload("res://scripts/world/campaign_character_spawner.gd")
 const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
+const ORC_TROLL_CONTENT = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
+const DENNING_TROLL_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign2_denning_troll_encounter_resolver.gd")
 const CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/camp_night_ambush_encounter.gd")
 const CAMP_NIGHT_AMBUSH_SPAWN_SELECTOR = preload("res://scripts/simulation/camp_night_ambush_spawn_selector.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
@@ -3846,10 +3848,56 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 		_refresh_tavern_floor_presentation()
 	if character_id == "player" and wilderness_creature_spawner != null:
 		wilderness_creature_spawner.player_moved(to_hex)
+	if simulation != null and character_id == simulation.player_character_id:
+		_check_denning_troll_proximity(to_hex)
 	if simulation != null and simulation.is_in_combat and combat_hud != null:
 		var moved_state := simulation.get_character(character_id)
 		if moved_state != null:
 			combat_hud.add_combat_log_entry("%s moves." % moved_state.display_name)
+
+
+func _check_denning_troll_proximity(player_hex: Vector2i) -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active or dialogue_open:
+		return
+	if ORC_TROLL_CONTENT.troll_is_defeated(simulation):
+		return
+	var troll := simulation.get_character(ORC_TROLL_CONTENT.TROLL_ID)
+	var player := simulation.get_character(simulation.player_character_id)
+	if troll == null or not troll.can_act() or player == null or not player.can_act():
+		return
+	if HexGrid.distance(player_hex, troll.axial) > 3:
+		return
+	var party_ids: Array[String] = []
+	for member_id_value in simulation.get_party_member_ids():
+		var member_id := String(member_id_value)
+		var member := simulation.get_character(member_id)
+		if member != null and member.can_act() and not party_ids.has(member_id):
+			party_ids.append(member_id)
+	if not party_ids.has(simulation.player_character_id):
+		party_ids.push_front(simulation.player_character_id)
+	var enemy_ids: Array[String] = [ORC_TROLL_CONTENT.TROLL_ID]
+	var begin_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
+	if not bool(begin_result.get("ok", false)):
+		push_warning("Could not begin the Denning Troll encounter: %s" % begin_result)
+		return
+	active_combat_session = begin_result.get("session", {})
+	active_combat_session["enemy_ids"] = enemy_ids.duplicate()
+	active_combat_session["enemy_rewards"] = {
+		ORC_TROLL_CONTENT.TROLL_ID: {"experience": 500, "gold": 0}
+	}
+	active_combat_session["enemy_defeat_requires_death"] = true
+	active_combat_session["encounter_type"] = "denning_troll"
+	active_encounter_resolver = Callable(DENNING_TROLL_ENCOUNTER_RESOLVER, "resolve_combat")
+	encounter_active = true
+	if not party_ids.has(active_character_id):
+		active_character_id = simulation.player_character_id
+	_activate_combat_controller(enemy_ids, party_ids, COMBAT_ENCOUNTER_SERVICE.player_controlled_ids(simulation, party_ids))
+	_update_combat_ui()
+	_show_dialogue(
+		"Denning Troll",
+		"A huge shape stirs among the rocks. The troll rises with a guttural roar, hefting its crude club.",
+		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
+	)
 
 
 func _on_combat_action_resolved(result: Dictionary) -> void:
