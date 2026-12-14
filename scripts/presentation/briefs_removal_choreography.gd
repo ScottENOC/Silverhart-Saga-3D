@@ -141,7 +141,7 @@ func play_removal(
 	# Pull the detached garment down while the hands track its upper corners.
 	var pull_start := _detached_pivot.global_position
 	var pull_end := pull_start + actor.global_basis * Vector3(0.0, -0.43, 0.0)
-	await _animate_pivot_and_hands(pull_end, 1.0 * scale, 0.43)
+	await _animate_pivot_and_hands(pull_end, 1.0 * scale, 0.04)
 	if _cancel_requested:
 		return _finish_failure("cancelled while pulling briefs down")
 	_set_stage("pull_down")
