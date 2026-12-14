@@ -14,7 +14,7 @@ The current placement sources contain:
 The crosswalk against the legacy named-NPC roster resolves the 80 identities as follows:
 
 - 68 raw placement IDs match a legacy named-NPC roster entry by display name plus race and gender where those fields are authored. After collapsing the three alias pairs, these are 65 distinct legacy character identities.
-- 7 further named characters have explicit supplemental character profiles but no matching legacy-roster entry: Preceptor Garran Vey, Crown Archivist Merra Vale, Elspeth Vane, the Northwatch Commander, Inquisitor Halden Voss, Witch Hunter Perren and Witch Hunter Oswin.
+- 7 further authored character-profile actors have explicit supplemental profiles but no matching legacy-roster entry: Preceptor Garran Vey, Crown Archivist Merra Vale, Elspeth Vane, the Northwatch Commander, Inquisitor Halden Voss, Witch Hunter Perren and Witch Hunter Oswin.
 - 8 monster-backed NPC identities are kept separate from Ara/human character profiles.
 
 The 57 raw IDs without a matching supplemental profile or monster profile are not missing runtime definitions: the settlement layout loader registers their inline authored definitions. The three short settlement aliases resolve to their corresponding full-ID supplemental profiles. The roster crosswalk is evidence-based; name-only matches are not accepted, and the two Corvin Ashe records remain separate because their authored race, role and dialogue route differ.
