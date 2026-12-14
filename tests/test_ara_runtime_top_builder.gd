@@ -111,6 +111,25 @@ func _run() -> void:
 	var outer_tunic: Dictionary = BUILDER.build(body, {"hem_height": 85.0, "sleeve_length": 0.0})
 	assert(outer_tunic.get("ok", false), String(outer_tunic.get("error", "outer tunic build failed")))
 	assert(outer_tunic.parts[0].mesh.positions != baseline_lower_top.parts[0].mesh.positions, "Outer garment fitting must use the previous garment surface.")
+	# A distant triangle just above a ring is not part of that ring's actual
+	# cross-section. It must not balloon the shirt merely because it falls
+	# inside the old 1.6 cm vertical point slab.
+	body.layered_fit_triangles.append({
+		"points": PackedVector3Array([
+			Vector3(9.0, 7.10, 0.0),
+			Vector3(8.0, 7.10, 3.0),
+			Vector3(8.0, 7.10, -3.0)
+		]),
+		"leg_only": false,
+		"side": 0
+	})
+	var section_safe: Dictionary = BUILDER.build(body, {"hem_height": 85.0, "sleeve_length": 0.0})
+	assert(section_safe.get("ok", false), String(section_safe.get("error", "section-safe top build failed")))
+	var section_positions: PackedFloat32Array = section_safe.parts[0].mesh.positions
+	var maximum_x := 0.0
+	for index in range(0, section_positions.size(), 3):
+		maximum_x = maxf(maximum_x, absf(section_positions[index]))
+	assert(maximum_x < 5.0, "A previous-layer triangle outside the exact ring section must not inflate the shirt silhouette.")
 	var fitted_positions: PackedFloat32Array = built.parts[0].mesh.positions
 	var loose: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "looseness": 2.0, "sleeve_length": 0.0})
 	assert(loose.get("ok", false), String(loose.get("error", "loose top build failed")))
