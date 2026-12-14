@@ -3,6 +3,7 @@ extends SceneTree
 func _initialize() -> void:
 	_test_source_footprint_blocks_all_cells()
 	_test_footprint_movement_and_pathfinding()
+	_test_footprint_combat_range()
 	_test_footprint_round_trip_and_release()
 	print("Denning Troll three-hex footprint tests passed.")
 	quit(0)
@@ -63,6 +64,28 @@ func _test_footprint_movement_and_pathfinding() -> void:
 	var path := HexPathfinder.find_path(simulation.map_data, simulation.occupied_hexes, troll.axial, Vector2i(3, 0), troll, simulation.characters)
 	assert(not path.is_empty(), "The large troll should be able to path around a single blocked footprint cell.")
 	assert(not path.has(Vector2i(2, 0)), "A* must not route the troll through an anchor step whose extra footprint overlaps the blocked cell.")
+	simulation.free()
+
+
+func _test_footprint_combat_range() -> void:
+	var simulation := _make_simulation()
+	var troll := _make_troll()
+	troll.axial = Vector2i(4, 1)
+	troll.side = "enemy"
+	var player := CharacterState.new("player", "Player", Vector2i(4, 3))
+	player.side = "player"
+	simulation.register_character(troll)
+	simulation.register_character(player)
+	assert(HexGrid.distance(player.axial, troll.axial) == 2, "The combat-range fixture must be two hexes from the troll anchor.")
+	assert(player.distance_to_character(troll) == 1, "Combat distance must use the nearest occupied troll footprint cell.")
+	simulation.start_combat()
+	simulation.turn_scheduler.current_character_id = player.id
+	var controller := CombatEncounterController.new() as CombatEncounterController
+	controller.configure(simulation, null)
+	controller.begin_encounter([troll.id], [player.id], [player.id])
+	assert(controller.valid_attack_target_ids(player.id).has(troll.id), "The player must be able to attack from an adjacent extra troll footprint cell.")
+	controller.end_encounter()
+	simulation.end_combat()
 	simulation.free()
 
 
