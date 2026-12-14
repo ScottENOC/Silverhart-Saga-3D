@@ -6,8 +6,8 @@ const WIPE_CONTROLLER := preload("res://scripts/presentation/garrick_bar_wipe_co
 const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
 
 const STATION := Vector3(1.875, 0.0, -3.248)
-const WIPE_START := Vector3(1.25, 1.38, -4.05)
-const WIPE_END := Vector3(3.75, 1.38, -4.05)
+const WIPE_START := Vector3(1.95, 1.50, -3.65)
+const WIPE_END := Vector3(2.75, 1.50, -3.65)
 
 var _interrupted := false
 var _failures := 0
@@ -29,6 +29,7 @@ func _initialize() -> void:
 
 
 func _start() -> void:
+	Engine.max_fps = 60
 	var watchdog := create_timer(60.0)
 	watchdog.timeout.connect(func() -> void:
 		push_error("GARRICK BAR WIPE: test watchdog expired")
