@@ -73,6 +73,10 @@ func _test_player_male_anatomy_creation_save_restore() -> void:
 		var applied: Dictionary = actor.get_meta("male_anatomy_size_scales", {})
 		assert(is_equal_approx(float(applied.get("length", 0.0)), expected_length), "Saved length choice must reach the male anatomy rig")
 		assert(is_equal_approx(float(applied.get("girth", 0.0)), expected_girth), "Saved circumference choice must reach the male anatomy rig")
+		# AraCharacterActor creates a one-shot portrait SubViewport during configure.
+		# Let its first render complete before tearing the actor down; freeing it in
+		# the same frame leaves dummy-renderer texture RIDs and null-material errors.
+		await process_frame
 		await _release_test_node(actor)
 
 	await _release_test_node(restored)
