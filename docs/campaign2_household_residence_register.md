@@ -16,6 +16,7 @@ The source of truth is `data/campaign/campaign2_household_residences.json`.
 
 - `households` define a stable household identity and its actual home building.
 - `residents` map canonical character IDs to a housing status and, where appropriate, a household/home/bed.
+- `housing_status: "housed"` means a source-backed `home_id` is assigned; it does not imply known household membership or a verified bed.
 - `relationships` are explicit typed links between canonical character IDs and carry a source/provenance note.
 - All IDs are stable lowercase identifiers. Never use display names, scene names or hex coordinates as identity.
 - A home reference must resolve to a real authored building. A bed reference must resolve to a real sleeping object and remain within its authored capacity.
@@ -27,7 +28,8 @@ The source of truth is `data/campaign/campaign2_household_residences.json`.
 The register now includes **25** explicitly identified residents across three source groups:
 
 - Millbrook: 12 (four named service/workplace residents and eight `home-1` through `home-8` residents).
-- Emberlode: 10 (five named service/workplace residents and five `home-1` through `home-5` residents).\n- Silverhart: 3 (Osric Fenn, Greta Aldwyn and Tomlin Reed), each explicitly titled `Resident` and placed in a distinct source-authored outlying house.
+- Emberlode: 10 (five named service/workplace residents and five `home-1` through `home-5` residents).
+- Silverhart: 3 (Osric Fenn, Greta Aldwyn and Tomlin Reed), each explicitly titled `Resident` and placed in a distinct source-authored outlying house.
 
 The 22 Millbrook and Emberlode residents are recorded as `todo_build_home` with their original source annotations preserved as provenance. The three Silverhart residents have one-to-one `home_id` assignments because the legacy source pairs each resident with a distinct outlying house, and the settlement layout contains matching stable house IDs. These assignments do not create household memberships or bed assignments. This is a resident classification and evidence-backed home mapping, not a claim that all 25 currently spawn in the world.
 
