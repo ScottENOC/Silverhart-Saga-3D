@@ -1,0 +1,134 @@
+extends SceneTree
+
+const SAVE_DIFFS := preload("res://scripts/campaign/campaign_character_save_diffs.gd")
+const SNAPSHOT_BUILDER := preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
+const SNAPSHOT_RESTORER := preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
+const DYNAMIC_ACTOR_RESTORER := preload("res://scripts/presentation/campaign_dynamic_actor_restorer.gd")
+const TROLL_CONTENT := preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
+
+var failures := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_test_living_troll_round_trip()
+	_test_defeated_troll_round_trip()
+	if failures > 0:
+		push_error("%d Denning Troll save/restore assertion(s) failed." % failures)
+		quit(1)
+	else:
+		print("Denning Troll save/restore tests passed.")
+		quit(0)
+
+
+func _make_simulation(with_troll: bool, defeat_troll: bool) -> WorldSimulation:
+	var simulation := WorldSimulation.new()
+	simulation.player_character_id = "player"
+	var player := CharacterState.new("player", "Player", Vector2i(435, 20))
+	player.side = "player"
+	simulation.register_character(player)
+	simulation.restore_party_members(["player"])
+	TROLL_CONTENT.register_definition(simulation.campaign_journal)
+	simulation.campaign_journal.start_quest(TROLL_CONTENT.QUEST_ID)
+	if with_troll:
+		var troll := CharacterState.new(TROLL_CONTENT.TROLL_ID, "Denning Troll", Vector2i(441, 21))
+		troll.race = "troll"
+		troll.side = "neutral"
+		troll.combat_dormant = false
+		troll.creature_size = 2
+		troll.max_health = 60
+		troll.health = 60
+		troll.skills = {"health": 5, "meleeDamage": 3, "club_hit": 1}
+		troll.tags = ["campaign2_streamed_npc", "orc_stronghold_denning_troll"]
+		simulation.register_character(troll)
+		if defeat_troll:
+			troll.apply_damage(troll.max_health * 3)
+			TROLL_CONTENT.record_troll_defeated(simulation)
+	return simulation
+
+
+func _make_snapshot(simulation: WorldSimulation) -> Dictionary:
+	var baselines := SAVE_DIFFS.capture_character_baselines(simulation)
+	# Rebuild the troll as a post-baseline streamed character, matching the
+	# production lifecycle where the world stream registers it after startup.
+	var existing := simulation.get_character(TROLL_CONTENT.TROLL_ID)
+	if existing != null:
+		baselines.erase(TROLL_CONTENT.TROLL_ID)
+	var diffs := SAVE_DIFFS.build_character_diffs(simulation, baselines)
+	var snapshot := {
+		"schema_version": 2,
+		"location": "Hollowmere — wilderness",
+		"player_profile": {"name": "Player"},
+		"world_flags": {
+			"ambient_security": 50,
+			"shakedown_started": false,
+			"shakedown_resolved": false,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
+			"farm_wolves_spawned": false,
+			"farm_wolves_retry_armed": false,
+			"wilderness_steps_since_spawn": 0,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
+		},
+		"camera": {"zoom_distance": 28.0, "rotation": Vector3.ZERO},
+		"playtime_seconds": 0.0
+	}
+	var simulation_snapshot := SNAPSHOT_BUILDER.build(
+		simulation, diffs, {}, "player", 0, "", {}
+	)
+	snapshot.merge(simulation_snapshot, true)
+	return snapshot
+
+
+func _restore_snapshot(snapshot: Dictionary) -> WorldSimulation:
+	var restored := WorldSimulation.new()
+	restored.player_character_id = "player"
+	var player := CharacterState.new("player", "Player", Vector2i(435, 20))
+	player.side = "player"
+	restored.register_character(player)
+	var result: Dictionary = SNAPSHOT_RESTORER.restore(restored, snapshot)
+	_check(bool(result.get("ok", false)), "The complete campaign snapshot must restore: %s" % result)
+	return restored
+
+
+func _test_living_troll_round_trip() -> void:
+	var source := _make_simulation(true, false)
+	var snapshot := _make_snapshot(source)
+	_check(snapshot.get("character_diffs", {}).get(TROLL_CONTENT.TROLL_ID, {}).has("__full_record"), "A streamed troll registered after the initial baseline must be saved as a complete character record.")
+	var restored := _restore_snapshot(snapshot)
+	var troll := restored.get_character(TROLL_CONTENT.TROLL_ID)
+	_check(troll != null and troll.alive, "A living Denning Troll must return after loading.")
+	_check(troll != null and troll.axial == Vector2i(441, 21), "The living troll must retain its saved world position.")
+	_check(troll != null and troll.race == "troll" and troll.creature_size == 2, "The living troll must retain its monster identity and size.")
+	_check(troll != null and troll.max_health == 60 and troll.health == 60, "The living troll must retain its health state.")
+	_check(troll != null and troll.tags.has("campaign2_streamed_npc"), "The restored troll must retain its streamed-runtime ownership tag.")
+	var dynamic_ids := DYNAMIC_ACTOR_RESTORER.dynamic_character_ids(snapshot.character_diffs, snapshot.dynamic_campaign_characters, {})
+	_check(not dynamic_ids.has(TROLL_CONTENT.TROLL_ID), "A streamed troll's visual must be recreated by its Denning Troll world runtime, not the generic dynamic actor restorer.")
+	source.free()
+	restored.free()
+
+
+func _test_defeated_troll_round_trip() -> void:
+	var source := _make_simulation(true, true)
+	var snapshot := _make_snapshot(source)
+	_check(bool(snapshot.get("campaign_journal", {}).get("world_flags", {}).get(TROLL_CONTENT.DEFEATED_FLAG, false)), "The defeated-troll flag must be present in the saved journal.")
+	var restored := _restore_snapshot(snapshot)
+	var troll := restored.get_character(TROLL_CONTENT.TROLL_ID)
+	_check(troll != null and not troll.alive, "A defeated Denning Troll must remain dead after loading.")
+	_check(TROLL_CONTENT.troll_is_defeated(restored), "Grukk's already-defeated dialogue branch must survive loading.")
+	var objective := restored.campaign_journal.quest_state(TROLL_CONTENT.QUEST_ID).get("objectives", {}).get("kill_denning_troll", {})
+	_check(float(objective.get("progress", 0.0)) == 1.0, "The kill objective must remain complete after loading.")
+	var dynamic_ids := DYNAMIC_ACTOR_RESTORER.dynamic_character_ids(snapshot.character_diffs, snapshot.dynamic_campaign_characters, {})
+	_check(dynamic_ids.has(TROLL_CONTENT.TROLL_ID), "The generic presentation restorer may still classify the dead record, but must not instantiate a living actor for it.")
+	source.free()
+	restored.free()
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	failures += 1
+	push_error("FAIL: " + message)
