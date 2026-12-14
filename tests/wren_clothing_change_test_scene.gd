@@ -110,6 +110,12 @@ func _run_sequence() -> void:
 	if not NPC_GARMENT_ALLOCATOR.apply_to_state(_state, {"race": "human", "params": {"gender": 0}}):
 		_fail("Could not allocate Wren's authored starting garments.")
 		return
+	if removal_only:
+		# This capture is specifically a briefs-removal demonstration, not the full outfit.
+		for slot_value in _state.equipped_item_data.keys():
+			var slot := String(slot_value)
+			if slot != "underBottom":
+				_state.unequip_equipment_slot(slot)
 
 	_actor_root = ACTOR_FACTORY.create_actor(
 		_state, Vector3.ZERO, false, {},
@@ -128,12 +134,20 @@ func _run_sequence() -> void:
 
 	var original_bra: Dictionary = _state.equipped_item_data.get("underTop", {})
 	var original_shirt: Dictionary = _state.equipped_item_data.get("shirt", {})
-	if original_bra.is_empty() or original_shirt.is_empty():
-		_fail("Wren's allocated starting bra or shirt is missing. Equipped slots: %s" % str(_state.equipped_item_data.keys()))
-		return
-	if not _ara.garment_attachments.has("bra") or not _ara.garment_attachments.has("fatigue_shirt"):
-		_fail("Wren's four-piece prebaked outfit did not attach. Garments: %s" % str(_ara.garment_attachments.keys()))
-		return
+	if not removal_only:
+		if original_bra.is_empty() or original_shirt.is_empty():
+			_fail("Wren's allocated starting bra or shirt is missing. Equipped slots: %s" % str(_state.equipped_item_data.keys()))
+			return
+		if not _ara.garment_attachments.has("bra") or not _ara.garment_attachments.has("fatigue_shirt"):
+			_fail("Wren's four-piece prebaked outfit did not attach. Garments: %s" % str(_ara.garment_attachments.keys()))
+			return
+	else:
+		if _state.equipped_item_data.size() != 1 or not _state.equipped_item_data.has("underBottom"):
+			_fail("Briefs-only capture did not start with exactly one equipped item: %s" % str(_state.equipped_item_data.keys()))
+			return
+		if _ara.garment_attachments.size() != 1 or not _ara.garment_attachments.has("bikini_bottom"):
+			_fail("Briefs-only capture has unexpected visible garment attachments: %s" % str(_ara.garment_attachments.keys()))
+			return
 	# Exercise production briefs-removal choreography before the background-fitting timing experiment.
 	# Inventory is mutated only after the detached visual reaches the camping backpack.
 	if not _state.equipped_item_data.has("underBottom") or not _ara.garment_attachments.has("bikini_bottom"):
@@ -164,6 +178,9 @@ func _run_sequence() -> void:
 	_report["briefs_removal"] = removal_result
 	if _state.equipped_item_data.has("underBottom"):
 		_fail("Briefs inventory item was not unequipped after the visual stow.")
+		return
+	if _ara.garment_attachments.has("bikini_bottom"):
+		_fail("Briefs visual attachment still exists after unequip: %s" % str(_ara.garment_attachments.keys()))
 		return
 	if removal_only:
 		_report["success"] = true
