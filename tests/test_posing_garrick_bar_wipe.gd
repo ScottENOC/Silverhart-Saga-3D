@@ -7,7 +7,7 @@ const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
 
 const STATION := Vector3(1.875, 0.0, -3.248)
 const WIPE_START := Vector3(1.95, 1.50, -3.43)
-const WIPE_END := Vector3(2.55, 1.50, -3.43)
+const WIPE_END := Vector3(2.35, 1.50, -3.43)
 
 var _interrupted := false
 var _failures := 0
@@ -102,6 +102,7 @@ func _start() -> void:
 	var loop_boundary_position_delta := -1.0
 	var loop_boundary_rotation_delta := -1.0
 	var max_shortfall_m := 0.0
+	var max_shortfall_target := Vector3.ZERO
 	var any_clamped := false
 	var invalid_reach_frames := 0
 	var saw_valid_reach := false
@@ -117,7 +118,10 @@ func _start() -> void:
 		var result: Dictionary = controller.pose_director.reach_layer.result(&"right")
 		if bool(result.get("valid", false)):
 			saw_valid_reach = true
-			max_shortfall_m = maxf(max_shortfall_m, float(result.get("shortfall_m", 0.0)))
+			var frame_shortfall := float(result.get("shortfall_m", 0.0))
+			if frame_shortfall > max_shortfall_m:
+				max_shortfall_m = frame_shortfall
+				max_shortfall_target = target_position
 			any_clamped = any_clamped or bool(result.get("clamped", false))
 		else:
 			invalid_reach_frames += 1
@@ -183,6 +187,7 @@ func _start() -> void:
 		"first_target_delta_m": first_target_delta,
 		"max_target_frame_delta_m": max_target_frame_delta,
 		"max_shortfall_m": max_shortfall_m,
+		"max_shortfall_target": [max_shortfall_target.x, max_shortfall_target.y, max_shortfall_target.z],
 		"any_clamped": any_clamped,
 		"invalid_reach_frames": invalid_reach_frames,
 		"neutral_to_first_pose_position_m": _first_pose_position_delta,
