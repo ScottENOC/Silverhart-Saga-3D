@@ -46,6 +46,18 @@ jobs:
       - name: Run simulation tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_and_reactions.gd
 
+      - name: Test Denning Troll combat AI and encounter resolution
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_denning_troll_encounter.gd
+
+      - name: Test Denning Troll runtime and main campaign host
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_quest_runtime.gd
+
+      - name: Test Denning Troll save/load round trips
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_save_restore.gd
+
+      - name: Test Denning Troll three-hex occupancy, movement and combat range
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_footprint.gd
+
       - name: Install virtual display
         run: |
           sudo apt-get update
