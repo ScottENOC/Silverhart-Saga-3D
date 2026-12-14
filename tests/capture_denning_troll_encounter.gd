@@ -121,13 +121,15 @@ func _run_capture() -> void:
 	_check(troll_actor != null and troll_actor.model_root != null, "The live campaign stream must instantiate the Ara troll model.")
 	_check(troll_actor != null and troll_actor.visible, "The Ara troll must be visible in the live campaign world.")
 	_check(troll_actor != null and troll_actor.animation_player != null and not troll_actor.available_animations().is_empty(), "The in-game troll must expose its imported animation clips.")
-	if failures > 0:
+	if game == null or tavern == null or campaign_simulation == null:
+		_save_capture()
 		quit(1)
 		return
 
 	var player_state := campaign_simulation.get_character("player")
 	_check(player_state != null and player_state.axial == Vector2i(437, 21), "The test player must load at the authored approach hex.")
 	if player_state == null:
+		_save_capture()
 		quit(1)
 		return
 	var approached := campaign_simulation.try_move_character("player", Vector2i(438, 21))
@@ -162,18 +164,22 @@ func _run_capture() -> void:
 	for _frame in range(12):
 		await process_frame
 
+	_save_capture()
+	if failures > 0:
+		quit(1)
+	else:
+		quit(0)
+
+
+func _save_capture() -> void:
 	var output_directory := ProjectSettings.globalize_path("res://artifacts")
 	DirAccess.make_dir_recursive_absolute(output_directory)
 	var output_path := output_directory.path_join("denning-troll-encounter.png")
 	var image := root.get_texture().get_image()
 	var save_error := image.save_png(output_path)
-	_check(save_error == OK, "The live Denning Troll encounter screenshot must be written: %s" % save_error)
+	_check(save_error == OK, "The Denning Troll diagnostic screenshot must be written: %s" % save_error)
 	if save_error == OK:
-		print("Live Denning Troll encounter screenshot saved: %s" % output_path)
-	if failures > 0:
-		quit(1)
-	else:
-		quit(0)
+		print("Denning Troll diagnostic screenshot saved: %s" % output_path)
 
 
 func _check(condition: bool, message: String) -> void:
