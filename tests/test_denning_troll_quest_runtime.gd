@@ -60,6 +60,8 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	assert(actor != null, "The troll must have a live creature actor in the streamed world.")
 	assert(actor.model_path == "res://art/characters/monsters/denning_troll_ara.glb", "The Ara troll GLB must be used for the live actor.")
 	assert(actor.creature_kind == "troll", "The troll must use troll-specific idle animation hints.")
+	assert(actor.model_root != null, "The Ara troll GLB must instantiate as a visible 3D model, not merely be assigned as a path.")
+	assert(actor.animation_player != null and not actor.available_animations().is_empty(), "The imported troll model must expose its animation player and clips.")
 	assert(int(actor.get_meta("experience_value", 0)) == 500, "The actor must retain the source Troll experience value.")
 	stream.chunk_nodes.erase("18,0")
 	runtime._sync_presentations()
