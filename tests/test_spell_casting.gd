@@ -9,6 +9,7 @@ func _initialize() -> void:
     _test_rejected_cast_does_not_spend_resources()
     _test_burst_firebolt_uses_area_effect()
     _test_armour_penalty_and_blood_magic()
+    _test_learned_modifiers_and_spell_slots()
     _test_combat_ai_casts_firebolt()
     _test_combat_ai_heals_ally()
     if _failures > 0:
@@ -106,6 +107,7 @@ func _test_burst_firebolt_uses_area_effect() -> void:
     target.health = 30
     nearby.health = 30
     caster.unlocked_base_spells.append("firebolt")
+    caster.skills["arcane_burst"] = 1
     simulation.map_data.add_cell(Vector2i(2, 0))
     for hex in HexGrid.neighbors(Vector2i(2, 0)):
         simulation.map_data.add_cell(hex)
@@ -149,6 +151,61 @@ func _test_armour_penalty_and_blood_magic() -> void:
     _check(int(result.get("mana_cost", -1)) == 6, "Total cost should include the armour penalty")
     _check(caster.current_mana == 0, "Available mana should be spent first")
     _check(caster.health == 12, "Each of four missing mana should cost two HP")
+
+
+func _test_learned_modifiers_and_spell_slots() -> void:
+    var caster := _new_character("spell_builder", "player", Vector2i.ZERO)
+    caster.unlocked_base_spells.append("firebolt")
+    var unlearned_potency := PreparedSpell.create("firebolt", {"magnitude_bonus": 1})
+    var validation := SpellRules.validate_prepared_spell(caster, unlearned_potency)
+    _check(not bool(validation.get("ok", false)), "unlearned potency cannot be prepared")
+    _check(String(validation.get("reason", "")) == "spell_modifier_not_learned", "unlearned potency returns a specific validation reason")
+
+    caster.skills["arcane_magnitude"] = 2
+    validation = SpellRules.validate_prepared_spell(caster, unlearned_potency)
+    _check(bool(validation.get("ok", false)), "learned potency can be prepared within its rank")
+
+    var unlearned_burst := PreparedSpell.create("firebolt", {"burst": true})
+    validation = SpellRules.validate_prepared_spell(caster, unlearned_burst)
+    _check(not bool(validation.get("ok", false)), "Burst requires the school's learned Burst skill")
+    caster.skills["arcane_burst"] = 1
+    validation = SpellRules.validate_prepared_spell(caster, unlearned_burst)
+    _check(bool(validation.get("ok", false)), "learned Firebolt Burst is supported")
+
+    var unsupported_targets := PreparedSpell.create("firebolt", {"target_bonus": 1})
+    caster.skills["arcane_targets"] = 1
+    validation = SpellRules.validate_prepared_spell(caster, unsupported_targets)
+    _check(not bool(validation.get("ok", false)), "extra-target variants remain blocked until their effect resolver exists")
+    _check(String(validation.get("reason", "")) == "spell_variant_effect_not_implemented", "unsupported extra-target variants report their implementation status")
+
+    var quickened := PreparedSpell.create("firebolt", {"speed": "quickened"})
+    validation = SpellRules.validate_prepared_spell(caster, quickened)
+    _check(not bool(validation.get("ok", false)), "Quickened casting requires its learned school skill")
+    caster.skills["arcane_quickened"] = 1
+    validation = SpellRules.validate_prepared_spell(caster, quickened)
+    _check(bool(validation.get("ok", false)), "Quickened casting is available after learning its school skill")
+
+    caster.unlocked_base_spells.append("summon_animal")
+    var boar := PreparedSpell.create("summon_animal", {"summon_id": "boar"})
+    validation = SpellRules.validate_prepared_spell(caster, boar)
+    _check(not bool(validation.get("ok", false)), "Boar summoning requires the Boar Summoning skill")
+    caster.skills["learn_boar_summon"] = 1
+    validation = SpellRules.validate_prepared_spell(caster, boar)
+    _check(bool(validation.get("ok", false)), "Boar summoning is available after learning its skill")
+
+    caster.skills["arcane_spell_slots"] = 1
+    caster.skills["divine_spell_slots"] = 1
+    _check(SpellRules.prepared_spell_capacity(caster) == 12, "Arcane and Divine Spell Mastery each add two prepared slots")
+
+    var simulation := WorldSimulation.new()
+    var target := _new_character("spell_target", "enemy", Vector2i(2, 0))
+    caster.prepared_spells.append(unlearned_potency.to_dict())
+    simulation.register_character(caster)
+    simulation.register_character(target)
+    var rejected := simulation.submit_action(SimulationActionRequest.cast_spell(caster.id, target.id, unlearned_potency))
+    _check(not bool(rejected.get("ok", false)), "the action resolver rejects a saved variant whose modifier was not learned")
+    _check(String(rejected.get("reason", "")) == "spell_modifier_not_learned", "cast rejection preserves the learned-modifier reason")
+    _check(caster.current_mana == 20, "rejected unlearned variant does not spend mana")
 
 
 func _test_combat_ai_casts_firebolt() -> void:
