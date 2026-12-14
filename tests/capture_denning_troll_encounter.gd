@@ -107,6 +107,7 @@ func _run_capture() -> void:
 
 	_check(game != null and tavern != null and campaign_simulation != null, "The real campaign scene must finish loading.")
 	_check(troll_actor != null and troll_actor.model_root != null, "The live campaign stream must instantiate the Ara troll model.")
+	_check(troll_actor != null and troll_actor.visible, "The Ara troll must be visible in the live campaign world.")
 	_check(troll_actor != null and troll_actor.animation_player != null and not troll_actor.available_animations().is_empty(), "The in-game troll must expose its imported animation clips.")
 	if failures > 0:
 		quit(1)
