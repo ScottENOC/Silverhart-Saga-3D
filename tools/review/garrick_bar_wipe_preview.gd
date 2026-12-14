@@ -8,7 +8,9 @@ const FRAME_DIR := OUTPUT_DIR + "/frames"
 const STATION := Vector3(1.875, 0.0, -3.248)
 const WIPE_START := Vector3(1.95, 1.50, -3.65)
 const WIPE_END := Vector3(2.75, 1.50, -3.65)
-const FRAME_COUNT := 192
+const NEUTRAL_FRAME_COUNT := 15
+const LOOP_FRAME_COUNT := 384
+const NEUTRAL_OUTRO_FRAME_COUNT := 15
 
 var stage: Node3D
 var actor: Node3D
@@ -52,47 +54,68 @@ func _run() -> void:
 	var output_absolute := ProjectSettings.globalize_path(FRAME_DIR)
 	DirAccess.make_dir_recursive_absolute(output_absolute)
 
+	controller._interrupted = true
+	var frame_index := 0
+	for _frame in range(NEUTRAL_FRAME_COUNT):
+		if not await _capture_frame(output_absolute, frame_index):
+			return
+		frame_index += 1
+
+	controller._interrupted = false
 	var choreography_started := false
-	for _frame in range(120):
-		await process_frame
+	var transition_frames := 0
+	var first_target_delta := 0.0
+	var previous_target := controller.wipe_target.global_position
+	var max_target_frame_delta := 0.0
+	var min_target_x := previous_target.x
+	var max_target_x := previous_target.x
+	while transition_frames < 120:
+		var target_before := controller.wipe_target.global_position
+		if not await _capture_frame(output_absolute, frame_index):
+			return
+		frame_index += 1
+		transition_frames += 1
+		var target_after := controller.wipe_target.global_position
 		if controller.choreography.state() == "playing" and controller.pose_director.reach_layer.is_reaching(&"right"):
 			choreography_started = true
+			first_target_delta = target_before.distance_to(target_after)
+			previous_target = target_after
+			max_target_frame_delta = first_target_delta
+			min_target_x = target_after.x
+			max_target_x = target_after.x
 			break
 	if not choreography_started:
 		_fail("Garrick's live arm reach did not start before the visual capture.")
 		return
 
-	var target_before := controller.wipe_target.global_position
-	await process_frame
-	var first_target_delta := target_before.distance_to(controller.wipe_target.global_position)
-	var previous_target := controller.wipe_target.global_position
-	var max_target_frame_delta := first_target_delta
-	var min_target_x := previous_target.x
-	var max_target_x := previous_target.x
-
-	for frame_index in range(FRAME_COUNT):
-		await process_frame
+	for _loop_frame in range(1, LOOP_FRAME_COUNT):
+		if not await _capture_frame(output_absolute, frame_index):
+			return
+		frame_index += 1
 		var target_position := controller.wipe_target.global_position
 		max_target_frame_delta = maxf(max_target_frame_delta, previous_target.distance_to(target_position))
 		previous_target = target_position
 		min_target_x = minf(min_target_x, target_position.x)
 		max_target_x = maxf(max_target_x, target_position.x)
-		await RenderingServer.frame_post_draw
-		var frame_image := root.get_texture().get_image()
-		if frame_image == null or frame_image.is_empty():
-			_fail("Godot returned an empty render at frame %d." % frame_index)
+
+	controller._interrupted = true
+	for _frame in range(NEUTRAL_OUTRO_FRAME_COUNT):
+		if not await _capture_frame(output_absolute, frame_index):
 			return
-		var filename := "frame_%04d.png" % frame_index
-		if frame_image.save_png(output_absolute.path_join(filename)) != OK:
-			_fail("Could not save %s." % filename)
-			return
+		frame_index += 1
 
 	var report := {
 		"status": "captured",
 		"wearer": "Garrick Holt",
 		"period_s": WIPE_CONTROLLER.WIPE_PERIOD_S,
-		"frames": FRAME_COUNT,
+		"frames": frame_index,
 		"capture_fps": 30,
+		"neutral_intro_frames": NEUTRAL_FRAME_COUNT,
+		"transition_frames": transition_frames,
+		"loop_frames": LOOP_FRAME_COUNT,
+		"loop_count": 2,
+		"neutral_outro_frames": NEUTRAL_OUTRO_FRAME_COUNT,
+		"gif_duration_s": float(frame_index) / 30.0,
 		"first_target_delta_m": first_target_delta,
 		"max_target_frame_delta_m": max_target_frame_delta,
 		"target_span_m": max_target_x - min_target_x,
@@ -110,6 +133,20 @@ func _run() -> void:
 	report_file.close()
 	print("GARRICK_BAR_WIPE_PREVIEW_OK ", JSON.stringify(report))
 	quit(0)
+
+
+func _capture_frame(output_absolute: String, frame_index: int) -> bool:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var frame_image := root.get_texture().get_image()
+	if frame_image == null or frame_image.is_empty():
+		_fail("Godot returned an empty render at frame %d." % frame_index)
+		return false
+	var filename := "frame_%04d.png" % frame_index
+	if frame_image.save_png(output_absolute.path_join(filename)) != OK:
+		_fail("Could not save %s." % filename)
+		return false
+	return true
 
 
 func _create_lighting() -> void:
