@@ -128,6 +128,33 @@ func get_facial_blend_shape_names() -> Array[String]:
 	return result
 
 
+func _exit_tree() -> void:
+	shutdown()
+
+
+## Stop the isolated render world before releasing the actor that owns it.
+## SubViewport textures and duplicated skinned meshes otherwise outlive the
+## character for a deferred frame, which is especially fragile in headless
+## renderer teardown.
+func shutdown() -> void:
+	_live = false
+	if _viewport != null and is_instance_valid(_viewport):
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if _portrait_model != null and is_instance_valid(_portrait_model):
+		if _portrait_model.get_parent() != null:
+			_portrait_model.get_parent().remove_child(_portrait_model)
+		_portrait_model.free()
+	_portrait_model = null
+	_portrait_animation = null
+	if _viewport != null and is_instance_valid(_viewport):
+		if _viewport.get_parent() != null:
+			_viewport.get_parent().remove_child(_viewport)
+		_viewport.free()
+	_viewport = null
+	_stage = null
+	_camera = null
+
+
 func _create_viewport() -> void:
 	if _viewport != null:
 		return
