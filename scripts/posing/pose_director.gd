@@ -17,7 +17,7 @@ extends Node
 ## Free a limb with the matching stop_/release_ call, or relax() for everything.
 ##
 ## Chain order inside the skeleton's modifiers (a later one wins): torso, look, arm reach, fingers.
-## Legs and feet are NOT implemented; capabilities() says so.
+## Bilateral leg IK and foot planting are implemented by LegFootPlantLayer. Pelvis/crouch control remains separate.
 
 signal script_finished(script_name: String)
 signal step_failed(index: int, verb: String, reason: String)
@@ -111,7 +111,7 @@ func _exit_tree() -> void:
 	teardown()
 
 
-## What this character can do. legs and feet are always false until they are built.
+## What this character can do, based on the live skeleton's discovered bone chains.
 func capabilities() -> Dictionary:
 	var out := _caps.duplicate(true)
 	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false)) or bool(out.get("feet", false))
@@ -348,7 +348,7 @@ func plant_foot(side: StringName) -> Dictionary:
 
 
 ## Move a planted foot to a world-space target over duration seconds.
-func step_foot(side: StringName, target: Variant, duration: float = 0.25, foot_forward: Vector3 = Vector3.ZERO) -> Dictionary:
+func step_foot(side: StringName, target: Variant, duration: float = 0.25, foot_forward: Vector3 = Vector3.ZERO, step_height: float = 0.10) -> Dictionary:
 	if foot_layer == null or not foot_layer.has_leg(side):
 		return _fail("this character has no usable %s leg to step with" % side)
 	if duration < 0.0:
@@ -359,7 +359,7 @@ func step_foot(side: StringName, target: Variant, duration: float = 0.25, foot_f
 	var refused := _claim([_limb("foot", side)], "foot")
 	if refused != "":
 		return _fail(refused)
-	var result: Dictionary = foot_layer.step_to(side, resolved["value"], duration, foot_forward)
+	var result: Dictionary = foot_layer.step_to(side, resolved["value"], duration, foot_forward, step_height)
 	if not bool(result.get("ok", false)):
 		_release_owned([_limb("foot", side)], "foot")
 		return _fail(String(result.get("reason", "the foot layer rejected the step")))
@@ -494,7 +494,7 @@ func _run_step(index: int, step: Dictionary) -> void:
 		"plant_foot":
 			outcome = plant_foot(StringName(step["side"]))
 		"step_foot":
-			outcome = step_foot(StringName(step["side"]), step["target"], float(step.get("duration", 0.25)), _to_vector(step["foot_forward"]) if step.has("foot_forward") else Vector3.ZERO)
+			outcome = step_foot(StringName(step["side"]), step["target"], float(step.get("duration", 0.25)), _to_vector(step["foot_forward"]) if step.has("foot_forward") else Vector3.ZERO, float(step.get("step_height", 0.10)))
 		"release_foot":
 			outcome = release_foot(StringName(step["side"]))
 		"relax":
