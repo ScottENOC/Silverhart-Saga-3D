@@ -213,6 +213,7 @@ static func attach_equipped_garments(
 		for index in range(meshes.size()):
 			meshes[index].set_meta("garment_region", String(final_by_garment[garment_variant][index].get("region", "body")))
 			meshes[index].set_meta("ara_runtime_generated_garment", true)
+			meshes[index].set_meta("ara_runtime_garment", garment_id)
 			if garment_id == "corset":
 				meshes[index].set_meta("garment_shade", AraRuntimeCorsetGeometry.SHADES.get(String(meshes[index].get_meta("garment_region")), 1.0))
 		attachments[garment_id] = meshes
