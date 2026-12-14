@@ -6,8 +6,8 @@ const WIPE_CONTROLLER := preload("res://scripts/presentation/garrick_bar_wipe_co
 const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
 
 const STATION := Vector3(1.875, 0.0, -3.248)
-const WIPE_START := Vector3(1.95, 1.50, -3.65)
-const WIPE_END := Vector3(2.75, 1.50, -3.65)
+const WIPE_START := Vector3(1.95, 1.50, -3.50)
+const WIPE_END := Vector3(2.55, 1.50, -3.50)
 
 var _interrupted := false
 var _failures := 0
@@ -48,6 +48,7 @@ func _start() -> void:
 		_finish()
 		return
 
+	_interrupted = true
 	var controller := WIPE_CONTROLLER.new() as GarrickBarWipeController
 	root.add_child(controller)
 	controller.configure(actor, Callable(self, "_is_interrupted"), STATION, WIPE_START, WIPE_END)
@@ -73,10 +74,13 @@ func _start() -> void:
 		_finish()
 		return
 
+	for _neutral_frame in range(30):
+		await process_frame
 	var neutral_pose := skeleton.get_bone_global_pose(forearm_bone)
 	_neutral_pose_position = neutral_pose.origin
 	_neutral_pose_rotation = neutral_pose.basis.get_rotation_quaternion()
 	reach_modifier.modification_processed.connect(_capture_modified_pose.bind(skeleton, forearm_bone, controller))
+	_interrupted = false
 
 	for _frame in range(180):
 		await process_frame
