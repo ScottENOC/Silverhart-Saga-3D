@@ -9,7 +9,10 @@ const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd"
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
+const SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
+const SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const BODY_PATH := "res://art/characters/companions/wren.glb"
+const MALE_BODY_PATH := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const MANIFEST_PATH := "res://art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/standard_bra.manifest.json"
 const NPC_COUNT := 5
 
@@ -46,33 +49,81 @@ func _run() -> void:
 	wren_state.race = "human"
 	wren_state.gender_presentation = "Feminine"
 	wren_state.progression_mode = "npc"
+	wren_state.side = "player"
 	wren_state.tags.append("garment_fitting_supported")
 	_check(NPC_GARMENT_ALLOCATOR.apply_to_state(wren_state, {"race": "human", "params": {"gender": 0}}), "Wren's deterministic starting loadout should be allocated.")
 	var original_bra: Dictionary = wren_state.equipped_item_data.get("underTop", {})
 	_check(String(original_bra.get("garment_style_id", "")) == "standard_bra", "Wren should have the standard bra equipped before saving.")
 	_check(String(original_bra.get("garment_appearance", {}).get("colour", "")) == "#29292d", "Wren's saved bra should retain the black appearance.")
 	simulation.register_character(wren_state)
+	var male_state := CharacterState.new("male_garment_round_trip", "Male Garment Test", Vector2i(1, 0))
+	male_state.race = "human"
+	male_state.gender_presentation = "Masculine"
+	male_state.progression_mode = "npc"
+	simulation.register_character(male_state)
+	var original_male_briefs: Dictionary = male_state.equipped_item_data.get("underBottom", {}).duplicate(true)
+	_check(String(original_male_briefs.get("garment_style_id", "")) == "bikini_bottom", "The male briefs allocation from PR #910 should be present before saving.")
 
 	var save_manager := SAVE_MANAGER_SCRIPT.new()
 	root.add_child(save_manager)
 	save_manager.configure_run(false, false)
 	save_manager.delete_slot("test_slot", true)
-	var snapshot := {"world_simulation": simulation.to_dict(), "player_profile": {"name": "Prebaked Bra Test"}}
+	var character_diffs := {
+		"companion_wren_talbot": {"__full_record": wren_state.to_dict()},
+		"male_garment_round_trip": {"__full_record": male_state.to_dict()}
+	}
+	var snapshot := SNAPSHOT_BUILDER.build(
+		simulation, character_diffs, {}, "companion_wren_talbot", 0, "", {}
+	)
+	snapshot.merge({
+		"schema_version": 2,
+		"location": "Wren Garment Save Test",
+		"player_profile": {"name": "Prebaked Bra Test", "body_variant": "female"},
+		"world_flags": {
+			"ambient_security": 0,
+			"shakedown_started": false,
+			"shakedown_resolved": false,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
+			"farm_wolves_spawned": false,
+			"farm_wolves_retry_armed": false,
+			"wilderness_steps_since_spawn": 0,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
+		},
+		"camera": {"zoom_distance": 22.0, "rotation": Vector3.ZERO},
+		"playtime_seconds": 0.0,
+		# Keep coverage for WorldSimulation's full-state serializer as well as
+		# the canonical character-diff path used by campaign saves.
+		"world_simulation": simulation.to_dict()
+	}, true)
 	var saved: Dictionary = save_manager.save_snapshot("test_slot", snapshot, "Wren Prebaked Bra Test")
 	_check(bool(saved.get("ok", false)), "Wren's equipped bra should save through SaveManager.")
 	var loaded: Dictionary = save_manager.load_snapshot("test_slot")
 	_check(bool(loaded.get("ok", false)), "Wren's equipped bra save should load through SaveManager.")
 	var restored_state: CharacterState
+	var restored_male_state: CharacterState
 	var saved_bra: Dictionary = original_bra.duplicate(true)
 	if bool(loaded.get("ok", false)):
 		var restored_simulation := WorldSimulation.new()
 		restored_simulation.load_dict(loaded.get("snapshot", {}).get("world_simulation", {}))
-		restored_state = restored_simulation.get_character("companion_wren_talbot")
-	_check(restored_state != null, "Wren should be restored from the saved WorldSimulation.")
+		var legacy_restored_wren := restored_simulation.get_character("companion_wren_talbot")
+		_check(legacy_restored_wren != null, "Wren should be restored from WorldSimulation's complete serialized state.")
+		if legacy_restored_wren != null:
+			_check(legacy_restored_wren.equipped_item_data.get("underTop", {}) == original_bra, "WorldSimulation load should preserve Wren's complete equipped bra item record.")
+		var campaign_simulation := WorldSimulation.new()
+		var restore_result: Dictionary = SNAPSHOT_RESTORER.restore(campaign_simulation, loaded.get("snapshot", {}))
+		_check(bool(restore_result.get("ok", false)), "The canonical campaign snapshot should restore through CampaignSimulationSnapshotRestorer.")
+		restored_state = campaign_simulation.get_character("companion_wren_talbot")
+		restored_male_state = campaign_simulation.get_character("male_garment_round_trip")
+	_check(restored_state != null, "Wren should be restored from the canonical campaign snapshot.")
 	if restored_state != null:
 		saved_bra = restored_state.equipped_item_data.get("underTop", {}).duplicate(true)
-		_check(String(saved_bra.get("instance_id", "")) == String(original_bra.get("instance_id", "")), "Save/load should preserve Wren's bra item identity.")
-		_check(saved_bra.get("garment_appearance", {}) == original_bra.get("garment_appearance", {}), "Save/load should preserve the complete bra fit and appearance data.")
+		_check(saved_bra == original_bra, "Save/load should preserve Wren's entire bra item: identity, visual/style IDs, fit, fabric, colour, opacity and region data.")
+	if restored_male_state != null:
+		var restored_male_briefs: Dictionary = restored_male_state.equipped_item_data.get("underBottom", {})
+		_check(restored_male_briefs == original_male_briefs, "The PR #910 male briefs item identity, fit sliders, fabric and colour should survive campaign save/load.")
+	else:
+		_check(false, "The dynamically generated male briefs wearer should be restored from the campaign snapshot.")
 
 	# A no-bra actor provides the ordinary character-load baseline. Its
 	# configure time is intentionally reported separately from equipment work.
@@ -124,6 +175,25 @@ func _run() -> void:
 		})
 		actor.queue_free()
 		await process_frame
+
+	# Male NPC briefs use the runtime-generated garment path. Rebuild the
+	# garment from restored item data rather than saving transient mesh geometry.
+	var male_actor := ACTOR_SCRIPT.new() as AraCharacterActor
+	male_actor.name = "RestoredMaleRuntimeBriefs"
+	male_actor.character_id = "male_garment_round_trip"
+	male_actor.body_variant = "male"
+	root.add_child(male_actor)
+	var male_actor_configured := male_actor.configure(MALE_BODY_PATH)
+	_check(male_actor_configured, "The male body should configure for restored runtime briefs.")
+	if male_actor_configured and restored_male_state != null:
+		male_actor.apply_equipment_visuals({"underBottom": restored_male_state.equipped_item_data.get("underBottom", {})})
+		await process_frame
+		await process_frame
+		var runtime_briefs: Array = male_actor.garment_attachments.get("bikini_bottom", [])
+		_check(not runtime_briefs.is_empty(), "A restored PR #910 briefs item should reconstruct its runtime-generated mesh attachment.")
+		_check(male_actor.has_meta("ara_runtime_garment_fitting_cache"), "Runtime-generated garment reconstruction should use the normal live fitting path, not saved geometry.")
+	male_actor.queue_free()
+	await process_frame
 
 	print("WREN_PREBAKED_BRA_LOAD_REPORT " + JSON.stringify({
 		"baseline_configure_ms": baseline_configure_ms,

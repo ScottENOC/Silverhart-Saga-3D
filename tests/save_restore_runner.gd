@@ -89,6 +89,7 @@ func _run() -> void:
 		"clothing_orders": [],
 		"clothing_sold_stock": {},
 		"dynamic_campaign_characters": {},
+		"mutable_map_cells": {},
 		"world_flags": {
 			"ambient_security": 3,
 			"shakedown_started": true,

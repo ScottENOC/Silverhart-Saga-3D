@@ -42,5 +42,6 @@ static func build(
 		"campaign_dwellings": simulation.campaign_dwellings.to_dict(),
 		"clothing_orders": simulation.clothing_orders.duplicate(true),
 		"clothing_sold_stock": CampaignClothingService.sold_stock_to_dict(),
-		"dynamic_campaign_characters": dynamic_campaign_characters.duplicate(true)
+		"dynamic_campaign_characters": dynamic_campaign_characters.duplicate(true),
+		"mutable_map_cells": simulation.map_data.persistent_cell_overrides_to_dict()
 	}

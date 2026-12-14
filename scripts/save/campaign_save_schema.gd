@@ -8,7 +8,7 @@ const REQUIRED_DICTIONARIES := [
 	"clock", "world_weather", "campaign_journal", "persistent_character_relationships",
 	"companion_campaign_runtime", "wilderness_resources", "multistory_locations",
 	"buildings", "camp_simulation", "world_loot", "world_objects", "companion_bonds",
-	"campaign_dwellings", "clothing_sold_stock", "dynamic_campaign_characters"
+	"campaign_dwellings", "clothing_sold_stock", "dynamic_campaign_characters", "mutable_map_cells"
 ]
 const REQUIRED_ARRAYS := ["party_member_ids", "clothing_orders"]
 const REQUIRED_STRINGS := ["location", "active_character_id", "active_multistory_location_id"]

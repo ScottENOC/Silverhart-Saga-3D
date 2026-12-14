@@ -295,7 +295,86 @@ func to_dict() -> Dictionary:
 	}
 
 
-func load_dict(data: Dictionary) -> void:
+func validate_dict(data: Dictionary) -> Dictionary:
+	for section in ["quests", "faction_standings", "npc_standings", "faction_knowledge", "npc_knowledge", "merchant_influence", "world_flags", "region_stats"]:
+		if not data.has(section) or not data[section] is Dictionary:
+			return {"ok": false, "reason": "invalid_journal_section", "section": section}
+	var saved_quests: Dictionary = data["quests"]
+	for quest_id_value in saved_quests:
+		var quest_id := String(quest_id_value)
+		var state: Variant = saved_quests[quest_id_value]
+		if quest_id.is_empty() or not quest_definitions.has(quest_id):
+			return {"ok": false, "reason": "unknown_saved_quest", "quest_id": quest_id}
+		if not state is Dictionary:
+			return {"ok": false, "reason": "invalid_saved_quest", "quest_id": quest_id}
+		var status := String(state.get("status", ""))
+		if status not in ["active", "completed", "failed"]:
+			return {"ok": false, "reason": "invalid_saved_quest_status", "quest_id": quest_id}
+		var objectives: Variant = state.get("objectives", null)
+		var decisions: Variant = state.get("decisions", null)
+		if not objectives is Dictionary or not decisions is Dictionary:
+			return {"ok": false, "reason": "invalid_saved_quest_sections", "quest_id": quest_id}
+		var definition: Dictionary = quest_definitions[quest_id]
+		var expected_objectives: Dictionary = {}
+		for objective_value in definition.get("objectives", []):
+			if objective_value is Dictionary:
+				expected_objectives[String(objective_value.get("id", ""))] = true
+		for objective_id_value in objectives:
+			var objective_id := String(objective_id_value)
+			var objective: Variant = objectives[objective_id_value]
+			if not expected_objectives.has(objective_id) or not objective is Dictionary:
+				return {"ok": false, "reason": "unknown_or_invalid_saved_objective", "quest_id": quest_id, "objective_id": objective_id}
+			var progress: Variant = objective.get("progress", null)
+			var target: Variant = objective.get("target", null)
+			if not (progress is int or progress is float) or not (target is int or target is float):
+				return {"ok": false, "reason": "invalid_saved_objective_progress", "quest_id": quest_id, "objective_id": objective_id}
+			if not is_finite(float(progress)) or not is_finite(float(target)) or float(target) <= 0.0 or float(progress) < 0.0 or float(progress) > float(target):
+				return {"ok": false, "reason": "invalid_saved_objective_range", "quest_id": quest_id, "objective_id": objective_id}
+			if not objective.get("required", null) is bool or not objective.get("completed", null) is bool:
+				return {"ok": false, "reason": "invalid_saved_objective_flags", "quest_id": quest_id, "objective_id": objective_id}
+		for objective_id_value in expected_objectives:
+			if not objectives.has(objective_id_value):
+				return {"ok": false, "reason": "missing_saved_objective", "quest_id": quest_id, "objective_id": String(objective_id_value)}
+		for decision_id_value in decisions:
+			if String(decision_id_value).strip_edges().is_empty() or not decisions[decision_id_value] is String or String(decisions[decision_id_value]).strip_edges().is_empty():
+				return {"ok": false, "reason": "invalid_saved_quest_decision", "quest_id": quest_id}
+		var started_at: Variant = state.get("started_at", null)
+		if not (started_at is int or started_at is float) or not is_finite(float(started_at)):
+			return {"ok": false, "reason": "invalid_saved_quest_start_time", "quest_id": quest_id}
+		for timestamp_key in ["completed_at", "failed_at"]:
+			var timestamp: Variant = state.get(timestamp_key, null)
+			if timestamp != null and (not (timestamp is int or timestamp is float) or not is_finite(float(timestamp))):
+				return {"ok": false, "reason": "invalid_saved_quest_timestamp", "quest_id": quest_id, "field": timestamp_key}
+		if not state.get("failure_reason", "") is String:
+			return {"ok": false, "reason": "invalid_saved_quest_failure_reason", "quest_id": quest_id}
+	for section in ["faction_standings", "npc_standings", "faction_knowledge", "npc_knowledge"]:
+		for id_value in data[section]:
+			var value: Variant = data[section][id_value]
+			if String(id_value).strip_edges().is_empty() or not (value is int or value is float) or not is_finite(float(value)):
+				return {"ok": false, "reason": "invalid_journal_numeric_value", "section": section, "id": String(id_value)}
+	for faction_id_value in data["merchant_influence"]:
+		var influence: Variant = data["merchant_influence"][faction_id_value]
+		if String(faction_id_value).strip_edges().is_empty() or not influence is Dictionary:
+			return {"ok": false, "reason": "invalid_merchant_influence_record"}
+		for kingdom_id_value in influence:
+			var value: Variant = influence[kingdom_id_value]
+			if String(kingdom_id_value).strip_edges().is_empty() or not (value is int or value is float) or not is_finite(float(value)):
+				return {"ok": false, "reason": "invalid_merchant_influence_value"}
+	for region_id_value in data["region_stats"]:
+		var region: Variant = data["region_stats"][region_id_value]
+		if String(region_id_value).strip_edges().is_empty() or not region is Dictionary:
+			return {"ok": false, "reason": "invalid_region_stat_record"}
+		for stat_id_value in region:
+			var value: Variant = region[stat_id_value]
+			if String(stat_id_value).strip_edges().is_empty() or not (value is int or value is float) or not is_finite(float(value)):
+				return {"ok": false, "reason": "invalid_region_stat_value"}
+	return {"ok": true}
+
+
+func load_dict(data: Dictionary) -> bool:
+	var validation := validate_dict(data)
+	if not bool(validation.get("ok", false)):
+		return false
 	quests.clear()
 	faction_standings.clear()
 	npc_standings.clear()
@@ -342,6 +421,7 @@ func load_dict(data: Dictionary) -> void:
 			var saved_region: Variant = saved_region_stats[region_id_value]
 			if saved_region is Dictionary:
 				region_stats[String(region_id_value)] = saved_region.duplicate(true)
+	return true
 
 
 func adjust_region_stat(region_id: String, stat_id: String, delta: float, reason: String = "") -> Dictionary:
