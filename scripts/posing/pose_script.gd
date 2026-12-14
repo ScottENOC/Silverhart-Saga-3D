@@ -20,12 +20,12 @@ const VERBS := {
 	"grip": {"required": ["side"], "optional": ["amount"]},
 	"release_grip": {"required": ["side"], "optional": []},
 	"plant_foot": {"required": ["side"], "optional": []},
-	"step_foot": {"required": ["side", "target"], "optional": ["duration", "foot_forward"]},
+	"step_foot": {"required": ["side", "target"], "optional": ["duration", "foot_forward", "step_height"]},
 	"release_foot": {"required": ["side"], "optional": []},
 	"relax": {"required": [], "optional": []},
 }
 const SIDES := ["right", "left"]
-## Words that mean the script is asking for legs or feet, which are not implemented yet.
+## Words that indicate leg or foot behaviour; supported foot verbs are listed above.
 const LEG_WORDS := ["leg", "walk", "run", "kick", "crouch", "kneel", "sit", "stand", "hip", "knee", "jump"]
 
 
@@ -161,5 +161,5 @@ static func _unknown_verb_hint(verb: String) -> String:
 	var lower := verb.to_lower()
 	for word in LEG_WORDS:
 		if lower.contains(word):
-			return "Legs and feet are not implemented yet, so there are no leg verbs. Supported verbs: %s" % ", ".join(VERBS.keys())
+			return "This leg action is not a supported pose-script verb. Supported verbs: %s" % ", ".join(VERBS.keys())
 	return "Supported verbs: %s" % ", ".join(VERBS.keys())
