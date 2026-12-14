@@ -150,6 +150,24 @@ func _run() -> void:
 	assert(locally_fitted[32].x > 3.2, "The outer garment should follow a raised local inner-garment feature.")
 	assert(locally_fitted[96].x < -2.3, "A local feature must not inflate the opposite side of the garment.")
 
+
+	# A sleeve section uses a plane perpendicular to its local arm tangent,
+	# not a horizontal torso slice. Fit a synthetic curved-surface cylinder.
+	var arm_triangles: Array[PackedVector3Array] = []
+	var arm_around := 32
+	for ring_x in [-1.0, 1.0]:
+		for sample in range(arm_around):
+			var angle := TAU * float(sample) / float(arm_around)
+			arm_triangles.append(PackedVector3Array([
+				Vector3(ring_x, cos(angle) * 0.4, sin(angle) * 0.3),
+				Vector3(ring_x, cos(angle + TAU / arm_around) * 0.4, sin(angle + TAU / arm_around) * 0.3),
+				Vector3(-ring_x, cos(angle + TAU / arm_around) * 0.4, sin(angle + TAU / arm_around) * 0.3)
+			]))
+	var arm_section: Array[Vector3] = BUILDER._fit_over_surface_plane(arm_triangles, [], Vector3.ZERO, Vector3.RIGHT, 0.015, 64)
+	assert(arm_section.size() == 64, "Arbitrary-plane sleeve fitting must retain dense local surface samples.")
+	for point in arm_section:
+		assert(point.length() > 0.29 and point.length() < 0.42, "Sleeve section should follow the actual elliptical arm surface with only a small offset.")
+
 	var fitted_positions: PackedFloat32Array = built.parts[0].mesh.positions
 	var loose: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "looseness": 2.0, "sleeve_length": 0.0})
 	assert(loose.get("ok", false), String(loose.get("error", "loose top build failed")))
