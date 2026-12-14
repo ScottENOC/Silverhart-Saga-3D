@@ -1,5 +1,5 @@
 extends SceneTree
-## Renders the actual Yvette and Hendra underwear loadouts on their production NPC rigs.
+## Renders Yvette and Hendra's authored lower-body garments and underwear on production NPC rigs.
 
 const CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
 const ACTOR_FACTORY := preload("res://scripts/presentation/campaign_character_actor_factory.gd")
