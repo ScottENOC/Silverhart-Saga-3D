@@ -568,9 +568,8 @@ func _unequip_slot(slot: String) -> void:
 
 func _on_action_committed(_event: SimulationEvent) -> void:
     if active_tab == "magic":
-        call_deferred("refresh")
-    else:
-        refresh()
+        return
+    refresh()
 
 
 func _on_world_tick(_tick_index: int, _world_seconds: float) -> void:
@@ -585,6 +584,5 @@ func _restore_scroll_position(value: int) -> void:
 
 func _on_combat_action_resolved(_result: Dictionary) -> void:
     if active_tab == "magic":
-        call_deferred("refresh")
-    else:
-        refresh()
+        return
+    refresh()
