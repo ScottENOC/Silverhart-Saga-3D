@@ -198,14 +198,17 @@ func _test_learned_modifiers_and_spell_slots() -> void:
     _check(SpellRules.prepared_spell_capacity(caster) == 12, "Arcane and Divine Spell Mastery each add two prepared slots")
 
     var simulation := WorldSimulation.new()
+    var forged_caster := _new_character("spell_forgery", "player", Vector2i.ZERO)
     var target := _new_character("spell_target", "enemy", Vector2i(2, 0))
-    caster.prepared_spells.append(unlearned_potency.to_dict())
-    simulation.register_character(caster)
+    forged_caster.unlocked_base_spells.append("firebolt")
+    var forged_variant := PreparedSpell.create("firebolt", {"magnitude_bonus": 1})
+    forged_caster.prepared_spells.append(forged_variant.to_dict())
+    simulation.register_character(forged_caster)
     simulation.register_character(target)
-    var rejected := simulation.submit_action(SimulationActionRequest.cast_spell(caster.id, target.id, unlearned_potency))
+    var rejected := simulation.submit_action(SimulationActionRequest.cast_spell(forged_caster.id, target.id, forged_variant))
     _check(not bool(rejected.get("ok", false)), "the action resolver rejects a saved variant whose modifier was not learned")
     _check(String(rejected.get("reason", "")) == "spell_modifier_not_learned", "cast rejection preserves the learned-modifier reason")
-    _check(caster.current_mana == 20, "rejected unlearned variant does not spend mana")
+    _check(forged_caster.current_mana == 20, "rejected unlearned variant does not spend mana")
 
 
 func _test_combat_ai_casts_firebolt() -> void:
