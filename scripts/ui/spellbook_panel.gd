@@ -267,6 +267,12 @@ func _target_options(caster: CharacterState, prepared: PreparedSpell, variant: D
 		return output
 	var spell_id := prepared.base_spell_id
 	var area_spell := String(variant.get("type", "")).begins_with("aoe_") or spell_id in ["dragon_breath", "entangle"]
+	if spell_id in ["disguise_self", "feather_fall"]:
+		var self_request := ACTION_REQUEST.cast_spell(caster.id, caster.id, prepared)
+		var self_validation := _effect_rules.validate(simulation, caster, caster, prepared, variant, self_request)
+		if bool(self_validation.get("ok", false)):
+			output.append({"kind": "character", "id": caster.id, "label": "Self"})
+		return output
 	if spell_id == "summon_animal":
 		if simulation.map_data == null:
 			return output
