@@ -84,8 +84,30 @@ func _run() -> void:
 	assert(dress.parts[0].mesh.positions.size() > built.parts[0].mesh.positions.size())
 	var baseline_lower_top: Dictionary = BUILDER.build(body, {"hem_height": 85.0, "sleeve_length": 0.0})
 	assert(baseline_lower_top.get("ok", false), String(baseline_lower_top.get("error", "baseline lower top build failed")))
-	var overlay_mesh := {"positions": PackedFloat32Array([-0.5, 7.5, 0.0, 0.5, 7.5, 0.0, 0.5, 6.5, 0.0, -0.5, 6.5, 0.0]), "face_sizes": PackedByteArray([4]), "face_verts": PackedInt32Array([0, 1, 2, 3])}
-	assert(body.add_layered_fit_mesh(overlay_mesh) == 2, "A fitted garment quad should become two fitting triangles.")
+	# Use a closed torso shell rather than a flat quad: the top builder fits
+	# horizontal rings, so the previous layer must provide a real radial surface.
+	var overlay_positions := PackedFloat32Array()
+	var overlay_face_sizes := PackedByteArray()
+	var overlay_face_verts := PackedInt32Array()
+	var overlay_around := 24
+	var overlay_rows := 13
+	for row in range(overlay_rows):
+		var y := 6.4 + float(row) * 0.1
+		for sample in range(overlay_around):
+			var angle := TAU * float(sample) / float(overlay_around)
+			overlay_positions.append(cos(angle) * 3.8)
+			overlay_positions.append(y)
+			overlay_positions.append(sin(angle) * 2.8)
+	for row in range(overlay_rows - 1):
+		for sample in range(overlay_around):
+			var a := row * overlay_around + sample
+			var b := row * overlay_around + ((sample + 1) % overlay_around)
+			var c := (row + 1) * overlay_around + ((sample + 1) % overlay_around)
+			var d := (row + 1) * overlay_around + sample
+			overlay_face_sizes.append(4)
+			overlay_face_verts.append_array(PackedInt32Array([a, b, c, d]))
+	var overlay_mesh := {"positions": overlay_positions, "face_sizes": overlay_face_sizes, "face_verts": overlay_face_verts}
+	assert(body.add_layered_fit_mesh(overlay_mesh) == (overlay_rows - 1) * overlay_around * 2, "Previous garment shell faces should become fitting triangles.")
 	var outer_tunic: Dictionary = BUILDER.build(body, {"hem_height": 85.0, "sleeve_length": 0.0})
 	assert(outer_tunic.get("ok", false), String(outer_tunic.get("error", "outer tunic build failed")))
 	assert(outer_tunic.parts[0].mesh.positions != baseline_lower_top.parts[0].mesh.positions, "Outer garment fitting must use the previous garment surface.")
