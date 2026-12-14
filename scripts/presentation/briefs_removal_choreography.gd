@@ -187,12 +187,22 @@ func play_removal(
 	_result["stepping"] = "bilateral_ik_with_lifted_swing"
 	_set_stage("step_out")
 
-	# Bend forward and reach down together. The torso lean and both arm goals
-	# overlap in time while the detached garment is carried into the backpack.
-	_pose.call("lean", 26.0, 0.0, 0.0)
+	# Lower the pelvis while the feet are planted. LegFootPlantLayer runs after
+	# this modifier, so its two-bone IK bends the knees to preserve the ankle anchors.
+	var crouch: Dictionary = _pose.call("adjust_pelvis", Vector3(0.0, -0.20, 0.0), 0.65)
+	if not bool(crouch.get("ok", false)):
+		return _finish_failure("could not lower the pelvis for the backpack pickup: " + str(crouch))
+	await _wait(0.38 * scale)
+	# Bend forward and reach down together. Torso lean, pelvis drop and both arm
+	# goals overlap, producing one coordinated full-body pickup rather than arm-only motion.
+	var leaned: Dictionary = _pose.call("lean", 26.0, 0.0, 0.0)
+	if not bool(leaned.get("ok", false)):
+		return _finish_failure("could not coordinate torso lean for backpack pickup: " + str(leaned))
 	var bag_target := _backpack.global_position + Vector3.UP * 0.48
 	await _animate_pivot_and_hands(bag_target, 1.05 * scale, 0.02)
 	_pose.call("lean", 0.0, 0.0, 0.0)
+	_pose.call("adjust_pelvis", Vector3.ZERO, 0.65)
+	await _wait(0.38 * scale)
 	if _cancel_requested:
 		return _finish_failure("cancelled while stowing briefs")
 	_set_stage("stow_in_backpack")
