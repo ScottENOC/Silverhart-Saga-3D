@@ -239,9 +239,8 @@ static func _relax_interior(face_starts: Array[int], body: AraRuntimeBody, posit
 	var positions := positions_in.duplicate()
 	var neighbors: Dictionary = {}
 	var boundary: Dictionary = {}
-	for face in range(body.face_sizes.size()):
-		var start := face_starts[face]
-		var polygon_size := int(body.face_sizes[face])
+	for start in face_starts:
+		var polygon_size := _face_size_at_offset(body.face_sizes, start)
 		for corner in range(polygon_size):
 			var a := int(body.face_verts[start + corner])
 			var b := int(body.face_verts[start + ((corner + 1) % polygon_size)])
@@ -272,6 +271,15 @@ static func _relax_interior(face_starts: Array[int], body: AraRuntimeBody, posit
 			next[offset + 2] = relaxed.z
 		positions = next
 	return positions
+
+
+static func _face_size_at_offset(face_sizes: PackedByteArray, target_offset: int) -> int:
+	var offset := 0
+	for face_size in face_sizes:
+		if offset == target_offset:
+			return int(face_size)
+		offset += int(face_size)
+	return 0
 
 
 static func _shell_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array) -> int:
