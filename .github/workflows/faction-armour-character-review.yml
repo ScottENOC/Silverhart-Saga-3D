@@ -55,11 +55,11 @@ jobs:
           test -s artifacts/faction-armour-character-review/three-quarter.png
           test -s artifacts/faction-armour-character-review/report.json
 
-          xvfb-run -a -s "-screen 0 1600x1000x24" godot \\
-            --path . \\
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot \
+            --path . \
             --scene res://scenes/prototypes/faction_armour_only_review.tscn \
-            --rendering-method gl_compatibility \\
-            --rendering-driver opengl3 \\
+            --rendering-method gl_compatibility \
+            --rendering-driver opengl3 \
             --resolution 1600x1000
           test -s artifacts/faction-armour-character-review/armour-only/front.png
           test -s artifacts/faction-armour-character-review/armour-only/side.png
