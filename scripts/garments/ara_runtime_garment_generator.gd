@@ -220,7 +220,8 @@ static func attach_equipped_garments(
 				"attachment": attachment_ms,
 				"total": float(Time.get_ticks_usec() - total_started) / 1000.0
 			},
-			"skin_transfer": transferred
+			"skin_transfer": transferred,
+			"collision_correction": collision_diagnostics
 		}
 	}
 
