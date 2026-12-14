@@ -8,6 +8,7 @@ on:
       - "scripts/garments/ara_runtime_shell_geometry.gd"
       - "scripts/garments/ara_runtime_leather_armour_builder.gd"
       - "scenes/prototypes/faction_armour_character_review.tscn"
+      - "scenes/prototypes/faction_armour_only_review.tscn"
       - ".github/workflows/faction-armour-character-review.yml"
 
 permissions:
