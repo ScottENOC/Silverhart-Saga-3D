@@ -96,5 +96,20 @@ func _run() -> void:
 	assert(curved.get("ok", false), String(curved.get("error", "shaped hem build failed")))
 	assert(curved.parts[0].mesh.positions != fitted_positions, "Hem curve and tilt must change the hem edge.")
 
+	# Production Ara arm exports can leave too few non-collinear vertices in a
+	# thin sleeve plane. The sleeve fallback must still return a finite ring.
+	var degenerate_arm_points: Array[Vector3] = [
+		Vector3(-0.08, 0.0, 0.0),
+		Vector3(-0.03, 0.0, 0.0),
+		Vector3(0.02, 0.0, 0.0),
+		Vector3(0.07, 0.0, 0.0)
+	]
+	var fallback_ring: Array[Vector3] = BUILDER._sleeve_ring(
+		degenerate_arm_points, Vector3.ZERO, Vector3.UP, 0.045, 40
+	)
+	assert(fallback_ring.size() == 40, "Degenerate sleeve cross-sections must use the stable ellipse fallback.")
+	for point in fallback_ring:
+		assert(is_finite(point.x) and is_finite(point.y) and is_finite(point.z))
+
 	print("ARA_NATIVE_TOP_PARAMS_AND_BUILDER_OK")
 	quit(0)
