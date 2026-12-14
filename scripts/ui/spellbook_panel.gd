@@ -266,7 +266,7 @@ func _target_options(caster: CharacterState, prepared: PreparedSpell, variant: D
 	if simulation == null:
 		return output
 	var spell_id := prepared.base_spell_id
-	var area_spell := String(variant.get("type", "")).begins_with("aoe_")
+	var area_spell := String(variant.get("type", "")).begins_with("aoe_") or spell_id in ["dragon_breath", "entangle"]
 	if spell_id == "summon_animal":
 		if simulation.map_data == null:
 			return output
