@@ -166,17 +166,29 @@ func play_removal(
 		var planted: Dictionary = _pose.call("plant_foot", side)
 		if not bool(planted.get("ok", false)):
 			return _finish_failure("could not plant %s foot: %s" % [side, str(planted)])
-	# Derive each step from the live planted ankle and the toe direction discovered
-	# by LegRigBuilder. Do not guess actor-local forward/left/right: imported Ara
-	# skeletons may face a different local axis and their ankle height is not y=0.
+	# Wren's idle stance is close to full leg extension. A forward step therefore
+	# needs a little knee flexion first. Lower the pelvis while both feet are
+	# anchored; the pelvis modifier runs before bilateral foot IK, so the feet
+	# stay fixed while the knees bend and the legs gain reach margin.
+	var crouch: Dictionary = _pose.call("adjust_pelvis", Vector3(0.0, -0.18, 0.0), 0.65)
+	if not bool(crouch.get("ok", false)):
+		return _finish_failure("could not flex the knees before stepping out: " + str(crouch))
+	await _wait(0.45 * scale)
+	for side in [&"left", &"right"]:
+		var planted_result: Dictionary = _pose.get("foot_layer").call("result", side)
+		if not bool(planted_result.get("valid", false)):
+			return _finish_failure("%s foot could not remain planted while lowering the pelvis: %s" % [side, str(planted_result)])
+	# Derive each step from the planted support anchor and the toe direction
+	# discovered by LegRigBuilder. The anchor is the stable world-space contact
+	# point; the pelvis crouch above creates the knee flexion needed for the step.
 	var right_support: Dictionary = _pose.get("foot_layer").call("support_state", &"right")
 	if not bool(right_support.get("active", false)):
 		return _finish_failure("right foot did not establish a planted support anchor: " + str(right_support))
 	var right_forward: Vector3 = _ground_plane_forward(right_support.get("forward_world", Vector3.ZERO))
 	if right_forward.length_squared() <= 1e-8:
 		return _finish_failure("right foot toe direction has no usable ground-plane component")
-	var right_ankle: Vector3 = right_support.get("ankle_world", right_support.get("anchor_world", actor.global_position))
-	var right_foot := right_ankle + right_forward * 0.16
+	var right_anchor: Vector3 = right_support.get("anchor_world", actor.global_position)
+	var right_foot := right_anchor + right_forward * 0.16
 	var right_step: Dictionary = _pose.call("step_foot", &"right", right_foot, 0.58 * scale, right_forward, 0.10)
 	if not bool(right_step.get("ok", false)):
 		return _finish_failure("right foot could not step out: " + str(right_step))
@@ -190,8 +202,8 @@ func play_removal(
 	var left_forward: Vector3 = _ground_plane_forward(left_support.get("forward_world", Vector3.ZERO))
 	if left_forward.length_squared() <= 1e-8:
 		return _finish_failure("left foot toe direction has no usable ground-plane component")
-	var left_ankle: Vector3 = left_support.get("ankle_world", left_support.get("anchor_world", actor.global_position))
-	var left_foot := left_ankle + left_forward * 0.16
+	var left_anchor: Vector3 = left_support.get("anchor_world", actor.global_position)
+	var left_foot := left_anchor + left_forward * 0.16
 	var left_step: Dictionary = _pose.call("step_foot", &"left", left_foot, 0.58 * scale, left_forward, 0.10)
 	if not bool(left_step.get("ok", false)):
 		return _finish_failure("left foot could not step out: " + str(left_step))
@@ -204,13 +216,8 @@ func play_removal(
 	_result["stepping"] = "bilateral_ik_with_lifted_swing"
 	_set_stage("step_out")
 
-	# Lower the pelvis while the feet are planted. LegFootPlantLayer runs after
-	# this modifier, so its two-bone IK bends the knees to preserve the ankle anchors.
-	var crouch: Dictionary = _pose.call("adjust_pelvis", Vector3(0.0, -0.20, 0.0), 0.65)
-	if not bool(crouch.get("ok", false)):
-		return _finish_failure("could not lower the pelvis for the backpack pickup: " + str(crouch))
-	await _wait(0.38 * scale)
-	# Bend forward and reach down together. Torso lean, pelvis drop and both arm
+	# Keep the knees flexed from the stepping phase while Wren bends forward
+	# and reaches down together. Torso lean, pelvis drop and both arm
 	# goals overlap, producing one coordinated full-body pickup rather than arm-only motion.
 	var leaned: Dictionary = _pose.call("lean", 26.0, 0.0, 0.0)
 	if not bool(leaned.get("ok", false)):
