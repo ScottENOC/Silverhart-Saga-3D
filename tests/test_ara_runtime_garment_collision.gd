@@ -43,5 +43,36 @@ func _run() -> void:
 	assert(int(corrected.diagnostics.unresolved_penetrations) == 0)
 	assert(float(corrected.diagnostics.maximum_displacement_dm) <= COLLISION.MAX_CORRECTION)
 
+	# The inner side of a limb faces toward the body midline. Its local outward
+	# normal can oppose the vector from the torso centre, so layer orientation
+	# must follow the nearest wearer surface rather than a global radial guess.
+	var inner_body := BODY.new()
+	inner_body.coords = PackedFloat32Array([
+		-0.15, -1.0, -1.0,
+		-0.15, 1.0, -1.0,
+		-0.15, 0.0, 1.0
+	])
+	inner_body.normals = PackedFloat32Array([
+		1.0, 0.0, 0.0,
+		1.0, 0.0, 0.0,
+		1.0, 0.0, 0.0
+	])
+	inner_body.regions = PackedByteArray([BODY.REGION_UPPERLEG, BODY.REGION_UPPERLEG, BODY.REGION_UPPERLEG])
+	inner_body.face_sizes = PackedByteArray([3])
+	inner_body.face_verts = PackedInt32Array([0, 1, 2])
+	inner_body.layered_fit_triangles.append({
+		"points": PackedVector3Array([
+			Vector3(-0.14, -1.0, -1.0),
+			Vector3(-0.14, 0.0, 1.0),
+			Vector3(-0.14, 1.0, -1.0)
+		]),
+		"leg_only": true,
+		"side": -1
+	})
+	var inner_mesh := {"positions": PackedFloat32Array([-0.142, 0.0, 0.0])}
+	var inner_corrected: Dictionary = COLLISION.correct_mesh(inner_mesh, inner_body)
+	assert(inner_corrected.get("ok", false), String(inner_corrected.get("error", "inner-limb correction failed")))
+	assert(inner_corrected.mesh.positions[0] > -0.14, "An inner-limb layer must be corrected toward its local outward normal.")
+
 	print("ARA_RUNTIME_GARMENT_COLLISION_OK")
 	quit(0)
