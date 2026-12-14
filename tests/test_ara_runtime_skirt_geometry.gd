@@ -5,6 +5,7 @@ extends SceneTree
 const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
 const SKIRT = preload("res://scripts/garments/ara_runtime_skirt_geometry.gd")
 const PARAMETRIC_SKIRT = preload("res://scripts/garments/ara_runtime_parametric_skirt_geometry.gd")
+const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -65,6 +66,7 @@ func _run() -> void:
 	var invalid_width := SKIRT.build(body, 15.0, null, 64, 1.9)
 	assert(not invalid_width.ok, "out-of-range hem width should return a diagnostic")
 	_test_parametric_skirt(body)
+	_test_legacy_wrappers(body)
 	print("ARA_NATIVE_SKIRT_GEOMETRY_OK")
 	quit(0)
 
@@ -139,3 +141,23 @@ func _test_parametric_skirt(body: AraRuntimeBody) -> void:
 	})
 	assert(double_slit.ok, String(double_slit.get("error", "two-slit skirt build failed")))
 	assert(int(double_slit.diagnostics.slits) == 2, "Skirt geometry should support more than one slit on different sides")
+
+
+
+func _test_legacy_wrappers(body: AraRuntimeBody) -> void:
+	var spans: Dictionary = {}
+	for garment_id in ["wrapper_knee", "wrapper_long"]:
+		var output: Array[Dictionary] = []
+		var result: Dictionary = GARMENT_GENERATOR.build_garment_parts(body, "female", garment_id, {}, output)
+		assert(bool(result.get("ok", false)), String(result.get("error", "%s generation failed" % garment_id)))
+		assert(output.size() == 2, "%s must produce both a cloth surface and waistband" % garment_id)
+		var mesh: Dictionary = output[0].get("mesh", {})
+		var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
+		assert(positions.size() >= 300, "%s must produce a substantial fitted cloth surface" % garment_id)
+		var min_y := INF
+		var max_y := -INF
+		for offset in range(1, positions.size(), 3):
+			min_y = minf(min_y, float(positions[offset]))
+			max_y = maxf(max_y, float(positions[offset]))
+		spans[garment_id] = max_y - min_y
+	assert(float(spans["wrapper_long"]) > float(spans["wrapper_knee"]) * 1.25, "Long wrapper must extend materially farther down the legs than the knee wrapper")
