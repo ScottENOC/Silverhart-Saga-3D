@@ -508,16 +508,36 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if body_shape_signature.is_empty() and not body_morph_required and character_id != "player":
 			body_shape_signature = ARA_PREBAKED_STARTING_OUTFIT.base_body_shape_signature(body_variant)
 		if body_variant == "male" and model_root != null and is_instance_valid(model_root):
+			# Male anatomy support is a single body-shape adjustment shared by all
+			# lower-body layers. Briefs take precedence when present; otherwise use
+			# the outer trousers/shorts fabric setting. Wearing both never applies
+			# the blend shape twice.
+			var has_briefs := visible_garments.has("bikini_bottom")
+			var has_pants := false
+			var pants_appearance: Dictionary = {}
+			for pants_id in ["pants", "trousers", "shorts", "fatigue_pants"]:
+				if visible_garments.has(pants_id):
+					has_pants = true
+					var candidate: Variant = garment_appearances.get(pants_id, {})
+					if candidate is Dictionary and not candidate.is_empty():
+						pants_appearance = candidate
+						break
 			var briefs: Variant = garment_appearances.get("bikini_bottom", {})
 			var briefs_fit: Dictionary = briefs.get("fit_sliders", {}) if briefs is Dictionary else {}
-			var tension := float(briefs_fit.get("fabric_tension", briefs.get("fabric_tension", 0.6))) if briefs is Dictionary else 0.6
+			var pants_fit: Dictionary = pants_appearance.get("fit_sliders", {})
+			var tension := 0.6
+			if has_briefs and briefs is Dictionary:
+				tension = float(briefs_fit.get("fabric_tension", briefs.get("fabric_tension", 0.6)))
+			elif has_pants:
+				tension = float(pants_fit.get("fabric_tension", pants_appearance.get("fabric_tension", pants_appearance.get("elasticity", 0.6))))
 			var previous_male_support := float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
-			var current_male_support := AraRuntimeMaleSupport.apply(model_root, AraRuntimeMaleSupport.support_for(visible_garments.has("bikini_bottom"), tension))
+			var current_male_support := AraRuntimeMaleSupport.apply(model_root, AraRuntimeMaleSupport.support_for(has_briefs or has_pants, tension))
 			if not is_equal_approx(previous_male_support, current_male_support):
-				# Support changes alter the extracted body surface and must rebuild the briefs.
+				# Support changes alter the extracted body surface, so every garment
+				# fitted to that surface must be regenerated, not just the briefs.
 				if has_meta("ara_runtime_garment_fitting_cache"):
 					remove_meta("ara_runtime_garment_fitting_cache")
-				garment_attachment_signatures.erase("bikini_bottom")
+				garment_attachment_signatures.clear()
 			var sizes: Dictionary = get_meta("male_anatomy_size_scales", {})
 			if not sizes.is_empty():
 				apply_male_anatomy_size(float(sizes.get("length", 1.0)), float(sizes.get("girth", 1.0)))
