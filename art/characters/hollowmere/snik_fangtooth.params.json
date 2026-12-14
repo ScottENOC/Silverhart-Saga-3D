@@ -28,7 +28,7 @@
   "accessories": [],
   "hairColor": "#5A3826",
   "legs": 0.36,
-  "skinTint": "#D0A17D",
+  "skinTint": "#9BFF60",
   "name": "Snik Fangtooth",
   "earrings": "none",
   "piercings": [],
@@ -40,5 +40,11 @@
   "faceShapes": true,
   "speechShapes": false,
   "expression": "neutral",
-  "ageYears": 30
+  "ageYears": 30,
+  "skin": "young_caucasian_male",
+  "modifiers": {
+    "ears/ear-shape": -0.8,
+    "ears/ear-scale": 0.65,
+    "ears/ear-scale-vert": 0.45
+  }
 }
