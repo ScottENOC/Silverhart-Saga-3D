@@ -103,24 +103,10 @@ func _run_capture() -> void:
 			troll_runtime = stream.get("druid_grove_actor_runtime") as Campaign2DenningTrollRuntime
 		if troll_runtime != null:
 			troll_actor = troll_runtime.actors_by_id.get(TROLL_ID) as CreatureActor
-		if tavern != null and campaign_simulation != null and troll_actor != null and troll_actor.model_root != null and troll_actor.animation_player != null:
+		if tavern != null and campaign_simulation != null and stream != null and troll_runtime != null:
 			break
 
 	_check(game != null and tavern != null and campaign_simulation != null, "The real campaign scene must finish loading.")
-	if troll_actor == null:
-		print("[DenningTrollCapture] tavern=%s stream=%s runtime=%s characters=%s" % [
-			str(tavern != null),
-			str(stream != null),
-			str(troll_runtime != null),
-			str(campaign_simulation.characters.keys() if campaign_simulation != null else [])
-		])
-		if stream != null:
-			print("[DenningTrollCapture] streamed chunks=%s" % [stream.get("chunk_nodes").keys()])
-		if troll_runtime != null:
-			print("[DenningTrollCapture] runtime actor ids=%s" % [troll_runtime.actors_by_id.keys()])
-	_check(troll_actor != null and troll_actor.model_root != null, "The live campaign stream must instantiate the Ara troll model.")
-	_check(troll_actor != null and troll_actor.visible, "The Ara troll must be visible in the live campaign world.")
-	_check(troll_actor != null and troll_actor.animation_player != null and not troll_actor.available_animations().is_empty(), "The in-game troll must expose its imported animation clips.")
 	if game == null or tavern == null or campaign_simulation == null:
 		_save_capture()
 		quit(1)
@@ -136,15 +122,27 @@ func _run_capture() -> void:
 	_check(approached, "The player must be able to approach the troll through normal world movement.")
 	for _frame in range(90):
 		await process_frame
-		if campaign_simulation.is_in_combat:
+		if troll_runtime != null:
+			troll_actor = troll_runtime.actors_by_id.get(TROLL_ID) as CreatureActor
+		if campaign_simulation.is_in_combat and troll_actor != null and troll_actor.model_root != null:
 			break
 	_check(campaign_simulation.is_in_combat, "Approaching within three hexes must start the live Denning Troll encounter.")
 	_check(bool(tavern.get("encounter_active")), "HollowTankard must activate its real encounter controller.")
 	var restored_troll := campaign_simulation.get_character(TROLL_ID)
 	_check(restored_troll != null and restored_troll.side == "enemy", "The troll must become an active enemy in the real encounter.")
-	if failures > 0:
-		quit(1)
-		return
+	_check(troll_actor != null and troll_actor.model_root != null, "The live campaign stream must instantiate the Ara troll model.")
+	_check(troll_actor != null and troll_actor.visible, "The Ara troll must be visible in the live campaign world.")
+	_check(troll_actor != null and troll_actor.animation_player != null and not troll_actor.available_animations().is_empty(), "The in-game troll must expose its imported animation clips.")
+	if troll_actor == null:
+		print("[DenningTrollCapture] stream=%s runtime=%s characters=%s" % [
+			str(stream != null),
+			str(troll_runtime != null),
+			str(campaign_simulation.characters.keys())
+		])
+		if stream != null:
+			print("[DenningTrollCapture] streamed chunks=%s" % [stream.get("chunk_nodes").keys()])
+		if troll_runtime != null:
+			print("[DenningTrollCapture] runtime actor ids=%s" % [troll_runtime.actors_by_id.keys()])
 
 	# Dismiss the one-line encounter introduction so the capture shows the
 	# actual streamed world, Ara troll, player and live combat HUD together.
