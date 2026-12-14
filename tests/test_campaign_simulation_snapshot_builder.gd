@@ -17,6 +17,9 @@ func _run() -> void:
 	simulation.clock.world_seconds = 4321.0
 	_check(simulation.world_objects.register_object("snapshot_site", "snapshot_chest", "storage_chest", {"container_items": [{"id": "game_meat", "instance_id": "snapshot_meat", "quantity": 1}]}), "Mutable world object should register before snapshot.")
 
+	simulation.campaign_dwellings.owned["crossroads_cottage"] = true
+	simulation.campaign_dwellings.placed_furniture["crossroads_cottage"] = [{"instance_id": "snapshot_bed", "item_id": "bed_single", "position": Vector2.ZERO, "rotation_degrees": 0, "floor_index": 0}]
+	simulation.campaign_dwellings.residents["rowan_fletcher"] = {"character_id": "rowan_fletcher", "dwelling_id": "crossroads_cottage", "preferred_activity": "watch", "household_role": "resident", "duties": ["watch"]}
 	var character_diffs := {"player": {"health": 27}}
 	var appearance_diffs := {"wren_talbot": {"hair": "braid01"}}
 	var dynamic_characters := {"traveller_01": {"id": "traveller_01", "display_name": "Traveller"}}
@@ -38,7 +41,9 @@ func _run() -> void:
 	_check(snapshot.get("active_multistory_location_id", "") == "hollow_tankard_upper", "The active multi-story location should be captured.")
 	_check(is_equal_approx(float(snapshot.get("clock", {}).get("world_seconds", 0.0)), 4321.0), "The campaign clock should be captured.")
 	_check(snapshot.get("dynamic_campaign_characters", {}).has("traveller_01"), "Dynamic campaign character records should be included.")
+	_check(snapshot.has("mutable_map_cells") and snapshot["mutable_map_cells"] is Dictionary, "Persistent mutable map-cell overrides should be included in campaign snapshots.")
 	_check(snapshot.get("world_objects", {}).get("objects", {}).get("snapshot_site", {}).has("snapshot_chest"), "Mutable world-object state should be included in campaign snapshots.")
+	_check(snapshot.get("campaign_dwellings", {}).get("residents", {}).has("rowan_fletcher"), "Household occupancy and schedule inputs should be included in campaign snapshots.")
 	_check(not snapshot.has("world_flags") and not snapshot.has("camera") and not snapshot.has("location"), "Location flags, camera and location identity must remain outside the shared simulation snapshot.")
 
 	character_diffs["player"]["health"] = 1
