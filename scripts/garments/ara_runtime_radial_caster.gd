@@ -11,6 +11,7 @@ static func build(body: AraRuntimeBody, keep_faces: Callable) -> Dictionary:
 		return _failure("Radial caster requires a body and valid face filter.")
 	if body.face_sizes.is_empty() or body.face_verts.size() != _sum(body.face_sizes):
 		return _failure("Radial caster received inconsistent body topology.")
+	var build_started := Time.get_ticks_usec()
 	var caster := AraRuntimeRadialCaster.new()
 	var cursor := 0
 	for face in range(body.face_sizes.size()):
@@ -29,9 +30,13 @@ static func build(body: AraRuntimeBody, keep_faces: Callable) -> Dictionary:
 		cursor += count
 	if caster._triangles.is_empty():
 		return _failure("Radial caster face filter selected no triangles.")
+	var triangle_collection_ms := float(Time.get_ticks_usec() - build_started) / 1000.0
+	var bvh_started := Time.get_ticks_usec()
 	caster._bvh = _build_bvh(caster._triangles.duplicate())
+	var bvh_build_ms := float(Time.get_ticks_usec() - bvh_started) / 1000.0
 	if caster._bvh.is_empty():
 		return _failure("Radial caster spatial index could not be built.")
+	print("[AraRadialCasterProfile] ", JSON.stringify({"triangle_collection_ms": triangle_collection_ms, "bvh_build_ms": bvh_build_ms, "triangle_count": caster._triangles.size()}))
 	return {"ok": true, "caster": caster}
 
 
