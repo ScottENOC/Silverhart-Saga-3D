@@ -4,7 +4,7 @@ extends Node3D
 
 const ACTOR_FACTORY := preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
-const ARMOUR_APPEARANCE := preload("res://scripts/simulation/armour_appearance_service.gd")
+const NPC_GARMENT_ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
 const NPC_DATA_PATH := "res://data/characters/hollowmere_npcs.json"
 const REPORT_PATH := "res://artifacts/faction-armour-character-review/report.json"
 const OUTPUT_DIR := "res://artifacts/faction-armour-character-review"
@@ -73,7 +73,7 @@ func _build_characters() -> void:
 		_fail("Wren or Aldric's authored profile is missing.")
 		return
 
-	var wren_state := _make_state(wren_profile, loadouts)
+	var wren_state := _make_wren_state(wren_profile)
 	var aldric_state := _make_state(aldric_profile, loadouts)
 	if wren_state == null or aldric_state == null:
 		_fail("Could not create both companions through CampaignCharacterFactory.")
@@ -181,6 +181,23 @@ func _find_profile(profiles: Array, game_id: String) -> Dictionary:
 		if String(value.get("game_id", value.get("id", ""))) == game_id:
 			return value.duplicate(true)
 	return {}
+
+
+func _make_wren_state(profile: Dictionary) -> CharacterState:
+	# Match the same authored Wren garment-allocation path used by the existing
+	# production clothing-change capture, rather than inventing a review outfit.
+	var state := CharacterState.new(
+		String(profile.get("game_id", "companion_wren_talbot")),
+		String(profile.get("name", "Wren Talbot")),
+		Vector2i.ZERO
+	)
+	state.race = "human"
+	state.gender_presentation = "Feminine"
+	state.progression_mode = "npc"
+	state.tags.append("garment_fitting_supported")
+	if not NPC_GARMENT_ALLOCATOR.apply_to_state(state, {"race": "human", "params": {"gender": 0}}):
+		return null
+	return state
 
 
 func _make_state(profile: Dictionary, loadouts: Dictionary) -> CharacterState:
