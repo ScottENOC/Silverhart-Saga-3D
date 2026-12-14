@@ -143,13 +143,16 @@ func shutdown() -> void:
 	if _portrait_model != null and is_instance_valid(_portrait_model):
 		if _portrait_model.get_parent() != null:
 			_portrait_model.get_parent().remove_child(_portrait_model)
-		_portrait_model.free()
+		# Defer destruction until the render server has finished this frame.
+		_portrait_model.queue_free()
 	_portrait_model = null
 	_portrait_animation = null
 	if _viewport != null and is_instance_valid(_viewport):
 		if _viewport.get_parent() != null:
 			_viewport.get_parent().remove_child(_viewport)
-		_viewport.free()
+		# The viewport owns a render-target texture RID; release it deferred
+		# rather than during actor _exit_tree while UPDATE_ONCE may be pending.
+		_viewport.queue_free()
 	_viewport = null
 	_stage = null
 	_camera = null
