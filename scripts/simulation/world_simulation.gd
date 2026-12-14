@@ -678,7 +678,16 @@ func is_hex_within_range(first: Vector2i, second: Vector2i, radius: int) -> bool
 
 func is_character_within_hex_range(character_id: String, target_hex: Vector2i, radius: int) -> bool:
     var state := get_character(character_id)
-    return state != null and is_hex_within_range(state.axial, target_hex, radius)
+    return state != null and _hex_distance_to_character(target_hex, state) <= radius
+
+
+func _hex_distance_to_character(hex: Vector2i, character: CharacterState) -> int:
+    if character == null:
+        return 2147483647
+    var best_distance := 2147483647
+    for occupied_hex in character.occupied_hexes_at(character.axial):
+        best_distance = mini(best_distance, HexGrid.distance(hex, occupied_hex))
+    return best_distance
 
 
 func are_characters_within_hex_range(first_character_id: String, second_character_id: String, radius: int) -> bool:
@@ -1308,7 +1317,7 @@ func _complete_spell_cast(context: Dictionary) -> Dictionary:
         var protection_radius := maxi(0, int(variant.get("radius", 0)))
         for value in characters.values():
             var protected_target := value as CharacterState
-            if protected_target != null and protected_target.side != caster.side and HexGrid.distance(center, protected_target.axial) <= protection_radius:
+            if protected_target != null and protected_target.side != caster.side and _hex_distance_to_character(center, protected_target) <= protection_radius:
                 _apply_spell_protection_triggers(caster, protected_target)
     if is_offensive:
         caster.remove_spell_effect("sanctuary")
@@ -1367,9 +1376,9 @@ func _offer_counterspell_reaction(context: Dictionary, caster: CharacterState, t
         if not bool(counter_variant.get("ok", false)):
             continue
         var counter_range := maxi(1, int(counter_variant.get("range", 1)))
-        var target_in_range := HexGrid.distance(reactor.axial, caster.axial) <= counter_range
+        var target_in_range := reactor.distance_to_character(caster) <= counter_range
         if target != null:
-            target_in_range = target_in_range or HexGrid.distance(reactor.axial, target.axial) <= counter_range
+            target_in_range = target_in_range or reactor.distance_to_character(target) <= counter_range
         if not target_in_range or not reactor.can_spend_time_points(5.0):
             continue
         var counter_penalty := SpellRules.armour_mana_penalty(reactor, "arcane")
@@ -1546,7 +1555,7 @@ func _submit_feint(request: SimulationActionRequest, random_seed: int) -> Dictio
         return {"ok": false, "reason": "combatant_unavailable"}
     if attacker.side == target.side or target.side == "neutral":
         return {"ok": false, "reason": "invalid_feint_target"}
-    if HexGrid.distance(attacker.axial, target.axial) != 1:
+    if attacker.distance_to_character(target) != 1:
         return {"ok": false, "reason": "target_out_of_feint_range"}
     var equipped_weapon_data: Dictionary = attacker.equipped_item_data.get("weapon", {})
     var weapon_id := String(attacker.equipment.get("weapon", equipped_weapon_data.get("id", "")))
@@ -1638,7 +1647,7 @@ func _attack_reaction_options(attacker: CharacterState, target: CharacterState, 
         var ally := ally_value as CharacterState
         if ally == null or ally == target or not ally.can_act() or ally.side != target.side or ally.reaction_blocked:
             continue
-        if HexGrid.distance(ally.axial, target.axial) > 1:
+        if ally.distance_to_character(target) > 1:
             continue
 
         var offhand: Variant = ally.equipped_item_data.get("offhand", ally.equipment.get("offhand", {}))
@@ -1766,7 +1775,11 @@ func _movement_reaction_options(mover: CharacterState, next_hex: Vector2i, exclu
         var reactor := value as CharacterState
         if reactor == null or reactor == mover or reactor.id == excluded_character_id or not reactor.can_act() or reactor.reaction_blocked:
             continue
-        if HexGrid.distance(next_hex, reactor.axial) > 1:
+        var closest_reaction_distance := 2147483647
+        for mover_hex in mover.occupied_hexes_at(next_hex):
+            for reactor_hex in reactor.occupied_hexes_at(reactor.axial):
+                closest_reaction_distance = mini(closest_reaction_distance, HexGrid.distance(mover_hex, reactor_hex))
+        if closest_reaction_distance > 1:
             continue
 
         var weapon_id := String(reactor.equipment.get("weapon", ""))
