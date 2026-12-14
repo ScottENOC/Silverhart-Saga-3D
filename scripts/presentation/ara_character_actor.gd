@@ -67,6 +67,10 @@ func configure(glb_path: String) -> bool:
 	if body_root == null:
 		push_warning("Ara character root is not Node3D: " + glb_path)
 		return false
+	# A few generated Ara exports contain surfaces with no material at all.
+	# Repair the source model before it enters the SceneTree: fixing only the
+	# portrait duplicate is too late because the gameplay model is rendered too.
+	_ensure_mesh_surface_materials(body_root)
 
 	# Keep each imported character's own Skeleton3D and skin binding. The
 	# benchmark is an animation source only; its pose deltas are retargeted
@@ -118,11 +122,15 @@ func configure(glb_path: String) -> bool:
 	model_root.name = "AraModel"
 	model_root.rotation.y += MODEL_FORWARD_YAW_OFFSET
 	loaded_asset_path = glb_path
-	if portrait_renderer == null:
-		portrait_renderer = CharacterPortraitRenderer.new()
-		portrait_renderer.name = "PortraitRenderer"
-		add_child(portrait_renderer)
-	portrait_renderer.configure(model_root)
+	# Headless CI uses Godot's dummy renderer, which cannot produce useful
+	# portrait textures and retains SubViewport render-target RIDs at process
+	# teardown. Portraits remain enabled in normal desktop/mobile game sessions.
+	if DisplayServer.get_name() != "headless":
+		if portrait_renderer == null:
+			portrait_renderer = CharacterPortraitRenderer.new()
+			portrait_renderer.name = "PortraitRenderer"
+			add_child(portrait_renderer)
+		portrait_renderer.configure(model_root)
 	if animation_player == null:
 		animation_player = _find_animation_player(model_root)
 	if animation_player != null and not animation_player.animation_finished.is_connected(_on_camp_animation_finished):
@@ -131,6 +139,19 @@ func configure(glb_path: String) -> bool:
 	call_deferred("_play_idle_if_available")
 	call_deferred("_dump_garment_surface_report")
 	return true
+func _ensure_mesh_surface_materials(root_node: Node) -> void:
+	var fallback_material := StandardMaterial3D.new()
+	fallback_material.resource_name = "AraMissingSurfaceFallback"
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(root_node, meshes)
+	for mesh in meshes:
+		if mesh.mesh == null:
+			continue
+		for surface in range(mesh.mesh.get_surface_count()):
+			if mesh.get_active_material(surface) == null:
+				mesh.set_surface_override_material(surface, fallback_material)
+
+
 func _dump_garment_surface_report() -> void:
 	if has_meta("ara_garment_surface_reported"):
 		return
