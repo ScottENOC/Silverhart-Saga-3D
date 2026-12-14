@@ -53,7 +53,11 @@ static func attach_equipped_garments(
 
 	var sorted_fitting_ids := fitting_garment_ids.duplicate()
 	sorted_fitting_ids.sort()
-	var fitting_signature := ",".join(sorted_fitting_ids)
+	var fitting_signature := ""
+	for fitting_id in sorted_fitting_ids:
+		if not fitting_signature.is_empty():
+			fitting_signature += ","
+		fitting_signature += fitting_id
 	var cache_matches := (
 		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
 		and String(cache.get("body_variant", "")) == body_variant
@@ -111,7 +115,7 @@ static func attach_equipped_garments(
 	)
 	for garment_id in ordered_garments:
 		var built_parts: Array[Dictionary] = []
-		var appearance: Dictionary = garment_appearances[garment_variant].duplicate(true)
+		var appearance: Dictionary = garment_appearances[garment_id].duplicate(true)
 		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
 		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts)
 		if not build_result.get("ok", false) or built_parts.is_empty():
