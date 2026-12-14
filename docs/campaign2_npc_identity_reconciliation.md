@@ -11,13 +11,13 @@ The current placement sources contain:
 - 11 repeated placement IDs shared by settlement and multi-story sources. Each pair has the same stable ID and display name and represents one actor in two presentation contexts, not an additional person.
 - Three further short settlement IDs that resolve to already-profiled campaign NPCs under full character IDs. After canonicalising these aliases, the 83 raw IDs represent **80 canonical actor identities**.
 
-The 80 identities resolve across three runtime identity sources:
+The crosswalk against the legacy named-NPC roster resolves the 80 identities as follows:
 
-- 54 layout-owned character identities, authored directly in settlement or multi-story layout data.
-- 18 character-profile identities, including the three canonical identities also referenced by short settlement IDs.
-- 8 monster-backed NPC identities, kept separate from Ara/human character profiles.
+- 68 raw placement IDs match a legacy named-NPC roster entry by display name plus race and gender where those fields are authored. After collapsing the three alias pairs, these are 65 distinct legacy character identities.
+- 7 further named characters have explicit supplemental character profiles but no matching legacy-roster entry: Preceptor Garran Vey, Crown Archivist Merra Vale, Elspeth Vane, the Northwatch Commander, Inquisitor Halden Voss, Witch Hunter Perren and Witch Hunter Oswin.
+- 8 monster-backed NPC identities are kept separate from Ara/human character profiles.
 
-The 57 raw IDs without a matching supplemental profile or monster profile are not missing runtime definitions: the settlement layout loader registers their inline authored definitions. The 3 short settlement aliases are the exception and now resolve to the corresponding supplemental profile IDs.
+The 57 raw IDs without a matching supplemental profile or monster profile are not missing runtime definitions: the settlement layout loader registers their inline authored definitions. The three short settlement aliases resolve to their corresponding full-ID supplemental profiles. The roster crosswalk is evidence-based; name-only matches are not accepted, and the two Corvin Ashe records remain separate because their authored race, role and dialogue route differ.
 
 ## Exact repeated placement IDs
 
