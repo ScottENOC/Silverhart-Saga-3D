@@ -57,7 +57,7 @@ jobs:
 
           xvfb-run -a -s "-screen 0 1600x1000x24" godot \\
             --path . \\
-            --scene res://scenes/prototypes/faction_armour_only_review.tscn \\
+            --scene res://scenes/prototypes/faction_armour_only_review.tscn \
             --rendering-method gl_compatibility \\
             --rendering-driver opengl3 \\
             --resolution 1600x1000
