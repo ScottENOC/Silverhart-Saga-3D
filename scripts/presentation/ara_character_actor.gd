@@ -11,6 +11,7 @@ const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtim
 const ARA_RUNTIME_TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
 const ARA_PREBAKED_WREN_BRA = preload("res://scripts/garments/ara_prebaked_wren_bra.gd")
 const ARA_PREBAKED_STARTING_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
+const ARA_PREBAKED_ARMOUR_CACHE = preload("res://scripts/garments/ara_prebaked_armour_cache.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
@@ -323,6 +324,8 @@ func _load_garment_attachment(garment_id: String) -> bool:
 		"player",
 		"companion_wren_talbot",
 		"companion_dagna",
+		"companion_dagna_stoneward",
+		"companion_ser_aldric_thorne",
 		"companion_reyna_fletcher",
 		"companion_mirabel_quill"
 	]
@@ -643,6 +646,22 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not prebake_missing.is_empty():
 			print("[Ara starting outfit fallback] character=%s runtime_garments=%s" % [character_id, str(prebake_missing)])
 
+	# Player light armour uses a local geometry cache keyed by the final body and
+	# exact underlying clothing geometry. Material tint/colour is intentionally absent.
+	var player_armour_cache_key := ""
+	if character_id == "player" and runtime_requests.has("leather_armor"):
+		player_armour_cache_key = ARA_PREBAKED_ARMOUR_CACHE.make_key(
+			loaded_asset_path,
+			body_shape_signature,
+			_runtime_garment_geometry_signature("leather_armor", runtime_requests["leather_armor"])
+		)
+		var cached_armour := ARA_PREBAKED_ARMOUR_CACHE.attach(model_root, player_armour_cache_key)
+		if not cached_armour.is_empty():
+			garment_attachments["leather_armor"] = cached_armour
+			garment_attachment_signatures["leather_armor"] = _runtime_garment_geometry_signature("leather_armor", runtime_requests["leather_armor"])
+			runtime_requests.erase("leather_armor")
+			print("[Ara prebaked armour cache] character=player source=user_cache parts=%d" % cached_armour.size())
+
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
 	# dedicated garment tests exercise the runtime generator separately.
@@ -668,6 +687,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					old_instance.queue_free()
 			garment_attachments[garment_id] = new_attachments[garment_id]
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+		if player_armour_cache_key != "" and new_attachments.has("leather_armor"):
+			var saved := ARA_PREBAKED_ARMOUR_CACHE.save(model_root, new_attachments["leather_armor"], player_armour_cache_key)
+			print("[Ara prebaked armour cache] character=player source=generated_saved success=%s" % str(saved))
 		if generated_batch.has("diagnostics"):
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 
