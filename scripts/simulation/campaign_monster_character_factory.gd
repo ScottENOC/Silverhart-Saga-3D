@@ -46,6 +46,16 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 	state.side = String(profile.get("side", "neutral"))
 	state.combat_dormant = state.side == "neutral"
 	state.creature_size = maxi(0, int(profile.get("creature_size", template.get("creature_size", 0))))
+	var footprint_value: Variant = profile.get("footprint_offsets", template.get("footprint_offsets", []))
+	if footprint_value is Array:
+		for offset_value in footprint_value:
+			var offset := Vector2i.ZERO
+			if offset_value is Dictionary:
+				offset = Vector2i(int(offset_value.get("q", 0)), int(offset_value.get("r", 0)))
+			elif offset_value is Vector2i:
+				offset = offset_value
+			if offset != Vector2i.ZERO and not state.footprint_offsets.has(offset):
+				state.footprint_offsets.append(offset)
 	state.max_health = base_hp
 	state.health = base_hp
 
