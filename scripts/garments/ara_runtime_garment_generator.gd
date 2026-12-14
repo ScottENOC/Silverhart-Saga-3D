@@ -46,7 +46,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap":
+		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
