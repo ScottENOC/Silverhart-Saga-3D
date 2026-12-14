@@ -59,7 +59,7 @@ func _test_footprint_movement_and_pathfinding() -> void:
 	assert(not simulation.occupied_hexes.has(Vector2i.ZERO) and not simulation.occupied_hexes.has(Vector2i(0, 1)), "Moving the troll must release every cell in its old footprint.")
 
 	simulation.map_data.add_cell(Vector2i(2, 1), 0.0, false, "rocky_outcrop")
-	assert(not simulation.try_move_character(troll.id, Vector2i(2, 0)), "A blocked extra footprint cell must prevent movement even when the anchor hex is clear.")
+	assert(not simulation._can_move_to(troll, Vector2i(2, 0)), "A blocked extra footprint cell must prevent movement even when the anchor hex is clear.")
 	var path := HexPathfinder.find_path(simulation.map_data, simulation.occupied_hexes, troll.axial, Vector2i(3, 0), troll, simulation.characters)
 	assert(not path.is_empty(), "The large troll should be able to path around a single blocked footprint cell.")
 	assert(not path.has(Vector2i(2, 0)), "A* must not route the troll through an anchor step whose extra footprint overlaps the blocked cell.")
