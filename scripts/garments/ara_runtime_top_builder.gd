@@ -140,16 +140,8 @@ static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictiona
 			var tangent := _tangent_along_path(path, distance)
 			var ease_dm := float(params.sleeve_ease) * 0.01
 			var flare := lerpf(1.0, 1.0 + float(params.sleeve_flare) * 0.8, float(row) / float(ring_count))
-			var ring := RING.hull_ring(arm_points, {
-				"origin": centre,
-				"normal": tangent,
-				"ref": Vector3(0.0, 0.0, 1.0)
-			}, {
-				"slab": 0.14,
-				"samples": 40,
-				"offset": 0.045 + ease_dm + (flare - 1.0) * 0.08,
-				"nearest_fallback": true
-			})
+			var ring_offset := 0.045 + ease_dm + (flare - 1.0) * 0.08
+			var ring := _sleeve_ring(arm_points, centre, tangent, ring_offset, 40)
 			if ring.is_empty():
 				return _failure("Could not construct sleeve ring %d/%d for side %d." % [row, ring_count, side])
 			rings.append(ring)
@@ -169,6 +161,55 @@ static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictiona
 			"material": {"name": "Ara Native Garment", "surface": "fabric"}
 		})
 	return {"ok": true, "parts": parts}
+
+
+## Some authored Ara arm meshes have too few vertices inside a thin plane slab.
+## Keep the convex-hull fit as the preferred path, then fall back to a bounded
+## cross-section ellipse from the nearest wearer vertices instead of dropping
+## the entire shirt/tunic because one sleeve ring was numerically degenerate.
+static func _sleeve_ring(points: Array[Vector3], centre: Vector3, tangent: Vector3, offset: float, samples: int) -> Array[Vector3]:
+	var plane := {"origin": centre, "normal": tangent, "ref": Vector3(0.0, 0.0, 1.0)}
+	var options := {"slab": 0.14, "samples": samples, "offset": offset, "nearest_fallback": true}
+	var ring := RING.hull_ring(points, plane, options)
+	if not ring.is_empty():
+		return ring
+	var normal := tangent.normalized()
+	if normal.length_squared() < 0.000001:
+		return []
+	var reference := Vector3(0.0, 0.0, 1.0)
+	if absf(reference.dot(normal)) > 0.95:
+		reference = Vector3.RIGHT
+	var u := (reference - normal * reference.dot(normal)).normalized()
+	var v := normal.cross(u).normalized()
+	var nearest: Array[Dictionary] = []
+	for point in points:
+		var delta := point - centre
+		nearest.append({
+			"distance": absf(delta.dot(normal)),
+			"u": delta.dot(u),
+			"v": delta.dot(v)
+		})
+	nearest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) < float(b.distance))
+	if nearest.size() < 3:
+		return []
+	var min_u := INF
+	var max_u := -INF
+	var min_v := INF
+	var max_v := -INF
+	for index in range(mini(64, nearest.size())):
+		var sample: Dictionary = nearest[index]
+		min_u = minf(min_u, float(sample.u))
+		max_u = maxf(max_u, float(sample.u))
+		min_v = minf(min_v, float(sample.v))
+		max_v = maxf(max_v, float(sample.v))
+	var radius_u := maxf((max_u - min_u) * 0.5 + offset, 0.035)
+	var radius_v := maxf((max_v - min_v) * 0.5 + offset, 0.035)
+	var midpoint := centre + u * ((min_u + max_u) * 0.5) + v * ((min_v + max_v) * 0.5)
+	var result: Array[Vector3] = []
+	for index in range(maxi(3, samples)):
+		var angle := TAU * float(index) / float(maxi(3, samples))
+		result.append(midpoint + u * cos(angle) * radius_u + v * sin(angle) * radius_v)
+	return result
 
 
 static func _adaptive_ring(points: Array[Vector3], origin: Vector3, options: Dictionary) -> Array[Vector3]:
