@@ -10,7 +10,7 @@ const WIPE_START := Vector3(1.95, 1.50, -3.65)
 const WIPE_END := Vector3(2.75, 1.50, -3.65)
 const NEUTRAL_FRAME_COUNT := 15
 const LOOP_FRAME_COUNT := 384
-const NEUTRAL_OUTRO_FRAME_COUNT := 15
+const NEUTRAL_OUTRO_FRAME_COUNT := 36
 
 var stage: Node3D
 var actor: Node3D
