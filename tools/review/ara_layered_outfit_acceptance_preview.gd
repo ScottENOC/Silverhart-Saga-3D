@@ -117,6 +117,7 @@ func _run() -> void:
 	var output := ProjectSettings.globalize_path(OUTPUT)
 	DirAccess.make_dir_recursive_absolute(output)
 	var renders: Array[String] = []
+	var side_profile_measurements: Dictionary = {}
 	for view in ["front", "right", "back"]:
 		_position_camera(view)
 		await process_frame
@@ -132,6 +133,8 @@ func _run() -> void:
 			_fail("Could not save %s (error %d)." % [filename, error])
 			return
 		renders.append(filename)
+		if view == "right":
+			side_profile_measurements = _measure_side_profile_pixels()
 		print("ARA_LAYERED_OUTFIT_RENDER_OK view=%s path=%s" % [view, filename])
 
 	var report := {
@@ -144,6 +147,7 @@ func _run() -> void:
 			"visual_review_required": true
 		},
 		"layers": layer_report,
+		"side_profile_measurements": side_profile_measurements,
 		"renders": renders,
 		"note": "All four meshes were generated in one AraCharacterActor equipment application. Inspect the rendered front, side and rear images for underwear breakthrough and shirt-over-trouser overlap."
 	}
@@ -205,3 +209,61 @@ func _fail(message: String) -> void:
 		file.store_string(JSON.stringify({"status": "failed", "error": message}, "\t"))
 		file.close()
 	quit(1)
+
+
+## Measure projected garment widths in the same orthographic right-side camera
+## used for the side render. Values are pixel-space spans of actual generated mesh
+## vertices, sampled in narrow vertical bands across the hip/seat region.
+func _measure_side_profile_pixels() -> Dictionary:
+	var bounds := _world_bounds(actor.model_root)
+	var image_height := float(root.size.y)
+	var band_count := 28
+	var lower_fraction := 0.38
+	var upper_fraction := 0.72
+	var output := {}
+	for garment_id in ["bikini_bottom", "bra", "trousers", "shirt"]:
+		var attachments: Array = actor.garment_attachments.get(garment_id, [])
+		var bands: Array[Dictionary] = []
+		for band_index in range(band_count):
+			var low_fraction := lerpf(lower_fraction, upper_fraction, float(band_index) / float(band_count))
+			var high_fraction := lerpf(lower_fraction, upper_fraction, float(band_index + 1) / float(band_count))
+			var low_y := bounds.position.y + bounds.size.y * low_fraction
+			var high_y := bounds.position.y + bounds.size.y * high_fraction
+			var min_x := INF
+			var max_x := -INF
+			var vertex_count := 0
+			for value in attachments:
+				var mesh_instance := value as MeshInstance3D
+				if mesh_instance == null or mesh_instance.mesh == null:
+					continue
+				for surface_index in range(mesh_instance.mesh.get_surface_count()):
+					var arrays := mesh_instance.mesh.surface_get_arrays(surface_index)
+					if arrays.size() <= Mesh.ARRAY_VERTEX or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+						continue
+					var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+					for vertex in vertices:
+						var world_vertex := mesh_instance.global_transform * vertex
+						if world_vertex.y < low_y or world_vertex.y >= high_y:
+							continue
+						var screen_point := camera.unproject_position(world_vertex)
+						min_x = minf(min_x, screen_point.x)
+						max_x = maxf(max_x, screen_point.x)
+						vertex_count += 1
+			var width_pixels := max_x - min_x if vertex_count > 0 else 0.0
+			bands.append({
+				"height_fraction_from_feet": snappedf((low_fraction + high_fraction) * 0.5, 0.001),
+				"width_px": snappedf(width_pixels, 0.1),
+				"vertex_count": vertex_count
+			})
+		var widest := {"width_px": 0.0, "height_fraction_from_feet": 0.0}
+		for band in bands:
+			if float(band.width_px) > float(widest.width_px):
+				widest = band
+		output[garment_id] = {"widest_band": widest, "bands": bands}
+	return {
+		"camera": "right orthographic side view",
+		"render_size_px": [int(root.size.x), int(root.size.y)],
+		"measurement": "projected vertex span per vertical band; geometry-based, not raster silhouette segmentation",
+		"region": "lower torso, hips and upper thighs (38%-72% of actor bounds measured from feet)",
+		"garments": output
+	}
