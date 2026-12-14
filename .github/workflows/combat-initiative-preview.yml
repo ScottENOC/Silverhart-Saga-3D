@@ -7,6 +7,7 @@ on:
       - 'scripts/ui/combat_initiative_*.gd'
       - 'scripts/world/hollow_tankard.gd'
       - 'scripts/simulation/**'
+      - 'scripts/garments/**'
       - 'tests/**'
       - 'project.godot'
       - '.github/workflows/combat-initiative-preview.yml'
@@ -45,6 +46,15 @@ jobs:
 
       - name: Run simulation tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_and_reactions.gd
+
+      - name: Run native Ara top and sleeve fitting tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_builder.gd
+
+      - name: Run native Ara trouser fitting tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_parametric_pants_geometry.gd
+
+      - name: Run local-normal garment collision tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_collision.gd
 
       - name: Install virtual display
         run: |
