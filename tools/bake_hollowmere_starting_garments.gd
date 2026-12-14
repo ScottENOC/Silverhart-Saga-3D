@@ -274,17 +274,16 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	# reinforced armour unequipped; the other companions do not all start in armour.
 	# The prebake is still required for each companion so armour can be equipped later.
 	var production_equipment := state.equipped_item_data.duplicate(true)
-	var armour_item_id := "reinforced_leather_armor" if character_id == "companion_wren_talbot" else "light_armor"
-	var production_armour := ItemCatalog.create_instance(armour_item_id, "prebake_verify_%s_armour" % character_id)
-	if production_armour.is_empty():
-		actor.queue_free()
-		await process_frame
-		return _failure("Could not create production verification armour item '%s' for %s" % [armour_item_id, character_id])
-	production_equipment["armour"] = production_armour
+	if character_id in ARMOURED_COMPANIONS:
+		var armour_item_id := "reinforced_leather_armor" if character_id == "companion_wren_talbot" else "light_armor"
+		var production_armour := ItemCatalog.create_instance(armour_item_id, "prebake_verify_%s_armour" % character_id)
+		if production_armour.is_empty():
+			actor.queue_free()
+			await process_frame
+			return _failure("Could not create production verification armour item '%s' for %s" % [armour_item_id, character_id])
+		production_equipment["armour"] = production_armour
 	var production_apply_started_usec := Time.get_ticks_usec()
 	actor.apply_equipment_visuals(production_equipment)
-	await process_frame
-	await process_frame
 	var production_apply_ms := float(Time.get_ticks_usec() - production_apply_started_usec) / 1000.0
 	var total_character_ms := float(Time.get_ticks_usec() - character_started_usec) / 1000.0
 	_total_actor_setup_ms += configure_ms + production_apply_ms
