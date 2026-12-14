@@ -50,6 +50,7 @@ func _run() -> void:
 		"camp_simulation": {},
 		"world_loot": {},
 		"world_objects": {},
+		"mutable_map_cells": {},
 		"companion_bonds": {},
 		"campaign_dwellings": {},
 		"clothing_orders": [],
