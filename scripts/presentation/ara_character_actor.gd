@@ -555,18 +555,19 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			lowest_changed_priority = mini(lowest_changed_priority, int(garment_render_priorities.get(String(changed_garment), 25)))
 		for visible_garment in visible_garments:
 			var visible_priority := int(garment_render_priorities.get(visible_garment, 25))
-			if visible_priority > lowest_changed_priority and not runtime_requests.has(visible_garment):
+			# Only rebuild supported runtime garments. Existing authored/prebaked
+			# clothing stays attached and is included as a fitting obstacle.
+			if RUNTIME_GENERATED_GARMENTS.has(visible_garment) and visible_priority > lowest_changed_priority and not runtime_requests.has(visible_garment):
 				runtime_requests[visible_garment] = garment_appearances.get(visible_garment, {})
 				layered_rebuild_required = true
-		# On first load, all equipped layers are missing together. Bypass the
-		# independent NPC prebake in that case so the batch can build them in order.
-		if visible_garments.has("leather_armor") and runtime_requests.size() > 1:
-			layered_rebuild_required = true
 	if runtime_requests.has("bra") and character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		var bra_appearance: Dictionary = runtime_requests["bra"]
 		var prebaked := ARA_PREBAKED_WREN_BRA.attach(model_root, loaded_asset_path, String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", body_shape_signature)), bra_appearance)
 		if prebaked.get("ok", false):
 			garment_attachments["bra"] = prebaked.meshes
+			for mesh_instance in prebaked.meshes:
+				if is_instance_valid(mesh_instance):
+					mesh_instance.set_meta("ara_source_garment", "bra")
 			garment_attachment_signatures["bra"] = _runtime_garment_geometry_signature("bra", bra_appearance)
 			print("[Ara prebaked garment] character=%s garment=bra source=repository_asset" % character_id)
 		else:
@@ -599,6 +600,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				if is_instance_valid(old_instance):
 					old_instance.queue_free()
 			garment_attachments[garment_id] = prebaked_attachments[garment_id]
+			for mesh_instance in garment_attachments[garment_id]:
+				if is_instance_valid(mesh_instance):
+					mesh_instance.set_meta("ara_source_garment", garment_id)
 			garment_attachment_signatures[garment_id] = starting_geometry_signatures[garment_id]
 			runtime_requests.erase(garment_id)
 		if not prebaked_attachments.is_empty():
