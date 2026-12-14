@@ -147,6 +147,27 @@
       "housing_status": "todo_build_home",
       "provenance": "Hex-crpg/emberlodeExpansion.js:home-5 resident (dialogue ID: emberlode_cal)",
       "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "osric_fenn_human_male",
+      "housing_status": "housed",
+      "home_id": "silverhart_outlying_house_1",
+      "provenance": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident1 (title: Resident; buildSilverhartPalace outlyingSpecs[0])",
+      "note": "The legacy source places this explicitly titled Resident inside the first source-authored outlying house. No household membership or bed is inferred."
+    },
+    {
+      "character_id": "greta_aldwyn_human_female",
+      "housing_status": "housed",
+      "home_id": "silverhart_outlying_house_2",
+      "provenance": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident2 (title: Resident; buildSilverhartPalace outlyingSpecs[1])",
+      "note": "The legacy source places this explicitly titled Resident inside the second source-authored outlying house. No household membership or bed is inferred."
+    },
+    {
+      "character_id": "tomlin_reed_human_male",
+      "housing_status": "housed",
+      "home_id": "silverhart_outlying_house_3",
+      "provenance": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident3 (title: Resident; buildSilverhartPalace outlyingSpecs[2])",
+      "note": "The legacy source places this explicitly titled Resident inside the third source-authored outlying house. No household membership or bed is inferred."
     }
   ],
   "relationships": []

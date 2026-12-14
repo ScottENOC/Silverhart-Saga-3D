@@ -1,6 +1,6 @@
 # Campaign 2 Household and Residence Register
 
-**Status:** first evidence-backed resident pass; 22 explicit legacy residents are recorded as needing homes. No home, household, bed or family relationship has been invented.
+**Status:** evidence-backed resident register; 25 explicit residents are classified, with three Silverhart residents assigned to source-authored homes and 22 residents still needing homes. No home, household, bed or family relationship has been invented.
 
 ## Design rule
 
@@ -16,6 +16,7 @@ The source of truth is `data/campaign/campaign2_household_residences.json`.
 
 - `households` define a stable household identity and its actual home building.
 - `residents` map canonical character IDs to a housing status and, where appropriate, a household/home/bed.
+- `housing_status: "housed"` means a source-backed `home_id` is assigned; it does not imply known household membership or a verified bed.
 - `relationships` are explicit typed links between canonical character IDs and carry a source/provenance note.
 - All IDs are stable lowercase identifiers. Never use display names, scene names or hex coordinates as identity.
 - A home reference must resolve to a real authored building. A bed reference must resolve to a real sleeping object and remain within its authored capacity.
@@ -24,16 +25,17 @@ The source of truth is `data/campaign/campaign2_household_residences.json`.
 
 ## First evidence-backed resident pass
 
-The register now includes **22** profiles whose source annotations explicitly identify them as residents:
+The register now includes **25** explicitly identified residents across three source groups:
 
 - Millbrook: 12 (four named service/workplace residents and eight `home-1` through `home-8` residents).
 - Emberlode: 10 (five named service/workplace residents and five `home-1` through `home-5` residents).
+- Silverhart: 3 (Osric Fenn, Greta Aldwyn and Tomlin Reed), each explicitly titled `Resident` and placed in a distinct source-authored outlying house.
 
-Each is recorded as `todo_build_home` with the original source annotation preserved as provenance. This is a resident classification, not a claim that all 22 currently spawn in the world.
+The 22 Millbrook and Emberlode residents are recorded as `todo_build_home` with their original source annotations preserved as provenance. The three Silverhart residents have one-to-one `home_id` assignments because the legacy source pairs each resident with a distinct outlying house, and the settlement layout contains matching stable house IDs. These assignments do not create household memberships or bed assignments. This is a resident classification and evidence-backed home mapping, not a claim that all 25 currently spawn in the world.
 
 The current Campaign 2 geometry does not provide the individually addressable Millbrook `home-1` through `home-8` and Emberlode `home-1` through `home-5` residences described by those legacy source annotations. The current Millbrook and Emberlode building sets are not sufficient evidence to map those people into a particular dwelling. In particular, the Emberlode bunkhouse is not a default catch-all home, and service/workplace locations are not treated as residences. No `home_id` is set.
 
-The profiles share surnames in places, but the source annotations do not establish family relationships. The relationship and household arrays therefore remain empty.
+The profiles share surnames in places, but the source annotations do not establish family relationships. The relationship and household arrays therefore remain empty. The three Silverhart home assignments are location facts only; they do not imply that those characters live alone.
 
 ## Identity and placement reconciliation
 
@@ -48,7 +50,7 @@ The placement audit baseline is 94 rows across settlement, multi-story and campa
 
 The cross-source rows describe different placement contexts (settlement-level and interior-floor placement). They must remain one character identity in any resident register; do not create duplicate resident records. Whether their runtime placement lifecycle needs further deduplication is separate from residence authoring.
 
-The supplemental named-NPC profile catalogue contains 62 entries; the monster profile catalogue is separate. The runtime character registry also contains an explicit legacy alias for the Bone Trader. The resident pass uses only the supplemental profiles whose source strings explicitly say `resident`; it does not attempt to turn every placed actor, guard, quest actor or monster into a resident.
+The supplemental named-NPC profile catalogue contains 62 entries; the monster profile catalogue is separate. The runtime character registry also contains an explicit legacy alias for the Bone Trader. The resident pass uses supplemental profiles whose source strings explicitly say `resident`, plus three legacy-roster identities with explicit `Resident` titles and a source-authored one-to-one house placement. It does not attempt to turn every placed actor, guard, quest actor or monster into a resident.
 
 ## Children: future-compatible, not currently authored
 
