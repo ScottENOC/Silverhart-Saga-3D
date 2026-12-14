@@ -67,6 +67,7 @@ static func correct_mesh(mesh: Dictionary, body: AraRuntimeBody, clearance: floa
 		maximum_displacement = maxf(maximum_displacement, displacement.length())
 	var result := mesh.duplicate(true)
 	result["positions"] = positions
+	_recalculate_normals(result, positions)
 	return {
 		"ok": true,
 		"mesh": result,
@@ -210,3 +211,46 @@ static func _barycentric(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> 
 	var v := (d11 * d20 - d01 * d21) / denominator
 	var w := (d00 * d21 - d01 * d20) / denominator
 	return Vector3(1.0 - v - w, v, w)
+
+
+## Rebuild vertex normals after local vertex displacement so collision correction
+## does not leave the original garment shading normals behind.
+static func _recalculate_normals(mesh: Dictionary, positions: PackedFloat32Array) -> void:
+	var normals: PackedFloat32Array = mesh.get("normals", PackedFloat32Array())
+	var face_sizes: PackedByteArray = mesh.get("face_sizes", PackedByteArray())
+	var face_verts: PackedInt32Array = mesh.get("face_verts", PackedInt32Array())
+	if normals.size() != positions.size() or face_sizes.is_empty():
+		return
+	var accumulated := PackedVector3Array()
+	accumulated.resize(positions.size() / 3)
+	var cursor := 0
+	for face_size_value in face_sizes:
+		var face_size := int(face_size_value)
+		if face_size >= 3 and cursor + face_size <= face_verts.size():
+			var first := int(face_verts[cursor])
+			for corner in range(1, face_size - 1):
+				var ib := int(face_verts[cursor + corner])
+				var ic := int(face_verts[cursor + corner + 1])
+				if first < 0 or ib < 0 or ic < 0 or first >= accumulated.size() or ib >= accumulated.size() or ic >= accumulated.size():
+					continue
+				var a_offset := first * 3
+				var b_offset := ib * 3
+				var c_offset := ic * 3
+				var a := Vector3(positions[a_offset], positions[a_offset + 1], positions[a_offset + 2])
+				var b := Vector3(positions[b_offset], positions[b_offset + 1], positions[b_offset + 2])
+				var c := Vector3(positions[c_offset], positions[c_offset + 1], positions[c_offset + 2])
+				var face_normal := (b - a).cross(c - a)
+				if face_normal.length_squared() > 0.00000001:
+					accumulated[first] += face_normal
+					accumulated[ib] += face_normal
+					accumulated[ic] += face_normal
+		cursor += face_size
+	for vertex in range(accumulated.size()):
+		if accumulated[vertex].length_squared() <= 0.00000001:
+			continue
+		var normal := accumulated[vertex].normalized()
+		var offset := vertex * 3
+		normals[offset] = normal.x
+		normals[offset + 1] = normal.y
+		normals[offset + 2] = normal.z
+	mesh["normals"] = normals
