@@ -1,0 +1,143 @@
+# Playtest Issues Audit
+
+**Status:** Initial capture — investigation and fixes not yet started  
+**Last updated:** 2026-12-14  
+**Purpose:** Record observed in-game issues so they can be investigated and resolved individually. This document is an issue list, not a claim that any suspected cause has been confirmed.
+
+## 1. Yvette Marlow — missing lower-body clothing
+
+**Observed**
+- Yvette Marlow has no visible pants, shorts, or skirt.
+
+**Investigate**
+- Check her authored outfit/equipment allocation and garment-slot assignments.
+- Check whether a lower-body garment is expected to be generated or assigned by the default outfit path.
+- Check garment generation, fitting, cache lookup, and visibility for this character.
+- Determine whether this is Yvette-specific or affects other NPCs with the same outfit/allocation path.
+
+**Acceptance**
+- Yvette has the intended lower-body garment(s), correctly fitted and visible in-game.
+- No unintended fallback or duplicate garment is introduced.
+
+## 2. Yvette Marlow and Hendra Wells — bra cup fitting/rendering
+
+**Observed**
+- Yvette Marlow's right bra cup does not properly appear.
+- Hendra Wells exhibits the same or a very similar issue.
+
+**Investigate**
+- Compare left/right cup geometry generation and garment-region assignment.
+- Check mirroring, side-specific body-region resolution, skinning/weights, clipping, and garment visibility.
+- Compare generated geometry and fitted output for both characters; establish whether the shared failure points to a common garment path.
+
+**Acceptance**
+- Both cups are present, correctly positioned, fitted, and visible on both characters.
+- Left/right geometry is symmetrical where the garment design calls for symmetry.
+
+## 3. Yvette Marlow and Hendra Wells — missing rear briefs panel
+
+**Observed**
+- The rear panel of the briefs is not visible on either character.
+
+**Investigate**
+- Check whether the rear panel is generated and included in the final garment mesh.
+- Check rear-region mapping, panel joins, mesh winding/normals, skinning, clipping, and material/visibility assignments.
+- Determine whether this is related to the same garment allocation/fitting path as the bra issues or is a separate briefs-specific fault.
+
+**Acceptance**
+- The briefs have a continuous, correctly fitted rear panel on both characters, with no missing geometry or unintended gaps.
+
+## 4. Tomlin Brask and Hask Greel — black/red body patches
+
+**Observed**
+- Both characters show unusual black and red patches on their bodies.
+- The patches appear to remain visible even when garments are hidden.
+
+**Current suspicion (unconfirmed)**
+- The patches may be part of the characters' armour rather than their clothing or underlying body materials.
+- The playtest report raises a question about armour display timing and PR #912. Do not assume the PR is the cause or that armour could not be displayed before it; verify the actual merged code and runtime behaviour.
+
+**Investigate**
+- Toggle garments and armour independently, where possible, to isolate the source.
+- Inspect the characters with all equipment/garment slots hidden and compare against the naked/base body.
+- Identify the mesh/material responsible for each patch and establish whether it belongs to armour, body materials, or another equipment layer.
+- Check the current armour rendering implementation and the scope/status of PR #912.
+
+**Acceptance**
+- The source of the patches is identified.
+- Characters display only the intended body and equipment surfaces in each visibility state; no unexplained patches remain.
+
+## 5. Dev mode — hide NPC armour and helmet slots
+
+**Requested improvement**
+- Add a dev-mode option to hide NPC armour slots.
+- Add a dev-mode option to hide NPC helmet slots.
+
+**Implementation considerations**
+- Treat armour and helmet visibility as separate controls so each can be inspected independently.
+- Scope the controls to NPCs; do not unintentionally hide player equipment.
+- Make the controls reversible and ensure they affect visual presentation only, not equipment data, stats, or gameplay state.
+- Confirm whether the existing dev-mode equipment visibility controls can be extended rather than creating a competing mechanism.
+
+**Acceptance**
+- A developer can independently toggle NPC armour and NPC helmets on/off during play.
+- Toggling visibility does not unequip items or change gameplay values.
+
+## 6. Garrick Holt — bar-cleaning animation is frantic and flickers
+
+**Observed**
+- Garrick Holt's bar-cleaning animation appears frantic and flickery.
+
+**Required animation audit**
+Measure and record the following from the actual animation resource/runtime playback:
+
+1. **Total duration:** animation length in seconds, playback speed, and effective loop period.
+2. **Frame-to-frame movement:** maximum positional displacement between consecutive sampled frames for the animated body/limbs (identify the affected bones/parts and report units). Also inspect rotational changes, not just translation.
+3. **Neutral pose to first frame:** quantify and visually inspect the transition when entering the animation from the neutral/idle pose.
+4. **Last frame to neutral/first frame:** inspect the loop boundary and determine whether playback returns to neutral before restarting or loops directly to the first frame. Measure any discontinuity at that boundary.
+5. **Flicker diagnosis:** check abrupt pose changes, animation track/keyframe discontinuities, interpolation, frame sampling, and competing animation/state changes.
+
+Capture diagnostic renders or a GIF showing the full loop, including the neutral-to-animation and loop-boundary transitions.
+
+**Do not guess thresholds or declare the animation fixed based only on its duration.** Record measured values and identify the largest discontinuity before choosing corrective work.
+
+**Acceptance**
+- The animation plays at a deliberate, readable cleaning pace.
+- Motion is continuous at entry and at the loop boundary, with no unexplained pose snaps or flicker.
+- Measured duration and maximum frame-to-frame movement are recorded alongside the before/after capture.
+
+## 7. Tomlin Brask — shirt colour
+
+**Observed / requested**
+- Tomlin Brask should wear a green shirt matching Hask Greel's green shirt.
+
+**Investigate**
+- Identify the authored garment/material assignment for Hask's shirt and the corresponding assignment for Tomlin.
+- Reuse the intended green shirt material/colour rather than approximating it with an unrelated tint.
+- Ensure the change affects Tomlin's shirt only and does not alter armour or other outfit layers.
+
+**Acceptance**
+- Tomlin's shirt is visibly the intended green and matches Hask's shirt in-game.
+
+---
+
+## Suggested investigation order
+
+This is a suggested order for diagnosis, not a commitment to implementation order:
+
+1. **Equipment visibility and black/red patches** — establish what is actually rendering on Tomlin and Hask; this may also clarify the dev-mode visibility request.
+2. **Garment allocation and fitting** — investigate Yvette's missing lower-body garment, then the shared bra and briefs failures on Yvette and Hendra.
+3. **Garrick's animation** — capture and measure the full animation loop before changing its timing or keys.
+4. **Tomlin's shirt colour** — likely a contained authored appearance correction once the correct garment/material assignment is identified.
+
+## Tracking
+
+- [ ] Issue 1 — Yvette lower-body clothing
+- [ ] Issue 2 — Bra cups: Yvette and Hendra
+- [ ] Issue 3 — Rear briefs panel: Yvette and Hendra
+- [ ] Issue 4 — Black/red patches: Tomlin and Hask
+- [ ] Issue 5 — Dev-mode NPC armour/helmet visibility controls
+- [ ] Issue 6 — Garrick bar-cleaning animation audit
+- [ ] Issue 7 — Tomlin green shirt
+
+Update this document as investigations establish root causes, evidence, fixes, and verification results. Keep observations separate from hypotheses until confirmed.
