@@ -2,7 +2,7 @@
 
 **Status:** Initial capture — investigation and fixes not yet started  
 **Last updated:** 2026-12-14  
-**Purpose:** Record observed in-game issues so they can be investigated and resolved individually. This document is an issue list, not a claim that any suspected cause has been confirmed.
+**Purpose:** Record observed in-game issues and requested improvements so they can be investigated and resolved individually. This document is an issue list, not a claim that any suspected cause has been confirmed.
 
 ## 1. Yvette Marlow — missing lower-body clothing
 
@@ -119,16 +119,34 @@ Capture diagnostic renders or a GIF showing the full loop, including the neutral
 **Acceptance**
 - Tomlin's shirt is visibly the intended green and matches Hask's shirt in-game.
 
+## 8. Spell creation and casting — player-facing UI and gameplay flow
+
+**Requested feature**
+- Provide a UI for creating spells from a base spell and modifiers the character has learned.
+- Provide a way to select and cast created/known spells during gameplay.
+
+**Scope to investigate**
+1. **Spell creation:** allow the player to choose an eligible base spell, apply modifiers the character has learned, see the resulting spell, and save it to the character's available spells.
+2. **Spellcasting:** provide an in-game way to browse/select available spells and cast one in an appropriate gameplay context.
+3. **Rules and feedback:** show relevant costs, targeting requirements, range/valid-target restrictions, and why a cast succeeds or fails.
+4. **Progression integration:** ensure only learned/available bases and modifiers can be selected, and that the created spell is persisted with the character/save data.
+
+**Acceptance**
+- A player can construct a spell using a base spell and learned modifiers, save it, find it in their spell list, and cast it in-game.
+- Invalid combinations and unavailable modifiers are clearly prevented or explained.
+- Casting applies the correct gameplay effects and communicates costs, targeting, and outcomes.
+
 ---
 
 ## Suggested investigation order
 
-This is a suggested order for diagnosis, not a commitment to implementation order:
+This is a provisional order for diagnosis, not a commitment to implementation order. Reassess after inspecting the current code and reproducing the issues:
 
 1. **Equipment visibility and black/red patches** — establish what is actually rendering on Tomlin and Hask; this may also clarify the dev-mode visibility request.
-2. **Garment allocation and fitting** — investigate Yvette's missing lower-body garment, then the shared bra and briefs failures on Yvette and Hendra.
+2. **Garment allocation and fitting** — investigate Yvette's missing lower-body garment, then the shared bra and briefs failures on Yvette and Hendra. These may share a garment-generation or fitting cause.
 3. **Garrick's animation** — capture and measure the full animation loop before changing its timing or keys.
 4. **Tomlin's shirt colour** — likely a contained authored appearance correction once the correct garment/material assignment is identified.
+5. **Spell creation and casting** — treat as a feature workstream requiring a short design/architecture pass before implementation, rather than a quick playtest bug fix.
 
 ## Tracking
 
@@ -139,5 +157,6 @@ This is a suggested order for diagnosis, not a commitment to implementation orde
 - [ ] Issue 5 — Dev-mode NPC armour/helmet visibility controls
 - [ ] Issue 6 — Garrick bar-cleaning animation audit
 - [ ] Issue 7 — Tomlin green shirt
+- [ ] Issue 8 — Spell creation and casting UI/flow
 
 Update this document as investigations establish root causes, evidence, fixes, and verification results. Keep observations separate from hypotheses until confirmed.
