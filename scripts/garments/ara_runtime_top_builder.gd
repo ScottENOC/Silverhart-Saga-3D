@@ -63,7 +63,7 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		# the shirt outward with trouser vertices from above/below the waist.
 		var body_ring := _adaptive_ring(ring_points, ring_origin, {
 			"samples": RING_SAMPLES,
-			"offset": offset,
+			"offset": 0.0,
 			"slab": 0.16
 		})
 		var ring := _fit_over_layered_section(body, body_ring, y, ring_origin, offset)
@@ -123,8 +123,8 @@ static func _fit_over_layered_section(
 	origin: Vector3,
 	offset: float
 ) -> Array[Vector3]:
-	if body_ring.size() < 3 or body.layered_fit_triangles.is_empty():
-		return body_ring
+	if body_ring.size() < 3:
+		return []
 	var section_points: Array[Vector3] = body_ring.duplicate()
 	for triangle_data in body.layered_fit_triangles:
 		var triangle: PackedVector3Array = triangle_data.get("points", PackedVector3Array())
