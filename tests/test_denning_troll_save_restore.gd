@@ -43,6 +43,7 @@ func _make_simulation(with_troll: bool, defeat_troll: bool) -> WorldSimulation:
 		troll.side = "neutral"
 		troll.combat_dormant = false
 		troll.creature_size = 2
+		troll.footprint_offsets = [Vector2i(0, 1), Vector2i(1, 0)]
 		troll.max_health = 60
 		troll.health = 60
 		troll.skills = {"health": 5, "meleeDamage": 3, "club_hit": 1}
@@ -118,6 +119,8 @@ func _test_living_troll_round_trip() -> void:
 	_check(troll != null and troll.alive, "A living Denning Troll must return after loading.")
 	_check(troll != null and troll.axial == Vector2i(441, 21), "The living troll must retain its saved world position.")
 	_check(troll != null and troll.race == "troll" and troll.creature_size == 2, "The living troll must retain its monster identity and size.")
+	_check(troll != null and troll.footprint_offsets == [Vector2i(0, 1), Vector2i(1, 0)], "The living troll must retain its source-authored three-hex footprint.")
+	_check(String(restored.occupied_hexes.get(Vector2i(441, 21), "")) == TROLL_CONTENT.TROLL_ID and String(restored.occupied_hexes.get(Vector2i(441, 22), "")) == TROLL_CONTENT.TROLL_ID and String(restored.occupied_hexes.get(Vector2i(442, 21), "")) == TROLL_CONTENT.TROLL_ID, "All three troll footprint cells must be re-reserved after loading.")
 	_check(troll != null and troll.max_health == 60 and troll.health == 60, "The living troll must retain its health state.")
 	_check(troll != null and troll.tags.has("campaign2_streamed_npc"), "The restored troll must retain its streamed-runtime ownership tag.")
 	var dynamic_ids := DYNAMIC_ACTOR_RESTORER.dynamic_character_ids(snapshot.character_diffs, snapshot.dynamic_campaign_characters, {})
