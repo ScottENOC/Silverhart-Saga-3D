@@ -535,6 +535,8 @@ func _prepared_spell_label(prepared: PreparedSpell, variant: Dictionary) -> Stri
 		tags.append("Touch")
 	if prepared.base_spell_id == "summon_animal":
 		tags.append(String(modifiers.get("summon_id", "wolf")).capitalize())
+	if prepared.base_spell_id == "calm_animal":
+		tags.append(String(modifiers.get("calm_mode", "stay")).capitalize())
 	if tags.is_empty():
 		return label
 	var joined_tags := ""
