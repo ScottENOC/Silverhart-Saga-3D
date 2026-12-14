@@ -14,6 +14,8 @@ on:
       - "tools/ci/validate_legacy_character_rosters.py"
       - "tests/test_legacy_character_rosters.py"
       - "tests/test_ara_animation_inventory.gd"
+      - "tests/test_spell_rules.gd"
+      - "tests/test_all_spell_effects.gd"
       - "tests/test_spell_casting.gd"
       - "tests/test_spellbook_panel.gd"
       - "scripts/simulation/spell_rules.gd"
@@ -33,6 +35,8 @@ on:
       - "tests/test_assemble_modular_glb.py"
       - "tests/test_male_anatomy_distribution.py"
       - "tests/test_ara_animation_inventory.gd"
+      - "tests/test_spell_rules.gd"
+      - "tests/test_all_spell_effects.gd"
       - "tests/test_spell_casting.gd"
       - "tests/test_spellbook_panel.gd"
       - "scripts/simulation/spell_rules.gd"
@@ -87,7 +91,11 @@ jobs:
           use-dotnet: false
       - name: Import project and spell resources
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
-      - name: Validate spell rules, learned modifiers and casting effects
+      - name: Validate spell rules and all spell effects
+        run: |
+          timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_spell_rules.gd
+          timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_all_spell_effects.gd
+      - name: Validate learned modifiers and shared casting rules
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_spell_casting.gd
       - name: Validate character-sheet spell creation and casting controls
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_spellbook_panel.gd
