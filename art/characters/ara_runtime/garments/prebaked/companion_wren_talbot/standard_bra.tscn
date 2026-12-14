@@ -2260,63 +2260,63 @@ bind/68/name = &"RightToe_End"
 bind/68/bone = -1
 bind/68/pose = Transform3D(-0.99286234, -7.450569e-08, -0.119264185, -0.11570826, -0.2423561, 0.9632617, -0.028904507, 0.97018707, 0.2406266, -0.15897264, -0.2009478, -0.062656745)
 
-[node name="WrenStandardBra" type="Node3D" unique_id=158614230]
+[node name="WrenStandardBra" type="Node3D" unique_id=2114657891]
 
-[node name="BakedBra_bra_0" type="MeshInstance3D" parent="." unique_id=1224519760]
+[node name="BakedBra_bra_0" type="MeshInstance3D" parent="." unique_id=65832584]
 visible = false
 mesh = SubResource("ArrayMesh_swtii")
 skin = SubResource("Skin_dq0na")
 metadata/garment_region = "cups"
 
-[node name="BakedBra_bra_1" type="MeshInstance3D" parent="." unique_id=532099114]
+[node name="BakedBra_bra_1" type="MeshInstance3D" parent="." unique_id=2004114261]
 visible = false
 mesh = SubResource("ArrayMesh_ln5wf")
 skin = SubResource("Skin_umyhb")
 metadata/garment_region = "cups"
 
-[node name="BakedBra_bra_2" type="MeshInstance3D" parent="." unique_id=1571314915]
+[node name="BakedBra_bra_2" type="MeshInstance3D" parent="." unique_id=297181536]
 visible = false
 mesh = SubResource("ArrayMesh_eflbd")
 skin = SubResource("Skin_1g0vc")
 metadata/garment_region = "cups"
 
-[node name="BakedBra_bra_3" type="MeshInstance3D" parent="." unique_id=1793900803]
+[node name="BakedBra_bra_3" type="MeshInstance3D" parent="." unique_id=1842558609]
 visible = false
 mesh = SubResource("ArrayMesh_wsrds")
 skin = SubResource("Skin_8d7kb")
 metadata/garment_region = "cups"
 
-[node name="BakedBra_bra_4" type="MeshInstance3D" parent="." unique_id=1794789447]
+[node name="BakedBra_bra_4" type="MeshInstance3D" parent="." unique_id=33977945]
 visible = false
 mesh = SubResource("ArrayMesh_63dtx")
 skin = SubResource("Skin_vbhcb")
 metadata/garment_region = "cups"
 
-[node name="BakedBra_bra_5" type="MeshInstance3D" parent="." unique_id=181216047]
+[node name="BakedBra_bra_5" type="MeshInstance3D" parent="." unique_id=1319690781]
 visible = false
 mesh = SubResource("ArrayMesh_0pnst")
 skin = SubResource("Skin_i0ach")
 metadata/garment_region = "cups"
 
-[node name="BakedBra_bra_6" type="MeshInstance3D" parent="." unique_id=2104666321]
+[node name="BakedBra_bra_6" type="MeshInstance3D" parent="." unique_id=248565781]
 visible = false
 mesh = SubResource("ArrayMesh_0lkur")
 skin = SubResource("Skin_vfmr2")
 metadata/garment_region = "gore"
 
-[node name="BakedBra_bra_7" type="MeshInstance3D" parent="." unique_id=1117979568]
+[node name="BakedBra_bra_7" type="MeshInstance3D" parent="." unique_id=492767632]
 visible = false
 mesh = SubResource("ArrayMesh_bbhbn")
 skin = SubResource("Skin_4tvqi")
 metadata/garment_region = "band"
 
-[node name="BakedBra_bra_8" type="MeshInstance3D" parent="." unique_id=1868047175]
+[node name="BakedBra_bra_8" type="MeshInstance3D" parent="." unique_id=1537003173]
 visible = false
 mesh = SubResource("ArrayMesh_8xea1")
 skin = SubResource("Skin_damti")
 metadata/garment_region = "clip"
 
-[node name="BakedBra_bra_9" type="MeshInstance3D" parent="." unique_id=1122398019]
+[node name="BakedBra_bra_9" type="MeshInstance3D" parent="." unique_id=291435253]
 visible = false
 mesh = SubResource("ArrayMesh_wpuhg")
 skin = SubResource("Skin_o4xtt")
