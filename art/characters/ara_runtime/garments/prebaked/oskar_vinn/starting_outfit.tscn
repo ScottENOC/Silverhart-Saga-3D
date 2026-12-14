@@ -940,9 +940,9 @@ bind/71/name = &"AnatomyTip"
 bind/71/bone = -1
 bind/71/pose = Transform3D(1, 4.8866375e-24, 8.68085e-25, 1.9225529e-14, -0.17007424, 0.9854314, 2.0051265e-15, -0.9854314, -0.17007418, -6.862371e-16, -0.0022607003, 0.9700704)
 
-[node name="StartingOutfit_oskar_vinn" type="Node3D" unique_id=138470809]
+[node name="StartingOutfit_oskar_vinn" type="Node3D" unique_id=1501762346]
 
-[node name="Baked_long_tunic_00" type="MeshInstance3D" parent="." unique_id=121934929]
+[node name="Baked_long_tunic_00" type="MeshInstance3D" parent="." unique_id=943184158]
 visible = false
 mesh = SubResource("ArrayMesh_0kaql")
 skin = SubResource("Skin_avsda")
@@ -950,7 +950,7 @@ metadata/ara_runtime_garment = "long_tunic"
 metadata/ara_source_garment = "long_tunic"
 metadata/garment_region = "body"
 
-[node name="Baked_long_tunic_01" type="MeshInstance3D" parent="." unique_id=1170256569]
+[node name="Baked_long_tunic_01" type="MeshInstance3D" parent="." unique_id=929778397]
 visible = false
 mesh = SubResource("ArrayMesh_3qa3f")
 skin = SubResource("Skin_xg6f3")
@@ -958,7 +958,7 @@ metadata/ara_runtime_garment = "long_tunic"
 metadata/ara_source_garment = "long_tunic"
 metadata/garment_region = "sleeve"
 
-[node name="Baked_long_tunic_02" type="MeshInstance3D" parent="." unique_id=535226188]
+[node name="Baked_long_tunic_02" type="MeshInstance3D" parent="." unique_id=1343348698]
 visible = false
 mesh = SubResource("ArrayMesh_1xkgc")
 skin = SubResource("Skin_oenyh")
@@ -966,7 +966,7 @@ metadata/ara_runtime_garment = "long_tunic"
 metadata/ara_source_garment = "long_tunic"
 metadata/garment_region = "sleeve"
 
-[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=1448779181]
+[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=295524417]
 visible = false
 mesh = SubResource("ArrayMesh_wkmxi")
 skin = SubResource("Skin_n18wn")

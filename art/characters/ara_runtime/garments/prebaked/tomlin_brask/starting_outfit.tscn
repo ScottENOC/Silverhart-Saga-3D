@@ -705,9 +705,9 @@ bind/71/name = &"AnatomyTip"
 bind/71/bone = -1
 bind/71/pose = Transform3D(1, 1.06053056e-23, 1.7789257e-24, 5.313701e-15, -0.17007412, 0.9854314, -4.4858754e-16, -0.9854314, -0.17007415, -2.3234756e-22, 0.006904082, 0.99167913)
 
-[node name="StartingOutfit_tomlin_brask" type="Node3D" unique_id=1223239443]
+[node name="StartingOutfit_tomlin_brask" type="Node3D" unique_id=273820571]
 
-[node name="Baked_uniform_shirt_00" type="MeshInstance3D" parent="." unique_id=1146497269]
+[node name="Baked_uniform_shirt_00" type="MeshInstance3D" parent="." unique_id=943937355]
 visible = false
 mesh = SubResource("ArrayMesh_hda1s")
 skin = SubResource("Skin_1h2yb")
@@ -715,7 +715,7 @@ metadata/ara_runtime_garment = "uniform_shirt"
 metadata/ara_source_garment = "uniform_shirt"
 metadata/garment_region = "body"
 
-[node name="Baked_uniform_shirt_01" type="MeshInstance3D" parent="." unique_id=614027130]
+[node name="Baked_uniform_shirt_01" type="MeshInstance3D" parent="." unique_id=330047552]
 visible = false
 mesh = SubResource("ArrayMesh_h1hr7")
 skin = SubResource("Skin_ldiel")
@@ -723,7 +723,7 @@ metadata/ara_runtime_garment = "uniform_shirt"
 metadata/ara_source_garment = "uniform_shirt"
 metadata/garment_region = "sleeve"
 
-[node name="Baked_uniform_shirt_02" type="MeshInstance3D" parent="." unique_id=1340766017]
+[node name="Baked_uniform_shirt_02" type="MeshInstance3D" parent="." unique_id=1274237729]
 visible = false
 mesh = SubResource("ArrayMesh_pcs6r")
 skin = SubResource("Skin_o2jkp")
