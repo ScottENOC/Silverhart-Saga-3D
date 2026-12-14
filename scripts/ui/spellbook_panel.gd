@@ -57,6 +57,8 @@ func configure(world_simulation: WorldSimulation, requested_character_id: String
 	character_id = requested_character_id
 	_feedback_message = initial_feedback
 	_effect_rules = SPELL_EFFECT_RULES.new()
+	if simulation != null and not simulation.action_committed.is_connected(_on_simulation_action_committed):
+		simulation.action_committed.connect(_on_simulation_action_committed)
 	refresh()
 
 
@@ -93,6 +95,10 @@ func refresh() -> void:
 		add_child(_feedback_label)
 	_build_builder(state, capacity)
 	_build_prepared_section(state)
+
+
+func _on_simulation_action_committed(_event: SimulationEvent) -> void:
+	refresh()
 
 
 func _state() -> CharacterState:
