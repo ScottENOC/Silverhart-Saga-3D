@@ -100,7 +100,7 @@ func play_removal(
 	# no live skin dependency, so it can safely follow the hand-held pivot.
 	for source in attachments:
 		var source_mesh := source as MeshInstance3D
-		var baked: ArrayMesh = source_mesh.bake_mesh_from_current_skeleton()
+		var baked: ArrayMesh = source_mesh.bake_mesh_from_current_skeleton_pose()
 		if baked == null or baked.get_surface_count() == 0:
 			return _finish_failure("could not bake the current visible garment pose")
 		var detached := MeshInstance3D.new()
