@@ -1,6 +1,6 @@
 # Campaign 2 Household and Residence Register
 
-**Status:** initial authoring contract; no housing assignments or family relationships are asserted yet.
+**Status:** first evidence-backed resident pass; 22 explicit legacy residents are recorded as needing homes. No home, household, bed or family relationship has been invented.
 
 ## Design rule
 
@@ -22,6 +22,34 @@ The source of truth is `data/campaign/campaign2_household_residences.json`.
 - A resident may be away from their home; current position and workplace do not change their residence.
 - Do not create a parallel save section in this data-only stage. Runtime persistence must be designed with the existing `WorldSimulation.campaign_dwellings` / `CampaignDwellingState` owner and the save/load workstream.
 
+## First evidence-backed resident pass
+
+The register now includes **22** profiles whose source annotations explicitly identify them as residents:
+
+- Millbrook: 12 (four named service/workplace residents and eight `home-1` through `home-8` residents).
+- Emberlode: 10 (five named service/workplace residents and five `home-1` through `home-5` residents).
+
+Each is recorded as `todo_build_home` with the original source annotation preserved as provenance. This is a resident classification, not a claim that all 22 currently spawn in the world.
+
+The current Campaign 2 geometry does not provide the individually addressable Millbrook `home-1` through `home-8` and Emberlode `home-1` through `home-5` residences described by those legacy source annotations. The current Millbrook and Emberlode building sets are not sufficient evidence to map those people into a particular dwelling. In particular, the Emberlode bunkhouse is not a default catch-all home, and service/workplace locations are not treated as residences. No `home_id` is set.
+
+The profiles share surnames in places, but the source annotations do not establish family relationships. The relationship and household arrays therefore remain empty.
+
+## Identity and placement reconciliation
+
+The placement audit baseline is 94 rows across settlement, multi-story and campaign-owned sources, representing 83 unique placement IDs. Eleven IDs occur in both settlement and multi-story sources. These are exact identity overlaps (same stable ID and display name), not eleven additional people:
+
+- Queen Seraphine Corrin
+- Chancellor Merric Vane
+- Court Wizard Thessaly
+- Royal Guards Denna, Corwin, Ashe, Petra, Osric and Isolde
+- Tessa Nightshade
+- Corvin Ashe
+
+The cross-source rows describe different placement contexts (settlement-level and interior-floor placement). They must remain one character identity in any resident register; do not create duplicate resident records. Whether their runtime placement lifecycle needs further deduplication is separate from residence authoring.
+
+The supplemental named-NPC profile catalogue contains 62 entries; the monster profile catalogue is separate. The runtime character registry also contains an explicit legacy alias for the Bone Trader. The resident pass uses only the supplemental profiles whose source strings explicitly say `resident`; it does not attempt to turn every placed actor, guard, quest actor or monster into a resident.
+
 ## Children: future-compatible, not currently authored
 
 The game currently has no authored child NPCs. That remains intentional; this register must not create any.
@@ -35,17 +63,11 @@ The schema nevertheless supports future child residents without redesign:
 
 This makes future multi-generation households possible while keeping the current world child-free.
 
-## Why the initial register is empty
-
-The current placement audit finds 94 placement rows but only 83 distinct placement IDs across three sources, with 11 cross-source overlaps. The roster/profile/placement sources also use different ID namespaces. Those are not yet a verified canonical-character crosswalk. Populating 83 housing records now would risk creating duplicate people or assigning homes to temporary, quest-specific or non-resident actors.
-
-The next authoring pass must reconcile those IDs against the canonical character/profile sources, classify persistent residents separately from transient actors, then add reviewed residence decisions. Until that is done, an empty assignment is more truthful than fabricated housing. This is not a claim that every character lacks a home.
-
 ## Required review sequence
 
-1. Reconcile placement IDs to canonical character IDs; resolve all cross-source overlaps explicitly.
-2. Classify persistent residents versus quest-only, temporary, travelling and other non-resident actors.
-3. For each persistent resident, either assign a plausible authored home or record `todo_build_home`; use `review_required` while the evidence is incomplete.
+1. Reconcile the remaining placement and legacy-roster IDs to canonical character IDs, including race/gender checks where IDs differ.
+2. Continue classifying persistent residents separately from quest-only, temporary, travelling and other non-resident actors.
+3. For each confirmed persistent resident, either assign a plausible authored home or record `todo_build_home`; use `review_required` while evidence is incomplete.
 4. Add household membership and family relationships only where supported by authored sources.
 5. Review sleeping-place geometry, access and capacity before assigning beds. Do not fill the Emberlode bunkhouse simply because it has spare capacity.
 6. Keep schedules, movement, sleep behaviour and mutable occupancy out of this data-only stage. Coordinate any later persistence changes with the existing save owner.
