@@ -38,6 +38,8 @@ jobs:
           use-dotnet: false
       - name: Import production character and garment assets
         run: godot --headless --editor --path . --quit
+      - name: Verify prebake geometry signature matching
+        run: godot --headless --path . --script res://tests/test_prebaked_starting_outfit_signature_match.gd
       - name: Bake every authored Hollowmere NPC starting outfit and verify production attachment
         run: |
           set -o pipefail
