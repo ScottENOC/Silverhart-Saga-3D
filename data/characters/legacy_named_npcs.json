@@ -2692,7 +2692,8 @@
         "proportions": 0.39,
         "breasts": 0,
         "legs": 0.67
-      }
+      },
+      "residence_evidence": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident1 (title: Resident; buildSilverhartPalace outlyingSpecs[0])"
     },
     {
       "id": "greta_aldwyn_human_female",
@@ -2720,7 +2721,8 @@
         "proportions": 0.47,
         "breasts": 0.54,
         "legs": 0.38
-      }
+      },
+      "residence_evidence": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident2 (title: Resident; buildSilverhartPalace outlyingSpecs[1])"
     },
     {
       "id": "tomlin_reed_human_male",
@@ -2748,7 +2750,8 @@
         "proportions": 0.42,
         "breasts": 0,
         "legs": 0.65
-      }
+      },
+      "residence_evidence": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident3 (title: Resident; buildSilverhartPalace outlyingSpecs[2])"
     }
   ]
 }
