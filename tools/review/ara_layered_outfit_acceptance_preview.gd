@@ -117,6 +117,7 @@ func _run() -> void:
 	# morph. Record its resolved spec so width changes can be related to body shaping,
 	# rather than introducing a second independent compression system.
 	var body_shape_specs: Dictionary = actor.model_root.get_meta("ara_body_shape_specs_by_garment", {})
+	var collision_diagnostics: Array = actor.model_root.get_meta("ara_garment_collision_diagnostics", [])
 	var bra_shape: Dictionary = body_shape_specs.get("bra", {})
 	if bra_shape.is_empty():
 		_fail("The equipped bra did not activate the existing live body-shaping system.")
@@ -164,6 +165,7 @@ func _run() -> void:
 			"specs_by_garment": body_shape_specs,
 			"note": "Uses the existing AraRuntimeBodyShaping / BodyShaping path. Bra support and compression are asserted active; corset waist shaping remains separately owned by the corset when equipped."
 		},
+		"collision_correction": collision_diagnostics,
 		"side_profile_measurements": side_profile_measurements,
 		"renders": renders,
 		"note": "All four meshes were generated in one AraCharacterActor equipment application. Inspect the rendered front, side and rear images for underwear breakthrough and shirt-over-trouser overlap."
