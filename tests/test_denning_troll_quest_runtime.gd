@@ -43,8 +43,8 @@ func _test_main_campaign_host_owns_troll_runtime() -> void:
 	assert(troll != null, "The main-campaign host must register the persistent Denning Troll state.")
 	assert(actor != null and actor.model_root != null, "The main-campaign host must create the live Ara troll actor.")
 	host.queue_free()
-	simulation.free()
 	await process_frame
+	simulation.free()
 
 
 func _make_runtime() -> Dictionary:
