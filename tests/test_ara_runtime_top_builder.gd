@@ -155,14 +155,15 @@ func _run() -> void:
 	# not a horizontal torso slice. Fit a synthetic curved-surface cylinder.
 	var arm_triangles: Array[PackedVector3Array] = []
 	var arm_around := 32
-	for ring_x in [-1.0, 1.0]:
-		for sample in range(arm_around):
-			var angle := TAU * float(sample) / float(arm_around)
-			arm_triangles.append(PackedVector3Array([
-				Vector3(ring_x, cos(angle) * 0.4, sin(angle) * 0.3),
-				Vector3(ring_x, cos(angle + TAU / arm_around) * 0.4, sin(angle + TAU / arm_around) * 0.3),
-				Vector3(-ring_x, cos(angle + TAU / arm_around) * 0.4, sin(angle + TAU / arm_around) * 0.3)
-			]))
+	for sample in range(arm_around):
+		var angle_a := TAU * float(sample) / float(arm_around)
+		var angle_b := TAU * float(sample + 1) / float(arm_around)
+		var a0 := Vector3(-1.0, cos(angle_a) * 0.4, sin(angle_a) * 0.3)
+		var a1 := Vector3(-1.0, cos(angle_b) * 0.4, sin(angle_b) * 0.3)
+		var b0 := Vector3(1.0, cos(angle_a) * 0.4, sin(angle_a) * 0.3)
+		var b1 := Vector3(1.0, cos(angle_b) * 0.4, sin(angle_b) * 0.3)
+		arm_triangles.append(PackedVector3Array([a0, b0, b1]))
+		arm_triangles.append(PackedVector3Array([a0, b1, a1]))
 	var arm_section: Array[Vector3] = BUILDER._fit_over_surface_plane(arm_triangles, [], Vector3.ZERO, Vector3.RIGHT, 0.015, 64)
 	assert(arm_section.size() == 64, "Arbitrary-plane sleeve fitting must retain dense local surface samples.")
 	for point in arm_section:
