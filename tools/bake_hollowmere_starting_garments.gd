@@ -170,11 +170,12 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 				if candidate is Dictionary and not candidate.is_empty():
 					pants_appearance = candidate.duplicate(true)
 					break
-		var briefs_fit: Dictionary = briefs.get("garment_appearance", {}).get("fit_sliders", {}) if briefs.get("garment_appearance", {}) is Dictionary else {}
+		var briefs_appearance_value: Variant = briefs.get("garment_appearance", {})
+		var briefs_appearance: Dictionary = briefs_appearance_value if briefs_appearance_value is Dictionary else {}
+		var briefs_fit: Dictionary = briefs_appearance.get("fit_sliders", {})
 		var pants_fit: Dictionary = pants_appearance.get("fit_sliders", {})
 		var tension := 0.6
 		if has_briefs:
-			var briefs_appearance: Dictionary = briefs.get("garment_appearance", {})
 			tension = float(briefs_fit.get("fabric_tension", briefs_appearance.get("fabric_tension", 0.6)))
 		elif has_pants:
 			tension = float(pants_fit.get("fabric_tension", pants_appearance.get("fabric_tension", pants_appearance.get("elasticity", 0.6))))
