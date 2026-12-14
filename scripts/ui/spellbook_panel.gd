@@ -63,6 +63,7 @@ func configure(world_simulation: WorldSimulation, requested_character_id: String
 
 
 func refresh() -> void:
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_base_selector = null
 	_prepared_selector = null
 	_target_selector = null
@@ -369,7 +370,13 @@ func _cast_selected_spell() -> void:
 
 
 func _can_manage_spells(state: CharacterState) -> bool:
-	return state != null and state.progression_mode in ["player", "companion"]
+	if state == null or simulation == null:
+		return false
+	if state.progression_mode == "player":
+		return state.id == simulation.player_character_id
+	if state.progression_mode == "companion":
+		return simulation.is_party_member(state.id)
+	return false
 
 
 func _can_cast_now(state: CharacterState) -> bool:
