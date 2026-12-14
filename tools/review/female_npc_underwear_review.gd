@@ -247,10 +247,12 @@ func _position_camera(view: String, centre: Vector3) -> void:
 
 func _fail(message: String) -> void:
 	push_error("[FemaleNpcUnderwearReview] " + message)
+	report["status"] = "failed"
+	report["error"] = message
 	var output_absolute := ProjectSettings.globalize_path(OUTPUT_DIR)
 	DirAccess.make_dir_recursive_absolute(output_absolute)
 	var file := FileAccess.open(output_absolute.path_join("report.json"), FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify({"status": "failed", "error": message}, "\t"))
+		file.store_string(JSON.stringify(report, "\t"))
 		file.close()
 	quit(1)
