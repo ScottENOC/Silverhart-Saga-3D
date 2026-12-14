@@ -74,12 +74,9 @@ func _start() -> void:
 		_finish()
 		return
 
-	for _neutral_frame in range(30):
-		await process_frame
-	var neutral_pose := skeleton.get_bone_global_pose(forearm_bone)
-	_neutral_pose_position = neutral_pose.origin
-	_neutral_pose_rotation = neutral_pose.basis.get_rotation_quaternion()
 	reach_modifier.modification_processed.connect(_capture_modified_pose.bind(skeleton, forearm_bone, controller))
+	# Keep the neutral baseline current until reach ownership begins; Garrick's idle
+	# animation continues moving while the wipe controller is waiting to start.
 	_interrupted = false
 
 	for _frame in range(180):
@@ -201,11 +198,20 @@ func _start() -> void:
 
 
 func _capture_modified_pose(skeleton: Skeleton3D, bone_index: int, controller: GarrickBarWipeController) -> void:
-	if controller.pose_director == null or not controller.pose_director.reach_layer.is_active(&"right"):
+	if controller.pose_director == null:
 		return
 	var sampled_pose := skeleton.get_bone_global_pose(bone_index)
 	var sampled_position := sampled_pose.origin
 	var sampled_rotation := sampled_pose.basis.get_rotation_quaternion()
+	if not controller.pose_director.reach_layer.is_reaching(&"right"):
+		# Track the immediately preceding animation-only pose, not a stale snapshot
+		# from setup: the idle animation is still advancing while the wipe starts.
+		_neutral_pose_position = sampled_position
+		_neutral_pose_rotation = sampled_rotation
+		_previous_pose_position = sampled_position
+		_previous_pose_rotation = sampled_rotation
+		_has_pose_sample = false
+		return
 	if not _has_pose_sample:
 		_first_pose_rotation = sampled_rotation
 		_first_pose_position_delta = _neutral_pose_position.distance_to(sampled_position)
