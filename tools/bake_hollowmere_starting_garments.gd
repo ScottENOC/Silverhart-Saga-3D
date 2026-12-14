@@ -299,10 +299,11 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 				actor.queue_free()
 				await process_frame
 				return _failure("Production actor attached an invalid or unskinned prebaked mesh for " + garment_id)
-			if not String(mesh.name).begins_with("Prebaked_") and not String(mesh.name).begins_with("PrebakedWrenBra_"):
+			var mesh_name := String(mesh.name)
+			if not mesh_name.begins_with("Prebaked_") and not mesh_name.begins_with("PrebakedWrenBra_"):
 				actor.queue_free()
 				await process_frame
-				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh.name])
+				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh_name])
 
 	actor.queue_free()
 	await process_frame
