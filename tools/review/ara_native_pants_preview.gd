@@ -1,7 +1,7 @@
 extends SceneTree
 ## Production-body render and timing check for live parametric trousers/shorts.
 const ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
-const BODY_PATH := "res://art/characters/ara_runtime/ara_player_female_body.glb"
+const BODY_PATH := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const OUTPUT := "res://build/ara-native-garment-preview/pants"
 const SIZE := Vector2i(900, 1100)
 
@@ -33,15 +33,15 @@ func _run() -> void:
 	actor = ACTOR.new() as AraCharacterActor
 	actor.name = "PantsPreviewWearer"
 	actor.character_id = "player"
-	actor.body_variant = "female"
+	actor.body_variant = "male"
 	stage.add_child(actor)
 	if not actor.configure(BODY_PATH):
-		_fail("Could not configure production female Ara body.")
+		_fail("Could not configure production male Ara body.")
 		return
 	actor.apply_player_profile({
-		"name": "Pants preview",
-		"body_variant": "female",
-		"gender_presentation": "Feminine",
+		"name": "Male pants preview",
+		"body_variant": "male",
+		"gender_presentation": "Masculine",
 		"muscle": 0.5,
 		"weight": 0.5,
 		"height": 0.5,
@@ -53,16 +53,16 @@ func _run() -> void:
 	var report := {"status":"running","body":BODY_PATH,"garments":[]}
 	for garment in [
 		{"id":"trousers","length":1.0},
-		{"id":"shorts","length":0.3}
+		{"id":"shorts","length":0.48}
 	]:
 		var garment_id := String(garment.id)
 		var appearance := {
 			"colour":"#343a46",
 			"fit_sliders":{
 				"top":0.55,"length":float(garment.length),
-				"seat_fit":0.55,"thigh_fit":0.5,"calf_fit":0.5,"hem_fit":0.5
+				"seat_fit":0.32,"thigh_fit":0.34,"calf_fit":0.36,"hem_fit":0.34
 			},
-			"elasticity":0.5,
+			"elasticity":0.25,
 			"back_ruching":0.0
 		}
 		var item := {
