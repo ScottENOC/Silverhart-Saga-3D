@@ -56,6 +56,9 @@ jobs:
           mkdir -p artifacts
           xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_initiative_timeline.gd
 
+      - name: Capture live Denning Troll encounter
+        run: timeout --signal=TERM --kill-after=10s 240s xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_denning_troll_encounter.gd
+
       - name: Upload test report and screenshot
         if: always()
         uses: actions/upload-artifact@v4
@@ -63,5 +66,6 @@ jobs:
           name: combat-initiative-preview
           path: |
             artifacts/initiative-timeline.png
+            artifacts/denning-troll-encounter.png
           if-no-files-found: warn
           retention-days: 14
