@@ -69,6 +69,7 @@ static func attach_equipped_garments(
 		assembled = cache.assembled
 		body = cache.body as AraRuntimeBody
 	else:
+		cache.erase("anatomy_fitting_tree")
 		stage_started = Time.get_ticks_usec()
 		extracted = AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant, fitting_garment_ids)
 		extraction_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
@@ -124,19 +125,20 @@ static func attach_equipped_garments(
 		)
 		if not layered.get("ok", false):
 			errors[garment_id] = String(layered.get("error", "Could not add this garment to the cumulative fitting surface."))
-			for part_index in range(raw_parts.size() - built_parts.size(), raw_parts.size()):
+			for part_index in range(raw_parts.size() - 1, raw_parts.size() - built_parts.size() - 1, -1):
 				raw_parts.remove_at(part_index)
 				part_garments.remove_at(part_index)
 			continue
-		fitting_surface = layered.surface
-		anatomy_tree = layered.get("anatomy_tree", anatomy_tree)
-		var layered_body_result := AraRuntimeBody.create(fitting_surface)
+		var candidate_surface: Dictionary = layered.surface
+		var layered_body_result := AraRuntimeBody.create(candidate_surface)
 		if not layered_body_result.get("ok", false):
 			errors[garment_id] = String(layered_body_result.get("error", "Could not create the cumulative garment fitting model."))
-			for part_index in range(raw_parts.size() - built_parts.size(), raw_parts.size()):
+			for part_index in range(raw_parts.size() - 1, raw_parts.size() - built_parts.size() - 1, -1):
 				raw_parts.remove_at(part_index)
 				part_garments.remove_at(part_index)
 			continue
+		fitting_surface = candidate_surface
+		anatomy_tree = layered.get("anatomy_tree", anatomy_tree)
 		body = layered_body_result.body as AraRuntimeBody
 	cache["anatomy_fitting_tree"] = anatomy_tree
 	geometry_build_ms = float(Time.get_ticks_usec() - geometry_started) / 1000.0
