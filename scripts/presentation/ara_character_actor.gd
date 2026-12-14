@@ -548,6 +548,16 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# Wren's standard bra is a one-off, versioned prebake. Never fall back to
 	# the expensive runtime generator when its body/fit manifest does not match:
 	# fail visibly and require an explicit rebake instead.
+	var layered_rebuild_required := false
+	if not runtime_requests.is_empty():
+		var lowest_changed_priority := 2147483647
+		for changed_garment in runtime_requests.keys():
+			lowest_changed_priority = mini(lowest_changed_priority, int(garment_render_priorities.get(String(changed_garment), 25)))
+		for visible_garment in visible_garments:
+			var visible_priority := int(garment_render_priorities.get(visible_garment, 25))
+			if visible_priority > lowest_changed_priority and not runtime_requests.has(visible_garment):
+				runtime_requests[visible_garment] = garment_appearances.get(visible_garment, {})
+				layered_rebuild_required = true
 	if runtime_requests.has("bra") and character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		var bra_appearance: Dictionary = runtime_requests["bra"]
 		var prebaked := ARA_PREBAKED_WREN_BRA.attach(model_root, loaded_asset_path, String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", body_shape_signature)), bra_appearance)
@@ -566,7 +576,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# Authored NPC starting outfits are baked once against their exact body GLB,
 	# body shape and per-garment geometry signatures. Player-created outfits remain
 	# dynamic; unmatched NPC garments retain the existing runtime fallback.
-	if not runtime_requests.is_empty() and character_id != "player":
+	if not runtime_requests.is_empty() and character_id != "player" and not layered_rebuild_required:
 		var starting_geometry_signatures: Dictionary = {}
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
@@ -601,8 +611,12 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var skip_runtime_garment_fitting := OS.get_environment("SILVERHART_SKIP_RUNTIME_GARMENT_FITTING") == "1"
 	if not runtime_requests.is_empty() and not skip_runtime_garment_fitting:
 		var fitting_cache: Dictionary = get_meta("ara_runtime_garment_fitting_cache", {})
+		var fitting_garment_ids: Array[String] = []
+		for fitted_garment in visible_garments:
+			if not runtime_requests.has(fitted_garment):
+				fitting_garment_ids.append(fitted_garment)
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
-			model_root, body_variant, runtime_requests, fitting_cache
+			model_root, body_variant, runtime_requests, fitting_cache, fitting_garment_ids, garment_render_priorities
 		)
 		set_meta("ara_runtime_garment_fitting_cache", fitting_cache)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
