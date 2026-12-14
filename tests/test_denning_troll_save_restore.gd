@@ -3,6 +3,7 @@ extends SceneTree
 const SAVE_DIFFS := preload("res://scripts/campaign/campaign_character_save_diffs.gd")
 const SNAPSHOT_BUILDER := preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const SNAPSHOT_RESTORER := preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
+const SAVE_MANAGER_SCRIPT := preload("res://scripts/save/save_manager.gd")
 const DYNAMIC_ACTOR_RESTORER := preload("res://scripts/presentation/campaign_dynamic_actor_restorer.gd")
 const TROLL_CONTENT := preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 const TERRAIN_DATA := preload("res://scripts/world/campaign2_world_terrain_data.gd")
@@ -87,13 +88,24 @@ func _make_snapshot(simulation: WorldSimulation) -> Dictionary:
 
 
 func _restore_snapshot(snapshot: Dictionary) -> WorldSimulation:
+	var save_manager := SAVE_MANAGER_SCRIPT.new() as Node
+	root.add_child(save_manager)
+	save_manager.call("delete_slot", "test_slot", true)
+	var saved: Dictionary = save_manager.call("save_snapshot", "test_slot", snapshot, "Denning Troll Save Test")
+	_check(bool(saved.get("ok", false)), "The Denning Troll campaign snapshot must write through the real save manager: %s" % saved)
+	var loaded: Dictionary = save_manager.call("load_snapshot", "test_slot")
+	_check(bool(loaded.get("ok", false)), "The Denning Troll save must load through the real save manager: %s" % loaded)
+	var loaded_snapshot: Dictionary = loaded.get("snapshot", snapshot)
+
 	var restored := WorldSimulation.new()
 	restored.player_character_id = "player"
 	var player := CharacterState.new("player", "Player", Vector2i(435, 20))
 	player.side = "player"
 	restored.register_character(player)
-	var result: Dictionary = SNAPSHOT_RESTORER.restore(restored, snapshot)
+	var result: Dictionary = SNAPSHOT_RESTORER.restore(restored, loaded_snapshot)
 	_check(bool(result.get("ok", false)), "The complete campaign snapshot must restore: %s" % result)
+	save_manager.call("delete_slot", "test_slot", true)
+	save_manager.queue_free()
 	return restored
 
 
