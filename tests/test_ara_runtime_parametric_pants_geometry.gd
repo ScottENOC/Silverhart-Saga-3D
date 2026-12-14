@@ -37,6 +37,9 @@ func _run() -> void:
 	var layered_pants := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 1.0}})
 	assert(bool(layered_pants.get("ok", false)), String(layered_pants.get("error", "layered trouser build failed")))
 	assert(_mean_waist_radius(layered_pants.parts[0].mesh) > _mean_waist_radius(full.parts[0].mesh) + 0.15, "Trousers must fit outside the previously fitted underwear shell.")
+	# The remaining geometry regressions compare against the bare-body baseline.
+	# Do not let the deliberately added underwear shell alter the ruching test.
+	body.clear_layered_fit_surface()
 	var mesh: Dictionary = full.parts[0].mesh
 	assert(_boundary_loops(mesh) == 3, "Only the waist and two hems may be open; no seat or crotch gaps.")
 	assert(float(full.diagnostics.waist_y) > 0.0, "The waistband must sit above the hip joint.")
