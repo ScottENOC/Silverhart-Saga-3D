@@ -3,6 +3,7 @@ extends RefCounted
 
 const LEATHER_ARMOUR_BUILDER = preload("res://scripts/garments/ara_runtime_leather_armour_builder.gd")
 const LEATHER_HEAD_BUILDER = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
+const GARMENT_COLLISION = preload("res://scripts/garments/ara_runtime_garment_collision.gd")
 ## Builds equipped Ara clothing directly against the wearer's stored body GLB.
 ## No per-character garment GLBs or body-slider presets are involved.
 
@@ -91,6 +92,7 @@ static func attach_equipped_garments(
 	var geometry_started := Time.get_ticks_usec()
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
+	var collision_diagnostics: Array[Dictionary] = []
 	body.clear_layered_fit_surface()
 	var ordered_garments: Array[String] = []
 	for garment_variant in garment_appearances.keys():
@@ -107,6 +109,19 @@ static func attach_equipped_garments(
 		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts)
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
+			continue
+		var garment_collision_failed := false
+		for part in built_parts:
+			var collision := GARMENT_COLLISION.correct_mesh(part.get("mesh", {}), body)
+			if not collision.get("ok", false):
+				errors[garment_id] = String(collision.get("error", "Garment collision correction failed."))
+				garment_collision_failed = true
+				break
+			part["mesh"] = collision.mesh
+			var collision_report: Dictionary = collision.diagnostics.duplicate(true)
+			collision_report["garment_id"] = garment_id
+			collision_diagnostics.append(collision_report)
+		if garment_collision_failed:
 			continue
 		for part in built_parts:
 			raw_parts.append(part)
