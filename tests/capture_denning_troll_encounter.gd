@@ -40,6 +40,8 @@ func _run_capture() -> void:
 	var troll := MONSTER_FACTORY.create_state(troll_profile, Vector2i(441, 21))
 	if troll == null:
 		_fail("Could not create the source-authored Denning Troll state.")
+		_save_capture()
+		quit(1)
 		return
 	troll.side = "neutral"
 	troll.combat_dormant = false
@@ -51,6 +53,9 @@ func _run_capture() -> void:
 	simulation.register_character(troll)
 	if simulation.get_character(TROLL_ID) == null:
 		_fail("The Denning Troll state could not be registered for the campaign save.")
+		simulation.free()
+		_save_capture()
+		quit(1)
 		return
 
 	var character_diffs := {
@@ -82,6 +87,8 @@ func _run_capture() -> void:
 	var change_error := change_scene_to_file("res://scenes/main.tscn")
 	if change_error != OK:
 		_fail("Could not launch the real campaign scene: %s" % change_error)
+		_save_capture()
+		quit(1)
 		return
 
 	var game: Node = null
