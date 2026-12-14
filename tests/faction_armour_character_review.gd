@@ -95,6 +95,10 @@ func _build_characters() -> void:
 		return
 	wren_actor.name = "Wren_Armour_Review"
 	aldric_actor.name = "Aldric_Armour_Review"
+	# Companion GLBs face +Z; the production world actor convention normally
+	# applies campaign facing. This isolated review stage must face the camera.
+	wren_actor.rotation.y = PI
+	aldric_actor.rotation.y = PI
 	add_child(wren_actor)
 	add_child(aldric_actor)
 
@@ -121,14 +125,16 @@ func _build_characters() -> void:
 		"model": wren_model.loaded_asset_path,
 		"equipped_slots": wren_state.equipped_item_data.keys(),
 		"rendered_garments": wren_garments,
-		"leather_armour_attached": wren_has_armour
+		"leather_armour_attached": wren_has_armour,
+		"leather_armour_meshes": _armour_mesh_diagnostics(wren_model)
 	}
 	_report["characters"]["Ser Aldric Thorne"] = {
 		"state_id": aldric_state.id,
 		"model": aldric_model.loaded_asset_path,
 		"equipped_slots": aldric_state.equipped_item_data.keys(),
 		"rendered_garments": aldric_garments,
-		"leather_armour_attached": aldric_has_armour
+		"leather_armour_attached": aldric_has_armour,
+		"leather_armour_meshes": _armour_mesh_diagnostics(aldric_model)
 	}
 	if not wren_has_armour or not aldric_has_armour:
 		_fail("Leather armour did not attach to both live companion actors. See report.")
@@ -250,6 +256,22 @@ func _garment_keys(actor: AraCharacterActor) -> Array:
 	var keys: Array = actor.garment_attachments.keys()
 	keys.sort()
 	return keys
+
+
+func _armour_mesh_diagnostics(actor: AraCharacterActor) -> Array:
+	var output: Array = []
+	for instance_value in actor.garment_attachments.get("leather_armor", []):
+		if not is_instance_valid(instance_value) or not instance_value is MeshInstance3D:
+			continue
+		var instance := instance_value as MeshInstance3D
+		var material := instance.get_active_material(0) as StandardMaterial3D if instance.mesh != null and instance.mesh.get_surface_count() > 0 else null
+		output.append({
+			"name": instance.name,
+			"visible": instance.visible,
+			"vertex_count": instance.mesh.get_surface_count() if instance.mesh != null else 0,
+			"material_colour": material.albedo_color.to_html(true) if material != null else "missing"
+		})
+	return output
 
 
 func _has_non_armour_clothing(garments: Array) -> bool:
