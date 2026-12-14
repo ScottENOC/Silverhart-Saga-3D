@@ -5,6 +5,10 @@
 	"character_id": "companion_fenn_oakheart",
 	"display_name": "Fenn Oakheart",
 	"garments": {
+		"bikini_bottom": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.61554729741325,\"fabric_tension\":0.520845204322061,\"front_coverage\":0.633197682599163,\"leg_cut\":0.69385300487925,\"rise\":0.42700959082088},\"garment\":\"bikini_bottom\"}",
+			"mesh_parts": 11
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
