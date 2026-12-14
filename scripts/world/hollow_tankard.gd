@@ -3850,10 +3850,24 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 		wilderness_creature_spawner.player_moved(to_hex)
 	if simulation != null and character_id == simulation.player_character_id:
 		_check_denning_troll_proximity(to_hex)
+		call_deferred("_check_denning_troll_proximity_after_stream", to_hex)
 	if simulation != null and simulation.is_in_combat and combat_hud != null:
 		var moved_state := simulation.get_character(character_id)
 		if moved_state != null:
 			combat_hud.add_combat_log_entry("%s moves." % moved_state.display_name)
+
+
+func _check_denning_troll_proximity_after_stream(requested_player_hex: Vector2i) -> void:
+	for _frame in range(4):
+		await get_tree().process_frame
+		if simulation == null or simulation.is_in_combat:
+			return
+		var player := simulation.get_character(simulation.player_character_id)
+		if player == null or player.axial != requested_player_hex:
+			return
+		if simulation.get_character(ORC_TROLL_CONTENT.TROLL_ID) != null:
+			break
+	_check_denning_troll_proximity(requested_player_hex)
 
 
 func _check_denning_troll_proximity(player_hex: Vector2i) -> void:
