@@ -109,7 +109,7 @@ func _restore_snapshot(snapshot: Dictionary) -> WorldSimulation:
 	var result: Dictionary = SNAPSHOT_RESTORER.restore(restored, loaded_snapshot)
 	_check(bool(result.get("ok", false)), "The complete campaign snapshot must restore: %s" % result)
 	save_manager.call("delete_slot", "test_slot", true)
-	save_manager.queue_free()
+	save_manager.free()
 	return restored
 
 
