@@ -83,3 +83,61 @@ jobs:
             artifacts/wren-clothing-change-frames/
           if-no-files-found: warn
           retention-days: 14
+
+  briefs_removal_capture:
+    name: Capture Wren briefs removal only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import Wren and Ara resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Install GIF capture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg
+
+      - name: Run dedicated briefs-removal choreography capture
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          timeout --signal=TERM --kill-after=10s 180s env WREN_CLOTHING_CHANGE_CAPTURE=1 WREN_BRIEFS_REMOVAL_CAPTURE=1 xvfb-run -a -s "-screen 0 960x540x24" godot \
+            --path . \
+            --scene res://scenes/prototypes/wren_clothing_change_test_scene.tscn \
+            --rendering-method gl_compatibility \
+            --resolution 960x540
+          test -s artifacts/wren-clothing-change-report.json
+          grep -q '"capture_focus"[[:space:]]*:[[:space:]]*"briefs_removal_only"' artifacts/wren-clothing-change-report.json
+          grep -q '"inventory_committed"[[:space:]]*:[[:space:]]*true' artifacts/wren-clothing-change-report.json
+          test -n "$(find artifacts/wren-clothing-change-frames -maxdepth 1 -name 'frame_*.png' -print -quit)"
+
+      - name: Assemble dedicated briefs-removal GIF
+        if: always()
+        run: |
+          if find artifacts/wren-clothing-change-frames -maxdepth 1 -name 'frame_*.png' -print -quit | grep -q .; then
+            ffmpeg -hide_banner -loglevel warning -y \
+              -framerate 12 -i artifacts/wren-clothing-change-frames/frame_%04d.png \
+              -vf "fps=12,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3" \
+              -loop 0 artifacts/wren-briefs-removal.gif
+          fi
+
+      - name: Upload dedicated GIF, frames and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wren-briefs-removal-review
+          path: |
+            artifacts/wren-briefs-removal.gif
+            artifacts/wren-clothing-change-report.json
+            artifacts/wren-clothing-change-frames/
+          if-no-files-found: warn
+          retention-days: 14
