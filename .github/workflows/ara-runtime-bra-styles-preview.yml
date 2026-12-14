@@ -65,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           xvfb-run -a -s "-screen 0 1280x1280x24"             godot --path . --rendering-method gl_compatibility             --rendering-driver opengl3             --script res://tools/review/ara_runtime_bra_styles_preview.gd
-      - name: Render Yvette and Hendra starting underwear on production rigs
+      - name: Render Yvette and Hendra lower-body garments and underwear
         if: always()
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
