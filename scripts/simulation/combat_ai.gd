@@ -22,11 +22,11 @@ static func take_turn(
                 destination = best_approach_step(simulation, combatant, caster)
             elif mode == "chase":
                 var candidates := HexGrid.neighbors(combatant.axial)
-                var best_distance := HexGrid.distance(combatant.axial, caster.axial)
+                var best_distance := _distance_from_hex_to_character(combatant.axial, caster)
                 for candidate in candidates:
                     if not simulation.map_data.is_walkable(candidate) or simulation.is_hex_occupied(candidate):
                         continue
-                    var candidate_distance := HexGrid.distance(candidate, caster.axial)
+                    var candidate_distance := _distance_from_hex_to_character(candidate, caster)
                     if candidate_distance > best_distance:
                         best_distance = candidate_distance
                         destination = candidate
@@ -60,7 +60,7 @@ static func take_turn(
         simulation.try_end_current_turn(true)
         return false
 
-    if HexGrid.distance(combatant.axial, target.axial) <= attack_range_for(combatant):
+    if combatant.distance_to_character(target) <= attack_range_for(combatant):
         var result := simulation.try_attack_character(
             combatant.id,
             target.id,
@@ -141,7 +141,7 @@ static func _try_heal_ally(
         if ratio < best_ratio:
             best_ratio = ratio
             best_target = ally
-    if best_target == null or HexGrid.distance(combatant.axial, best_target.axial) > 1:
+    if best_target == null or combatant.distance_to_character(best_target) > 1:
         return {}
     return simulation.submit_action(
         SimulationActionRequest.cast_spell(combatant.id, best_target.id, spell),
@@ -155,7 +155,7 @@ static func _try_firebolt(simulation: WorldSimulation, combatant: CharacterState
         return {}
     var variant := SpellRules.compute_variant(spell.base_spell_id, spell.modifiers, combatant.skills)
     var spell_range := maxi(1, int(variant.get("range", 1)))
-    var distance := HexGrid.distance(combatant.axial, target.axial)
+    var distance := combatant.distance_to_character(target)
     # Keep melee as the preferred close-range action; Firebolt is the AI's
     # ranged option and prevents a caster from endlessly pathing into melee.
     if distance <= attack_range_for(combatant) or distance > spell_range:
@@ -182,7 +182,7 @@ static func nearest_opponent_target(
         var opponent := simulation.get_character(opponent_id)
         if opponent == null or not opponent.can_act():
             continue
-        var distance := HexGrid.distance(combatant.axial, opponent.axial)
+        var distance := combatant.distance_to_character(opponent)
         if distance < best_distance:
             best_distance = distance
             best = opponent
@@ -198,15 +198,25 @@ static func best_approach_step(
         return INVALID_HEX
 
     var best_path: Array[Vector2i] = []
-    for destination in HexGrid.neighbors(target.axial):
-        if not simulation.map_data.is_walkable(destination) or simulation.is_hex_occupied(destination):
-            continue
-        var path := simulation.find_path(enemy.id, destination)
-        if path.size() < 2:
-            continue
-        if best_path.is_empty() or path.size() < best_path.size():
-            best_path = path
+    for target_hex in target.occupied_hexes_at(target.axial):
+        for destination in HexGrid.neighbors(target_hex):
+            if not simulation.map_data.is_walkable(destination) or simulation.is_hex_occupied(destination):
+                continue
+            var path := simulation.find_path(enemy.id, destination)
+            if path.size() < 2:
+                continue
+            if best_path.is_empty() or path.size() < best_path.size():
+                best_path = path
     return best_path[1] if best_path.size() > 1 else INVALID_HEX
+
+
+static func _distance_from_hex_to_character(hex: Vector2i, target: CharacterState) -> int:
+    if target == null:
+        return 2147483647
+    var best_distance := 2147483647
+    for target_hex in target.occupied_hexes_at(target.axial):
+        best_distance = mini(best_distance, HexGrid.distance(hex, target_hex))
+    return best_distance
 
 
 static func attack_range_for(attacker: CharacterState) -> int:
