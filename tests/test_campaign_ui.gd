@@ -260,17 +260,26 @@ func _test_character_portrait_renderer() -> void:
 	# let that actor be destroyed while the viewport is still alive. Destroying
 	# the viewport and its live render-world resources in one recursive free()
 	# can make Godot's dummy renderer query a surface after its material is gone.
+	print("[campaign-ui][portrait-cleanup] begin")
 	if renderer._viewport != null:
 		renderer._viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	print("[campaign-ui][portrait-cleanup] viewport disabled")
 	if renderer._portrait_model != null and is_instance_valid(renderer._portrait_model):
 		if renderer._portrait_model.get_parent() != null:
 			renderer._portrait_model.get_parent().remove_child(renderer._portrait_model)
+		print("[campaign-ui][portrait-cleanup] model detached")
 		renderer._portrait_model.queue_free()
 		renderer._portrait_model = null
+		print("[campaign-ui][portrait-cleanup] model queued for deletion")
+	print("[campaign-ui][portrait-cleanup] awaiting deferred model deletion")
 	await process_frame
+	print("[campaign-ui][portrait-cleanup] deferred model deletion frame complete")
 	source.free()
+	print("[campaign-ui][portrait-cleanup] source freed")
 	renderer.free()
+	print("[campaign-ui][portrait-cleanup] renderer and viewport freed")
 	await process_frame
+	print("[campaign-ui][portrait-cleanup] final frame complete")
 
 
 func _test_campaign_conversation_controller() -> void:
