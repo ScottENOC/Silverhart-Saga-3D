@@ -48,8 +48,7 @@
     ],
     "companion_ser_aldric_thorne": [
       "sword",
-      "wooden_shield",
-      "light_armor"
+      "wooden_shield"
     ],
     "companion_nix_sharpear": [
       "dagger",
@@ -61,12 +60,10 @@
       "wooden_shield"
     ],
     "companion_reyna_fletcher": [
-      "bow",
-      "light_armor"
+      "bow"
     ],
     "companion_mirabel_quill": [
-      "dagger",
-      "light_armor"
+      "dagger"
     ],
     "companion_fenn_oakheart": [
       "club"
@@ -74,9 +71,6 @@
     "companion_brother_alden": [],
     "companion_snik_fangtooth": [
       "dagger"
-    ],
-    "companion_dagna_stoneward": [
-      "light_armor"
     ]
   },
   "notes": [
