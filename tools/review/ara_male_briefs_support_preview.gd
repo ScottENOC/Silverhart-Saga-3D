@@ -102,6 +102,44 @@ func _run_male_briefs_support_preview(output_absolute: String) -> bool:
 		if part == null or part.mesh == null or part.skin == null or part.skeleton.is_empty() or not part.visible:
 			_fail("Male briefs fixture produced a mesh not visible and skinned to the live male skeleton.")
 			return false
+	var briefs_support := support_value
+
+	# Verify outer trousers activate the same single body-level support when no
+	# briefs are worn, then verify adding briefs does not stack the adjustment.
+	var pants_appearance := {
+		"colour": "#343a46",
+		"fit_sliders": {"length": 1.0, "seat_fit": 0.32, "thigh_fit": 0.34, "calf_fit": 0.36, "hem_fit": 0.34},
+		"elasticity": 0.25
+	}
+	var pants_only := {
+		"pants": {
+			"id": "male_trousers_preview_fixture",
+			"instance_id": "male_trousers_preview_fixture",
+			"garment_visual": "trousers",
+			"garment_appearance": pants_appearance
+		}
+	}
+	actor.apply_equipment_visuals(pants_only)
+	var pants_support := float(actor.model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+	if pants_support <= 0.0:
+		_fail("Equipping trousers without briefs did not apply the supported anatomy morph.")
+		return false
+	var pants_parts: Array = actor.garment_attachments.get("trousers", [])
+	if pants_parts.is_empty():
+		_fail("Trousers-only fixture produced no runtime-fitted geometry.")
+		return false
+
+	var both_layers := pants_only.duplicate(true)
+	both_layers["underBottom"] = equipped["underBottom"].duplicate(true)
+	actor.apply_equipment_visuals(both_layers)
+	var combined_support := float(actor.model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+	if not is_equal_approx(combined_support, briefs_support):
+		_fail("Wearing briefs and trousers stacked or changed the single briefs-priority anatomy support.")
+		return false
+	var combined_pants_parts: Array = actor.garment_attachments.get("trousers", [])
+	if combined_pants_parts.is_empty():
+		_fail("Combined briefs-and-trousers fixture lost its fitted trousers.")
+		return false
 
 	_create_camera(actor.model_root)
 	for view in ["front", "right"]:
@@ -151,7 +189,9 @@ func _run_male_briefs_support_preview(output_absolute: String) -> bool:
 		_fail("Could not save unequipped male body render.")
 		return false
 	report["renders"].append(removed_filename)
-	report["support_applied"] = support_value
+	report["support_applied_briefs"] = briefs_support
+	report["support_applied_pants_only"] = pants_support
+	report["support_applied_briefs_and_pants"] = combined_support
 	report["support_removed"] = removed_support
 	report["anatomy_size_restored"] = true
 	report["runtime_parts"] = fitted_parts.size()
