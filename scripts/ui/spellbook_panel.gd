@@ -352,7 +352,8 @@ func _cast_selected_spell() -> void:
 	var target_entry: Dictionary = _target_selector.get_item_metadata(_target_selector.selected)
 	var request: SimulationActionRequest
 	if String(target_entry.get("kind", "")) == "hex":
-		request = ACTION_REQUEST.cast_spell_at_hex(state.id, target_entry.get("hex", Vector2i.ZERO), prepared)
+		var target_hex: Vector2i = target_entry.get("hex", Vector2i.ZERO)
+		request = ACTION_REQUEST.cast_spell_at_hex(state.id, target_hex, prepared)
 	else:
 		request = ACTION_REQUEST.cast_spell(state.id, String(target_entry.get("id", "")), prepared)
 	if request == null:
