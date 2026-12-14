@@ -133,7 +133,7 @@ func _run_sequence() -> void:
 		return
 	# Exercise production briefs-removal choreography before the background-fitting timing experiment.
 	# Inventory is mutated only after the detached visual reaches the camping backpack.
-	if not _state.equipped_item_data.has("underBottom") or not _ara.garment_attachments.has("briefs"):
+	if not _state.equipped_item_data.has("underBottom") or not _ara.garment_attachments.has("bikini_bottom"):
 		_fail("Wren's authored briefs item or visible briefs attachment is missing. Slots=%s garments=%s" % [str(_state.equipped_item_data.keys()), str(_ara.garment_attachments.keys())])
 		return
 	var removal := BRIEFS_REMOVAL.new() as Node3D
