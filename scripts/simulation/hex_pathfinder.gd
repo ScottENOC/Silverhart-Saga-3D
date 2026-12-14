@@ -64,7 +64,7 @@ static func find_path(map_data: HexMapData, occupied_hexes: Dictionary, start: V
 	return empty
 
 
-static func _find_footprint_path(map_data: HexMapData, occupied_hexes: Dictionary, start: Vector2i, target: Vector2i, state: CharacterState, characters: Dictionary, combat_active: bool, doors: Dictionary, faction_standings: Dictionary) -> Array[Vector2i]:
+static func _find_footprint_path(map_data: HexMapData, occupied_hexes: Dictionary, start: Vector2i, target: Vector2i, state: CharacterState, _characters: Dictionary, _combat_active: bool, doors: Dictionary, faction_standings: Dictionary) -> Array[Vector2i]:
 	var empty: Array[Vector2i] = []
 	for occupied_hex in state.occupied_hexes_at(start):
 		if not _is_traversable(map_data, occupied_hex, doors, faction_standings):
