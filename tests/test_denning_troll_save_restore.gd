@@ -147,6 +147,7 @@ func _test_defeated_troll_round_trip() -> void:
 
 func _make_troll_runtime(simulation: WorldSimulation) -> Campaign2DenningTrollRuntime:
 	var terrain := TERRAIN_DATA.new() as Campaign2WorldTerrainData
+	simulation.world_cell_loader.terrain_data = terrain
 	var stream := WORLD_STREAM.new() as Campaign2RegionalWorldStream
 	stream.terrain_data = terrain
 	stream.ecology_simulation = simulation
