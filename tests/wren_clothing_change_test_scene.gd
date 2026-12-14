@@ -179,9 +179,14 @@ func _run_sequence() -> void:
 	if _state.equipped_item_data.has("underBottom"):
 		_fail("Briefs inventory item was not unequipped after the visual stow.")
 		return
-	if _ara.garment_attachments.has("bikini_bottom"):
-		_fail("Briefs visual attachment still exists after unequip: %s" % str(_ara.garment_attachments.keys()))
-		return
+	# Ara retains hidden garment meshes as reusable fitted-geometry cache entries.
+	# Unequipping is visually complete when every retained briefs mesh is hidden;
+	# requiring the dictionary key to disappear would break that cache lifecycle.
+	var remaining_briefs: Array = _ara.garment_attachments.get("bikini_bottom", [])
+	for instance in remaining_briefs:
+		if is_instance_valid(instance) and instance is GeometryInstance3D and instance.visible:
+			_fail("Briefs visual attachment remains visible after unequip: %s" % str(_ara.garment_attachments.keys()))
+			return
 	if removal_only:
 		_report["success"] = true
 		_report["capture_focus"] = "briefs_removal_only"
