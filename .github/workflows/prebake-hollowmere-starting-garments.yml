@@ -86,7 +86,7 @@ jobs:
               source = json.loads(Path(f"art/characters/hollowmere/{key}.params.json").read_text())
               # Keep only parameters accepted by this pinned Ara CLI version.
               # Game-only outfit/equipment metadata remains in Silverhart data.
-              params = {name: value for name, value in source.items() if name in allowed}
+              params = {name: value for name, value in source.items() if name in allowed and name != "detail"}
               params["age"] = 0.5  # Ara 0.5 = 25 years; adult, compatible with pinned CLI
               params.pop("ageYears", None)
               params["seed"] = int(source.get("seed", 0)) % 1_000_000_001
