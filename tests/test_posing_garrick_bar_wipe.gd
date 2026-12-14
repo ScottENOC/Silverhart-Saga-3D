@@ -100,6 +100,7 @@ func _start() -> void:
 	var loop_boundary_rotation_delta := -1.0
 	var max_shortfall_m := 0.0
 	var any_clamped := false
+	var invalid_reach_frames := 0
 	var saw_valid_reach := false
 	var sample_count := 0
 	while controller._wipe_elapsed_s < cycle_start_elapsed + WIPE_CONTROLLER.WIPE_PERIOD_S and sample_count < 1200:
@@ -115,6 +116,8 @@ func _start() -> void:
 			saw_valid_reach = true
 			max_shortfall_m = maxf(max_shortfall_m, float(result.get("shortfall_m", 0.0)))
 			any_clamped = any_clamped or bool(result.get("clamped", false))
+		else:
+			invalid_reach_frames += 1
 		var current_pose := skeleton.get_bone_global_pose(forearm_bone)
 		var current_cycle := int(floor(controller._wipe_elapsed_s / WIPE_CONTROLLER.WIPE_PERIOD_S))
 		if current_cycle > previous_cycle:
@@ -124,7 +127,7 @@ func _start() -> void:
 		previous_pose = current_pose
 
 	_check(controller._wipe_elapsed_s >= cycle_start_elapsed + WIPE_CONTROLLER.WIPE_PERIOD_S, "the test samples a complete 6.4-second loop")
-	_check(saw_valid_reach, "the moving wipe target produces valid real-rig arm solutions")
+	_check(saw_valid_reach and invalid_reach_frames == 0, "every sampled wipe frame produces a valid real-rig arm solution (%d invalid)" % invalid_reach_frames)
 	_check(not any_clamped and max_shortfall_m < 0.05, "the wipe path stays inside the arm's reachable envelope (max shortfall %.3f m)" % max_shortfall_m)
 	_check(max_target_x - min_target_x > 0.25, "the hand target sweeps across the bar during the loop")
 	_check(first_target_delta < 0.08, "the first target update is continuous (%.4f m)" % first_target_delta)
@@ -178,6 +181,7 @@ func _start() -> void:
 		"max_target_frame_delta_m": max_target_frame_delta,
 		"max_shortfall_m": max_shortfall_m,
 		"any_clamped": any_clamped,
+		"invalid_reach_frames": invalid_reach_frames,
 		"neutral_to_first_pose_position_m": _first_pose_position_delta,
 		"neutral_to_first_pose_rotation_rad": _first_pose_rotation_delta,
 		"max_forearm_frame_position_delta_m": _max_pose_frame_position_delta,
