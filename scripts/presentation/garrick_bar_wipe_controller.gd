@@ -79,7 +79,17 @@ func _try_setup_choreography() -> void:
 	pose_director = POSE_DIRECTOR_SCRIPT.new()
 	pose_director.name = "GarrickPoseDirector"
 	_ara_actor.add_child(pose_director)
-	var capabilities: Dictionary = pose_director.setup(skeleton, {"id": "garrick_holt"})
+	var capabilities: Dictionary = pose_director.setup(skeleton, {
+		"id": "garrick_holt",
+		"reach": {
+			"goal_speed_m_s": 0.6,
+			"blend_seconds": 0.8,
+			"planner": {
+				"max_bone_turn_deg": 8.0,
+				"max_dir_turn_deg": 8.0
+			}
+		}
+	})
 	if not bool(capabilities.get("reach_right", false)):
 		push_warning("Garrick bar wipe: the shared PoseDirector has no usable right-arm reach.")
 		pose_director.queue_free()
@@ -119,8 +129,7 @@ func _start_wipe() -> bool:
 				"at": 0.0,
 				"do": "reach",
 				"side": "right",
-				"target": wipe_target,
-				"hand_dir": Vector3.DOWN
+				"target": wipe_target
 			}
 		]
 	}
