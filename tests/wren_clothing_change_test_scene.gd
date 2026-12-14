@@ -110,6 +110,7 @@ func _run_sequence() -> void:
 	if not NPC_GARMENT_ALLOCATOR.apply_to_state(_state, {"race": "human", "params": {"gender": 0}}):
 		_fail("Could not allocate Wren's authored starting garments.")
 		return
+	var removal_only := OS.get_environment("WREN_BRIEFS_REMOVAL_CAPTURE") == "1"
 	if removal_only:
 		# This capture is specifically a briefs-removal demonstration, not the full outfit.
 		for slot_value in _state.equipped_item_data.keys():
@@ -153,7 +154,6 @@ func _run_sequence() -> void:
 	if not _state.equipped_item_data.has("underBottom") or not _ara.garment_attachments.has("bikini_bottom"):
 		_fail("Wren's authored briefs item or visible briefs attachment is missing. Slots=%s garments=%s" % [str(_state.equipped_item_data.keys()), str(_ara.garment_attachments.keys())])
 		return
-	var removal_only := OS.get_environment("WREN_BRIEFS_REMOVAL_CAPTURE") == "1"
 	if removal_only:
 		_capture_index = 0
 		_capture_active = true
