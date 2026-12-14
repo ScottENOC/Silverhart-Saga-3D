@@ -39,8 +39,11 @@ func _ready() -> void:
 	if OS.get_environment("WREN_CLOTHING_CHANGE_CAPTURE") == "1":
 		_capture_directory = ProjectSettings.globalize_path(CAPTURE_DIR)
 		DirAccess.make_dir_recursive_absolute(_capture_directory)
-		_capture_active = true
-		call_deferred("_capture_frames")
+		# The dedicated briefs-removal capture starts only after Wren is on stage.
+		# The general clothing-fit capture still records the full fitting experiment.
+		if OS.get_environment("WREN_BRIEFS_REMOVAL_CAPTURE") != "1":
+			_capture_active = true
+			call_deferred("_capture_frames")
 	call_deferred("_run_sequence")
 
 
@@ -136,6 +139,13 @@ func _run_sequence() -> void:
 	if not _state.equipped_item_data.has("underBottom") or not _ara.garment_attachments.has("bikini_bottom"):
 		_fail("Wren's authored briefs item or visible briefs attachment is missing. Slots=%s garments=%s" % [str(_state.equipped_item_data.keys()), str(_ara.garment_attachments.keys())])
 		return
+	var removal_only := OS.get_environment("WREN_BRIEFS_REMOVAL_CAPTURE") == "1"
+	if removal_only:
+		_capture_index = 0
+		_capture_active = true
+		call_deferred("_capture_frames")
+		# Let the first fully composed Wren frame reach the capture loop.
+		await get_tree().process_frame
 	var removal := BRIEFS_REMOVAL.new() as Node3D
 	removal.name = "WrenBriefsRemovalChoreography"
 	add_child(removal)
@@ -154,6 +164,17 @@ func _run_sequence() -> void:
 	_report["briefs_removal"] = removal_result
 	if _state.equipped_item_data.has("underBottom"):
 		_fail("Briefs inventory item was not unequipped after the visual stow.")
+		return
+	if removal_only:
+		_report["success"] = true
+		_report["capture_focus"] = "briefs_removal_only"
+		_report["final_garments"] = _ara.garment_attachments.keys()
+		_status("BRIEFS REMOVAL CAPTURE COMPLETE")
+		_write_report()
+		# Hold the completed state briefly so the final stow is visible in the GIF.
+		await get_tree().create_timer(0.6).timeout
+		_capture_active = false
+		get_tree().quit(0)
 		return
 
 	# Prepare a new bra pattern with different coverage but unchanged support and
