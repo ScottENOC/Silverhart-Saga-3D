@@ -558,6 +558,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if visible_priority > lowest_changed_priority and not runtime_requests.has(visible_garment):
 				runtime_requests[visible_garment] = garment_appearances.get(visible_garment, {})
 				layered_rebuild_required = true
+		# On first load, all equipped layers are missing together. Bypass the
+		# independent NPC prebake in that case so the batch can build them in order.
+		if visible_garments.has("leather_armor") and runtime_requests.size() > 1:
+			layered_rebuild_required = true
 	if runtime_requests.has("bra") and character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		var bra_appearance: Dictionary = runtime_requests["bra"]
 		var prebaked := ARA_PREBAKED_WREN_BRA.attach(model_root, loaded_asset_path, String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", body_shape_signature)), bra_appearance)
