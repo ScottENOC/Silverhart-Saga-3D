@@ -166,16 +166,29 @@ func play_removal(
 		var planted: Dictionary = _pose.call("plant_foot", side)
 		if not bool(planted.get("ok", false)):
 			return _finish_failure("could not plant %s foot: %s" % [side, str(planted)])
-	var right_foot := actor.global_position + actor.global_basis * Vector3(0.17, 0.0, 0.48)
-	var right_step: Dictionary = _pose.call("step_foot", &"right", right_foot, 0.58 * scale, actor.global_basis * Vector3.FORWARD, 0.14)
+	# Derive each step from the live planted ankle and the toe direction discovered
+	# by LegRigBuilder. Do not guess actor-local forward/left/right: imported Ara
+	# skeletons may face a different local axis and their ankle height is not y=0.
+	var right_support: Dictionary = _pose.get("foot_layer").call("support_state", &"right")
+	if not bool(right_support.get("active", false)):
+		return _finish_failure("right foot did not establish a planted support anchor: " + str(right_support))
+	var right_forward: Vector3 = right_support.get("forward_world", Vector3.ZERO)
+	var right_anchor: Vector3 = right_support.get("anchor_world", actor.global_position)
+	var right_foot := right_anchor + right_forward * 0.16
+	var right_step: Dictionary = _pose.call("step_foot", &"right", right_foot, 0.58 * scale, right_forward, 0.10)
 	if not bool(right_step.get("ok", false)):
 		return _finish_failure("right foot could not step out: " + str(right_step))
 	await _wait(0.68 * scale)
 	var right_result: Dictionary = _pose.get("foot_layer").call("result", &"right")
 	if not bool(right_result.get("valid", false)):
 		return _finish_failure("right foot IK failed during swing: " + str(right_result))
-	var left_foot := actor.global_position + actor.global_basis * Vector3(-0.17, 0.0, 0.48)
-	var left_step: Dictionary = _pose.call("step_foot", &"left", left_foot, 0.58 * scale, actor.global_basis * Vector3.FORWARD, 0.14)
+	var left_support: Dictionary = _pose.get("foot_layer").call("support_state", &"left")
+	if not bool(left_support.get("active", false)):
+		return _finish_failure("left foot did not establish a planted support anchor: " + str(left_support))
+	var left_forward: Vector3 = left_support.get("forward_world", Vector3.ZERO)
+	var left_anchor: Vector3 = left_support.get("anchor_world", actor.global_position)
+	var left_foot := left_anchor + left_forward * 0.16
+	var left_step: Dictionary = _pose.call("step_foot", &"left", left_foot, 0.58 * scale, left_forward, 0.10)
 	if not bool(left_step.get("ok", false)):
 		return _finish_failure("left foot could not step out: " + str(left_step))
 	await _wait(0.68 * scale)
