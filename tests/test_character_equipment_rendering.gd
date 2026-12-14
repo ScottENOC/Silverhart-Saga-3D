@@ -143,6 +143,32 @@ func _run() -> void:
 		var bottom_asset := GarmentCatalog.get_asset_path(bottom_visual, "female")
 		if not bottom_asset.is_empty() and ResourceLoader.exists(bottom_asset):
 			assert(refreshed.has(bottom_visual) and refreshed[bottom_visual][0].visible, "Equipment-changed signal did not restore the equipped fitted bottom")
+	# Male support is part of the fitting surface, so changing it must
+	# invalidate every cached trouser/garment geometry signature.
+	var signature_probe := AraCharacterActor.new()
+	signature_probe.body_variant = "male"
+	signature_probe.model_root = Node3D.new()
+	signature_probe.model_root.set_meta(AraRuntimeMaleSupport.META, 0.0)
+	var unsupported_signature := signature_probe._runtime_garment_geometry_signature("fatigue_pants", {})
+	signature_probe.model_root.set_meta(AraRuntimeMaleSupport.META, 0.85)
+	var supported_signature := signature_probe._runtime_garment_geometry_signature("fatigue_pants", {})
+	assert(unsupported_signature != supported_signature, "Male support changes must invalidate prebaked garment geometry.")
+	signature_probe.model_root.free()
+	signature_probe.free()
+
+	# The manifest records the NPC's actual body sliders, not just the source
+	# GLB hash, so a changed height/weight profile cannot reuse stale fitted gear.
+	var signature_params := {
+		"gender": 0, "height": 0.42, "muscle": 0.5, "weight": 0.5,
+		"proportions": 0.5, "breasts": 0.5, "legs": 0.5
+	}
+	model.apply_npc_parameters(signature_params)
+	var first_body_signature := String(model.model_root.get_meta("ara_npc_body_appearance_signature", ""))
+	signature_params["height"] = 0.68
+	model.apply_npc_parameters(signature_params)
+	var second_body_signature := String(model.model_root.get_meta("ara_npc_body_appearance_signature", ""))
+	assert(not first_body_signature.is_empty() and first_body_signature != second_body_signature, "Changing authored NPC body sliders must invalidate starting-outfit prebakes.")
+
 	print("CHARACTER_EQUIPMENT_RENDERING_TEST: PASS")
 	actor.queue_free()
 	male_actor.queue_free()
