@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "scope": "campaign2",
+  "policy": {
+    "no_plausible_home_status": "todo_build_home",
+    "do_not_infer_family_from": [
+      "shared_surname",
+      "title_or_role",
+      "faction",
+      "workplace",
+      "map_proximity",
+      "current_spawn_location"
+    ],
+    "children_supported": true,
+    "children_currently_authored": false
+  },
+  "households": [],
+  "residents": [],
+  "relationships": []
+}
