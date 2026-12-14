@@ -245,11 +245,13 @@ func _build_target_selector(state: CharacterState, prepared: PreparedSpell, vari
 
 func _target_options(caster: CharacterState, prepared: PreparedSpell, variant: Dictionary) -> Array[Dictionary]:
 	var output: Array[Dictionary] = []
-	if simulation == null or simulation.map_data == null:
+	if simulation == null:
 		return output
 	var spell_id := prepared.base_spell_id
 	var area_spell := String(variant.get("type", "")).begins_with("aoe_")
 	if spell_id == "summon_animal":
+		if simulation.map_data == null:
+			return output
 		for hex in HexGrid.neighbors(caster.axial):
 			if not simulation.map_data.is_walkable(hex) or simulation.is_hex_occupied(hex):
 				continue
@@ -259,6 +261,8 @@ func _target_options(caster: CharacterState, prepared: PreparedSpell, variant: D
 				output.append({"kind": "hex", "hex": hex, "label": "Open hex (%d, %d)" % [hex.x, hex.y]})
 		return output
 
+	if area_spell and simulation.map_data == null:
+		return output
 	for value in simulation.characters.values():
 		var candidate := value as CharacterState
 		if candidate == null or not candidate.can_be_targeted():
