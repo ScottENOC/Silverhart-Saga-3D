@@ -7,9 +7,14 @@ static func apply_to(meshes: Array, appearance: Dictionary, apply_geometry_param
 		_apply_skirt_length(meshes, appearance)
 	var regions: Dictionary = appearance.get("regions", {})
 	# Geometry-only appearance updates (for example skirt length) do not need
-	# to inspect or duplicate surface materials. Avoid renderer lookups when no
-	# material regions were supplied.
-	if regions.is_empty():
+	# to inspect or duplicate surface materials. Flat item colour/opacity and
+	# material settings are also valid when a prebake has no region dictionary.
+	var has_flat_material_appearance := (
+		appearance.has("colour")
+		or appearance.has("opacity")
+		or appearance.has("material_id")
+	)
+	if regions.is_empty() and not has_flat_material_appearance:
 		return 0
 	var changed := 0
 	for mesh_value in meshes:
