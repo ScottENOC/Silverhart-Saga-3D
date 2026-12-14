@@ -23,6 +23,28 @@ func _initialize() -> void:
 		push_error("Merging the Bone Trader alias must preserve the complete source-authored appearance.")
 		quit(1)
 		return
+	var settlement_character_aliases := {
+		"petra_voss": ["guildmaster_petra_voss_human_female", "Guildmaster Petra Voss", "reddale_guildmaster"],
+		"baron_corwin_aldervale": ["baron_corwin_aldervale_human_male", "Baron Corwin Aldervale", "reddale_baron"],
+		"high_cleric_adelram": ["high_cleric_adelram_human_male", "High Cleric Adelram", "high_cleric_adelram"]
+	}
+	for legacy_id in settlement_character_aliases:
+		var expected: Array = settlement_character_aliases[legacy_id]
+		var canonical_id := String(expected[0])
+		var legacy_profile := registry.get_character(legacy_id)
+		var canonical_profile := registry.get_character(canonical_id)
+		if registry.canonical_character_id(legacy_id) != canonical_id or legacy_profile != canonical_profile:
+			push_error("Settlement and campaign placements must resolve to one canonical NPC identity: %s" % legacy_id)
+			quit(1)
+			return
+		if String(canonical_profile.get("id", "")) != canonical_id or String(canonical_profile.get("name", "")) != String(expected[1]) or String(canonical_profile.get("dialogue_id", "")) != String(expected[2]):
+			push_error("Canonical NPC profile identity or dialogue route was not preserved: %s" % canonical_id)
+			quit(1)
+			return
+		if registry.character_ids().count(legacy_id) != 0 or registry.character_ids().count(canonical_id) != 1:
+			push_error("Aliased settlement placement must not create a second character registry entry: %s" % legacy_id)
+			quit(1)
+			return
 	var petra := registry.get_character("petra_hollis")
 	var quartermaster := registry.get_character("border_war_quartermaster")
 	var mirabel := registry.get_character("mirabel_quill")

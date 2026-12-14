@@ -6,7 +6,14 @@ extends RefCounted
 
 const CHARACTER_CATALOGUE_PATH := "res://data/characters/campaign2_characters.json"
 const LEGACY_LAYOUT_PATH := "res://data/world/campaign2_settlement_layouts.json"
-const CHARACTER_ID_ALIASES := {"the_bone_trader_human_male": "bone_trader"}
+# Settlement layout IDs for these three named actors predate their canonical
+# character-profile IDs. Resolve both placements to one simulation identity.
+const CHARACTER_ID_ALIASES := {
+	"the_bone_trader_human_male": "bone_trader",
+	"petra_voss": "guildmaster_petra_voss_human_female",
+	"baron_corwin_aldervale": "baron_corwin_aldervale_human_male",
+	"high_cleric_adelram": "high_cleric_adelram_human_male"
+}
 
 var _characters: Dictionary = {}
 var _supplemental_profile_ids: Dictionary = {}
