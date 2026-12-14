@@ -11,7 +11,18 @@ const SPELL_EFFECT_RULES := preload("res://scripts/simulation/spell_effect_rules
 var simulation: WorldSimulation
 var character_id := "player"
 var builder_base_id := ""
-var builder_modifiers: Dictionary = _default_modifiers()
+var builder_modifiers: Dictionary = {
+	"speed": "default",
+	"magnitude_bonus": 0,
+	"range_bonus": 0,
+	"radius_bonus": 0,
+	"target_bonus": 0,
+	"burst": false,
+	"subtle": false,
+	"touch": false,
+	"summon_id": "wolf",
+	"calm_mode": "stay"
+}
 var selected_prepared_index := 0
 var _feedback_message := ""
 var _effect_rules: SpellEffectRules
