@@ -4,6 +4,7 @@ extends Node3D
 ## Garment geometry is baked from the live skinned pose before the worn attachment is hidden.
 
 const POSE_DIRECTOR := preload("res://scripts/posing/pose_director.gd")
+const DEFAULT_BACKPACK_SCENE := "res://art/environment/camp/canvas_backpack_bedroll.glb"
 
 signal stage_changed(stage: String)
 signal completed(result: Dictionary)
@@ -40,8 +41,10 @@ func play_removal(
 		return {"ok": false, "error": "actor is unavailable"}
 	if garment_id.is_empty() or not actor.get("garment_attachments") is Dictionary:
 		return {"ok": false, "error": "actor or garment attachment data is invalid"}
+	if backpack_scene == null:
+		backpack_scene = load(DEFAULT_BACKPACK_SCENE) as PackedScene
 	if backpack_scene == null or not inventory_commit.is_valid():
-		return {"ok": false, "error": "backpack scene and inventory commit callback are required"}
+		return {"ok": false, "error": "camp backpack scene and inventory commit callback are required"}
 
 	_running = true
 	_cancel_requested = false
