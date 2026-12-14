@@ -382,6 +382,7 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 	if builds.size() < 2:
 		return _failure("Bra shoulder straps require two cups.")
 	var meshes: Array = []
+	var strap_timings := {"shoulder_search_ms": 0.0, "spline_and_lay_on_ms": 0.0, "normal_sampling_ms": 0.0, "ribbon_mesh_ms": 0.0}
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
 	var left_shoulder := body.joint("upperarm01.L____head")
 	var right_shoulder := body.joint("upperarm01.R____head")
@@ -395,6 +396,7 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 		var top: Vector3 = top_row[roundi(0.6 * float(top_row.size() - 1))]
 		var shoulder_x_target := float(side) * shoulder_x * 0.55
 		var shoulder := Vector3(shoulder_x_target, float(body.landmarks.get("neck_y", top.y)) - 4.0 * CM, torso_z)
+		var stage_started := Time.get_ticks_usec()
 		var shoulder_found := false
 		for point in skin_points:
 			if signf(point.x) != float(side) or absf(point.x - shoulder_x_target) > 1.5 * CM or absf(point.z - torso_z) > 5.0 * CM:
@@ -402,6 +404,7 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 			if not shoulder_found or point.y > shoulder.y:
 				shoulder = point
 				shoulder_found = true
+		strap_timings["shoulder_search_ms"] += float(Time.get_ticks_usec() - stage_started) / 1000.0
 		var theta_back := PI - 0.4 if side > 0 else -(PI - 0.4)
 		var direction := Vector3(sin(theta_back), 0.0, cos(theta_back))
 		var band_y := _band_top_at(theta_back, float(left_build.centre_y) - 0.55 * float(left_build.depth), float(left_build.depth), theta_outer) + 0.2 * CM
@@ -410,16 +413,23 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 		var mid_a := top.lerp(shoulder, 0.5)
 		var mid_b := shoulder.lerp(back_anchor, 0.5)
 		var keys: Array[Vector3] = [top, mid_a, shoulder, mid_b, back_anchor]
+		stage_started = Time.get_ticks_usec()
 		var line := AraRuntimeBikiniTopGeometry._spline(keys, 12)
 		line = AraRuntimeBikiniTopGeometry._lay_on(skin_points, skin_normals, line, 0.3 * CM, 8)
+		strap_timings["spline_and_lay_on_ms"] += float(Time.get_ticks_usec() - stage_started) / 1000.0
+		stage_started = Time.get_ticks_usec()
 		var strap_normals: Array[Vector3] = []
 		for point in line:
 			var nearest_index := AraRuntimeBikiniTopGeometry._nearest_skin(skin_points, skin_normals, point, 0)
 			strap_normals.append(skin_normals[nearest_index].normalized() if nearest_index >= 0 else Vector3.BACK)
+		strap_timings["normal_sampling_ms"] += float(Time.get_ticks_usec() - stage_started) / 1000.0
+		stage_started = Time.get_ticks_usec()
 		var strap := _build_ribbon(line, strap_normals, width_cm * CM, 0.12 * CM)
 		if not strap.get("ok", false):
 			return _failure(String(strap.get("error", "Could not build a bra shoulder strap.")))
 		meshes.append(strap.mesh)
+		strap_timings["ribbon_mesh_ms"] += float(Time.get_ticks_usec() - stage_started) / 1000.0
+	print("[AraBraStrapProfile] ", JSON.stringify(strap_timings))
 	return {"ok": true, "mesh": _merge_meshes(meshes)}
 
 
