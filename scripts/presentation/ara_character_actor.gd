@@ -260,6 +260,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["armour_params"] = appearance.get("armour_params", {})
 			geometry["helmet_params"] = appearance.get("helmet_params", {})
+			geometry["fitting_layers"] = appearance.get("fitting_layers", {})
 		"corset":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 		"bra":
@@ -573,6 +574,16 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
+	# Armour geometry depends on the exact clothing surfaces beneath it.
+	if garment_appearances.has("leather_armor"):
+		var armour_appearance: Dictionary = garment_appearances["leather_armor"].duplicate(true)
+		var fitting_layers: Dictionary = {}
+		for inner_garment in visible_garments:
+			if inner_garment == "leather_armor" or not RUNTIME_GENERATED_GARMENTS.has(inner_garment):
+				continue
+			fitting_layers[inner_garment] = _runtime_garment_geometry_signature(inner_garment, garment_appearances.get(inner_garment, {}))
+		armour_appearance["fitting_layers"] = fitting_layers
+		garment_appearances["leather_armor"] = armour_appearance
 	# Refit supported outer runtime layers whenever a lower layer changes.
 	if not runtime_requests.is_empty():
 		var lowest_changed_priority := 2147483647
