@@ -54,7 +54,7 @@ func _run() -> void:
 	var bent_positions := PackedFloat32Array([0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0])
 	COLLISION._recalculate_normals(normal_mesh, bent_positions)
 	var rebuilt_normals: PackedFloat32Array = normal_mesh.normals
-	assert(absf(rebuilt_normals[0]) > 0.1, "Corrected garment normals must follow the displaced surface.")
+	assert(absf(rebuilt_normals[1]) > 0.1, "Corrected garment normals must follow the displaced surface.")
 	assert(absf(rebuilt_normals[2]) < 0.99, "Corrected garment normals must not retain the original flat normal.")
 
 	print("ARA_RUNTIME_GARMENT_COLLISION_OK")
