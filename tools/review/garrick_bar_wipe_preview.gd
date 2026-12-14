@@ -54,14 +54,14 @@ func _run() -> void:
 	var output_absolute := ProjectSettings.globalize_path(FRAME_DIR)
 	DirAccess.make_dir_recursive_absolute(output_absolute)
 
-	controller._interrupted = true
+	_interrupted = true
 	var frame_index := 0
 	for _frame in range(NEUTRAL_FRAME_COUNT):
 		if not await _capture_frame(output_absolute, frame_index):
 			return
 		frame_index += 1
 
-	controller._interrupted = false
+	_interrupted = false
 	var choreography_started := false
 	var transition_frames := 0
 	var first_target_delta := 0.0
@@ -98,7 +98,7 @@ func _run() -> void:
 		min_target_x = minf(min_target_x, target_position.x)
 		max_target_x = maxf(max_target_x, target_position.x)
 
-	controller._interrupted = true
+	_interrupted = true
 	for _frame in range(NEUTRAL_OUTRO_FRAME_COUNT):
 		if not await _capture_frame(output_absolute, frame_index):
 			return
