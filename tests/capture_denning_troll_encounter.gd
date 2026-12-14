@@ -97,7 +97,8 @@ func _run_capture() -> void:
 			continue
 		tavern = game.get("tavern") as Node
 		campaign_simulation = game.get("simulation") as WorldSimulation
-		stream = game.get_node_or_null("CampaignTerrainStream")
+		if tavern != null:
+			stream = tavern.get_node_or_null("Campaign2RegionalWorldRuntime")
 		if stream != null:
 			troll_runtime = stream.get("druid_grove_actor_runtime") as Campaign2DenningTrollRuntime
 		if troll_runtime != null:
