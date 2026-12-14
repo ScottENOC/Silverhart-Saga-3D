@@ -256,18 +256,20 @@ func _test_character_portrait_renderer() -> void:
 	# Headless CI may not emit frame_post_draw for an isolated SubViewport.
 	# The renderer's configuration, texture, camera and live-update contract are
 	# asserted above; don't block this SceneTree test on a GPU draw completion.
-	# Stop the isolated viewport before tearing down its duplicated meshes. The
-	# headless dummy renderer can otherwise query a surface material while the
-	# SubViewport is being destroyed and emit a fatal null-material engine error.
+	# Stop rendering, detach the duplicated actor from the viewport world, and
+	# let that actor be destroyed while the viewport is still alive. Destroying
+	# the viewport and its live render-world resources in one recursive free()
+	# can make Godot's dummy renderer query a surface after its material is gone.
 	if renderer._viewport != null:
 		renderer._viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	# Let the SceneTree process the disabled viewport before destroying its
-	# SubViewport. The dummy renderer can still have a pending surface query
-	# from the last UPDATE_ONCE request; freeing in the same frame races that
-	# query against material teardown.
+	if renderer._portrait_model != null and is_instance_valid(renderer._portrait_model):
+		if renderer._portrait_model.get_parent() != null:
+			renderer._portrait_model.get_parent().remove_child(renderer._portrait_model)
+		renderer._portrait_model.queue_free()
+		renderer._portrait_model = null
 	await process_frame
-	renderer.free()
 	source.free()
+	renderer.free()
 	await process_frame
 
 
