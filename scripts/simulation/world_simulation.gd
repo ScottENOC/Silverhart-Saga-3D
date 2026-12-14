@@ -248,9 +248,10 @@ func register_character(state: CharacterState) -> void:
     if characters.has(state.id):
         push_error("Duplicate character ID: %s" % state.id)
         return
-    if occupied_hexes.has(state.axial):
-        push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
-        return
+    for occupied_hex in state.occupied_hexes_at(state.axial):
+        if occupied_hexes.has(occupied_hex):
+            push_error("Cannot register %s: footprint hex %s is already occupied." % [state.id, occupied_hex])
+            return
     state.sync_skill_effects()
     ensure_npc_garments(state)
     # A combatant who enters an encounter after it has started joins with a
@@ -258,11 +259,26 @@ func register_character(state: CharacterState) -> void:
     if is_in_combat and state.side != "neutral" and not state.combat_dormant:
         state.time_points = ActionEconomy.COMBAT_TURN_READY_TP
     characters[state.id] = state
-    occupied_hexes[state.axial] = state.id
+    _claim_character_occupancy(state, state.axial)
     if state.id == player_character_id or state.side == "player":
         if not party_member_ids.has(state.id):
             party_member_ids.append(state.id)
     _attach_character_lifecycle(state)
+
+
+func _claim_character_occupancy(state: CharacterState, anchor: Vector2i) -> void:
+    if state == null or not state.mounted_animal_id.is_empty():
+        return
+    for occupied_hex in state.occupied_hexes_at(anchor):
+        occupied_hexes[occupied_hex] = state.id
+
+
+func _release_character_occupancy(state: CharacterState, anchor: Vector2i) -> void:
+    if state == null or not state.mounted_animal_id.is_empty():
+        return
+    for occupied_hex in state.occupied_hexes_at(anchor):
+        if String(occupied_hexes.get(occupied_hex, "")) == state.id:
+            occupied_hexes.erase(occupied_hex)
 
 
 ## Replace or add a batch of restored states while preserving registry ownership.
@@ -293,9 +309,10 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
         # A mounted rider shares the mount's hex and must not reserve it twice.
         if not state.mounted_animal_id.is_empty():
             continue
-        if rebuilt_occupancy.has(state.axial):
-            return false
-        rebuilt_occupancy[state.axial] = state.id
+        for occupied_hex in state.occupied_hexes_at(state.axial):
+            if rebuilt_occupancy.has(occupied_hex):
+                return false
+            rebuilt_occupancy[occupied_hex] = state.id
 
     for character_id_value in replacement_ids.keys():
         var character_id := String(character_id_value)
@@ -321,8 +338,7 @@ func unregister_character(character_id: String) -> bool:
         return false
     _detach_character_lifecycle(state)
     characters.erase(character_id)
-    if String(occupied_hexes.get(state.axial, "")) == character_id:
-        occupied_hexes.erase(state.axial)
+    _release_character_occupancy(state, state.axial)
     party_member_ids.erase(character_id)
     return true
 
@@ -673,14 +689,20 @@ func are_characters_within_hex_range(first_character_id: String, second_characte
 ## Move a character between connected building floors without spending movement TP.
 func relocate_character(character_id: String, destination: Vector2i) -> bool:
     var state := get_character(character_id)
-    if state == null or not map_data.is_walkable(destination) or occupied_hexes.has(destination):
+    if state == null:
         return false
+    for occupied_hex in state.occupied_hexes_at(destination):
+        if not map_data.is_walkable(occupied_hex):
+            return false
+        var occupant_id := String(occupied_hexes.get(occupied_hex, ""))
+        if not occupant_id.is_empty() and occupant_id != character_id:
+            return false
     var origin := state.axial
     if origin == destination:
         return true
-    occupied_hexes.erase(origin)
+    _release_character_occupancy(state, origin)
     state.axial = destination
-    occupied_hexes[destination] = character_id
+    _claim_character_occupancy(state, destination)
     character_moved.emit(character_id, origin, destination)
     return true
 
@@ -2511,6 +2533,15 @@ func _can_move_to(state: CharacterState, destination: Vector2i) -> bool:
         return false
     if HexGrid.distance(state.axial, destination) != 1:
         return false
+    if not state.footprint_offsets.is_empty():
+        for target_hex in state.occupied_hexes_at(destination):
+            var origin_hex := state.axial + (target_hex - destination)
+            if map_data.is_edge_blocked(origin_hex, target_hex) or not map_data.is_walkable(target_hex):
+                return false
+            var occupant_id := String(occupied_hexes.get(target_hex, ""))
+            if not occupant_id.is_empty() and occupant_id != state.id:
+                return false
+        return true
     if map_data.is_edge_blocked(state.axial, destination):
         return false
     if not map_data.is_walkable(destination):
@@ -2526,7 +2557,7 @@ func _can_move_to(state: CharacterState, destination: Vector2i) -> bool:
     return true
 
 func _can_pass_through_character(mover: CharacterState, occupant: CharacterState) -> bool:
-    if mover == null or occupant == null:
+    if mover == null or occupant == null or not occupant.footprint_offsets.is_empty():
         return false
     if occupant.impassable_to_player and mover.side != "enemy":
         return false
@@ -2535,7 +2566,7 @@ func _can_pass_through_character(mover: CharacterState, occupant: CharacterState
     return true
 
 func _find_npc_sidestep_hex(occupant: CharacterState, mover_origin: Vector2i) -> Vector2i:
-    if occupant == null:
+    if occupant == null or not occupant.footprint_offsets.is_empty():
         return Vector2i(999999, 999999)
     var candidates := HexGrid.neighbors(occupant.axial)
     candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
@@ -2561,14 +2592,14 @@ func _commit_move(state: CharacterState, destination: Vector2i) -> void:
         var sidestep := _find_npc_sidestep_hex(occupant, origin)
         if occupant != null and sidestep != Vector2i(999999, 999999):
             var occupant_origin := occupant.axial
-            occupied_hexes.erase(occupant_origin)
+            _release_character_occupancy(occupant, occupant_origin)
             occupant.axial = sidestep
-            occupied_hexes[sidestep] = occupant.id
+            _claim_character_occupancy(occupant, sidestep)
             character_moved.emit(occupant.id, occupant_origin, sidestep)
     ensure_resource_at(destination)
-    occupied_hexes.erase(origin)
+    _release_character_occupancy(state, origin)
     state.axial = destination
-    occupied_hexes[destination] = state.id
+    _claim_character_occupancy(state, destination)
     if not state.mounted_by_id.is_empty():
         var mounted_rider := get_character(state.mounted_by_id)
         if mounted_rider != null and mounted_rider.mounted_animal_id == state.id:
@@ -2651,14 +2682,18 @@ func load_dict(data: Dictionary) -> void:
         var state := CharacterState.from_dict(saved_characters[character_id])
         if state.id.is_empty():
             state.id = String(character_id)
+        if state.mounted_animal_id.is_empty():
+            var overlaps_existing := false
+            for occupied_hex in state.occupied_hexes_at(state.axial):
+                if occupied_hexes.has(occupied_hex):
+                    overlaps_existing = true
+                    break
+            if overlaps_existing:
+                push_error("Save contains overlapping character footprint for %s." % state.id)
+                continue
         characters[state.id] = state
         # Mounted riders share their mount's hex and do not reserve a second cell.
-        if state.mounted_animal_id.is_empty():
-            if occupied_hexes.has(state.axial):
-                push_error("Save contains overlapping characters at %s." % state.axial)
-                characters.erase(state.id)
-                continue
-            occupied_hexes[state.axial] = state.id
+        _claim_character_occupancy(state, state.axial)
     # Validate reciprocal links after every character has been restored.
     for value in characters.values():
         var state := value as CharacterState
