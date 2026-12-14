@@ -384,8 +384,8 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 		var mid_a := top.lerp(shoulder, 0.5)
 		var mid_b := shoulder.lerp(back_anchor, 0.5)
 		var keys: Array[Vector3] = [top, mid_a, shoulder, mid_b, back_anchor]
-		var line := AraRuntimeBikiniTopGeometry._spline(keys, 12)
-		line = AraRuntimeBikiniTopGeometry._lay_on(skin_points, skin_normals, line, 0.3 * CM, 8)
+		var line := AraRuntimeBikiniTopGeometry._spline(keys, 32)
+		line = AraRuntimeBikiniTopGeometry._lay_on(skin_points, skin_normals, line, 0.3 * CM, 16)
 		var strap_normals: Array[Vector3] = []
 		for point in line:
 			var nearest_index := AraRuntimeBikiniTopGeometry._nearest_skin(skin_points, skin_normals, point, 0)
