@@ -107,10 +107,8 @@ static func _find_footprint_path(map_data: HexMapData, occupied_hexes: Dictionar
 					break
 				var occupant_id := String(occupied_hexes.get(target_hex, ""))
 				if not occupant_id.is_empty() and occupant_id != state.id:
-					var occupant := characters.get(occupant_id) as CharacterState
-					if not _can_pass_through(state, occupant, combat_active):
-						blocked = true
-						break
+					blocked = true
+					break
 				var cell_cost := MovementRules.step_cost(map_data, origin_hex, target_hex, state)
 				if is_inf(cell_cost):
 					blocked = true
