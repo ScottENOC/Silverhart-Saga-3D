@@ -146,27 +146,53 @@ func play_removal(
 		return _finish_failure("cancelled while pulling briefs down")
 	_set_stage("pull_down")
 
-	# Ask the existing foot layer to step one foot at a time. Some character GLBs
-	# do not expose a complete bilateral leg rig; in that case keep the arm/garment
-	# choreography and report the limitation rather than failing the whole action.
+	# Lower the actual detached garment to floor level and leave it there while
+	# Wren steps clear. This is deliberately not a sideways hand-to-bag shortcut.
+	var floor_position := actor.global_position + actor.global_basis * Vector3(0.0, 0.035, 0.28)
+	await _animate_pivot_and_hands(floor_position, 0.55 * scale, 0.0)
+	_pose.call("release_grip", &"right")
+	_pose.call("release_grip", &"left")
+	_pose.call("stop_reach", &"right")
+	_pose.call("stop_reach", &"left")
+	await _wait(0.25 * scale)
+	_set_stage("briefs_on_floor")
+
+	# Use the existing bilateral leg IK. Both feet are planted first; then each
+	# ankle follows a lifted swing arc forward, one at a time, over the briefs.
 	var capabilities: Dictionary = _pose.call("capabilities")
-	if bool(capabilities.get("feet", false)):
-		var right_foot := actor.global_transform * Vector3(0.15, 0.0, 0.24)
-		var left_foot := actor.global_transform * Vector3(-0.15, 0.0, 0.24)
-		_pose.call("plant_foot", &"left")
-		_pose.call("step_foot", &"right", right_foot, 0.38 * scale)
-		await _wait(0.42 * scale)
-		_pose.call("step_foot", &"left", left_foot, 0.38 * scale)
-		await _wait(0.42 * scale)
-		_result["stepping"] = "bilateral_foot_layer"
-	else:
-		_result["stepping"] = "unavailable_on_actor_rig"
-		await _wait(0.35 * scale)
+	if not bool(capabilities.get("legs", false)) or not bool(capabilities.get("feet", false)):
+		return _finish_failure("Wren's live skeleton has no usable bilateral leg IK: " + str(capabilities))
+	for side in [&"left", &"right"]:
+		var planted: Dictionary = _pose.call("plant_foot", side)
+		if not bool(planted.get("ok", false)):
+			return _finish_failure("could not plant %s foot: %s" % [side, str(planted)])
+	var right_foot := actor.global_position + actor.global_basis * Vector3(0.17, 0.0, 0.48)
+	var right_step: Dictionary = _pose.call("step_foot", &"right", right_foot, 0.58 * scale, actor.global_basis * Vector3.FORWARD, 0.14)
+	if not bool(right_step.get("ok", false)):
+		return _finish_failure("right foot could not step out: " + str(right_step))
+	await _wait(0.68 * scale)
+	var right_result: Dictionary = _pose.get("foot_layer").call("result", &"right")
+	if not bool(right_result.get("valid", false)):
+		return _finish_failure("right foot IK failed during swing: " + str(right_result))
+	var left_foot := actor.global_position + actor.global_basis * Vector3(-0.17, 0.0, 0.48)
+	var left_step: Dictionary = _pose.call("step_foot", &"left", left_foot, 0.58 * scale, actor.global_basis * Vector3.FORWARD, 0.14)
+	if not bool(left_step.get("ok", false)):
+		return _finish_failure("left foot could not step out: " + str(left_step))
+	await _wait(0.68 * scale)
+	var left_result: Dictionary = _pose.get("foot_layer").call("result", &"left")
+	if not bool(left_result.get("valid", false)):
+		return _finish_failure("left foot IK failed during swing: " + str(left_result))
+	_pose.call("release_foot", &"right")
+	_pose.call("release_foot", &"left")
+	_result["stepping"] = "bilateral_ik_with_lifted_swing"
 	_set_stage("step_out")
 
-	# Hands carry the garment to the open top of the temporary backpack.
+	# Bend forward and reach down together. The torso lean and both arm goals
+	# overlap in time while the detached garment is carried into the backpack.
+	_pose.call("lean", 26.0, 0.0, 0.0)
 	var bag_target := _backpack.global_position + Vector3.UP * 0.48
-	await _animate_pivot_and_hands(bag_target, 0.85 * scale, 0.0)
+	await _animate_pivot_and_hands(bag_target, 1.05 * scale, 0.02)
+	_pose.call("lean", 0.0, 0.0, 0.0)
 	if _cancel_requested:
 		return _finish_failure("cancelled while stowing briefs")
 	_set_stage("stow_in_backpack")
