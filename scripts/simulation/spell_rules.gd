@@ -128,7 +128,8 @@ static func validate_prepared_spell(caster: CharacterState, prepared: PreparedSp
         return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "target_bonus"}
     if int(modifiers.get("target_bonus", 0)) > 0:
         return {"ok": false, "reason": "spell_variant_effect_not_implemented"}
-    if not limits.get("speed_options", ["default"]).has(String(modifiers.get("speed", "default"))):
+    var speed_options: Array = limits.get("speed_options", ["default"])
+    if not speed_options.has(String(modifiers.get("speed", "default"))):
         return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "speed"}
     if bool(modifiers.get("burst", false)) and not bool(limits.get("burst_available", false)):
         if bool(limits.get("burst_learned_but_unsupported", false)):
@@ -139,10 +140,12 @@ static func validate_prepared_spell(caster: CharacterState, prepared: PreparedSp
     if bool(modifiers.get("touch", false)) and not bool(limits.get("touch_available", false)):
         return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "touch"}
     if spell_id == "summon_animal":
-        if not limits.get("summon_choices", ["wolf"]).has(String(modifiers.get("summon_id", "wolf"))):
+        var summon_choices: Array = limits.get("summon_choices", ["wolf"])
+        if not summon_choices.has(String(modifiers.get("summon_id", "wolf"))):
             return {"ok": false, "reason": "summon_choice_not_learned"}
     if spell_id == "calm_animal":
-        if not limits.get("calm_modes", []).has(String(modifiers.get("calm_mode", "stay"))):
+        var calm_modes: Array = limits.get("calm_modes", [])
+        if not calm_modes.has(String(modifiers.get("calm_mode", "stay"))):
             return {"ok": false, "reason": "invalid_calm_mode"}
     var variant := compute_variant(spell_id, modifiers, caster.skills)
     if not bool(variant.get("ok", false)):
