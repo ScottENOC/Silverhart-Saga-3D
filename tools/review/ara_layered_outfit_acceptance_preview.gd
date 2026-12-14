@@ -216,7 +216,6 @@ func _fail(message: String) -> void:
 ## vertices, sampled in narrow vertical bands across the hip/seat region.
 func _measure_side_profile_pixels() -> Dictionary:
 	var bounds := _world_bounds(actor.model_root)
-	var image_height := float(root.size.y)
 	var band_count := 28
 	var lower_fraction := 0.38
 	var upper_fraction := 0.72
