@@ -454,6 +454,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var visible_garments: Array[String] = []
 	var garment_appearances: Dictionary = {}
 	var garment_render_priorities: Dictionary = {}
+	var has_under_bottom := false
+	var under_bottom_appearance: Dictionary = {}
 	var weapon_id := ""
 	var offhand_id := ""
 	var helmet_id := ""
@@ -465,6 +467,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not item is Dictionary:
 			continue
 		var item_id := _safe_text(item.get("id", ""))
+		if slot == "underBottom":
+			has_under_bottom = true
+			var under_bottom_value: Variant = item.get("garment_appearance", {})
+			under_bottom_appearance = under_bottom_value.duplicate(true) if under_bottom_value is Dictionary else {}
 		var garment_visual := _safe_text(item.get("garment_visual", ""))
 		if not garment_visual.is_empty():
 			var garment_id := _garment_asset_id(garment_visual)
@@ -512,7 +518,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			# lower-body layers. Briefs take precedence when present; otherwise use
 			# the outer trousers/shorts fabric setting. Wearing both never applies
 			# the blend shape twice.
-			var has_briefs := visible_garments.has("bikini_bottom")
+			# The equipment slot, not a particular visual ID, defines briefs.
+			# This covers classic, lace, fishnet and future underBottom variants.
+			var has_briefs := has_under_bottom
 			var has_pants := false
 			var pants_appearance: Dictionary = {}
 			for pants_id in ["pants", "trousers", "shorts", "fatigue_pants"]:
@@ -522,11 +530,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					if candidate is Dictionary and not candidate.is_empty():
 						pants_appearance = candidate
 						break
-			var briefs: Variant = garment_appearances.get("bikini_bottom", {})
-			var briefs_fit: Dictionary = briefs.get("fit_sliders", {}) if briefs is Dictionary else {}
+			var briefs: Dictionary = under_bottom_appearance
+			var briefs_fit: Dictionary = briefs.get("fit_sliders", {})
 			var pants_fit: Dictionary = pants_appearance.get("fit_sliders", {})
 			var tension := 0.6
-			if has_briefs and briefs is Dictionary:
+			if has_briefs:
 				tension = float(briefs_fit.get("fabric_tension", briefs.get("fabric_tension", 0.6)))
 			elif has_pants:
 				tension = float(pants_fit.get("fabric_tension", pants_appearance.get("fabric_tension", pants_appearance.get("elasticity", 0.6))))
