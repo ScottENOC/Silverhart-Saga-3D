@@ -6,8 +6,11 @@ on:
       - "data/world/campaign2_settlement_layouts.json"
       - "data/world/campaign2_multistory_locations.json"
       - "data/campaign/campaign2_named_npc_placements.json"
+      - "data/campaign/campaign2_household_residences.json"
+      - "docs/campaign2_household_residence_register.md"
       - "tools/campaign2_npc_housing_audit.py"
       - "tests/test_campaign2_npc_housing_audit.py"
+      - "tests/test_campaign2_household_residence_register.py"
       - "scripts/simulation/campaign_dwelling_state.gd"
       - "scripts/campaign/campaign_simulation_snapshot_builder.gd"
       - "scripts/campaign/campaign_simulation_snapshot_restorer.gd"
@@ -31,6 +34,8 @@ jobs:
           python-version: "3.12"
       - name: Test NPC housing audit
         run: python -m unittest discover -s tests -p "test_campaign2_npc_housing_audit.py"
+      - name: Test household residence register contract
+        run: python -m unittest discover -s tests -p "test_campaign2_household_residence_register.py"
       - name: Generate authored NPC housing report
         run: |
           python tools/campaign2_npc_housing_audit.py \
