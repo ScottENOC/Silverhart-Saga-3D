@@ -1,0 +1,42 @@
+name: Campaign 2 NPC housing audit
+
+on:
+  pull_request:
+    paths:
+      - "data/world/campaign2_settlement_layouts.json"
+      - "data/world/campaign2_multistory_locations.json"
+      - "data/campaign/campaign2_named_npc_placements.json"
+      - "tools/campaign2_npc_housing_audit.py"
+      - "tests/test_campaign2_npc_housing_audit.py"
+      - "scripts/simulation/campaign_dwelling_state.gd"
+      - "scripts/campaign/campaign_simulation_snapshot_builder.gd"
+      - "scripts/campaign/campaign_simulation_snapshot_restorer.gd"
+      - "scripts/save/campaign_save_schema.gd"
+      - "tests/test_campaign_dwelling_state.gd"
+      - ".github/workflows/campaign2-npc-housing-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npc-housing-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Silverhart Saga
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test NPC housing audit
+        run: python -m unittest discover -s tests -p "test_campaign2_npc_housing_audit.py"
+      - name: Generate authored NPC housing report
+        run: |
+          python tools/campaign2_npc_housing_audit.py \
+            --json-out artifacts/campaign2_npc_housing_audit.json
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: campaign2-npc-housing-audit
+          path: artifacts/campaign2_npc_housing_audit.json
