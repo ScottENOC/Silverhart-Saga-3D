@@ -26,7 +26,6 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		var region := int(body.regions[vertex])
 		if region in [BODY.REGION_TORSO, BODY.REGION_HIPS, BODY.REGION_UPPERLEG, BODY.REGION_LOWERLEG]:
 			trunk_points.append(body.p(vertex))
-	trunk_points.append_array(body.layered_fit_points)
 	if trunk_points.size() < 3:
 		return _failure("Live Ara body has insufficient trunk and leg surface points.")
 
@@ -58,11 +57,16 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		# Sleeve-bearing patterns use the upper-arm surface to carry the yoke into
 		# the independently lofted sleeve caps.
 		var ring_points: Array[Vector3] = upper_yoke_points if has_sleeves and progress <= shoulder_transition else trunk_points
-		var ring := _adaptive_ring(ring_points, Vector3(0.0, y, float(body.landmarks.torso_z)), {
+		var ring_origin := Vector3(0.0, y, float(body.landmarks.torso_z))
+		# Fit the wearer first, then include only prior-garment triangles that
+		# actually intersect this horizontal ring. A broad point slab can pull
+		# the shirt outward with trouser vertices from above/below the waist.
+		var body_ring := _adaptive_ring(ring_points, ring_origin, {
 			"samples": RING_SAMPLES,
 			"offset": offset,
 			"slab": 0.16
 		})
+		var ring := _fit_over_layered_section(body, body_ring, y, ring_origin, offset)
 		if ring.is_empty():
 			return _failure("Could not construct torso ring %d/%d at y=%.4f." % [row, ring_count, y])
 		_apply_hem_shape(ring, progress, params, Vector3(0.0, y, float(body.landmarks.torso_z)) )
@@ -108,6 +112,38 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		"builder": "native Ara body-derived shoulder-yoke and ring loft"
 	}
 
+
+## Expand a body-derived ring only to the exact horizontal cross-section of
+## previously generated garments. Vertices in a broad vertical slab can
+## otherwise inflate the shirt circumference even when they are not at this y.
+static func _fit_over_layered_section(
+	body: AraRuntimeBody,
+	body_ring: Array[Vector3],
+	y: float,
+	origin: Vector3,
+	offset: float
+) -> Array[Vector3]:
+	if body_ring.size() < 3 or body.layered_fit_triangles.is_empty():
+		return body_ring
+	var section_points: Array[Vector3] = body_ring.duplicate()
+	for triangle_data in body.layered_fit_triangles:
+		var triangle: PackedVector3Array = triangle_data.get("points", PackedVector3Array())
+		if triangle.size() != 3:
+			continue
+		for edge in range(3):
+			var a: Vector3 = triangle[edge]
+			var b: Vector3 = triangle[(edge + 1) % 3]
+			var da := a.y - y
+			var db := b.y - y
+			if absf(da) <= 0.00001:
+				section_points.append(a)
+			if da * db < -0.0000001:
+				section_points.append(a.lerp(b, da / (da - db)))
+	return RING.hull_ring(section_points, {"origin": origin, "normal": Vector3.UP}, {
+		"samples": RING_SAMPLES,
+		"offset": offset,
+		"slab": 0.002
+	})
 
 static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictionary:
 	var parts: Array = []
