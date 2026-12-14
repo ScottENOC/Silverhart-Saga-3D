@@ -10,6 +10,7 @@ const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allo
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
+const PROCEDURAL_NPC_PROFILES = preload("res://scripts/simulation/procedural_npc_profile_factory.gd")
 const NPC_PROFILES_PATH := "res://data/characters/hollowmere_npcs.json"
 const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
@@ -42,8 +43,16 @@ func _run() -> void:
 		_fail("Hollowmere starting loadouts are missing or invalid.")
 		return
 	var starting_loadouts: Dictionary = loadouts.get("characters", {})
+	var bake_profiles: Array = profiles.get("characters", []).duplicate(true)
+	var has_old_mac := false
+	for profile_value in bake_profiles:
+		if profile_value is Dictionary and String(profile_value.get("game_id", profile_value.get("id", ""))) == "old_mac":
+			has_old_mac = true
+			break
+	if not has_old_mac:
+		bake_profiles.append(_old_mac_profile())
 	var failures: Array[String] = []
-	for profile_value in profiles.get("characters", []):
+	for profile_value in bake_profiles:
 		if not profile_value is Dictionary:
 			continue
 		var profile: Dictionary = profile_value
@@ -93,6 +102,17 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		actor.queue_free()
 		await process_frame
 		return _failure("Could not configure production actor from " + model_path)
+	# Shared generic bodies must receive the same authored profile and deterministic
+	# male anatomy scaling as the live CampaignCharacterActorFactory path.
+	if model_path in [ACTOR_FACTORY.PLAYER_MALE_ASSET, ACTOR_FACTORY.PLAYER_FEMALE_ASSET]:
+		actor.apply_npc_parameters(params)
+		if body_variant == "male":
+			var variation_seed := str(params.get("seed", character_id))
+			var generated_size: Dictionary = ACTOR_FACTORY._male_anatomy_scales_for_id(variation_seed)
+			actor.apply_male_anatomy_size(
+				float(generated_size.get("length_scale", 1.0)),
+				float(generated_size.get("girth_scale", 1.0))
+			)
 	await process_frame
 	var configure_ms := float(Time.get_ticks_usec() - configure_started_usec) / 1000.0
 
@@ -226,6 +246,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"body_asset": model_path,
 		"body_sha256": FileAccess.get_sha256(model_path),
 		"body_shape_signature": actor.body_shape_signature,
+		"body_appearance_signature": String(actor.model_root.get_meta("ara_npc_body_appearance_signature", "")),
 		"garments": garment_manifest,
 		"generator": "AraRuntimeGarmentGenerator"
 	}
@@ -280,6 +301,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"body": model_path,
 		"garments": garment_manifest.keys(),
 		"runtime_fallback_garments": deferred_garments,
+		"runtime_fallback_errors": _errors_for_garments(generated.get("errors", {}), deferred_garments),
 		"mesh_parts": character_mesh_parts,
 		"generation_ms": generation_ms,
 		"configure_ms": configure_ms,
@@ -308,3 +330,34 @@ func _failure(message: String) -> Dictionary:
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
+
+
+func _old_mac_profile() -> Dictionary:
+	# Old Mac's source defines his identity, progression and club. His legacy
+	# appearance record and deterministic procedural profile supply his outfit.
+	var profile := PROCEDURAL_NPC_PROFILES.create_profile("old_mac", "Old Mac", "farmer")
+	profile["id"] = "old_mac"
+	profile["game_id"] = "old_mac"
+	profile["name"] = "Old Mac"
+	profile["role"] = "farmer"
+	profile["progression"] = {
+		"race": "human",
+		"class_levels": ["fighter"],
+		"skill_picks": ["health"],
+		"seed": "Hex-crpg:campaign2OldMac"
+	}
+	profile["extra_inventory"] = ["club"]
+	profile["side"] = "neutral"
+	profile["faction_id"] = "silverhart_kingdom"
+	return profile
+
+
+func _errors_for_garments(errors_value: Variant, garment_ids: Array[String]) -> Dictionary:
+	if not errors_value is Dictionary:
+		return {}
+	var errors: Dictionary = errors_value
+	var result: Dictionary = {}
+	for garment_id in garment_ids:
+		if errors.has(garment_id):
+			result[garment_id] = errors[garment_id]
+	return result
