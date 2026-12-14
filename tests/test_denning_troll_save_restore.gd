@@ -17,8 +17,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_test_living_troll_round_trip()
-	_test_defeated_troll_round_trip()
+	await _test_living_troll_round_trip()
+	await _test_defeated_troll_round_trip()
 	if failures > 0:
 		push_error("%d Denning Troll save/restore assertion(s) failed." % failures)
 		quit(1)
@@ -110,7 +110,7 @@ func _test_living_troll_round_trip() -> void:
 	_check(troll != null and troll.tags.has("campaign2_streamed_npc"), "The restored troll must retain its streamed-runtime ownership tag.")
 	var dynamic_ids := DYNAMIC_ACTOR_RESTORER.dynamic_character_ids(snapshot.character_diffs, snapshot.dynamic_campaign_characters, {})
 	_check(not dynamic_ids.has(TROLL_CONTENT.TROLL_ID), "A streamed troll's visual must be recreated by its Denning Troll world runtime, not the generic dynamic actor restorer.")
-	_test_troll_runtime_restores_live_visual(restored)
+	await _test_troll_runtime_restores_live_visual(restored)
 	source.free()
 	restored.free()
 
@@ -127,7 +127,7 @@ func _test_defeated_troll_round_trip() -> void:
 	_check(float(objective.get("progress", 0.0)) == 1.0, "The kill objective must remain complete after loading.")
 	var dynamic_ids := DYNAMIC_ACTOR_RESTORER.dynamic_character_ids(snapshot.character_diffs, snapshot.dynamic_campaign_characters, {})
 	_check(not dynamic_ids.has(TROLL_CONTENT.TROLL_ID), "A defeated streamed troll must remain owned by its world runtime and must not be recreated by the generic actor restorer.")
-	_test_troll_runtime_hides_defeated_visual(restored)
+	await _test_troll_runtime_hides_defeated_visual(restored)
 	source.free()
 	restored.free()
 
