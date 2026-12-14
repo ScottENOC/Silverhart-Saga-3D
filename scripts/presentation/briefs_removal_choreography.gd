@@ -172,7 +172,9 @@ func play_removal(
 	var right_support: Dictionary = _pose.get("foot_layer").call("support_state", &"right")
 	if not bool(right_support.get("active", false)):
 		return _finish_failure("right foot did not establish a planted support anchor: " + str(right_support))
-	var right_forward: Vector3 = right_support.get("forward_world", Vector3.ZERO)
+	var right_forward: Vector3 = _ground_plane_forward(right_support.get("forward_world", Vector3.ZERO))
+	if right_forward.length_squared() <= 1e-8:
+		return _finish_failure("right foot toe direction has no usable ground-plane component")
 	var right_anchor: Vector3 = right_support.get("anchor_world", actor.global_position)
 	var right_foot := right_anchor + right_forward * 0.16
 	var right_step: Dictionary = _pose.call("step_foot", &"right", right_foot, 0.58 * scale, right_forward, 0.10)
@@ -185,7 +187,9 @@ func play_removal(
 	var left_support: Dictionary = _pose.get("foot_layer").call("support_state", &"left")
 	if not bool(left_support.get("active", false)):
 		return _finish_failure("left foot did not establish a planted support anchor: " + str(left_support))
-	var left_forward: Vector3 = left_support.get("forward_world", Vector3.ZERO)
+	var left_forward: Vector3 = _ground_plane_forward(left_support.get("forward_world", Vector3.ZERO))
+	if left_forward.length_squared() <= 1e-8:
+		return _finish_failure("left foot toe direction has no usable ground-plane component")
 	var left_anchor: Vector3 = left_support.get("anchor_world", actor.global_position)
 	var left_foot := left_anchor + left_forward * 0.16
 	var left_step: Dictionary = _pose.call("step_foot", &"left", left_foot, 0.58 * scale, left_forward, 0.10)
@@ -231,6 +235,14 @@ func play_removal(
 	completed.emit(_result.duplicate(true))
 	_running = false
 	return _result.duplicate(true)
+
+
+## The ankle-to-toe vector can slope down with the foot's authored pitch.
+## A step travels along the ground plane; its vertical coordinate stays at the
+## captured ankle height so the IK target does not drift below the leg's reach.
+func _ground_plane_forward(direction: Vector3) -> Vector3:
+	var planar := direction - Vector3.UP * direction.dot(Vector3.UP)
+	return planar.normalized() if planar.length_squared() > 1e-8 else Vector3.ZERO
 
 
 func cancel() -> void:
