@@ -21,6 +21,7 @@ var _actor_model: Node
 var _garment_id := ""
 var _original_visibility: Dictionary = {}
 var _original_stowed: Dictionary = {}
+var _original_prop_visibility: Dictionary = {}
 var _inventory_commit: Callable
 var _result: Dictionary = {}
 
@@ -86,13 +87,14 @@ func play_removal(
 
 	# Temporarily hide hand equipment while retaining its exact prior stowed state.
 	var slots: Array = options.get("hand_prop_slots", ["weapon", "offhand"])
-	var stowed: Dictionary = actor.get("equipment_stowed")
-	if stowed is Dictionary:
+	var props: Dictionary = actor.get("equipment_attachments")
+	if props is Dictionary:
 		for slot_value in slots:
 			var slot := String(slot_value)
-			_original_stowed[slot] = bool(stowed.get(slot, false))
-			if actor.has_method("set_equipment_stowed"):
-				actor.call("set_equipment_stowed", slot, true)
+			var prop: Variant = props.get(slot)
+			if prop is Node3D and is_instance_valid(prop):
+				_original_prop_visibility[slot] = prop.visible
+				prop.visible = false
 
 	# Bake each skinned mesh in its current animated pose. The baked ArrayMesh has
 	# no live skin dependency, so it can safely follow the hand-held pivot.
@@ -104,13 +106,13 @@ func play_removal(
 		var detached := MeshInstance3D.new()
 		detached.name = "Detached_" + garment_id
 		detached.mesh = baked
-		detached.global_transform = source_mesh.global_transform
 		for surface in range(baked.get_surface_count()):
 			var material := source_mesh.get_active_material(surface)
 			if material != null:
 				detached.set_surface_override_material(surface, material.duplicate())
-		_detached_meshes.append(detached)
 		source_mesh.get_parent().add_child(detached)
+		detached.global_transform = source_mesh.global_transform
+		_detached_meshes.append(detached)
 		source_mesh.visible = false
 
 	_detached_pivot = Node3D.new()
@@ -274,15 +276,20 @@ func _cleanup(committed: bool) -> void:
 	if _backpack != null and is_instance_valid(_backpack):
 		_backpack.queue_free()
 	_backpack = null
-	if not committed:
-		for instance in _actor.get("garment_attachments").get(_garment_id, []):
-			if is_instance_valid(instance):
-				instance.visible = bool(_original_visibility.get(instance.get_instance_id(), true))
-	if is_instance_valid(_actor) and _actor.has_method("set_equipment_stowed"):
-		for slot in _original_stowed:
-			_actor.call("set_equipment_stowed", slot, bool(_original_stowed[slot]))
+	if is_instance_valid(_actor):
+		if not committed:
+			var garment_map: Dictionary = _actor.get("garment_attachments")
+			for instance in garment_map.get(_garment_id, []):
+				if is_instance_valid(instance):
+					instance.visible = bool(_original_visibility.get(instance.get_instance_id(), true))
+		var props: Dictionary = _actor.get("equipment_attachments")
+		for slot in _original_prop_visibility:
+			var prop: Variant = props.get(slot)
+			if prop is Node3D and is_instance_valid(prop):
+				prop.visible = bool(_original_prop_visibility[slot])
 	_original_visibility.clear()
 	_original_stowed.clear()
+	_original_prop_visibility.clear()
 	_inventory_commit = Callable()
 	_actor = null
 	_actor_model = null
