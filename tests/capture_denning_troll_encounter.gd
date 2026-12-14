@@ -83,7 +83,7 @@ func _run_capture() -> void:
 	snapshot.merge(SNAPSHOT_BUILDER.build(simulation, character_diffs, {}, "player", 0, "", {}), true)
 	simulation.free()
 
-	SaveManager.set_pending_load(snapshot)
+	root.get_node("SaveManager").set_pending_load(snapshot)
 	var change_error := change_scene_to_file("res://scenes/main.tscn")
 	if change_error != OK:
 		_fail("Could not launch the real campaign scene: %s" % change_error)
