@@ -107,6 +107,17 @@ func _run_capture() -> void:
 			break
 
 	_check(game != null and tavern != null and campaign_simulation != null, "The real campaign scene must finish loading.")
+	if troll_actor == null:
+		print("[DenningTrollCapture] tavern=%s stream=%s runtime=%s characters=%s" % [
+			str(tavern != null),
+			str(stream != null),
+			str(troll_runtime != null),
+			str(campaign_simulation.characters.keys() if campaign_simulation != null else [])
+		])
+		if stream != null:
+			print("[DenningTrollCapture] streamed chunks=%s" % [stream.get("chunk_nodes").keys()])
+		if troll_runtime != null:
+			print("[DenningTrollCapture] runtime actor ids=%s" % [troll_runtime.actors_by_id.keys()])
 	_check(troll_actor != null and troll_actor.model_root != null, "The live campaign stream must instantiate the Ara troll model.")
 	_check(troll_actor != null and troll_actor.visible, "The Ara troll must be visible in the live campaign world.")
 	_check(troll_actor != null and troll_actor.animation_player != null and not troll_actor.available_animations().is_empty(), "The in-game troll must expose its imported animation clips.")
