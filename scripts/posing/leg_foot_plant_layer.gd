@@ -84,7 +84,7 @@ func plant(side: StringName) -> Dictionary:
 
 ## Move the planted ankle to a world-space target over duration seconds.
 ## Retargeting starts from the currently interpolated point, avoiding a snap.
-func step_to(side: StringName, target: Variant, duration: float = 0.25, foot_forward: Vector3 = Vector3.ZERO) -> Dictionary:
+func step_to(side: StringName, target: Variant, duration: float = 0.25, foot_forward: Vector3 = Vector3.ZERO, step_height: float = 0.10) -> Dictionary:
 	if not has_leg(side):
 		return _fail("no usable %s leg" % side)
 	if duration < 0.0:
@@ -107,6 +107,7 @@ func step_to(side: StringName, target: Variant, duration: float = 0.25, foot_for
 	entry["getter"] = getter
 	entry["elapsed"] = 0.0
 	entry["duration"] = duration
+	entry["step_height"] = maxf(0.0, step_height)
 	if foot_forward.length_squared() > 1e-8:
 		entry["forward_world"] = foot_forward.normalized()
 	if duration <= 0.0:
@@ -219,7 +220,10 @@ func _current_target(entry: Dictionary) -> Vector3:
 		return entry["target_world"]
 	var t := clampf(float(entry.get("elapsed", 0.0)) / duration, 0.0, 1.0)
 	t = t * t * (3.0 - 2.0 * t)
-	return (entry["from_world"] as Vector3).lerp(entry["target_world"], t)
+	var point: Vector3 = (entry["from_world"] as Vector3).lerp(entry["target_world"], t)
+	# Lift the ankle clear of the floor during the swing phase.
+	point += Vector3.UP * sin(PI * t) * maxf(0.0, float(entry.get("step_height", 0.0)))
+	return point
 
 
 func _make_getter(target: Variant) -> Callable:
