@@ -6,8 +6,8 @@ const WIPE_CONTROLLER := preload("res://scripts/presentation/garrick_bar_wipe_co
 const OUTPUT_DIR := "res://build/garrick-bar-wipe"
 const FRAME_DIR := OUTPUT_DIR + "/frames"
 const STATION := Vector3(1.875, 0.0, -3.248)
-const WIPE_START := Vector3(1.25, 1.38, -4.05)
-const WIPE_END := Vector3(3.75, 1.38, -4.05)
+const WIPE_START := Vector3(1.95, 1.50, -3.65)
+const WIPE_END := Vector3(2.75, 1.50, -3.65)
 const FRAME_COUNT := 192
 
 var stage: Node3D
@@ -32,8 +32,8 @@ func _run() -> void:
 
 	actor = Node3D.new()
 	actor.name = "GarrickHolt"
-	actor.global_position = STATION
 	stage.add_child(actor)
+	actor.global_position = STATION
 	var ara := ARA_ACTOR.new() as AraCharacterActor
 	ara.name = "CharacterModel"
 	actor.add_child(ara)
@@ -51,6 +51,16 @@ func _run() -> void:
 	_create_camera()
 	var output_absolute := ProjectSettings.globalize_path(FRAME_DIR)
 	DirAccess.make_dir_recursive_absolute(output_absolute)
+
+	var choreography_started := false
+	for _frame in range(120):
+		await process_frame
+		if controller.choreography.state() == "playing" and controller.pose_director.reach_layer.is_reaching(&"right"):
+			choreography_started = true
+			break
+	if not choreography_started:
+		_fail("Garrick's live arm reach did not start before the visual capture.")
+		return
 
 	var target_before := controller.wipe_target.global_position
 	await process_frame
@@ -86,6 +96,9 @@ func _run() -> void:
 		"first_target_delta_m": first_target_delta,
 		"max_target_frame_delta_m": max_target_frame_delta,
 		"target_span_m": max_target_x - min_target_x,
+		"bar_top_y": 1.44,
+		"target_height_above_bar_m": WIPE_START.y - 1.44,
+		"choreography_started": choreography_started,
 		"start_position": [WIPE_START.x, WIPE_START.y, WIPE_START.z],
 		"end_position": [WIPE_END.x, WIPE_END.y, WIPE_END.z]
 	}
@@ -133,7 +146,7 @@ func _create_bar() -> void:
 	var bar_mesh := BoxMesh.new()
 	bar_mesh.size = Vector3(2.9, 0.12, 0.75)
 	bar.mesh = bar_mesh
-	bar.position = (WIPE_START + WIPE_END) * 0.5
+	bar.position = Vector3((WIPE_START.x + WIPE_END.x) * 0.5, 1.38, (WIPE_START.z + WIPE_END.z) * 0.5)
 	var bar_material := StandardMaterial3D.new()
 	bar_material.albedo_color = Color("#68452F")
 	bar_material.roughness = 0.82
@@ -145,9 +158,9 @@ func _create_camera() -> void:
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 3.1
-	camera.position = STATION + Vector3(0.0, 1.55, -5.8)
+	camera.position = STATION + Vector3(0.0, 2.0, -5.8)
 	stage.add_child(camera)
-	camera.look_at(STATION + Vector3(0.0, 1.0, -0.2), Vector3.UP)
+	camera.look_at(STATION + Vector3(0.0, 1.2, -0.2), Vector3.UP)
 	camera.make_current()
 
 
