@@ -102,6 +102,10 @@ static func _surface_triangles(body: AraRuntimeBody) -> Array[Dictionary]:
 						"nc": _normal_at(body, ic)
 					})
 		cursor += face_size
+	# Orient prior-layer triangles against the nearest local wearer normal.
+	# A single torso-centre vector reverses the normals on inward-facing limb
+	# surfaces (for example, the inside of a thigh).
+	var body_bins := _build_bins(output)
 	var body_centre := Vector3(
 		0.0,
 		(float(body.landmarks.get("neck_y", 0.0)) + float(body.landmarks.get("hip_y", 0.0))) * 0.5,
@@ -119,10 +123,43 @@ static func _surface_triangles(body: AraRuntimeBody) -> Array[Dictionary]:
 			continue
 		normal = normal.normalized()
 		var centre := (a + b + c) / 3.0
-		if normal.dot(centre - body_centre) < 0.0:
+		var wearer_normal := _nearest_body_normal(centre, body_bins)
+		if wearer_normal.length_squared() > 0.5:
+			if normal.dot(wearer_normal) < 0.0:
+				normal = -normal
+		elif normal.dot(centre - body_centre) < 0.0:
 			normal = -normal
 		output.append({"a": a, "b": b, "c": c, "normal": normal})
 	return output
+
+
+static func _nearest_body_normal(point: Vector3, bins: Dictionary) -> Vector3:
+	var cell := _cell(point)
+	var best_distance_squared := INF
+	var best_normal := Vector3.ZERO
+	for dx in range(-MAX_NEIGHBOUR_CELLS, MAX_NEIGHBOUR_CELLS + 1):
+		for dy in range(-MAX_NEIGHBOUR_CELLS, MAX_NEIGHBOUR_CELLS + 1):
+			for dz in range(-MAX_NEIGHBOUR_CELLS, MAX_NEIGHBOUR_CELLS + 1):
+				var key := Vector3i(cell.x + dx, cell.y + dy, cell.z + dz)
+				for triangle_data in bins.get(key, []):
+					var a: Vector3 = triangle_data.a
+					var b: Vector3 = triangle_data.b
+					var c: Vector3 = triangle_data.c
+					var closest := _closest_point_on_triangle(point, a, b, c)
+					var distance_squared := point.distance_squared_to(closest)
+					if distance_squared >= best_distance_squared:
+						continue
+					var bary := _barycentric(closest, a, b, c)
+					var normal := (
+						triangle_data.na * bary.x
+						+ triangle_data.nb * bary.y
+						+ triangle_data.nc * bary.z
+					).normalized()
+					if normal.length_squared() < 0.5:
+						continue
+					best_distance_squared = distance_squared
+					best_normal = normal
+	return best_normal
 
 
 static func _normal_at(body: AraRuntimeBody, vertex: int) -> Vector3:
