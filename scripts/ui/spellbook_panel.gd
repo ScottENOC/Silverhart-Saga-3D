@@ -41,6 +41,7 @@ static func _default_modifiers() -> Dictionary:
 
 
 func configure(world_simulation: WorldSimulation, requested_character_id: String, initial_feedback: String = "") -> void:
+	name = "SpellbookPanel"
 	simulation = world_simulation
 	character_id = requested_character_id
 	_feedback_message = initial_feedback
@@ -72,6 +73,7 @@ func refresh() -> void:
 	var capacity := SPELL_RULES.prepared_spell_capacity(state)
 	_add_label("Prepared slots: %d / %d" % [state.prepared_spells.size(), capacity])
 	_feedback_label = Label.new()
+	_feedback_label.name = "SpellbookFeedback"
 	_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_feedback_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_feedback_label.add_theme_color_override("font_color", Color("#d9c28c"))
@@ -115,6 +117,7 @@ func _build_builder(state: CharacterState, capacity: int) -> void:
 	base_label.custom_minimum_size.x = 94.0
 	base_row.add_child(base_label)
 	_base_selector = OptionButton.new()
+	_base_selector.name = "SpellBaseSelector"
 	_base_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for spell_id in known_ids:
 		var base := SPELL_RULES.get_base_spell(spell_id)
@@ -157,6 +160,7 @@ func _build_builder(state: CharacterState, capacity: int) -> void:
 	_builder_preview.add_theme_color_override("font_color", Color("#d7d1c5"))
 	add_child(_builder_preview)
 	_save_button = Button.new()
+	_save_button.name = "PrepareSpellButton"
 	_save_button.text = "Prepare spell"
 	_save_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_save_button.pressed.connect(_save_prepared_spell)
@@ -170,6 +174,7 @@ func _build_prepared_section(state: CharacterState) -> void:
 		_add_label("No spells prepared. Build a spell above, then prepare it here.")
 		return
 	_prepared_selector = OptionButton.new()
+	_prepared_selector.name = "PreparedSpellSelector"
 	_prepared_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for index in range(state.prepared_spells.size()):
 		var prepared := PREPARED_SPELL.from_dict(state.prepared_spells[index])
@@ -204,12 +209,14 @@ func _build_prepared_section(state: CharacterState) -> void:
 	var actions := HBoxContainer.new()
 	add_child(actions)
 	_cast_button = Button.new()
+	_cast_button.name = "CastSpellButton"
 	_cast_button.text = "Cast selected spell"
 	_cast_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cast_button.disabled = not bool(validation.get("ok", false)) or not _can_manage_spells(state) or not _can_cast_now(state) or _target_selector == null or _target_selector.item_count == 0
 	_cast_button.pressed.connect(_cast_selected_spell)
 	actions.add_child(_cast_button)
 	_unprepare_button = Button.new()
+	_unprepare_button.name = "UnprepareSpellButton"
 	_unprepare_button.text = "Unprepare"
 	_unprepare_button.disabled = not _can_manage_spells(state)
 	_unprepare_button.pressed.connect(_unprepare_selected_spell)
@@ -225,6 +232,7 @@ func _build_target_selector(state: CharacterState, prepared: PreparedSpell, vari
 	label.custom_minimum_size.x = 94.0
 	row.add_child(label)
 	_target_selector = OptionButton.new()
+	_target_selector.name = "SpellTargetSelector"
 	_target_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for entry in options:
 		_target_selector.add_item(String(entry.get("label", "Target")))
@@ -339,7 +347,7 @@ func _cast_selected_spell() -> void:
 
 
 func _can_manage_spells(state: CharacterState) -> bool:
-	return simulation != null and simulation.get_party_member_ids().has(state.id)
+	return state != null and state.progression_mode in ["player", "companion"]
 
 
 func _can_cast_now(state: CharacterState) -> bool:
