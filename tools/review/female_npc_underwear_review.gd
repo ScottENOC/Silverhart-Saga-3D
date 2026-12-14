@@ -64,38 +64,54 @@ func _run() -> void:
 			_fail("Production AraCharacterActor is missing for " + display_name)
 			return
 
+		var lower_body: Dictionary = {}
+		for slot_value in state.equipped_item_data.keys():
+			var slot := String(slot_value)
+			var item: Variant = state.equipped_item_data[slot_value]
+			if not item is Dictionary or item.is_empty():
+				continue
+			var visual := String(item.get("garment_visual", item.get("id", "")))
+			if slot.to_lower().contains("bottom") or visual in ["wrapper_knee", "wrapper_long"]:
+				lower_body[slot] = item.duplicate(true)
+
 		var underwear: Dictionary = {}
 		for slot in ["underTop", "underBottom"]:
 			var item: Variant = state.equipped_item_data.get(slot, {})
 			if item is Dictionary and not item.is_empty():
 				underwear[slot] = item.duplicate(true)
+
+		var centre := Vector3(actor_root.global_position.x, 0.95, actor_root.global_position.z)
+		ara.apply_equipment_visuals(lower_body)
+		await process_frame
+		await process_frame
+		await process_frame
+		var lower_body_report := {
+			"equipped": _garment_report(lower_body),
+			"rendered_attachments": _attachment_report(ara, ["wrapper_knee", "wrapper_long", "bikini_bottom"])
+		}
+		await _capture_views(String(target.file_key), "lower-body", centre, display_name)
+		if String(report.get("status", "running")) == "failed":
+			return
+
 		ara.apply_equipment_visuals(underwear)
 		await process_frame
 		await process_frame
 		await process_frame
+		var underwear_report := {
+			"equipped": _garment_report(underwear),
+			"rendered_attachments": _attachment_report(ara, ["bra", "bikini_bottom"])
+		}
+		await _capture_views(String(target.file_key), "underwear", centre, display_name)
+		if String(report.get("status", "running")) == "failed":
+			return
 
-		var character_report := {
+		report.characters[character_id] = {
 			"name": display_name,
 			"game_id": character_id,
-			"equipped_underwear": _underwear_report(underwear),
-			"rendered_attachments": _attachment_report(ara)
+			"lower_body": lower_body_report,
+			"underwear": underwear_report
 		}
-		report.characters[character_id] = character_report
-		actor_root.visible = true
-		var centre := Vector3(actor_root.global_position.x, 0.95, actor_root.global_position.z)
-		for view in ["front", "side", "rear"]:
-			_position_camera(view, centre)
-			await process_frame
-			await RenderingServer.frame_post_draw
-			var image := root.get_texture().get_image()
-			if image == null or image.is_empty():
-				_fail("Godot returned an empty " + view + " render for " + display_name)
-				return
-			var filename := "%s-%s.png" % [String(target.file_key), view]
-			if image.save_png(output_absolute.path_join(filename)) != OK:
-				_fail("Could not save " + filename)
-				return
-			report.renders.append(filename)
+
 		actor_root.visible = false
 
 	var report_file := FileAccess.open(output_absolute.path_join("report.json"), FileAccess.WRITE)
@@ -141,10 +157,10 @@ func _find_ara_actor(node: Node) -> AraCharacterActor:
 	return null
 
 
-func _underwear_report(underwear: Dictionary) -> Dictionary:
+func _garment_report(garments: Dictionary) -> Dictionary:
 	var output := {}
-	for slot in underwear:
-		var item: Dictionary = underwear[slot]
+	for slot in garments:
+		var item: Dictionary = garments[slot]
 		var appearance: Dictionary = item.get("garment_appearance", {})
 		output[String(slot)] = {
 			"item_id": String(item.get("id", "")),
@@ -156,9 +172,9 @@ func _underwear_report(underwear: Dictionary) -> Dictionary:
 	return output
 
 
-func _attachment_report(ara: AraCharacterActor) -> Dictionary:
+func _attachment_report(ara: AraCharacterActor, garment_ids: Array) -> Dictionary:
 	var output := {}
-	for garment_id in ["bra", "bikini_bottom"]:
+	for garment_id in garment_ids:
 		var parts: Array = []
 		for mesh_value in ara.garment_attachments.get(garment_id, []):
 			if not is_instance_valid(mesh_value) or not mesh_value is MeshInstance3D:
@@ -174,6 +190,23 @@ func _attachment_report(ara: AraCharacterActor) -> Dictionary:
 			})
 		output[garment_id] = {"part_count": parts.size(), "parts": parts}
 	return output
+
+
+func _capture_views(file_key: String, prefix: String, centre: Vector3, display_name: String) -> void:
+	for view in ["front", "side", "rear"]:
+		_position_camera(view, centre)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var image := root.get_texture().get_image()
+		if image == null or image.is_empty():
+			_fail("Godot returned an empty %s render for %s" % [view, display_name])
+			return
+		var filename := "%s-%s-%s.png" % [file_key, prefix, view]
+		var absolute_path := ProjectSettings.globalize_path(OUTPUT_DIR).path_join(filename)
+		if image.save_png(absolute_path) != OK:
+			_fail("Could not save " + filename)
+			return
+		report.renders.append(filename)
 
 
 func _create_lighting() -> void:
