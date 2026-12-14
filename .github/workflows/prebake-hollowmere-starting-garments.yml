@@ -32,6 +32,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
       - name: Decide whether this change needs the full NPC garment prebake
         id: prebake_scope
         env:
@@ -71,7 +72,7 @@ jobs:
                       goblin_inputs.add(npc_path)
               required = any(path not in goblin_inputs for path in changed)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"required={'true' if required else 'false'}\\n")
+              output.write(f"required={'true' if required else 'false'}\n")
           print("Full NPC starting-outfit prebake required:", required)
           PY
       - name: Install Godot 4.7.2
