@@ -113,6 +113,18 @@ func _run() -> void:
 		_fail("Outer shirt and trousers must both be generated.")
 		return
 
+	# This outfit deliberately exercises the existing live bra support/compression
+	# morph. Record its resolved spec so width changes can be related to body shaping,
+	# rather than introducing a second independent compression system.
+	var body_shape_specs: Dictionary = actor.model_root.get_meta("ara_body_shape_specs_by_garment", {})
+	var bra_shape: Dictionary = body_shape_specs.get("bra", {})
+	if bra_shape.is_empty():
+		_fail("The equipped bra did not activate the existing live body-shaping system.")
+		return
+	if float(bra_shape.get("support", 0.0)) <= 0.0 or float(bra_shape.get("compression", 0.0)) <= 0.0:
+		_fail("The combined outfit preview must exercise both existing bra support and compression.")
+		return
+
 	_create_camera(stage)
 	var output := ProjectSettings.globalize_path(OUTPUT)
 	DirAccess.make_dir_recursive_absolute(output)
@@ -147,6 +159,11 @@ func _run() -> void:
 			"visual_review_required": true
 		},
 		"layers": layer_report,
+		"body_shaping": {
+			"signature": String(actor.model_root.get_meta("ara_body_shape_signature", "")),
+			"specs_by_garment": body_shape_specs,
+			"note": "Uses the existing AraRuntimeBodyShaping / BodyShaping path. Bra support and compression are asserted active; corset waist shaping remains separately owned by the corset when equipped."
+		},
 		"side_profile_measurements": side_profile_measurements,
 		"renders": renders,
 		"note": "All four meshes were generated in one AraCharacterActor equipment application. Inspect the rendered front, side and rear images for underwear breakthrough and shirt-over-trouser overlap."
