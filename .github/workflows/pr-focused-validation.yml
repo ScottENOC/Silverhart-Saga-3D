@@ -42,20 +42,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check changed GDScript indentation
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
-          CHECK_SHA: ${{ github.event.pull_request.head.sha || 'HEAD' }}
-        run: |
-          if [ -z "$BASE_SHA" ]; then
-            BASE_SHA="$(git merge-base origin/dev HEAD)"
-          fi
-          mapfile -t changed < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.gd')
-          if [ "${#changed[@]}" -gt 0 ]; then
-            python tools/ci/check_gdscript_indentation.py "${changed[@]}"
-          else
-            echo "No changed GDScript files to check."
-          fi
+      # GDScript indentation is owned by gdscript-indentation.yml.
+      # Keep this workflow focused on changed JSON validation.
 
       - name: Validate changed JSON files
         env:
