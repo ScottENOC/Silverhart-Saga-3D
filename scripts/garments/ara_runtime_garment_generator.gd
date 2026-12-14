@@ -111,6 +111,7 @@ static func attach_equipped_garments(
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
 			continue
 		var garment_collision_failed := false
+		var garment_collision_reports: Array[Dictionary] = []
 		for part in built_parts:
 			var collision := GARMENT_COLLISION.correct_mesh(part.get("mesh", {}), body)
 			if not collision.get("ok", false):
@@ -120,9 +121,10 @@ static func attach_equipped_garments(
 			part["mesh"] = collision.mesh
 			var collision_report: Dictionary = collision.diagnostics.duplicate(true)
 			collision_report["garment_id"] = garment_id
-			collision_diagnostics.append(collision_report)
+			garment_collision_reports.append(collision_report)
 		if garment_collision_failed:
 			continue
+		collision_diagnostics.append_array(garment_collision_reports)
 		for part in built_parts:
 			raw_parts.append(part)
 			part_garments.append(garment_id)
