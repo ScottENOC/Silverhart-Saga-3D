@@ -28,7 +28,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertIn("child", document)
         self.assertIn("provenance", document)
         self.assertIn("currently has no authored child NPCs", document)
-        self.assertIn("no child NPCs are added", document)
+        self.assertIn("- No child NPCs are added.", document)
 
 
 if __name__ == "__main__":
