@@ -176,6 +176,7 @@ static func attach_equipped_garments(
 		return _failure("Wearer's body GLB has no usable target Skin or attachment parent.")
 
 	mesh_assembly_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	model_root.set_meta("ara_garment_collision_diagnostics", collision_diagnostics.duplicate(true))
 	var attachments: Dictionary = {}
 	stage_started = Time.get_ticks_usec()
 	var adapter := AraRuntimeGarmentMeshAdapter.new()
