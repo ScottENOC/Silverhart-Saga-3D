@@ -145,10 +145,16 @@ func support_state(side: StringName) -> Dictionary:
 	var entry: Dictionary = _feet.get(side, {})
 	if entry.is_empty() or not bool(entry.get("active", false)):
 		return {"valid": true, "active": false, "reason": ""}
+	var rig: RefCounted = LegRigBuilder.from_skeleton(skeleton, side)
+	if rig == null:
+		return {"valid": false, "active": false, "reason": "could not rebuild the %s leg rig" % side}
+	var ankle_model: Vector3 = skeleton.get_bone_global_pose(rig.foot_bone).origin
+	var ankle_world: Vector3 = skeleton.global_transform * ankle_model
 	return {
 		"valid": true,
 		"active": true,
 		"anchor_world": _current_target(entry),
+		"ankle_world": ankle_world,
 		"forward_world": entry.get("forward_world", Vector3.ZERO),
 		"blend": float(entry.get("blend", 0.0)) * _weight,
 		"reason": "",
