@@ -14,6 +14,12 @@ on:
       - "tools/ci/validate_legacy_character_rosters.py"
       - "tests/test_legacy_character_rosters.py"
       - "tests/test_ara_animation_inventory.gd"
+      - "tests/test_spell_casting.gd"
+      - "tests/test_spellbook_panel.gd"
+      - "scripts/simulation/spell_rules.gd"
+      - "scripts/simulation/world_simulation.gd"
+      - "scripts/ui/character_panel.gd"
+      - "scripts/ui/spellbook_panel.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/ara_skeleton_retargeter.gd"
       - "art/characters/ara_runtime/ara_person_benchmark.glb"
@@ -27,6 +33,12 @@ on:
       - "tests/test_assemble_modular_glb.py"
       - "tests/test_male_anatomy_distribution.py"
       - "tests/test_ara_animation_inventory.gd"
+      - "tests/test_spell_casting.gd"
+      - "tests/test_spellbook_panel.gd"
+      - "scripts/simulation/spell_rules.gd"
+      - "scripts/simulation/world_simulation.gd"
+      - "scripts/ui/character_panel.gd"
+      - "scripts/ui/spellbook_panel.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/ara_skeleton_retargeter.gd"
       - "art/characters/ara_runtime/ara_person_benchmark.glb"
@@ -61,6 +73,24 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_assemble_modular_glb.py' -v
       - name: Validate complete legacy NPC, enemy and Arena rosters
         run: python -m unittest discover -s tests -p 'test_legacy_character_rosters.py' -v
+
+  spellbook-validation:
+    name: Validate learned spell construction and casting UI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project and spell resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Validate spell rules, learned modifiers and casting effects
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_spell_casting.gd
+      - name: Validate character-sheet spell creation and casting controls
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_spellbook_panel.gd
 
   ara-animation-inventory:
     name: Inventory Ara animation clips and root motion
