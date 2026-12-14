@@ -11,9 +11,7 @@ func _initialize() -> void:
 	# Let deferred frees and SubViewport render-target releases complete before
 	# the test process exits; otherwise their texture RIDs are reported leaked.
 	await process_frame
-	await RenderingServer.frame_post_draw
 	await process_frame
-	await RenderingServer.frame_post_draw
 	print("Character appearance, player anatomy customisation and accessory tests passed.")
 	quit()
 
@@ -413,7 +411,6 @@ func _release_test_node(node: Node) -> void:
 		else:
 			node.free()
 	await process_frame
-	await RenderingServer.frame_post_draw
 
 
 func _collect_blend_shape_names(node: Node, output: Array[String]) -> void:
