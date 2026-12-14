@@ -46,7 +46,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]:
+		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "wrapper_long", "wrapper_knee", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -294,9 +294,14 @@ static func _build_garment_parts(
 				_append_mesh(output, pants_part.get("mesh", {}), String(pants_part.get("region", "body")), garment_id, pants_part.get("skin_at", PackedFloat32Array()), appearance)
 			if output.size() - pants_part_start != pants.get("parts", []).size() or output.size() == pants_part_start:
 				return _failure("Parametric pants assembly omitted its connected garment mesh.")
-		"skirt":
+		"skirt", "wrapper_long", "wrapper_knee":
 			var skirt_part_start := output.size()
-			var skirt := AraRuntimeParametricSkirtGeometry.build(body, appearance)
+			var skirt_appearance := appearance.duplicate(true)
+			if garment_id == "wrapper_long":
+				skirt_appearance["skirt_length_ratio"] = float(skirt_appearance.get("skirt_length_ratio", 0.9))
+			elif garment_id == "wrapper_knee":
+				skirt_appearance["skirt_length_ratio"] = float(skirt_appearance.get("skirt_length_ratio", 0.56))
+			var skirt := AraRuntimeParametricSkirtGeometry.build(body, skirt_appearance)
 			if not skirt.get("ok", false):
 				return skirt
 			_append_mesh(output, skirt.get("mesh", {}), "body", garment_id, skirt.get("skin_at", PackedFloat32Array()), appearance)
