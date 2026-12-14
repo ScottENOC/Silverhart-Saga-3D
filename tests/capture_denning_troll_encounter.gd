@@ -135,7 +135,7 @@ func _run_capture() -> void:
 	# actual streamed world, Ara troll, player and live combat HUD together.
 	var dialogue_panel: Node = tavern.get("dialogue_panel")
 	if dialogue_panel != null:
-		dialogue_panel.visible = false
+		dialogue_panel.set("visible", false)
 	tavern.set("dialogue_open", false)
 	var camera_rig := tavern.get("camera_rig") as OrbitCameraRig
 	if camera_rig != null:
@@ -144,7 +144,7 @@ func _run_capture() -> void:
 		camera_rig.pitch_pivot.rotation_degrees.x = -54.0
 	var combat_hud: Node = tavern.get("combat_hud")
 	if combat_hud != null:
-		combat_hud.visible = true
+		combat_hud.set("visible", true)
 	await create_timer(1.2).timeout
 	for _frame in range(12):
 		await process_frame
