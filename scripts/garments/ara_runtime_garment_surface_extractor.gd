@@ -28,7 +28,7 @@ const JOINT_ALIASES := {
 }
 
 
-func extract(model_root: Node3D, body_variant: String) -> Dictionary:
+func extract(model_root: Node3D, body_variant: String, fitting_garment_ids: Array[String] = []) -> Dictionary:
 	if model_root == null or not is_instance_valid(model_root):
 		return _failure("Character model root is unavailable.")
 	var skeleton := _find_skeleton(model_root)
@@ -70,8 +70,10 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 			var material_key := material_name.to_lower().replace("_", " ").replace("-", " ")
 			var surface_key := surface_name.to_lower().replace("_", " ").replace("-", " ")
 			var is_piercing := mesh_instance.name.to_lower().begins_with("piercing") or label.contains("piercing")
+			var attached_garment_id := String(mesh_instance.get_meta("ara_runtime_garment", mesh_instance.get_meta("ara_source_garment", "")))
+			var is_equipped_garment := not attached_garment_id.is_empty() and fitting_garment_ids.has(attached_garment_id)
 			var is_anatomy := material_key.contains("skin anatomy") or surface_key.contains("skin anatomy") or material_key == "skin" or surface_key in ["skin", "anatomy"]
-			var is_detail := (material_key.contains("skin") and material_key.contains("detail")) or (surface_key.contains("skin") and surface_key.contains("detail")) or surface_key == "details"
+			var is_detail := (material_key.contains("skin") and material_key.contains("detail")) or (surface_key.contains("skin") and surface_key.contains("detail")) or surface_key == "details" or is_equipped_garment
 			if not is_piercing and not is_anatomy and not is_detail:
 				continue
 			var arrays := mesh_instance.mesh.surface_get_arrays(surface_index)
@@ -123,8 +125,8 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 
 			var input_surface := {
 				"meshName": mesh_instance.name,
-				"surfaceName": surface_name,
-				"materialName": material_name,
+				"surfaceName": "details" if is_equipped_garment else surface_name,
+				"materialName": "Skin Detail" if is_equipped_garment else material_name,
 				"coords": coords,
 				"normals": normals,
 				"faceSizes": face_sizes,
