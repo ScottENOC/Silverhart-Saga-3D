@@ -9,6 +9,7 @@ on:
       - "scripts/garments/ara_runtime_*.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "tests/test_ara_runtime_top_builder.gd"
+      - "tests/test_ara_runtime_garment_collision.gd"
       - "tools/ara_native/TOP_PARAMS.md"
       - "tests/test_ara_runtime_skinning.gd"
       - "tests/test_ara_runtime_body_surface.gd"
@@ -81,6 +82,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_clip.gd
       - name: Test native Ara top and dress builder
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_builder.gd
+      - name: Test local-normal garment collision correction
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_collision.gd
       - name: Test native Ara body coordinate model
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_body.gd
       - name: Test native mesh assembly and angle-weighted normals
