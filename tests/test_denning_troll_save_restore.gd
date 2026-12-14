@@ -52,16 +52,19 @@ func _make_simulation(with_troll: bool, defeat_troll: bool) -> WorldSimulation:
 		if defeat_troll:
 			troll.apply_damage(troll.max_health * 3)
 			TROLL_CONTENT.record_troll_defeated(simulation)
+		simulation.set_meta("denning_troll_save_record", troll.to_dict())
+		simulation.unregister_character(TROLL_CONTENT.TROLL_ID)
 	return simulation
 
 
 func _make_snapshot(simulation: WorldSimulation) -> Dictionary:
+	# Capture the initial authored baseline before the troll is streamed in,
+	# matching the production startup order exactly.
 	var baselines := SAVE_DIFFS.capture_character_baselines(simulation)
-	# Rebuild the troll as a post-baseline streamed character, matching the
-	# production lifecycle where the world stream registers it after startup.
-	var existing := simulation.get_character(TROLL_CONTENT.TROLL_ID)
-	if existing != null:
-		baselines.erase(TROLL_CONTENT.TROLL_ID)
+	var troll_record: Variant = simulation.get_meta("denning_troll_save_record", {})
+	if troll_record is Dictionary and not troll_record.is_empty():
+		var streamed_troll := CharacterState.from_dict(troll_record)
+		simulation.register_character(streamed_troll)
 	var diffs := SAVE_DIFFS.build_character_diffs(simulation, baselines)
 	var snapshot := {
 		"schema_version": 2,
