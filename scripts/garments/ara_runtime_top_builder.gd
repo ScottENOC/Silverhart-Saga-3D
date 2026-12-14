@@ -15,7 +15,7 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 	var params := PARAMS.normalize(partial_params)
 	var top_y := float(body.landmarks.get("neck_y", 0.0)) - 0.10
 	var hem_y := top_y - float(params.hem_height) * 0.1
-	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
+		var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
 	if hem_y < ankle_y - 0.8:
 		return _failure("Requested dress hem extends more than 8 cm below the ankle.")
 	if hem_y >= top_y:
@@ -26,6 +26,7 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		var region := int(body.regions[vertex])
 		if region in [BODY.REGION_TORSO, BODY.REGION_HIPS, BODY.REGION_UPPERLEG, BODY.REGION_LOWERLEG]:
 			trunk_points.append(body.p(vertex))
+	trunk_points.append_array(body.layered_fit_points)
 	if trunk_points.size() < 3:
 		return _failure("Live Ara body has insufficient trunk and leg surface points.")
 
@@ -52,7 +53,7 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		var flare := lerpf(1.0, float(params.hem_width), flare_progress)
 		var looseness_dm := float(params.looseness) * 0.01 * (1.0 - float(params.stretch) * 0.65)
 		var offset := 0.055 + looseness_dm + (flare - 1.0) * 0.12
-		# Sleeveless patterns must not inherit the full upper-arm hull: it creates
+				# Sleeveless patterns must not inherit the full upper-arm hull: it creates
 		# broad wing-like extensions where a dress should have a clean shoulder edge.
 		# Sleeve-bearing patterns use the upper-arm surface to carry the yoke into
 		# the independently lofted sleeve caps.

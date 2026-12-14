@@ -91,8 +91,16 @@ static func attach_equipped_garments(
 	var geometry_started := Time.get_ticks_usec()
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
+	body.clear_layered_fit_surface()
+	var ordered_garments: Array[String] = []
 	for garment_variant in garment_appearances.keys():
-		var garment_id := String(garment_variant)
+		ordered_garments.append(String(garment_variant))
+	ordered_garments.sort_custom(func(a: String, b: String) -> bool:
+		var a_layer := _garment_layer_order(a)
+		var b_layer := _garment_layer_order(b)
+		return a_layer < b_layer if a_layer != b_layer else a < b
+	)
+	for garment_id in ordered_garments:
 		var built_parts: Array[Dictionary] = []
 		var appearance: Dictionary = garment_appearances[garment_variant].duplicate(true)
 		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
@@ -103,6 +111,7 @@ static func attach_equipped_garments(
 		for part in built_parts:
 			raw_parts.append(part)
 			part_garments.append(garment_id)
+			body.add_layered_fit_mesh(part.get("mesh", {}))
 	geometry_build_ms = float(Time.get_ticks_usec() - geometry_started) / 1000.0
 	if raw_parts.is_empty():
 		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
@@ -419,6 +428,18 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 		"pattern_id": pattern_id,
 		"doubleSided": true
 	}
+
+
+static func _garment_layer_order(garment_id: String) -> int:
+	match garment_id:
+		"bikini_bottom": return 10
+		"bra", "bikini_top": return 12
+		"corset": return 16
+		"pants", "trousers", "shorts": return 20
+		"skirt": return 25
+		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress": return 30
+		"leather_armor", "leather_cap": return 40
+	return 50
 
 
 static func _find_skeleton(node: Node) -> Skeleton3D:

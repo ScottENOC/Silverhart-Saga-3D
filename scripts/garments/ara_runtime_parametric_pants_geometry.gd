@@ -193,6 +193,19 @@ static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
 						bins[bin] = []
 					bins[bin].append({"points": PackedVector3Array([a, b, c]), "leg_only": leg_only, "side": triangle_side})
 		cursor += size
+	for layered in body.layered_fit_triangles:
+		var points: PackedVector3Array = layered.get("points", PackedVector3Array())
+		if points.size() != 3:
+			continue
+		var a: Vector3 = points[0]
+		var b: Vector3 = points[1]
+		var c: Vector3 = points[2]
+		var low := floori(minf(a.y, minf(b.y, c.y)) / BIN_HEIGHT)
+		var high := floori(maxf(a.y, maxf(b.y, c.y)) / BIN_HEIGHT)
+		for bin in range(low, high + 1):
+			if not bins.has(bin):
+				bins[bin] = []
+			bins[bin].append({"points": points, "leg_only": bool(layered.get("leg_only", false)), "side": int(layered.get("side", 0))})
 	return bins
 
 ## Convex outline (x, z) of the body at height y. side 0 = whole body, +1/-1 = one leg.

@@ -40,7 +40,7 @@ static func normalize(partial: Dictionary) -> Dictionary:
 		if parsed == null:
 			continue
 		result[key] = clampf(float(parsed), float(slider.min), float(slider.max))
-	var neckline := String(partial.get("neckline", result.neckline)).to_lower()
+		var neckline := String(partial.get("neckline", result.neckline)).to_lower()
 	result.neckline = neckline if NECKLINES.has(neckline) else "round"
 	return result
 
@@ -68,7 +68,7 @@ static func for_garment(garment_id: String, partial: Dictionary = {}) -> Diction
 		values["hem_height"] = default_hem
 	if not values.has("sleeve_length"):
 		values["sleeve_length"] = default_sleeve
-	return normalize(values)
+		return normalize(values)
 
 static func snap_to_mark(slider_id: String, value: float) -> float:
 	for slider in SLIDERS:

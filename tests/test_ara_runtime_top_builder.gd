@@ -82,6 +82,13 @@ func _run() -> void:
 	assert(dress.get("ok", false), String(dress.get("error", "synthetic dress build failed")))
 	assert(float(dress.hem_y) < float(built.hem_y))
 	assert(dress.parts[0].mesh.positions.size() > built.parts[0].mesh.positions.size())
+	var baseline_lower_top: Dictionary = BUILDER.build(body, {"hem_height": 85.0, "sleeve_length": 0.0})
+	assert(baseline_lower_top.get("ok", false), String(baseline_lower_top.get("error", "baseline lower top build failed")))
+	var overlay_mesh := {"positions": PackedFloat32Array([-0.5, 7.5, 0.0, 0.5, 7.5, 0.0, 0.5, 6.5, 0.0, -0.5, 6.5, 0.0]), "face_sizes": PackedByteArray([4]), "face_verts": PackedInt32Array([0, 1, 2, 3])}
+	assert(body.add_layered_fit_mesh(overlay_mesh) == 2, "A fitted garment quad should become two fitting triangles.")
+	var outer_tunic: Dictionary = BUILDER.build(body, {"hem_height": 85.0, "sleeve_length": 0.0})
+	assert(outer_tunic.get("ok", false), String(outer_tunic.get("error", "outer tunic build failed")))
+	assert(outer_tunic.parts[0].mesh.positions != baseline_lower_top.parts[0].mesh.positions, "Outer garment fitting must use the previous garment surface.")
 	var fitted_positions: PackedFloat32Array = built.parts[0].mesh.positions
 	var loose: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "looseness": 2.0, "sleeve_length": 0.0})
 	assert(loose.get("ok", false), String(loose.get("error", "loose top build failed")))
