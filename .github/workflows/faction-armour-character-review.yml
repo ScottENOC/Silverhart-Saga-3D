@@ -1,4 +1,4 @@
-name: Wren and Aldric leather armour over standard garments review
+name: Wren and Aldric leather armour visual review
 
 on:
   pull_request:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   capture:
-    name: Render Wren and Aldric with equipped leather armour over clothing
+    name: Render Wren and Aldric with leather armour
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -53,6 +53,18 @@ jobs:
           test -s artifacts/faction-armour-character-review/front.png
           test -s artifacts/faction-armour-character-review/three-quarter.png
           test -s artifacts/faction-armour-character-review/report.json
+
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot \\
+            --path . \\
+            --scene res://scenes/prototypes/faction_armour_only_review.tscn \\
+            --rendering-method gl_compatibility \\
+            --rendering-driver opengl3 \\
+            --resolution 1600x1000
+          test -s artifacts/faction-armour-character-review/armour-only/front.png
+          test -s artifacts/faction-armour-character-review/armour-only/side.png
+          test -s artifacts/faction-armour-character-review/armour-only/back.png
+          test -s artifacts/faction-armour-character-review/armour-only/three-quarter.png
+          test -s artifacts/faction-armour-character-review/armour-only/report.json
 
       - name: Upload in-game armour review and diagnostics
         if: always()
