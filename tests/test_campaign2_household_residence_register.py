@@ -11,9 +11,9 @@ LEGACY_ROSTER_PATH = ROOT / "data/characters/legacy_named_npcs.json"
 SETTLEMENT_LAYOUTS_PATH = ROOT / "data/world/campaign2_settlement_layouts.json"
 
 SILVERHART_HOME_ASSIGNMENTS = {
-    "osric_fenn_human_male": "silverhart_outlying_house_1",
-    "greta_aldwyn_human_female": "silverhart_outlying_house_2",
-    "tomlin_reed_human_male": "silverhart_outlying_house_3",
+    "osric_fenn_human_male": ("silverhart_outlying_house_1", "outlyingSpecs[0]"),
+    "greta_aldwyn_human_female": ("silverhart_outlying_house_2", "outlyingSpecs[1]"),
+    "tomlin_reed_human_male": ("silverhart_outlying_house_3", "outlyingSpecs[2]"),
 }
 
 
@@ -48,7 +48,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             self.assertEqual(resident["provenance"], resident_sources[character_id])
             if character_id in SILVERHART_HOME_ASSIGNMENTS:
                 self.assertEqual(resident["housing_status"], "housed")
-                self.assertEqual(resident["home_id"], SILVERHART_HOME_ASSIGNMENTS[character_id])
+                self.assertEqual(resident["home_id"], SILVERHART_HOME_ASSIGNMENTS[character_id][0])
                 self.assertNotIn("household_id", resident)
                 self.assertNotIn("bed_id", resident)
                 self.assertIn("No household membership or bed is inferred", resident["note"])
@@ -64,10 +64,13 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             for building in settlement.get("buildings", [])
         }
         self.assertEqual(len(SILVERHART_HOME_ASSIGNMENTS), 3)
-        for home_id in SILVERHART_HOME_ASSIGNMENTS.values():
+        for home_id, source_suffix in SILVERHART_HOME_ASSIGNMENTS.values():
             self.assertIn(home_id, buildings)
             self.assertEqual(buildings[home_id]["kind"], "house")
-            self.assertEqual(buildings[home_id]["source"], f"Hex-crpg/campaign2World.js:buildSilverhartPalace outlyingSpecs[{list(SILVERHART_HOME_ASSIGNMENTS.values()).index(home_id)}]")
+            self.assertEqual(
+                buildings[home_id]["source"],
+                f"Hex-crpg/campaign2World.js:buildSilverhartPalace {source_suffix}",
+            )
 
     def test_contract_documents_future_child_and_no_fabricated_assignments(self):
         document = (ROOT / "docs/campaign2_household_residence_register.md").read_text(encoding="utf-8")
