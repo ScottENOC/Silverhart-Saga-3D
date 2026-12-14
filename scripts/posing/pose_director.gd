@@ -124,8 +124,7 @@ func capabilities() -> Dictionary:
 	return out
 
 
-## Put every layer's modifiers in the order they must run: torso, look, arm reach, fingers, and last the anchor
-## recorder (which must see the final pose).
+## Modifier order: torso/look, pelvis offset, arm reach, fingers, leg IK, then the final-pose anchor recorder.
 func ensure_chain() -> void:
 	if skeleton == null:
 		return
@@ -392,6 +391,8 @@ func relax() -> Dictionary:
 	if head_layer != null:
 		stop_looking()
 		head_layer.set_lean(0.0, 0.0, 0.0)
+	if pelvis_layer != null and pelvis_layer.is_ready():
+		pelvis_layer.clear()
 	for side in SIDES:
 		if reach_layer != null and reach_layer.has_arm(side):
 			stop_reach(side)
