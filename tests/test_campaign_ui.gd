@@ -226,6 +226,10 @@ func _test_character_portrait_renderer() -> void:
 	var mesh := MeshInstance3D.new()
 	var portrait_shape := BoxMesh.new()
 	portrait_shape.size = Vector3(0.6, 1.8, 0.4)
+	# Give the synthetic test mesh a persistent material resource. The headless
+	# dummy renderer can otherwise query the portrait fallback material while
+	# the duplicated mesh is being destroyed, producing a false CI engine error.
+	portrait_shape.material = StandardMaterial3D.new()
 	mesh.mesh = portrait_shape
 	mesh.position.y = 0.9
 	source.add_child(mesh)
