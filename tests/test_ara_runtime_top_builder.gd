@@ -130,6 +130,26 @@ func _run() -> void:
 	for index in range(0, section_positions.size(), 3):
 		maximum_x = maxf(maximum_x, absf(section_positions[index]))
 	assert(maximum_x < 5.0, "A previous-layer triangle outside the exact ring section must not inflate the shirt silhouette.")
+	# A narrow raised feature on an inner garment should create a local
+	# deformation in the outer shirt, not inflate the whole circumference.
+	var local_body_ring: Array[Vector3] = []
+	for sample in range(128):
+		var angle := TAU * float(sample) / 128.0
+		local_body_ring.append(Vector3(cos(angle) * 2.4, 7.1, sin(angle) * 1.5))
+	body.layered_fit_triangles.append({
+		"points": PackedVector3Array([
+			Vector3(3.2, 7.0, -0.5),
+			Vector3(3.2, 7.2, -0.5),
+			Vector3(3.2, 7.1, 0.5)
+		]),
+		"leg_only": false,
+		"side": 0
+	})
+	var locally_fitted: Array[Vector3] = BUILDER._fit_over_layered_section(body, local_body_ring, 7.1, Vector3.ZERO, 0.015)
+	assert(locally_fitted.size() == 128, "Local contour fitting should preserve the denser angular sampling.")
+	assert(locally_fitted[32].x > 3.2, "The outer garment should follow a raised local inner-garment feature.")
+	assert(locally_fitted[96].x < -2.3, "A local feature must not inflate the opposite side of the garment.")
+
 	var fitted_positions: PackedFloat32Array = built.parts[0].mesh.positions
 	var loose: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "looseness": 2.0, "sleeve_length": 0.0})
 	assert(loose.get("ok", false), String(loose.get("error", "loose top build failed")))
