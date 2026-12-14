@@ -108,7 +108,7 @@ func request_player_attack(encounter_active: bool, selected_character_id: String
 		if hud != null:
 			hud.set_status_text("That is not a valid enemy target.")
 		return
-	var distance := HexGrid.distance(current.axial, target.axial)
+	var distance := current.distance_to_character(target)
 	var attack_range := COMBAT_AI_SCRIPT.attack_range_for(current)
 	if distance > attack_range:
 		if hud != null:
@@ -141,7 +141,7 @@ func valid_attack_target_ids(selected_character_id: String) -> Array[String]:
 		var enemy := simulation.get_character(enemy_id)
 		if enemy == null or not enemy.can_be_targeted() or enemy.side == attacker.side:
 			continue
-		if HexGrid.distance(attacker.axial, enemy.axial) <= attack_range:
+		if attacker.distance_to_character(enemy) <= attack_range:
 			result.append(enemy_id)
 	return result
 
@@ -207,7 +207,7 @@ func _nearby_lich_boss(attacker: CharacterState) -> CharacterState:
 		var enemy := simulation.get_character(enemy_id)
 		if enemy == null or not enemy.can_act() or not enemy.tags.has("corvin_ashgrave_lich"):
 			continue
-		if HexGrid.distance(attacker.axial, enemy.axial) <= 2:
+		if attacker.distance_to_character(enemy) <= 2:
 			return enemy
 	return null
 
@@ -221,7 +221,7 @@ func _nearest_enemy_in_attack_range(attacker: CharacterState) -> CharacterState:
 		var enemy := simulation.get_character(enemy_id)
 		if enemy == null or not enemy.can_act():
 			continue
-		var distance := HexGrid.distance(attacker.axial, enemy.axial)
+		var distance := attacker.distance_to_character(enemy)
 		if distance <= COMBAT_AI_SCRIPT.attack_range_for(attacker) and distance < best_distance:
 			best_distance = distance
 			best = enemy
