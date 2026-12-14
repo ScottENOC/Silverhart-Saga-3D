@@ -312,6 +312,11 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 	if garment_id == "bra" and model_root != null:
 		shape_signature = String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", shape_signature))
 	geometry["body_shape_signature"] = shape_signature
+	# Male support changes the actual fitting surface independently of the
+	# clothing geometry sliders. Include it so prebakes cannot survive a change
+	# in briefs/trouser support settings.
+	if body_variant == "male" and model_root != null and is_instance_valid(model_root):
+		geometry["male_support"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, 0.0))
 	return JSON.stringify(geometry)
 
 
