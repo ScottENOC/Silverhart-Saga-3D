@@ -91,7 +91,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         layouts = json.loads(SETTLEMENT_LAYOUTS_PATH.read_text(encoding="utf-8"))
         hollowmere = next(row for row in layouts["settlements"] if row["id"] == "hollowmere")
         self.assertEqual(hollowmere["location_id"], "hollowmere")
-        self.assertEqual(hollowmere["source_builder"], "Hex-crpg/campaign2World.js:buildHollowmere")
+        self.assertEqual(hollowmere["source_builder"], "Hex-crpg/campaign2World.js:setupVillageScene")
         buildings = {row["id"]: row for row in hollowmere["buildings"]}
         expected = {
             "hollowmere_elder_marta_house": ({"q": 0, "r": -12}, {"q": 0, "r": -10}, "houseRegion"),
@@ -107,9 +107,9 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             self.assertIn(f"buildHollowmere {source_name}", building["source"])
         self.assertEqual(len(buildings), 3)
         expected_sources = {
-            "elder_marta_wynfield_human_female": "Hex-crpg/campaign2World.js:buildHollowmere houseRegion; carveBuilding(0,-12,3,2)",
-            "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:buildHollowmere miraHouseRegion; carveBuilding(12,9,2,2)",
-            "oskar_vinn_human_male": "Hex-crpg/campaign2World.js:buildHollowmere oskarHouseRegion; carveBuilding(-6,9,2,2)",
+            "elder_marta_wynfield_human_female": "Hex-crpg/campaign2World.js:setupVillageScene houseRegion; carveBuilding(0,-12,3,2)",
+            "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; carveBuilding(12,9,2,2)",
+            "oskar_vinn_human_male": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; carveBuilding(-6,9,2,2)",
         }
         for character_id, (home_id, _source_name) in HOLLOWMERE_HOME_ASSIGNMENTS.items():
             self.assertEqual(buildings[home_id]["source"], expected_sources[character_id])
