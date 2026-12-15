@@ -110,6 +110,24 @@ func _run() -> void:
 	var malformed_loot_result: Dictionary = RESTORER.restore(simulation, malformed_loot_snapshot)
 	_check(not bool(malformed_loot_result.get("ok", false)), "Malformed subsystem state must be rejected.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Subsystem preflight must reject malformed state before mutating characters.")
+	var malformed_weather_snapshot := snapshot.duplicate(true)
+	malformed_weather_snapshot["world_weather"] = {"seed": 0}
+	var malformed_weather_result: Dictionary = RESTORER.restore(simulation, malformed_weather_snapshot)
+	_check(not bool(malformed_weather_result.get("ok", false)), "Invalid saved weather must be rejected instead of generating a replacement weather sequence.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Invalid weather must be rejected before live campaign state changes.")
+	var malformed_camp_snapshot := snapshot.duplicate(true)
+	malformed_camp_snapshot["camp_simulation"] = {"phase": "unknown_phase"}
+	var malformed_camp_result: Dictionary = RESTORER.restore(simulation, malformed_camp_snapshot)
+	_check(not bool(malformed_camp_result.get("ok", false)), "Invalid saved camp state must be rejected instead of resetting the camp.")
+	var malformed_bonds_snapshot := snapshot.duplicate(true)
+	malformed_bonds_snapshot["companion_bonds"] = {"directions": "invalid", "history": []}
+	var malformed_bonds_result: Dictionary = RESTORER.restore(simulation, malformed_bonds_snapshot)
+	_check(not bool(malformed_bonds_result.get("ok", false)), "Invalid companion bonds must be rejected instead of resetting relationship history.")
+	var malformed_dwelling_snapshot := snapshot.duplicate(true)
+	malformed_dwelling_snapshot["campaign_dwellings"] = {"owned": "invalid"}
+	var malformed_dwelling_result: Dictionary = RESTORER.restore(simulation, malformed_dwelling_snapshot)
+	_check(not bool(malformed_dwelling_result.get("ok", false)), "Invalid dwelling state must be rejected instead of resetting ownership and household state.")
+
 
 	simulation.map_data.persistent_cell_overrides.clear()
 	simulation.map_data.cells[Vector2i(1, 1)] = {"elevation": 0.0, "walkable": true, "terrain_id": "grass", "movement_multiplier": 1.0}
