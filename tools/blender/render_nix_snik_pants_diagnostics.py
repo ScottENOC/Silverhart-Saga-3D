@@ -117,5 +117,5 @@ def main():
     scene.render.filepath=os.path.join(a.output_dir,"lower_body_wireframe.png"); bpy.ops.render.render(write_still=True)
     report["attempted_trouser_geometry_status"]="present" if report["attempted_trouser_meshes"] else "not present in source GLB; bake-time generator output not yet exported"
     with open(os.path.join(a.output_dir,"geometry-report.json"),"w",encoding="utf-8") as f: json.dump(report,f,indent=2)
-    print("NIX_SNI K_GEOMETRY_DIAGNOSTIC_OK",json.dumps({"character":a.character,"height":HEIGHTS[a.character],"meshes":len(meshes),"sections":report["cross_sections"],"trousers":report["attempted_trouser_geometry_status"]}))
+    print("NIX_SNik_GEOMETRY_DIAGNOSTIC_OK",json.dumps({"character":a.character,"height":HEIGHTS[a.character],"meshes":len(meshes),"sections":report["cross_sections"],"trousers":report["attempted_trouser_geometry_status"]}))
 if __name__=="__main__": main()
