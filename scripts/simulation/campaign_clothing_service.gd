@@ -14,8 +14,21 @@ static var _sold_stock_ids: Dictionary = {}
 static func sold_stock_to_dict() -> Dictionary:
 	return _sold_stock_ids.duplicate(true)
 
-static func restore_sold_stock(data: Dictionary) -> void:
+static func validate_sold_stock(data: Variant) -> bool:
+	if not data is Dictionary:
+		return false
+	for stock_id_variant in data:
+		var stock_id := String(stock_id_variant)
+		if stock_id.strip_edges().is_empty() or not data[stock_id_variant] is bool or not bool(data[stock_id_variant]):
+			return false
+	return true
+
+
+static func restore_sold_stock(data: Dictionary) -> bool:
+	if not validate_sold_stock(data):
+		return false
 	_sold_stock_ids = data.duplicate(true)
+	return true
 
 static func supported_garments() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
