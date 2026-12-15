@@ -101,15 +101,32 @@ jobs:
           export BASE_SHA
           python tools/ci/run_targeted_godot_tests.py
 
-  piercing-regression:
+  shield-mount-regression:
     if: github.event_name == 'pull_request'
-    name: Wren runtime piercing fit
+    name: Shield grip positioning
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+
+      - name: Generate shield and helmet test assets
+        run: |
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          PROP_DIR="$GITHUB_WORKSPACE/art/characters/ara_runtime/props"
+          mkdir -p "$PROP_DIR"
+          blender --background --python tools/ara/build_medieval_armor_props.py -- --output "$PROP_DIR"
+          printf 'Generated prop files:\n'
+          find "$PROP_DIR" -maxdepth 1 -type f -name '*.glb' -printf '%f\n' | sort
+          for asset in round_shield.glb kite_shield.glb heater_shield.glb nasal_helm.glb kettle_hat.glb great_helm.glb bascinet.glb; do
+            test -s "$PROP_DIR/$asset"
+          done
 
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
@@ -117,8 +134,31 @@ jobs:
           version: 4.7.2
           use-dotnet: false
 
-      - name: Run focused Wren GLB piercing test
-        run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Test shield hand fit, finger grip and release
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_shield_mount.gd
+
+      - name: Install virtual display for visual capture
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: Render Wren holding all three shield shapes
+        run: |
+          mkdir -p artifacts
+          timeout --signal=TERM --kill-after=10s 180s xvfb-run -a godot --path . --rendering-method gl_compatibility --resolution 960x720 --script res://tests/capture_shield_mount.gd
+          for variant in round kite heater; do
+            test -s "artifacts/wren-${variant}-shield-grip.png"
+          done
+
+      - name: Upload shield grip previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wren-shield-grip-previews
+          path: artifacts/wren-*-shield-grip.png
+          if-no-files-found: warn
+          retention-days: 14
 
   campaign-regression:
     name: Focused campaign content and quest tests

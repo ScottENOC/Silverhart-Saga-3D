@@ -1,0 +1,32 @@
+name: Wren runtime piercing regression
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/presentation/ara_character_details.gd"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/companions/wren_runtime_piercing.json"
+      - "tests/test_wren_runtime_piercing.gd"
+
+permissions:
+  contents: read
+
+jobs:
+  piercing-regression:
+    name: Wren runtime piercing fit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Run focused Wren GLB piercing test
+        run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
