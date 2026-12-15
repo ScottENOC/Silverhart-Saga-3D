@@ -151,6 +151,8 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		return _failure("Required body-shape morph could not be calculated.")
 	if character_id in ARMOURED_COMPANIONS:
 		var armour_appearance := actor._default_leather_appearance("leather_armor")
+		if character_id == "companion_wren_talbot":
+			armour_appearance["armour_params"] = {"experimental_outer_layer": true, "spaulder_length": 0.38}
 		var fitting_layers: Dictionary = {}
 		for inner_garment in runtime_requests.keys():
 			fitting_layers[String(inner_garment)] = actor._runtime_garment_geometry_signature(String(inner_garment), runtime_requests[inner_garment])
@@ -295,6 +297,8 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	if character_id in ARMOURED_COMPANIONS:
 		var armour_item_id := "reinforced_leather_armor" if character_id == "companion_wren_talbot" else "light_armor"
 		var production_armour := ItemCatalog.create_instance(armour_item_id, "prebake_verify_%s_armour" % character_id)
+		if character_id == "companion_wren_talbot":
+			production_armour["garment_appearance"] = armour_appearance.duplicate(true)
 		if production_armour.is_empty():
 			actor.queue_free()
 			await process_frame
