@@ -1,6 +1,6 @@
 # Campaign 2 Household and Residence Register
 
-**Status:** evidence-backed resident register; 25 explicit residents are classified, with three Silverhart residents assigned to source-authored homes and 22 residents still needing homes. No home, household, bed or family relationship has been invented.
+**Status:** evidence-backed resident register; 25 explicit residents are classified, with six residents assigned to source-authored homes and 22 residents still needing homes. No home, household, bed or family relationship has been invented.
 
 ## Design rule
 
@@ -25,13 +25,14 @@ The source of truth is `data/campaign/campaign2_household_residences.json`.
 
 ## First evidence-backed resident pass
 
-The register now includes **25** explicitly identified residents across three source groups:
+The register now includes **28** explicitly identified residents across three source groups:
 
 - Millbrook: 12 (four named service/workplace residents and eight `home-1` through `home-8` residents).
 - Emberlode: 10 (five named service/workplace residents and five `home-1` through `home-5` residents).
 - Silverhart: 3 (Osric Fenn, Greta Aldwyn and Tomlin Reed), each explicitly titled `Resident` and placed in a distinct source-authored outlying house.
+- Hollowmere: 3 (Elder Marta Wynfield, Mira Ashbrook and Oskar Vinn), each with a source-authored house and a daily schedule that returns them home overnight.
 
-The 22 Millbrook and Emberlode residents are recorded as `todo_build_home` with their original source annotations preserved as provenance. The three Silverhart residents have one-to-one `home_id` assignments because the legacy source pairs each resident with a distinct outlying house, and the settlement layout contains matching stable house IDs. These assignments do not create household memberships or bed assignments. This is a resident classification and evidence-backed home mapping, not a claim that all 25 currently spawn in the world.
+The 22 Millbrook and Emberlode residents are recorded as `todo_build_home` with their original source annotations preserved as provenance. The three Silverhart residents have one-to-one `home_id` assignments because the legacy source pairs each resident with a distinct outlying house, and the settlement layout contains matching stable house IDs. These assignments do not create household memberships or bed assignments. Hollowmere’s three home records use stable building IDs paired to the original `buildHollowmere` carving definitions. The source identifies Marta’s House as her home and explicitly describes Mira’s and Oskar’s separate small homes; their daily schedules return each NPC to the corresponding home coordinates overnight. The layout records are integration-only identities (`render_shell: false`) so they do not create duplicate building shells over the existing Hollowmere regional presentation. No household membership or bed is inferred. This is a resident classification and evidence-backed home mapping, not a claim that all 28 currently spawn in the world.
 
 The current Campaign 2 geometry does not provide the individually addressable Millbrook `home-1` through `home-8` and Emberlode `home-1` through `home-5` residences described by those legacy source annotations. The current Millbrook and Emberlode building sets are not sufficient evidence to map those people into a particular dwelling. In particular, the Emberlode bunkhouse is not a default catch-all home, and service/workplace locations are not treated as residences. No `home_id` is set.
 
