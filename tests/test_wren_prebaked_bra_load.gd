@@ -56,6 +56,9 @@ func _run() -> void:
 	_check(String(original_bra.get("garment_style_id", "")) == "standard_bra", "Wren should have the standard bra equipped before saving.")
 	_check(String(original_bra.get("garment_appearance", {}).get("colour", "")) == "#29292d", "Wren's saved bra should retain the black appearance.")
 	simulation.register_character(wren_state)
+	# The active character must be represented in the campaign party roster;
+	# otherwise the strict snapshot schema correctly rejects this fixture.
+	simulation.restore_party_members(["companion_wren_talbot"])
 	var male_state := CharacterState.new("male_garment_round_trip", "Male Garment Test", Vector2i(1, 0))
 	male_state.race = "human"
 	male_state.gender_presentation = "Masculine"
