@@ -5,7 +5,6 @@ on:
   push:
     branches: [dev]
     paths:
-      - "tools/ara/patch_medieval_weapons.py"
       - "tools/ara/build_medieval_armor_props.py"
       - ".github/workflows/ara-medieval-props.yml"
       - ".github/workflows/ara-medieval-armour-props.yml"
