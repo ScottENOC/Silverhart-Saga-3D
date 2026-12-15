@@ -122,6 +122,11 @@ func _run() -> void:
 		_check(legacy_restored_wren != null, "Wren should be restored from WorldSimulation's complete serialized state.")
 		if legacy_restored_wren != null:
 			_check(legacy_restored_wren.equipped_item_data.get("underTop", {}) == original_bra, "WorldSimulation load should preserve Wren's complete equipped bra item record.")
+			var legacy_duplicate_bra_count := 0
+			for inventory_item in legacy_restored_wren.inventory:
+				if String(inventory_item.get("instance_id", "")) == String(original_bra.get("instance_id", "")):
+					legacy_duplicate_bra_count += 1
+			_check(legacy_duplicate_bra_count == 0, "WorldSimulation load must not duplicate Wren's equipped bra into her inventory.")
 		var campaign_simulation := WorldSimulation.new()
 		var restore_result: Dictionary = SNAPSHOT_RESTORER.restore(campaign_simulation, loaded.get("snapshot", {}))
 		_check(bool(restore_result.get("ok", false)), "The canonical campaign snapshot should restore through CampaignSimulationSnapshotRestorer.")
@@ -131,6 +136,11 @@ func _run() -> void:
 	if restored_state != null:
 		saved_bra = restored_state.equipped_item_data.get("underTop", {}).duplicate(true)
 		_check(saved_bra == original_bra, "Save/load should preserve Wren's entire bra item: identity, visual/style IDs, fit, fabric, colour, opacity and region data.")
+		var campaign_duplicate_bra_count := 0
+		for inventory_item in restored_state.inventory:
+			if String(inventory_item.get("instance_id", "")) == String(original_bra.get("instance_id", "")):
+				campaign_duplicate_bra_count += 1
+		_check(campaign_duplicate_bra_count == 0, "Campaign snapshot restoration must not duplicate Wren's equipped bra into her inventory.")
 	if restored_male_state != null:
 		var restored_male_briefs: Dictionary = restored_male_state.equipped_item_data.get("underBottom", {})
 		_check(restored_male_briefs == original_male_briefs, "The PR #910 male briefs item identity, fit sliders, fabric and colour should survive campaign save/load.")
