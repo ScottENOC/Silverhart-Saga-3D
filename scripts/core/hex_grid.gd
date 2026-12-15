@@ -14,7 +14,42 @@ const DIRECTIONS: Array[Vector2i] = [
     Vector2i(-1, 0),
     Vector2i(-1, 1),
     Vector2i(0, 1),
+
 ]
+
+## Shared conversion between the simulation's six axial directions and actor yaw.
+## Godot's world-forward convention is -Z; Ara's imported model correction is
+## applied below the actor root, so this yaw describes the actor root itself.
+static func direction_index_for_step(from_hex: Vector2i, to_hex: Vector2i) -> int:
+    var step := to_hex - from_hex
+    for index in range(DIRECTIONS.size()):
+        if DIRECTIONS[index] == step:
+            return index
+    return -1
+
+
+static func direction_index_from_world_vector(world_direction: Vector3) -> int:
+    var planar := Vector2(world_direction.x, world_direction.z)
+    if planar.length_squared() <= 0.000001:
+        return -1
+    planar = planar.normalized()
+    var best_index := -1
+    var best_alignment := -INF
+    for index in range(DIRECTIONS.size()):
+        var step_world := axial_to_world(DIRECTIONS[index], 1.0)
+        var candidate := Vector2(step_world.x, step_world.z).normalized()
+        var alignment := planar.dot(candidate)
+        if alignment > best_alignment:
+            best_alignment = alignment
+            best_index = index
+    return best_index
+
+
+static func yaw_for_direction(direction_index: int) -> float:
+    var normalized_index := posmod(direction_index, DIRECTIONS.size())
+    var step_world := axial_to_world(DIRECTIONS[normalized_index], 1.0)
+    return atan2(-step_world.x, -step_world.z)
+
 
 static func axial_to_world(hex: Vector2i, radius: float = DEFAULT_RADIUS_M, elevation: float = 0.0) -> Vector3:
     var x: float = 1.5 * radius * float(hex.x)
