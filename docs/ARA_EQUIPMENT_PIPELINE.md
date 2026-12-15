@@ -15,7 +15,7 @@ The manual GitHub Actions workflow, **Build Ara Medieval Props**, produces these
 
 A second manual workflow, **Build Ara Medieval Armour Props**, creates three shield silhouettes (round, kite and heater) and four helmet silhouettes (nasal helm, kettle hat, great helm and bascinet) as independent GLBs using Blender. These are intentionally first-pass blockout meshes, not fitted or approved equipment. Their attachment origins and dimensions need review against the actual male and female Ara character exports before runtime use.
 
-Shields are intended for a left-hand/off-hand attachment; helmets for a head attachment. They must remain independent from the character body so equipment can be changed without regenerating a person. The current actor does not yet attach these props.
+Shields are intended for a left-hand/off-hand attachment; helmets for a head attachment. They must remain independent from the character body so equipment can be changed without regenerating a person.
 
 ## Existing game item mapping
 
@@ -90,3 +90,8 @@ Player and companion swimwear are ordinary inventory items. Their solid-fabric
 finish and colour are stored per item; the body GLB is not modified. Nipple
 piercings are likewise separate runtime barbell accessories and use a shared
 80% shaft-radius embed setting.
+
+
+## Held shields
+
+Shield GLBs use one frame: origin at the centre of the fist on the handle, +X along the handle, +Y up the forearm toward the elbow, +Z out of the face. `scripts/presentation/shield_mount.gd` fits that frame to any character from its hand joints, follows the live forearm, and curls the fingers round the handle. `tests/test_shield_mount.gd` checks the grip.
