@@ -14,7 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	root.size = SIZE
 	var stage := Node3D.new()
-	stage.name = "LayeredGarmentAcceptancePreview"
+	stage.name = "UnderwearOnlyFitPreviewStage"
 	root.add_child(stage)
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
@@ -39,7 +39,7 @@ func _run() -> void:
 		_fail("Could not load production female Ara body: " + BODY_PATH)
 		return
 	actor.apply_player_profile({
-		"name": "Layered outfit fit test",
+		"name": "Underwear-only fit test",
 		"body_variant": "female",
 		"gender_presentation": "Feminine",
 		"muscle": 0.5,
@@ -118,9 +118,9 @@ func _run() -> void:
 		await process_frame
 		var image := root.get_texture().get_image()
 		if image == null or image.is_empty():
-			_fail("Empty layered outfit render: " + view)
+			_fail("Empty underwear-only render: " + view)
 			return
-		var filename := "four-layer-outfit-%s.png" % view
+		var filename := "underwear-only-%s.png" % view
 		var error := image.save_png(output.path_join(filename))
 		if error != OK:
 			_fail("Could not save %s (error %d)." % [filename, error])
