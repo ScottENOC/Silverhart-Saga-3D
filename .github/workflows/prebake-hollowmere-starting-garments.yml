@@ -40,10 +40,16 @@ jobs:
         run: godot --headless --editor --path . --quit
       - name: Verify prebake geometry signature matching
         run: godot --headless --path . --script res://tests/test_prebaked_starting_outfit_signature_match.gd
-      - name: Bake every authored Hollowmere NPC starting outfit and verify production attachment
+      - name: Install virtual display and software OpenGL for armour fit diagnostics
         run: |
-          set -o pipefail
-          timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Bake every authored Hollowmere NPC, verify production attachment and render armour fit
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 3600s xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
       - name: Commit generated prebakes to the PR or manually dispatched branch
         if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
@@ -67,5 +73,6 @@ jobs:
           path: |
             art/characters/ara_runtime/garments/prebaked/
             hollowmere-starting-garment-prebake.log
+            build/armour-fit-diagnostics/
           if-no-files-found: warn
           retention-days: 30
