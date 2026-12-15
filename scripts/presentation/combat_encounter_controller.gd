@@ -111,7 +111,8 @@ func request_player_attack(encounter_active: bool, selected_character_id: String
 	var attack_validation := COMBAT_AI_SCRIPT.validate_attack_target(simulation, current, target)
 	if not COMBAT_AI_SCRIPT.can_attack_target(simulation, current, target):
 		if hud != null:
-			if String(attack_validation.get("reason", "")) == "target_out_of_range":
+			var is_ranged := bool(COMBAT_AI_SCRIPT.attack_options_for(current).get("is_ranged", false))
+			if not is_ranged or String(attack_validation.get("reason", "")) == "target_out_of_range":
 				hud.set_status_text("%s is out of reach. Move closer first." % target.display_name)
 			else:
 				hud.set_status_text("There is no clear line of sight to %s." % target.display_name)
