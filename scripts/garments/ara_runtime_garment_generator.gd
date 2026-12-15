@@ -113,7 +113,7 @@ static func attach_equipped_garments(
 		var garment_collision_failed := false
 		var garment_collision_reports: Array[Dictionary] = []
 		for part in built_parts:
-			var collision := GARMENT_COLLISION.correct_mesh(part.get("mesh", {}), body)
+			var collision: Dictionary = GARMENT_COLLISION.correct_mesh(part.get("mesh", {}), body)
 			if not collision.get("ok", false):
 				errors[garment_id] = String(collision.get("error", "Garment collision correction failed."))
 				garment_collision_failed = true
