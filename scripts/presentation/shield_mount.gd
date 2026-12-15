@@ -16,7 +16,7 @@ var _fingers: Node
 
 
 static func create(skeleton: Skeleton3D) -> Node3D:
-	var mount := (preload("res://scripts/presentation/shield_mount.gd") as GDScript).new() as Node3D
+	var mount := (load("res://scripts/presentation/shield_mount.gd") as GDScript).new() as Node3D
 	if not mount._measure(skeleton):
 		mount.free()
 		return null
