@@ -12,6 +12,7 @@ on:
       - "scripts/garments/ara_runtime_garment_generator.gd"
       - "scripts/garments/ara_runtime_top_builder.gd"
       - "tools/bake_hollowmere_starting_garments.gd"
+      - "tools/blender/render_nix_snik_pants_diagnostics.py"
       - "tools/bake_wren_standard_bra.gd"
       - "tools/ara/build_hollowmere_npcs.py"
       - "tests/test_ara_runtime_parametric_pants_geometry.gd"
@@ -51,6 +52,16 @@ jobs:
           use-dotnet: false
       - name: Import production character and garment assets
         run: godot --headless --editor --path . --quit
+      - name: Install Blender for source-mesh diagnostics
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Render Nix and Snik lower-body geometry diagnostics
+        run: |
+          set -euo pipefail
+          mkdir -p diagnostic-review/nix diagnostic-review/snik
+          blender --background --python tools/blender/render_nix_snik_pants_diagnostics.py -- --input art/characters/hollowmere/nix_sharpear.glb --character nix_sharpear --output-dir diagnostic-review/nix
+          blender --background --python tools/blender/render_nix_snik_pants_diagnostics.py -- --input art/characters/hollowmere/snik_fangtooth.glb --character snik_fangtooth --output-dir diagnostic-review/snik
       - name: Bake every authored Hollowmere NPC starting outfit and verify production attachment
         run: |
           set -o pipefail
@@ -88,5 +99,6 @@ jobs:
             hollowmere-starting-garment-prebake.log
             wren-bra-prebake.log
             wren-bra-load-test.log
+            diagnostic-review/
           if-no-files-found: warn
           retention-days: 30
