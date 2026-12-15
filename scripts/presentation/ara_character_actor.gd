@@ -254,6 +254,19 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 				instance.set_surface_override_material(surface, layered_material)
 
 
+func _build_armour_fitting_appearance(visible_garments: Array, garment_appearances: Dictionary) -> Dictionary:
+	var armour_appearance: Dictionary = garment_appearances.get("leather_armor", {}).duplicate(true)
+	var fitting_layers: Dictionary = {}
+	for inner_garment_value in visible_garments:
+		var inner_garment := String(inner_garment_value)
+		if inner_garment == "leather_armor" or not RUNTIME_GENERATED_GARMENTS.has(inner_garment):
+			continue
+		fitting_layers[inner_garment] = _runtime_garment_geometry_signature(inner_garment, garment_appearances.get(inner_garment, {}))
+	armour_appearance["fitting_layers"] = fitting_layers
+	garment_appearances["leather_armor"] = armour_appearance
+	return armour_appearance
+
+
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
@@ -578,15 +591,13 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
 	# Armour geometry depends on the exact clothing surfaces beneath it.
+	# Keep the enriched appearance in runtime_requests as well: that dictionary
+	# was populated above before fitting_layers existed, and is what the generator
+	# and prebake signature check actually consume.
 	if garment_appearances.has("leather_armor"):
-		var armour_appearance: Dictionary = garment_appearances["leather_armor"].duplicate(true)
-		var fitting_layers: Dictionary = {}
-		for inner_garment in visible_garments:
-			if inner_garment == "leather_armor" or not RUNTIME_GENERATED_GARMENTS.has(inner_garment):
-				continue
-			fitting_layers[inner_garment] = _runtime_garment_geometry_signature(inner_garment, garment_appearances.get(inner_garment, {}))
-		armour_appearance["fitting_layers"] = fitting_layers
-		garment_appearances["leather_armor"] = armour_appearance
+		var armour_appearance: Dictionary = _build_armour_fitting_appearance(visible_garments, garment_appearances)
+		if runtime_requests.has("leather_armor"):
+			runtime_requests["leather_armor"] = armour_appearance
 	# Refit supported outer runtime layers whenever a lower layer changes.
 	if not runtime_requests.is_empty():
 		var lowest_changed_priority := 2147483647
