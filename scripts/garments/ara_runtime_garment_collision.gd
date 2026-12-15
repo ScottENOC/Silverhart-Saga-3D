@@ -8,7 +8,7 @@ const MAX_CORRECTION := 0.06
 const MAX_NEIGHBOUR_CELLS := 1
 
 
-static func correct_mesh(mesh: Dictionary, body: AraRuntimeBody, clearance: float = 0.0015) -> Dictionary:
+static func correct_mesh(mesh: Dictionary, body: Object, clearance: float = 0.0015) -> Dictionary:
 	var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array()).duplicate()
 	if body == null or positions.is_empty() or positions.size() % 3 != 0:
 		return {"ok": false, "error": "Collision correction requires a body and valid mesh positions."}
@@ -80,7 +80,7 @@ static func correct_mesh(mesh: Dictionary, body: AraRuntimeBody, clearance: floa
 	}
 
 
-static func _surface_triangles(body: AraRuntimeBody) -> Array[Dictionary]:
+static func _surface_triangles(body: Object) -> Array[Dictionary]:
 	var output: Array[Dictionary] = []
 	var cursor := 0
 	for face_size_value in body.face_sizes:
@@ -150,11 +150,7 @@ static func _nearest_body_normal(point: Vector3, bins: Dictionary) -> Vector3:
 					if distance_squared >= best_distance_squared:
 						continue
 					var bary := _barycentric(closest, a, b, c)
-					var normal := (
-						triangle_data.na * bary.x
-						+ triangle_data.nb * bary.y
-						+ triangle_data.nc * bary.z
-					).normalized()
+					var normal: Vector3 = (triangle_data["na"] * bary.x + triangle_data["nb"] * bary.y + triangle_data["nc"] * bary.z).normalized()
 					if normal.length_squared() < 0.5:
 						continue
 					best_distance_squared = distance_squared
@@ -162,7 +158,7 @@ static func _nearest_body_normal(point: Vector3, bins: Dictionary) -> Vector3:
 	return best_normal
 
 
-static func _normal_at(body: AraRuntimeBody, vertex: int) -> Vector3:
+static func _normal_at(body: Object, vertex: int) -> Vector3:
 	var offset := vertex * 3
 	if offset + 2 >= body.normals.size():
 		return Vector3.ZERO
