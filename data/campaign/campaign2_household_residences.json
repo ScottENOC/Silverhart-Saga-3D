@@ -42,51 +42,59 @@
     },
     {
       "character_id": "millbrook_iven_noll",
-      "housing_status": "todo_build_home",
+      "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-1 resident (dialogue ID: millbrook_iven)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "note": "The legacy content maps Iven Noll to millbrook-home-1; the settlement expansion creates that stable cottage ID at the source anchor. The source may shift its final site with findSite when terrain is blocked. No household membership or bed is inferred.",
+      "home_id": "millbrook_home_1"
     },
     {
       "character_id": "millbrook_rilla_noll",
-      "housing_status": "todo_build_home",
+      "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-2 resident (dialogue ID: millbrook_rilla)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "note": "The legacy content maps Rilla Noll to millbrook-home-2; the settlement expansion creates that stable cottage ID at the source anchor. The source may shift its final site with findSite when terrain is blocked. No household membership or bed is inferred.",
+      "home_id": "millbrook_home_2"
     },
     {
       "character_id": "millbrook_tom_ewer",
-      "housing_status": "todo_build_home",
+      "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-3 resident (dialogue ID: millbrook_tom)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "note": "The legacy content maps Tom Ewer to millbrook-home-3; the settlement expansion creates that stable cottage ID at the source anchor. The source may shift its final site with findSite when terrain is blocked. No household membership or bed is inferred.",
+      "home_id": "millbrook_home_3"
     },
     {
       "character_id": "millbrook_mae_ewer",
-      "housing_status": "todo_build_home",
+      "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-4 resident (dialogue ID: millbrook_mae)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "note": "The legacy content maps Mae Ewer to millbrook-home-4; the settlement expansion creates that stable cottage ID at the source anchor. The source may shift its final site with findSite when terrain is blocked. No household membership or bed is inferred.",
+      "home_id": "millbrook_home_4"
     },
     {
       "character_id": "millbrook_elsin_ward",
-      "housing_status": "todo_build_home",
+      "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-5 resident (dialogue ID: millbrook_elsin)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "note": "The legacy content maps Elsin Ward to millbrook-home-5; the settlement expansion creates that stable cottage ID at the source anchor. The source may shift its final site with findSite when terrain is blocked. No household membership or bed is inferred.",
+      "home_id": "millbrook_home_5"
     },
     {
       "character_id": "millbrook_pate_durn",
-      "housing_status": "todo_build_home",
+      "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-6 resident (dialogue ID: millbrook_pate)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "note": "The legacy content maps Pate Durn to millbrook-home-6; the settlement expansion creates that stable cottage ID at the source anchor. The source may shift its final site with findSite when terrain is blocked. No household membership or bed is inferred.",
+      "home_id": "millbrook_home_6"
     },
     {
       "character_id": "millbrook_sella_durn",
-      "housing_status": "todo_build_home",
+      "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-7 resident (dialogue ID: millbrook_sella)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "note": "The legacy content maps Sella Durn to millbrook-home-7; the settlement expansion creates that stable cottage ID at the source anchor. The source may shift its final site with findSite when terrain is blocked. No household membership or bed is inferred.",
+      "home_id": "millbrook_home_7"
     },
     {
       "character_id": "millbrook_nim_orrel",
-      "housing_status": "todo_build_home",
+      "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-8 resident (dialogue ID: millbrook_nim)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "note": "The legacy content maps Nim Orrel to millbrook-home-8; the settlement expansion creates that stable cottage ID at the source anchor. The source may shift its final site with findSite when terrain is blocked. No household membership or bed is inferred.",
+      "home_id": "millbrook_home_8"
     },
     {
       "character_id": "emberlode_mara_quill",
