@@ -115,6 +115,15 @@ func _run() -> void:
 	var malformed_world_object_result: Dictionary = RESTORER.restore(simulation, malformed_world_object_snapshot)
 	_check(not bool(malformed_world_object_result.get("ok", false)), "Malformed persistent container contents must reject the complete campaign restore.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Malformed container data must be rejected before mutating live campaign state.")
+	var malformed_resource_snapshot := snapshot.duplicate(true)
+	malformed_resource_snapshot["wilderness_resources"] = {"nodes": "not-a-dictionary"}
+	var malformed_resource_result: Dictionary = RESTORER.restore(simulation, malformed_resource_snapshot)
+	_check(not bool(malformed_resource_result.get("ok", false)), "Malformed wilderness resource state must reject the complete campaign restore.")
+	var malformed_building_snapshot := snapshot.duplicate(true)
+	malformed_building_snapshot["buildings"] = {"doors": "not-a-dictionary"}
+	var malformed_building_result: Dictionary = RESTORER.restore(simulation, malformed_building_snapshot)
+	_check(not bool(malformed_building_result.get("ok", false)), "Malformed saved door state must reject the complete campaign restore.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Malformed resource and door state must be rejected before mutating live campaign state.")
 
 	simulation.map_data.persistent_cell_overrides.clear()
 	simulation.map_data.cells[Vector2i(1, 1)] = {"elevation": 0.0, "walkable": true, "terrain_id": "grass", "movement_multiplier": 1.0}
