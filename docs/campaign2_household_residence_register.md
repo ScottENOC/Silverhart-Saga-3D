@@ -43,7 +43,7 @@ Millbrook has three explicitly authored co-residence groupings for the Nolls, Ew
 
 ## Millbrook home and household reconciliation
 
-The legacy source contains eight named cottage IDs and maps one named resident to each ID. That mapping is useful evidence for the eight residents and their occupations, but Silverhart does not reproduce the one-person/one-cottage arrangement. The target is authored declaratively in `data/world/campaign2_settlement_layouts.json`; the old JavaScript files are consulted only for resident identity, dialogue IDs and source anchor provenance. No legacy JavaScript placement or timer logic is ported.
+The legacy source contains eight named cottage IDs and maps one named resident to each ID. This register allocates those eight resident identities across five of those legacy dwelling IDs and records the other three as vacant. No legacy JavaScript placement or timer logic is ported. Important current-target limitation: `data/world/campaign2_settlement_layouts.json` on `dev` contains only the original `millbrook_house`; the eight `millbrook-home-*` cottage identities are present in the Hex-crpg expansion source, not as eight declarative Silverhart building records. This PR deliberately does not add them to the map. The residence assignments therefore describe the requested existing/legacy dwelling plan and must not be treated as runtime-resolved Silverhart `home_id` references until those dwelling IDs are confirmed to exist in the running game.
 
 The register allocates residents to the existing dwelling IDs as follows; no building geometry or placement is changed:
 
@@ -58,7 +58,7 @@ The register allocates residents to the existing dwelling IDs as follows; no bui
 | `millbrook-home-7` | — | Vacant |
 | `millbrook-home-8` | Nim Orrel | Occupied |
 
-The three unoccupied cottages remain `millbrook-home-2`, `millbrook-home-4` and `millbrook-home-7`. Their legacy requested centres in world axial coordinates are respectively `(-2,-376)`, `(13,-370)` and `(-1,-352)`. The legacy builder can shift a requested centre when terrain is obstructed, so these are source-requested locations, not a claim that dynamic runtime resolution always returns those exact coordinates. The other five existing cottages are occupied; the settlement still has all eight.
+The three unoccupied legacy cottage IDs are `millbrook-home-2`, `millbrook-home-4` and `millbrook-home-7`. Their requested centres in world axial coordinates are respectively `(-2,-376)`, `(13,-370)` and `(-1,-352)`, based on the legacy Millbrook centre `{q:1,r:-366}`. The legacy builder can shift a requested centre when terrain is obstructed, so these are source-requested locations, not guaranteed runtime-resolved centres. No Silverhart map geometry is added by this register.
 
 Iven's dialogue says he has a wife but does not name her. Rilla's shared surname is not enough to identify her as that wife. Likewise, the Ewer and Durn pairs are co-residents by authored settlement design, but their exact relationships remain unspecified. The household register records who shares a home; the `relationships` array remains empty until family or partnership links are deliberately authored.
 
