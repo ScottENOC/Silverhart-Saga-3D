@@ -13,7 +13,7 @@ class MockSimulation extends RefCounted:
 
 func _initialize() -> void:
 	var simulation := MockSimulation.new()
-	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i.ZERO)
+	var reyna := CharacterState.new("runtime_npc_reyna", "Reyna Fletcher", Vector2i.ZERO)
 	simulation.characters[reyna.id] = reyna
 
 	# The profile/game ID is not the CharacterState ID; full display-name
