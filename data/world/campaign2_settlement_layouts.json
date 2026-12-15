@@ -40,77 +40,17 @@
           }
         },
         {
-          "id": "millbrook_home_1",
+          "id": "millbrook_noll_house",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
-            "q": -9,
-            "r": -374
-          },
-          "half_q": 1,
-          "half_r": 1,
-          "door": {
-            "q": -7,
-            "r": -374
-          },
-          "door_side": "east",
-          "features": [
-            "fireplace"
-          ],
-          "interior": {
-            "kind": "single_room",
-            "floor": "wood"
-          },
-          "source": "Hex-crpg/millbrookExpansion.js:expand specs[0] (millbrook-home-1); Hex-crpg/millbrookContent.js:specs[\"millbrook-home-1\"]",
-          "source_anchor": {
-            "q": -10,
-            "r": -8
-          },
-          "source_search_radius": 10,
-          "source_placement_rule": "findSite"
-        },
-        {
-          "id": "millbrook_home_2",
-          "kind": "house",
-          "style": "timber_cottage",
-          "center": {
-            "q": -2,
-            "r": -376
-          },
-          "half_q": 1,
-          "half_r": 1,
-          "door": {
-            "q": 0,
-            "r": -376
-          },
-          "door_side": "east",
-          "features": [
-            "fireplace"
-          ],
-          "interior": {
-            "kind": "single_room",
-            "floor": "wood"
-          },
-          "source": "Hex-crpg/millbrookExpansion.js:expand specs[1] (millbrook-home-2); Hex-crpg/millbrookContent.js:specs[\"millbrook-home-2\"]",
-          "source_anchor": {
-            "q": -3,
-            "r": -10
-          },
-          "source_search_radius": 10,
-          "source_placement_rule": "findSite"
-        },
-        {
-          "id": "millbrook_home_3",
-          "kind": "house",
-          "style": "timber_cottage",
-          "center": {
-            "q": 7,
+            "q": -6,
             "r": -375
           },
           "half_q": 1,
           "half_r": 1,
           "door": {
-            "q": 9,
+            "q": -4,
             "r": -375
           },
           "door_side": "east",
@@ -121,46 +61,54 @@
             "kind": "single_room",
             "floor": "wood"
           },
-          "source": "Hex-crpg/millbrookExpansion.js:expand specs[2] (millbrook-home-3); Hex-crpg/millbrookContent.js:specs[\"millbrook-home-3\"]",
-          "source_anchor": {
-            "q": 6,
-            "r": -9
-          },
-          "source_search_radius": 10,
-          "source_placement_rule": "findSite"
+          "source": "Silverhart-authored home adapted from legacy Millbrook anchor(s): millbrook-home-1 and millbrook-home-2.",
+          "source_anchors": [
+            {
+              "q": -10,
+              "r": -8
+            },
+            {
+              "q": -3,
+              "r": -10
+            }
+          ]
         },
         {
-          "id": "millbrook_home_4",
+          "id": "millbrook_ewer_house",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
-            "q": 13,
-            "r": -370
+            "q": 10,
+            "r": -373
           },
           "half_q": 1,
           "half_r": 1,
           "door": {
-            "q": 15,
-            "r": -370
-          },
-          "door_side": "east",
-          "features": [
-            "fireplace"
-          ],
-          "interior": {
-            "kind": "single_room",
-            "floor": "wood"
-          },
-          "source": "Hex-crpg/millbrookExpansion.js:expand specs[3] (millbrook-home-4); Hex-crpg/millbrookContent.js:specs[\"millbrook-home-4\"]",
-          "source_anchor": {
             "q": 12,
-            "r": -4
+            "r": -373
           },
-          "source_search_radius": 10,
-          "source_placement_rule": "findSite"
+          "door_side": "east",
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Silverhart-authored home adapted from legacy Millbrook anchor(s): millbrook-home-3 and millbrook-home-4.",
+          "source_anchors": [
+            {
+              "q": 6,
+              "r": -9
+            },
+            {
+              "q": 12,
+              "r": -4
+            }
+          ]
         },
         {
-          "id": "millbrook_home_5",
+          "id": "millbrook_elsin_ward_house",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
@@ -181,56 +129,24 @@
             "kind": "single_room",
             "floor": "wood"
           },
-          "source": "Hex-crpg/millbrookExpansion.js:expand specs[4] (millbrook-home-5); Hex-crpg/millbrookContent.js:specs[\"millbrook-home-5\"]",
+          "source": "Silverhart-authored home adapted from legacy Millbrook anchor(s): millbrook-home-5.",
           "source_anchor": {
             "q": 13,
             "r": 6
-          },
-          "source_search_radius": 10,
-          "source_placement_rule": "findSite"
+          }
         },
         {
-          "id": "millbrook_home_6",
+          "id": "millbrook_durn_house",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
-            "q": 9,
-            "r": -353
-          },
-          "half_q": 1,
-          "half_r": 1,
-          "door": {
-            "q": 11,
-            "r": -353
-          },
-          "door_side": "east",
-          "features": [
-            "fireplace"
-          ],
-          "interior": {
-            "kind": "single_room",
-            "floor": "wood"
-          },
-          "source": "Hex-crpg/millbrookExpansion.js:expand specs[5] (millbrook-home-6); Hex-crpg/millbrookContent.js:specs[\"millbrook-home-6\"]",
-          "source_anchor": {
-            "q": 8,
-            "r": 13
-          },
-          "source_search_radius": 10,
-          "source_placement_rule": "findSite"
-        },
-        {
-          "id": "millbrook_home_7",
-          "kind": "house",
-          "style": "timber_cottage",
-          "center": {
-            "q": -1,
+            "q": 4,
             "r": -352
           },
           "half_q": 1,
           "half_r": 1,
           "door": {
-            "q": 1,
+            "q": 6,
             "r": -352
           },
           "door_side": "east",
@@ -241,16 +157,20 @@
             "kind": "single_room",
             "floor": "wood"
           },
-          "source": "Hex-crpg/millbrookExpansion.js:expand specs[6] (millbrook-home-7); Hex-crpg/millbrookContent.js:specs[\"millbrook-home-7\"]",
-          "source_anchor": {
-            "q": -2,
-            "r": 14
-          },
-          "source_search_radius": 10,
-          "source_placement_rule": "findSite"
+          "source": "Silverhart-authored home adapted from legacy Millbrook anchor(s): millbrook-home-6 and millbrook-home-7.",
+          "source_anchors": [
+            {
+              "q": 8,
+              "r": 13
+            },
+            {
+              "q": -2,
+              "r": 14
+            }
+          ]
         },
         {
-          "id": "millbrook_home_8",
+          "id": "millbrook_nim_orrel_house",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
@@ -271,13 +191,11 @@
             "kind": "single_room",
             "floor": "wood"
           },
-          "source": "Hex-crpg/millbrookExpansion.js:expand specs[7] (millbrook-home-8); Hex-crpg/millbrookContent.js:specs[\"millbrook-home-8\"]",
+          "source": "Silverhart-authored home adapted from legacy Millbrook anchor(s): millbrook-home-8.",
           "source_anchor": {
             "q": -11,
             "r": 10
-          },
-          "source_search_radius": 10,
-          "source_placement_rule": "findSite"
+          }
         }
       ],
       "paths": [
