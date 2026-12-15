@@ -91,7 +91,7 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
-          if printf '%s\n' "$changed" | grep -Eq '^(scripts/save/|scripts/campaign/campaign_simulation_snapshot_.*\.gd$|scripts/simulation/(character_state|world_simulation|npc_garment_allocator|wilderness_resource_system|camp_simulation|campaign_dwelling_state|companion_bond_state|world_loot_system|campaign_world_object_state|persistent_character_relationship_store|companion_campaign_runtime_store|campaign_clothing_service)\.gd$|scripts/world/(building_registry|building_door_state)\.gd$|tests/(test_save_manager\.gd|save_restore_.*|test_campaign_simulation_snapshot_.*\.gd|test_campaign_character_save_diffs\.gd|test_campaign_dynamic_actor_restorer\.gd|test_denning_troll_save_restore\.gd|test_npc_wardrobe_save_persistence\.gd|test_companion_campaign_runtime_store\.gd|test_campaign_world_object_state\.gd|test_wren_prebaked_bra_load\.gd))'; then
+          if printf '%s\n' "$changed" | grep -Eq '^(scripts/save/|scripts/campaign/campaign_simulation_snapshot_.*\.gd$|scripts/simulation/(character_state|world_simulation|npc_garment_allocator|wilderness_resource_system|camp_simulation|campaign_dwelling_state|companion_bond_state|world_loot_system|campaign_world_object_state|persistent_character_relationship_store|companion_campaign_runtime_store|campaign_clothing_service)\.gd$|scripts/world/(building_registry|building_door_state)\.gd$|tests/(test_save_manager\.gd|save_restore_.*|test_campaign_simulation_snapshot_.*\.gd|test_campaign_character_save_diffs\.gd|test_campaign_dynamic_actor_restorer\.gd|test_denning_troll_save_restore\.gd|test_npc_wardrobe_save_persistence\.gd|test_companion_campaign_runtime_store\.gd|test_campaign_world_object_state\.gd|test_campaign_quest_service\.gd|test_wren_prebaked_bra_load\.gd))'; then
             echo "required=true" >> "$GITHUB_OUTPUT"
             echo "Persistent-state files changed; run save/load regressions."
           else
@@ -202,7 +202,6 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_quest_runtime.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_denning_troll_encounter.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_footprint.gd
-          timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_quest_service.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_elder_marta_content.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_goblin_threat_campaign_content.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_northwatch_border_war_content.gd
@@ -285,6 +284,7 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_save_restore.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_campaign_runtime_store.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_world_object_state.gd
+          timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_quest_service.gd
       - name: Run NPC wardrobe persistence regression
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_wardrobe_save_persistence.gd
 
