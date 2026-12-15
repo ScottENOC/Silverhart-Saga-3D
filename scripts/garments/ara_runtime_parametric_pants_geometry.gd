@@ -30,6 +30,18 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var torso_span := maxf(0.01, float(body.landmarks.get("neck_y", 0.0)) - hip_y)
 	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
 	var waist_y := lerpf(hip_y + torso_span * 0.08, hip_y + torso_span * 0.27, top)
+	# Skeleton neck landmarks can sit above the actual fitted torso surface,
+	# particularly on short/proportionally unusual bodies. Never place the
+	# waistband above the highest torso/hip vertices: that would ask the slice
+	# sampler to find a ring where no body geometry exists.
+	var trunk_top_y := -INF
+	for vertex in range(body.info.size()):
+		if int(body.regions[vertex]) not in [AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_TORSO]:
+			continue
+		trunk_top_y = maxf(trunk_top_y, body.p(vertex).y)
+	if not is_finite(trunk_top_y):
+		return _failure("Pants builder could not measure the wearer's upper trunk surface.")
+	waist_y = minf(waist_y, trunk_top_y - 0.02)
 	var under_skirt := bool(appearance.get("under_skirt", false))
 	if under_skirt:
 		# The tights' top edge must sit below the skirt waistband. Match the
@@ -157,7 +169,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var skin_at := PackedFloat32Array()
 	for point in skin_points:
 		skin_at.append_array(PackedFloat32Array([point.x, point.y, point.z]))
-	return {"ok": true, "parts": [{"mesh": mesh, "skin_at": skin_at}], "diagnostics": {"length_ratio": length, "top": top, "rows": pelvis_rows + leg_rows + 1, "elasticity": elasticity, "back_ruching": ruching, "under_skirt": under_skirt, "under_skirt_hem_y": under_skirt_hem_y, "waist_ease": base_ease + seat_ease, "waist_y": waist_y, "crotch_y": crotch_y, "hem_y": hem_y}}
+	return {"ok": true, "parts": [{"mesh": mesh, "skin_at": skin_at}], "diagnostics": {"length_ratio": length, "top": top, "rows": pelvis_rows + leg_rows + 1, "elasticity": elasticity, "back_ruching": ruching, "under_skirt": under_skirt, "under_skirt_hem_y": under_skirt_hem_y, "waist_ease": base_ease + seat_ease, "waist_y": waist_y, "trunk_top_y": trunk_top_y, "crotch_y": crotch_y, "hem_y": hem_y}}
 
 ## Lower-body triangles bucketed by height so each slice only visits its neighbours.
 static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
