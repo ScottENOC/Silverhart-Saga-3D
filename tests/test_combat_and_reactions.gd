@@ -14,6 +14,7 @@ func _initialize() -> void:
     _test_status_effects_and_combat_debuffs()
     _test_downed_and_death_lifecycle()
     _test_unified_action_contract()
+    _test_default_combat_action_seeds_are_unique()
     _test_attack_waits_for_parry_resolution()
     _test_feint_uses_parry_reaction_without_attacking()
     _test_protector_ally_parry()
@@ -34,6 +35,18 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
     if not condition:
         _failures += 1
         push_error(message)
+func _test_default_combat_action_seeds_are_unique() -> void:
+    var simulation := WorldSimulation.new()
+    var first_seed := simulation._next_combat_action_seed()
+    var second_seed := simulation._next_combat_action_seed()
+    var third_seed := simulation._next_combat_action_seed()
+    _check(first_seed != 0 and second_seed != 0 and third_seed != 0,
+        "Generated combat action seeds should never use the randomize sentinel")
+    _check(first_seed != second_seed and second_seed != third_seed and first_seed != third_seed,
+        "Successive unseeded combat actions should receive distinct random seeds")
+    simulation.free()
+
+
 func _test_combat_turn_scheduler() -> void:
     var sim := WorldSimulation.new()
     var player := CharacterState.new("player", "Player", Vector2i.ZERO)
