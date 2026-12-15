@@ -60,6 +60,21 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 			crotch_y = minf(crotch_y, point.y)
 	if not is_finite(crotch_y) or crotch_y >= waist_y:
 		return _failure("Pants builder could not measure the wearer's crotch.")
+	# A vertex can be labelled as torso/hip while its adjacent faces belong to a
+	# different semantic region (notably at the neck/shoulder seam). The highest
+	# labelled vertex is therefore not necessarily part of a sliceable surface.
+	# Find the highest actual trunk section and move the waistband onto it.
+	var bins := _triangle_bins(body)
+	var requested_waist_y := waist_y
+	var waist_hull := _section_hull(bins, waist_y, 0)
+	var waist_search_steps := 0
+	while waist_hull.size() < 3 and waist_search_steps < 24 and waist_y > crotch_y + 0.15:
+		waist_y -= 0.05
+		waist_search_steps += 1
+		waist_hull = _section_hull(bins, waist_y, 0)
+	if waist_hull.size() < 3 or waist_y <= crotch_y:
+		return _failure("Pants builder could not find a continuous trunk surface for the waistband near y=%.3f (started at %.3f)." % [waist_y, requested_waist_y])
+	var waist_surface_adjustment := requested_waist_y - waist_y
 	var split_y := crotch_y + SEAM_DROP
 	# length controls the hem from a short minimum below the crotch to the ankle.
 	var hem_y := minf(split_y - 0.25, lerpf(split_y, ankle_y + HEM_ABOVE_ANKLE, minf(length, 1.0)))
@@ -78,7 +93,6 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 		under_skirt_hem_y = maxf(ankle_y - 0.8, skirt_top_y - skirt_length_cm * 0.1)
 		hem_y = maxf(hem_y, under_skirt_hem_y + 0.025)
 	var knee_y := (body.joint("lowerleg01.L____head").y + body.joint("lowerleg01.R____head").y) * 0.5
-	var bins := _triangle_bins(body)
 	# Outer trousers need wearing ease. Tights beneath a skirt instead hug
 	# the body so their surface remains inside the skirt shell at the hips.
 	var base_ease := 0.003 if under_skirt else lerpf(0.06, 0.03, elasticity)
