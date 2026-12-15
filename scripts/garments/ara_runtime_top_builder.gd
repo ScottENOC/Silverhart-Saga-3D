@@ -214,6 +214,53 @@ static func _apply_neckline_edge(ring: Array[Vector3], params: Dictionary, centr
 		ring[index] = Vector3(x, point.y - shape * depth - back * back_depth, point.z)
 
 
+static func _fallback_sleeve_ring(
+\tpoints: Array[Vector3],
+\torigin: Vector3,
+\tnormal: Vector3,
+\tsamples: int = 40,
+\toffset: float = 0.045
+) -> Array[Vector3]:
+\tif points.size() < 3 or normal.length_squared() < 0.000001:
+\t\treturn []
+\tvar axis := normal.normalized()
+\tvar reference := Vector3(0.0, 0.0, 1.0)
+\tif absf(reference.dot(axis)) > 0.95:
+\t\treference = Vector3.RIGHT
+\tvar u := (reference - axis * reference.dot(axis)).normalized()
+\tvar v := axis.cross(u).normalized()
+\tvar projected: Array[Dictionary] = []
+\tfor point in points:
+\t\tvar delta := point - origin
+\t\tprojected.append({
+\t\t\t"distance": absf(delta.dot(axis)),
+\t\t\t"point": Vector2(delta.dot(u), delta.dot(v))
+\t\t})
+\tprojected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+\t\treturn float(a.distance) < float(b.distance)
+\t)
+\tvar nearest_count := mini(24, projected.size())
+\tvar minimum := Vector2(INF, INF)
+\tvar maximum := Vector2(-INF, -INF)
+\tfor index in range(nearest_count):
+\t\tvar point: Vector2 = projected[index].point
+\t\tminimum = minimum.min(point)
+\t\tmaximum = maximum.max(point)
+\tif not is_finite(minimum.x) or not is_finite(maximum.x):
+\t\treturn []
+\tvar centre_2d := (minimum + maximum) * 0.5
+\t# A small lower bound prevents a nearly planar endpoint sample collapsing
+\t# into a line; the dimensions otherwise follow the measured local vertices.
+\tvar radius_u := maxf(0.018, (maximum.x - minimum.x) * 0.5)
+\tvar radius_v := maxf(0.018, (maximum.y - minimum.y) * 0.5)
+\tvar ring: Array[Vector3] = []
+\tfor index in range(maxi(8, samples)):
+\t\tvar angle := TAU * float(index) / float(maxi(8, samples))
+\t\tvar local := centre_2d + Vector2(cos(angle) * (radius_u + offset), sin(angle) * (radius_v + offset))
+\t\tring.append(origin + u * local.x + v * local.y)
+\treturn ring
+
+
 static func _point_along_path(path: Array[Vector3], distance: float) -> Vector3:
 	var remaining := distance
 	for index in range(path.size() - 1):
