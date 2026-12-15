@@ -38,9 +38,7 @@ func present_move_to(
 		var travel_direction := world_position - global_position
 		travel_direction.y = 0.0
 		if travel_direction.length_squared() > 0.0001:
-			var direction_index := HexGrid.direction_index_from_world_vector(travel_direction)
-			if direction_index >= 0:
-				facing_rotation = HexGrid.yaw_for_direction(direction_index)
+			facing_rotation = HexGrid.yaw_for_world_vector(travel_direction)
 	if not is_nan(facing_rotation):
 		var shortest_turn := wrapf(facing_rotation - global_rotation.y, -PI, PI)
 		movement_tween.parallel().tween_property(
