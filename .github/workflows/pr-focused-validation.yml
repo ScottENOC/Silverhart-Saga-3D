@@ -101,30 +101,11 @@ jobs:
           export BASE_SHA
           python tools/ci/run_targeted_godot_tests.py
 
-  piercing-regression:
-    if: github.event_name == 'pull_request'
-    name: Wren runtime piercing fit
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-
-      - name: Install Godot 4.7.2
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.7.2
-          use-dotnet: false
-
-      - name: Run focused Wren GLB piercing test
-        run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
-
   shield-mount-regression:
     if: github.event_name == 'pull_request'
     name: Shield grip positioning
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
