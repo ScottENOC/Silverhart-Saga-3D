@@ -100,9 +100,13 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	var front_mesh := AraRuntimeProjection.grid_mesh(front_lifted, 0.12)
 	var back_mesh := AraRuntimeProjection.grid_mesh(back_lifted, 0.12)
 	var gusset_mesh := AraRuntimeProjection.grid_mesh(gusset_result.grid, 0.12)
-	if not front_mesh.ok or not back_mesh.ok or not gusset_mesh.ok:
-		return _failure("Bikini bottom mesh assembly failed for one or more fitted panels.")
-	var trim_result := _build_trims(front_lifted, back_lifted, gusset_result.grid, origin_z, columns)
+	var front_waistband_grid := _build_waistband_grid(front_lifted[ROWS - 1], origin_z)
+	var back_waistband_grid := _build_waistband_grid(back_lifted[ROWS - 1], origin_z)
+	var front_waistband := AraRuntimeProjection.grid_mesh(front_waistband_grid, 0.12)
+	var back_waistband := AraRuntimeProjection.grid_mesh(back_waistband_grid, 0.12)
+	if not front_mesh.ok or not back_mesh.ok or not gusset_mesh.ok or not front_waistband.ok or not back_waistband.ok:
+		return _failure("Bikini bottom mesh assembly failed for one or more fitted panels or waistband sections.")
+	var trim_result := _build_trims(front_lifted, back_lifted, gusset_result.grid, front_waistband_grid, back_waistband_grid, origin_z, columns)
 	if not trim_result.ok:
 		return trim_result
 	return {
@@ -110,12 +114,16 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		"front": front_mesh.mesh,
 		"back": back_mesh.mesh,
 		"gusset": gusset_mesh.mesh,
+		"front_waistband": front_waistband.mesh,
+		"back_waistband": back_waistband.mesh,
 		"front_trims": trim_result.front,
 		"back_trims": trim_result.back,
 		"side_seams": trim_result.seams,
 		"front_grid": front_lifted,
 		"back_grid": back_lifted,
 		"gusset_grid": gusset_result.grid,
+		"front_waistband_grid": front_waistband_grid,
+		"back_waistband_grid": back_waistband_grid,
 		"diagnostics": {
 			"side_join_max_error": _side_join_error(front_lifted, back_lifted),
 			"fabric_tension": fabric_tension,
@@ -177,19 +185,34 @@ static func _side_join_error(front: Array, back: Array) -> float:
 	return maximum
 
 
-static func _build_trims(front: Array, back: Array, gusset: Array, origin_z: float, columns: int) -> Dictionary:
+static func _build_waistband_grid(lower_edge: Array, origin_z: float) -> Array:
+	# The waistband is a 10 mm extension of the actual brief panel, not a
+	# detached ring. Its first row reuses the panel's top-edge vertices exactly,
+	# so the band and body fabric share a continuous boundary.
+	var grid: Array = []
+	for fraction in [0.0, 0.5, 1.0]:
+		var row: Array[Vector3] = []
+		for value in lower_edge:
+			var point: Vector3 = value
+			var radial := _radial_outward(point, origin_z)
+			row.append(point + Vector3.UP * (0.10 * fraction) + radial * (0.002 * fraction))
+		grid.append(row)
+	return grid
+
+
+static func _build_trims(front: Array, back: Array, gusset: Array, front_waistband: Array, back_waistband: Array, origin_z: float, columns: int) -> Dictionary:
 	var front_trims: Array[Dictionary] = []
 	var back_trims: Array[Dictionary] = []
 	var seams: Array[Dictionary] = []
-	for path in [front[ROWS - 1], front[0]]:
+	for path in [front_waistband[front_waistband.size() - 1], front[0]]:
 		var lifted_path := _offset_path(path, origin_z, 0.005)
-		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.01, false, 5)
+		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.006, false, 5)
 		if not cord.ok:
 			return _failure(String(cord.get("error", "Could not build front bikini trim.")))
 		front_trims.append(cord.mesh)
-	for path in [back[ROWS - 1], back[0]]:
+	for path in [back_waistband[back_waistband.size() - 1], back[0]]:
 		var lifted_path := _offset_path(path, origin_z, 0.005)
-		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.01, false, 5)
+		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.006, false, 5)
 		if not cord.ok:
 			return _failure(String(cord.get("error", "Could not build back bikini trim.")))
 		back_trims.append(cord.mesh)
