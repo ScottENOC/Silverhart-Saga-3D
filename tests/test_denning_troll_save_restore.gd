@@ -38,8 +38,9 @@ func _make_simulation(with_troll: bool, defeat_troll: bool) -> WorldSimulation:
 	player.side = "player"
 	simulation.register_character(player)
 	simulation.restore_party_members(["player"])
-	TROLL_CONTENT.register_definition(simulation.campaign_journal)
-	simulation.campaign_journal.start_quest(TROLL_CONTENT.QUEST_ID)
+	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(quest_registration.get("ok", false)), "The source campaign must initialise the full quest catalogue before creating a save.")
+	_check(bool(simulation.campaign_journal.start_quest(TROLL_CONTENT.QUEST_ID).get("ok", false)), "The Denning Troll quest must start from its registered campaign definition.")
 	if with_troll:
 		var registry := MONSTER_REGISTRY.new()
 		var profile: Dictionary = registry.get_npc_definition(TROLL_CONTENT.TROLL_ID)
