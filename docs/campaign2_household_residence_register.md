@@ -45,15 +45,18 @@ Millbrook has three explicitly authored co-residence groupings for the Nolls, Ew
 
 The legacy source contains eight named cottage IDs and maps one named resident to each ID. That mapping is useful evidence for the eight residents and their occupations, but Silverhart does not reproduce the one-person/one-cottage arrangement. The target is authored declaratively in `data/world/campaign2_settlement_layouts.json`; the old JavaScript files are consulted only for resident identity, dialogue IDs and source anchor provenance. No legacy JavaScript placement or timer logic is ported.
 
-Silverhart groups the same-surname pairs into shared homes, without asserting that they are spouses, siblings or otherwise related:
+The register allocates residents to the existing dwelling IDs as follows; no building geometry or placement is changed:
 
-| Silverhart home | Residents | Legacy anchor provenance |
+| Existing dwelling ID | Residents | Occupancy |
 |---|---|---|
-| `millbrook_noll_house` | Iven Noll, Rilla Noll | `millbrook-home-1`, `millbrook-home-2` |
-| `millbrook_ewer_house` | Tom Ewer, Mae Ewer | `millbrook-home-3`, `millbrook-home-4` |
-| `millbrook_durn_house` | Pate Durn, Sella Durn | `millbrook-home-6`, `millbrook-home-7` |
-| `millbrook_elsin_ward_house` | Elsin Ward | `millbrook-home-5` |
-| `millbrook_nim_orrel_house` | Nim Orrel | `millbrook-home-8` |
+| `millbrook-home-1` | Iven Noll, Rilla Noll | Occupied |
+| `millbrook-home-2` | — | Vacant |
+| `millbrook-home-3` | Tom Ewer, Mae Ewer | Occupied |
+| `millbrook-home-4` | — | Vacant |
+| `millbrook-home-5` | Elsin Ward | Occupied |
+| `millbrook-home-6` | Pate Durn, Sella Durn | Occupied |
+| `millbrook-home-7` | — | Vacant |
+| `millbrook-home-8` | Nim Orrel | Occupied |
 
 The three unoccupied cottages remain `millbrook-home-2`, `millbrook-home-4` and `millbrook-home-7`. Their legacy requested centres in world axial coordinates are respectively `(-2,-376)`, `(13,-370)` and `(-1,-352)`. The legacy builder can shift a requested centre when terrain is obstructed, so these are source-requested locations, not a claim that dynamic runtime resolution always returns those exact coordinates. The other five existing cottages are occupied; the settlement still has all eight.
 
