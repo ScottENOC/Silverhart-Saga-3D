@@ -169,7 +169,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var skin_at := PackedFloat32Array()
 	for point in skin_points:
 		skin_at.append_array(PackedFloat32Array([point.x, point.y, point.z]))
-	return {"ok": true, "parts": [{"mesh": mesh, "skin_at": skin_at}], "diagnostics": {"length_ratio": length, "top": top, "rows": pelvis_rows + leg_rows + 1, "elasticity": elasticity, "back_ruching": ruching, "under_skirt": under_skirt, "under_skirt_hem_y": under_skirt_hem_y, "waist_ease": base_ease + seat_ease, "waist_y": waist_y, "trunk_top_y": trunk_top_y, "crotch_y": crotch_y, "hem_y": hem_y}}
+	return {"ok": true, "parts": [{"mesh": mesh, "skin_at": skin_at}], "diagnostics": {"length_ratio": length, "top": top, "rows": pelvis_rows + leg_rows + 1, "elasticity": elasticity, "back_ruching": ruching, "under_skirt": under_skirt, "under_skirt_hem_y": under_skirt_hem_y, "waist_ease": base_ease + seat_ease, "waist_y": waist_y, "trunk_top_y": trunk_top_y, "waist_surface_adjustment": waist_surface_adjustment, "crotch_y": crotch_y, "hem_y": hem_y}}
 
 ## Lower-body triangles bucketed by height so each slice only visits its neighbours.
 static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
