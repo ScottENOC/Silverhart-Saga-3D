@@ -56,6 +56,12 @@ func _run() -> void:
 	_check(String(original_bra.get("garment_style_id", "")) == "standard_bra", "Wren should have the standard bra equipped before saving.")
 	_check(String(original_bra.get("garment_appearance", {}).get("colour", "")) == "#29292d", "Wren's saved bra should retain the black appearance.")
 	simulation.register_character(wren_state)
+	# SaveManager's campaign schema requires the active character to belong to
+	# the serialized party roster. This test is about garment persistence, so
+	# construct a valid campaign snapshot rather than relying on an invalid
+	# empty roster and then mistaking schema rejection for a garment failure.
+	simulation.restore_party_members(["companion_wren_talbot"])
+	_check(simulation.is_party_member("companion_wren_talbot"), "Wren must be present in the saved party roster for a valid campaign snapshot.")
 	var male_state := CharacterState.new("male_garment_round_trip", "Male Garment Test", Vector2i(1, 0))
 	male_state.race = "human"
 	male_state.gender_presentation = "Masculine"
@@ -97,15 +103,21 @@ func _run() -> void:
 		"world_simulation": simulation.to_dict()
 	}, true)
 	var saved: Dictionary = save_manager.save_snapshot("test_slot", snapshot, "Wren Prebaked Bra Test")
-	_check(bool(saved.get("ok", false)), "Wren's equipped bra should save through SaveManager.")
+	_check(bool(saved.get("ok", false)), "Wren's equipped bra should save through SaveManager. Result: %s" % JSON.stringify(saved))
 	var loaded: Dictionary = save_manager.load_snapshot("test_slot")
-	_check(bool(loaded.get("ok", false)), "Wren's equipped bra save should load through SaveManager.")
+	_check(bool(loaded.get("ok", false)), "Wren's equipped bra save should load through SaveManager. Result: %s" % JSON.stringify(loaded))
 	var restored_state: CharacterState
 	var restored_male_state: CharacterState
 	var saved_bra: Dictionary = original_bra.duplicate(true)
 	if bool(loaded.get("ok", false)):
+		var loaded_snapshot: Dictionary = loaded.get("snapshot", {})
+		var loaded_world_data: Dictionary = loaded_snapshot.get("world_simulation", {})
+		var loaded_characters: Dictionary = loaded_world_data.get("characters", {})
+		var loaded_wren_record: Dictionary = loaded_characters.get("companion_wren_talbot", {})
+		var loaded_wren_equipment: Dictionary = loaded_wren_record.get("equipped_item_data", {})
+		_check(loaded_wren_equipment.get("underTop", {}) == original_bra, "SaveManager's loaded snapshot must retain Wren's exact equipped bra item record before WorldSimulation restoration.")
 		var restored_simulation := WorldSimulation.new()
-		restored_simulation.load_dict(loaded.get("snapshot", {}).get("world_simulation", {}))
+		restored_simulation.load_dict(loaded_world_data)
 		var legacy_restored_wren := restored_simulation.get_character("companion_wren_talbot")
 		_check(legacy_restored_wren != null, "Wren should be restored from WorldSimulation's complete serialized state.")
 		if legacy_restored_wren != null:
