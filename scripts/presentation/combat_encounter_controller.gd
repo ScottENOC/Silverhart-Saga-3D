@@ -108,11 +108,13 @@ func request_player_attack(encounter_active: bool, selected_character_id: String
 		if hud != null:
 			hud.set_status_text("That is not a valid enemy target.")
 		return
-	var distance := current.distance_to_character(target)
-	var attack_range := COMBAT_AI_SCRIPT.attack_range_for(current)
-	if distance > attack_range:
+	var attack_validation := COMBAT_AI_SCRIPT.validate_attack_target(simulation, current, target)
+	if not COMBAT_AI_SCRIPT.can_attack_target(simulation, current, target):
 		if hud != null:
-			hud.set_status_text("%s is out of reach. Move closer first." % target.display_name)
+			if String(attack_validation.get("reason", "")) == "target_out_of_range":
+				hud.set_status_text("%s is out of reach. Move closer first." % target.display_name)
+			else:
+				hud.set_status_text("There is no clear line of sight to %s." % target.display_name)
 		return
 	var options := COMBAT_AI_SCRIPT.attack_options_for(current)
 	var result := simulation.try_attack_character(
@@ -135,12 +137,11 @@ func valid_attack_target_ids(selected_character_id: String) -> Array[String]:
 	var attacker := simulation.get_character(selected_character_id)
 	if attacker == null or not attacker.can_act():
 		return result
-	var attack_range := COMBAT_AI_SCRIPT.attack_range_for(attacker)
 	for enemy_id in enemy_ids:
 		var enemy := simulation.get_character(enemy_id)
 		if enemy == null or not enemy.can_be_targeted() or enemy.side == attacker.side:
 			continue
-		if attacker.distance_to_character(enemy) <= attack_range:
+		if COMBAT_AI_SCRIPT.can_attack_target(simulation, attacker, enemy):
 			result.append(enemy_id)
 	return result
 
@@ -221,7 +222,7 @@ func _nearest_enemy_in_attack_range(attacker: CharacterState) -> CharacterState:
 		if enemy == null or not enemy.can_act():
 			continue
 		var distance := attacker.distance_to_character(enemy)
-		if distance <= COMBAT_AI_SCRIPT.attack_range_for(attacker) and distance < best_distance:
+		if COMBAT_AI_SCRIPT.can_attack_target(simulation, attacker, enemy) and distance < best_distance:
 			best_distance = distance
 			best = enemy
 	return best
