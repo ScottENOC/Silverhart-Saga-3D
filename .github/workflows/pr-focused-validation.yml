@@ -153,6 +153,23 @@ jobs:
       - name: Test shield hand fit, finger grip and release
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_shield_mount.gd
 
+      - name: Install virtual display for visual capture
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: Render Wren holding the round shield
+        run: |
+          mkdir -p artifacts
+          timeout --signal=TERM --kill-after=10s 120s xvfb-run -a godot --path . --rendering-method gl_compatibility --resolution 960x720 --script res://tests/capture_shield_mount.gd
+
+      - name: Upload shield grip preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wren-shield-grip-preview
+          path: artifacts/wren-round-shield-grip.png
+          if-no-files-found: warn
+          retention-days: 14
+
   campaign-regression:
     name: Focused campaign content and quest tests
     runs-on: ubuntu-latest
