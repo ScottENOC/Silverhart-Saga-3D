@@ -109,7 +109,8 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	assert(TROLL_QUEST.troll_is_defeated(simulation), "Death must persist in the campaign journal.")
 	var saved_journal := simulation.campaign_journal.to_dict()
 	var restored_journal := CampaignJournal.new()
-	restored_journal.load_dict(saved_journal)
+	assert(TROLL_QUEST.register_definition(restored_journal).get("ok", false), "The restored campaign must register its quest catalogue before loading quest state.")
+	assert(restored_journal.load_dict(saved_journal), "The campaign journal must accept saved state after its quest definitions are registered.")
 	assert(bool(restored_journal.world_flags.get(TROLL_QUEST.DEFEATED_FLAG, false)), "The Denning Troll defeat flag must survive campaign save/load.")
 
 	var quest_state: Dictionary = simulation.campaign_journal.quest_state(TROLL_QUEST.QUEST_ID)

@@ -27,18 +27,20 @@ The version-2 campaign snapshot enforces a shared typed contract across the Holl
 - The complete player character-creator profile (the recipe, not a baked mesh).
 - CharacterState changes keyed by stable character ID.
 - Full records for characters created after the initial baseline.
+- Complete inventory and equipped-item records, including stable item instance IDs, catalogue style/visual IDs, garment fit sliders, fabric/material and colour selections, opacity and per-region appearance recipes.
 - NPC appearance parameter overrides relative to their authored params profile.
 - Party membership and active party member.
 - World clock and campaign journal state.
 - Persistent non-companion NPC relationship state (approval, familiarity, trust, friendship, authored romance/attraction where permitted, keyed conversation/event memory and bounded history), synchronised with campaign NPC standing.
+- Household ownership, furniture, resident assignments, resident roles/duties and preferred activities, plus the steward meal preparation limits and ready-meal count. Resident routines are derived from the saved world clock and these authored inputs.
+- Explicit mutable gameplay map-cell overrides, keyed by active floor and axial coordinate. Deterministic/authored terrain is regenerated and only changed cell properties are reapplied.
 - All nine adapter-owned Hollowmere flags, including opening-quest, farm-wolf, wilderness-spawn and Rowan roaming state.
 - Camera zoom and rotation.
 - Cumulative real-world campaign playtime across loaded sessions.
 
 Static world geometry, NPC definitions, authored loadouts and base appearance profiles
 remain in the shipped game data. CharacterState diffs are merged over those definitions
-when loading. The player's appearance is regenerated from the saved profile by the
-existing Ara character pipeline; generated meshes are not embedded in the save.
+when loading. Equipped garments are also plain item data: fitted appearance parameters are restored with the CharacterState, then the presentation layer reconstructs the garment. Runtime-generated meshes and prebaked skinned mesh instances are deliberately not embedded in saves. Wren's standard bra uses its body-hash/fit-signature-validated prebake; other fitted garments regenerate through the live Ara generator when no matching prebake exists. Ironman uses the same item-state and reconstruction path.
 
 
 ## Restoration ownership
@@ -57,7 +59,7 @@ This is an actively enforced persistence contract, but it is not proof that ever
   `BuildingRegistry`; ground-loot item instances, quantities, positions and expiry are
   captured by `WorldLootSystem`. Both are restored into the authoritative simulation.
 - Searchable containers and durable physical objects now have a shared stable-ID state contract in `CampaignWorldObjectState`. Authored multi-story storage chests register their initial item instances; open state, remaining contents, health and destruction are serialised with the campaign snapshot. The state API supports item transfer into character inventory and damage tracking. The player-facing container interaction/loot UI and physical destruction presentation are not yet wired to this API.
-- Arbitrary mutable map-cell changes are still not part of a shared persistence contract.
+- Mutable map-cell overrides now have a shared persistence contract through `HexMapData.set_persistent_cell_state()`. Only explicit changed properties are saved; the deterministic terrain grid is not copied into the save. Overrides are reapplied to already-loaded cells and future chunks. Existing transient mutations such as the campfire blocker and door passability continue to be owned by their camp/door systems rather than duplicated as generic cell overrides.
 - Gatherable resource depletion/regrowth state is captured through the resource system's changed-node dictionary.
 - Saved campaign-created NPC and registered creature presentation actors are recreated after load. Unregistered ambient wildlife nodes and unsupported modded creature models remain outside this generic restoration slice.
 - NPC appearance override storage is wired, but there is not yet a general gameplay
@@ -77,8 +79,8 @@ Run the project with Godot 4.7.2 and verify:
 3. Autosaves rotate and appear in the load list.
 12. Open a source-authored storage chest, transfer an item, save/reload, and confirm the item remains removed; damage a durable object and confirm its health/destruction state remains changed after reload.
 4. Character position, health, attributes, skills, inventory, equipment and party
-   membership survive a reload.
-5. Quest decisions/objectives, reputation and world time survive a reload.
+   membership survive a reload. Wren's standard bra retains its item identity, fit, fabric, colour and regional appearance, and reattaches from its prebake; runtime-generated garments regenerate from their restored item data.
+5. Quest decisions/objectives, reputation and world time survive a reload; unknown quest IDs fail closed.\n13. A persistent map-cell override survives reload and is applied again when its terrain chunk is loaded later.\n14. Household resident assignments and their daytime/overnight schedule selection survive reload.
 6. Player appearance reconstructs identically from the saved creator profile.
 7. Corrupt, missing and newer-version saves fail cleanly without destroying another slot.
 8. Saves are unavailable during combat and pending reactions.
