@@ -23,40 +23,13 @@ func _initialize() -> void:
 	_assert_axial(definition.get("origin", {}), Vector2i.ZERO, "Millbrook origin")
 
 	var buildings: Array = layout.get("buildings", [])
-	_check(buildings.size() == 6, "Millbrook should retain Petra original house and five authored resident homes")
-	var house: Dictionary = _find_record(buildings, "millbrook_house")
-	_assert_axial(house.get("center", {}), Vector2i(1, -366), "Millbrook house centre")
-	_check(int(house.get("half_q", 0)) == 3 and int(house.get("half_r", 0)) == 3, "House footprint must remain 7x7 axial cells")
-	_assert_axial(house.get("door", {}), Vector2i(4, -366), "Millbrook house door")
-	_check(house.get("features", []).has("fireplace"), "Millbrook house must retain its fireplace")
-
-	var expected_millbrook_homes := {
-		"millbrook_noll_house": {"center": Vector2i(-6, -375), "anchors": [Vector2i(-10, -8), Vector2i(-3, -10)]},
-		"millbrook_ewer_house": {"center": Vector2i(10, -373), "anchors": [Vector2i(6, -9), Vector2i(12, -4)]},
-		"millbrook_elsin_ward_house": {"center": Vector2i(14, -360), "anchors": [Vector2i(13, 6)]},
-		"millbrook_durn_house": {"center": Vector2i(4, -352), "anchors": [Vector2i(8, 13), Vector2i(-2, 14)]},
-		"millbrook_nim_orrel_house": {"center": Vector2i(-10, -356), "anchors": [Vector2i(-11, 10)]}
-	}
-	for home_id in expected_millbrook_homes:
-		var home := _find_record(buildings, home_id)
-		_check(not home.is_empty(), "Millbrook must retain authored home " + home_id)
-		if home.is_empty():
-			continue
-		var expected: Dictionary = expected_millbrook_homes[home_id]
-		_assert_axial(home.get("center", {}), expected.center, home_id + " authored centre")
-		var actual_anchors: Array = []
-		if home.has("source_anchors"):
-			for anchor in home.source_anchors:
-				actual_anchors.append(Vector2i(int(anchor.get("q", 999999)), int(anchor.get("r", 999999))))
-		elif home.has("source_anchor"):
-			actual_anchors.append(Vector2i(int(home.source_anchor.get("q", 999999)), int(home.source_anchor.get("r", 999999))))
-		_check(actual_anchors == expected.anchors, home_id + " must retain legacy anchors as provenance only")
-		_check(not home.has("source_search_radius") and not home.has("source_placement_rule"), home_id + " must not import legacy runtime placement behaviour")
-		_check(String(home.get("kind", "")) == "house", home_id + " must be a home building")
-		_check(String(home.get("style", "")) == "timber_cottage", home_id + " must use the timber cottage style")
-		_check(String(home.get("source", "")).contains("Silverhart-authored"), home_id + " must be an authored target definition")
-		_check(BUILDING_FACTORY.supports_definition(home), home_id + " must use a supported shared building archetype")
-		_check(terrain.settlement_building_cells.has("%d,%d" % [expected.center.x, expected.center.y]), home_id + " must contribute blocking settlement occupancy")
+	_check(buildings.size() == 1, "Millbrook map must remain unchanged with its original source-authored house")
+	if not buildings.is_empty():
+		var house: Dictionary = buildings[0]
+		_assert_axial(house.get("center", {}), Vector2i(1, -366), "Millbrook house centre")
+		_check(int(house.get("half_q", 0)) == 3 and int(house.get("half_r", 0)) == 3, "House footprint must remain 7x7 axial cells")
+		_assert_axial(house.get("door", {}), Vector2i(4, -366), "Millbrook house door")
+		_check(house.get("features", []).has("fireplace"), "Millbrook house must retain its fireplace")
 
 	var paths: Array = layout.get("paths", [])
 	_check(paths.size() == 1, "Millbrook should retain its authored house spur")
