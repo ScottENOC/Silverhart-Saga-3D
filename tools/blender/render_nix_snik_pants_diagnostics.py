@@ -25,7 +25,6 @@ def aim(obj,target):
 def setup_scene(target,scale,out):
     s=bpy.context.scene
     s.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
-    s.eevee.taa_render_samples=16 if hasattr(s,"eevee") else 16
     s.render.resolution_x=900; s.render.resolution_y=1100; s.render.resolution_percentage=100
     s.render.image_settings.file_format="PNG"; s.render.film_transparent=False
     s.view_settings.view_transform="Standard"
