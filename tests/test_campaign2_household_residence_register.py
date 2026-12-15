@@ -185,7 +185,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertIn("child", document)
         self.assertIn("provenance", document)
         self.assertIn("28", document)
-        self.assertIn("five occupied Millbrook dwellings", document)
+        self.assertIn("eight existing cottages", document)
         self.assertIn("currently has no authored child NPCs", document)
         self.assertIn("- No child NPCs are added.", document)
 
