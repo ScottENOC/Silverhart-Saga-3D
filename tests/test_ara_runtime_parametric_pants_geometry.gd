@@ -38,6 +38,29 @@ func _run() -> void:
 	var boundary_hull := PANTS._section_hull(boundary_bins, 1.25, 0)
 	assert(boundary_hull.size() >= 3, "A boundary-aligned pants slice must inspect neighbouring triangle bins.")
 
+	# A semantic seam must not discard an otherwise valid body triangle:
+	# two fitted corners and one unknown corner still describe a real surface.
+	var mixed_region_body := BODY.new()
+	mixed_region_body.coords = PackedFloat32Array([
+		-1.0, 0.0, -1.0, 1.0, 0.0, -1.0, 1.0, 2.0, -1.0, -1.0, 2.0, -1.0,
+		-1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 2.0, 1.0, -1.0, 2.0, 1.0
+	])
+	mixed_region_body.regions = PackedByteArray([
+		AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_HIPS, 255, AraRuntimeBody.REGION_HIPS,
+		AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_HIPS
+	])
+	mixed_region_body.info.resize(8)
+	for vertex in range(8):
+		mixed_region_body.info[vertex] = {"side": 0}
+	mixed_region_body.face_sizes = PackedByteArray([3, 3, 3, 3, 3, 3, 3, 3])
+	mixed_region_body.face_verts = PackedInt32Array([
+		0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5,
+		2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7
+	])
+	var mixed_region_bins := PANTS._triangle_bins(mixed_region_body)
+	var mixed_region_hull := PANTS._section_hull(mixed_region_bins, 1.0, 0)
+	assert(mixed_region_hull.size() >= 3, "A triangle crossing a semantic bone-region seam must remain available to the body slice sampler.")
+
 	var body := _synthetic_body()
 	var full_started_usec := Time.get_ticks_usec()
 	var full := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 1.0}})
