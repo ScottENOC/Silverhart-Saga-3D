@@ -678,9 +678,9 @@ bind/68/name = &"WeaponR"
 bind/68/bone = -1
 bind/68/pose = Transform3D(0.74092627, -0.6712767, 0.020394018, 0.38531235, 0.44977075, 0.8057547, -0.550057, -0.58914673, 0.59189814, 0.7519579, -0.32894355, 0.09586072)
 
-[node name="StartingOutfit_companion_nix_sharpear" type="Node3D" unique_id=625333499]
+[node name="StartingOutfit_companion_nix_sharpear" type="Node3D" unique_id=1801050492]
 
-[node name="Baked_tunic_00" type="MeshInstance3D" parent="." unique_id=655433]
+[node name="Baked_tunic_00" type="MeshInstance3D" parent="." unique_id=675308951]
 visible = false
 mesh = SubResource("ArrayMesh_kp2gt")
 skin = SubResource("Skin_gd2ll")
@@ -688,7 +688,7 @@ metadata/ara_runtime_garment = "tunic"
 metadata/ara_source_garment = "tunic"
 metadata/garment_region = "body"
 
-[node name="Baked_tunic_01" type="MeshInstance3D" parent="." unique_id=1611886614]
+[node name="Baked_tunic_01" type="MeshInstance3D" parent="." unique_id=83272901]
 visible = false
 mesh = SubResource("ArrayMesh_k4uv7")
 skin = SubResource("Skin_m61o3")
@@ -696,7 +696,7 @@ metadata/ara_runtime_garment = "tunic"
 metadata/ara_source_garment = "tunic"
 metadata/garment_region = "sleeve"
 
-[node name="Baked_tunic_02" type="MeshInstance3D" parent="." unique_id=405075326]
+[node name="Baked_tunic_02" type="MeshInstance3D" parent="." unique_id=833540522]
 visible = false
 mesh = SubResource("ArrayMesh_x7w35")
 skin = SubResource("Skin_lhel5")

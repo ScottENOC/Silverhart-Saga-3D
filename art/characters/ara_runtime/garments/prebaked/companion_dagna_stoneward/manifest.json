@@ -1,0 +1,31 @@
+{
+	"body_asset": "res://art/characters/companions/dagna.glb",
+	"body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
+	"body_shape_signature": "base-v1:female",
+	"character_id": "companion_dagna_stoneward",
+	"display_name": "Dagna Stoneward",
+	"garments": {
+		"bikini_bottom": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.7,\"fabric_tension\":0.7,\"front_coverage\":0.7,\"leg_cut\":0.7,\"rise\":0.7},\"garment\":\"bikini_bottom\"}",
+			"mesh_parts": 11
+		},
+		"bikini_top": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
+			"mesh_parts": 12
+		},
+		"leather_armor": {
+			"geometry_signature": "{\"armour_params\":{},\"body_shape_signature\":\"base-v1:female\",\"fit_sliders\":{},\"fitting_layers\":{\"bikini_bottom\":\"{\\\"body_shape_signature\\\":\\\"base-v1:female\\\",\\\"bottom_cut\\\":\\\"string\\\",\\\"fabric_tension\\\":0.6,\\\"fit_sliders\\\":{\\\"back_coverage\\\":0.7,\\\"fabric_tension\\\":0.7,\\\"front_coverage\\\":0.7,\\\"leg_cut\\\":0.7,\\\"rise\\\":0.7},\\\"garment\\\":\\\"bikini_bottom\\\"}\",\"bikini_top\":\"{\\\"body_shape_signature\\\":\\\"base-v1:female\\\",\\\"garment\\\":\\\"bikini_top\\\"}\",\"skirt\":\"{\\\"body_shape_signature\\\":\\\"base-v1:female\\\",\\\"garment\\\":\\\"skirt\\\",\\\"skirt_ease_ratio\\\":0.014,\\\"skirt_flare_curve\\\":1.42,\\\"skirt_flare_start\\\":0.2,\\\"skirt_hem_depth_ratio\\\":0.97,\\\"skirt_hem_width_ratio\\\":2.25,\\\"skirt_length_ratio\\\":1.12,\\\"skirt_looseness\\\":0.78,\\\"skirt_profile\\\":[],\\\"skirt_slits\\\":[{\\\"angle_deg\\\":-90.0,\\\"height_ratio\\\":0.3,\\\"width_ratio\\\":0.09}],\\\"skirt_top\\\":0.61,\\\"skirt_top_ease_ratio\\\":0.006}\",\"tunic\":\"{\\\"body_shape_signature\\\":\\\"base-v1:female\\\",\\\"garment\\\":\\\"tunic\\\",\\\"top_params\\\":{\\\"armhole\\\":0.5,\\\"back_neckline_depth\\\":2.0,\\\"flare_curve\\\":1.5,\\\"flare_start\\\":0.45,\\\"hem_curve\\\":0.0,\\\"hem_height\\\":48.0,\\\"hem_tilt\\\":0.0,\\\"hem_width\\\":1.0,\\\"looseness\\\":0.35,\\\"neckline\\\":\\\"round\\\",\\\"neckline_depth\\\":5.0,\\\"neckline_width\\\":0.65,\\\"sleeve_ease\\\":0.65,\\\"sleeve_flare\\\":0.15,\\\"sleeve_length\\\":0.35,\\\"stretch\\\":0.25}}\"},\"garment\":\"leather_armor\",\"helmet_params\":{}}",
+			"mesh_parts": 8
+		},
+		"skirt": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.014,\"skirt_flare_curve\":1.42,\"skirt_flare_start\":0.2,\"skirt_hem_depth_ratio\":0.97,\"skirt_hem_width_ratio\":2.25,\"skirt_length_ratio\":1.12,\"skirt_looseness\":0.78,\"skirt_profile\":[],\"skirt_slits\":[{\"angle_deg\":-90.0,\"height_ratio\":0.3,\"width_ratio\":0.09}],\"skirt_top\":0.61,\"skirt_top_ease_ratio\":0.006}",
+			"mesh_parts": 2
+		},
+		"tunic": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":48.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":0.35,\"stretch\":0.25}}",
+			"mesh_parts": 3
+		}
+	},
+	"generator": "AraRuntimeGarmentGenerator",
+	"schema": 1
+}
