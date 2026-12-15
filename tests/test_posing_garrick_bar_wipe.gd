@@ -6,8 +6,8 @@ const WIPE_CONTROLLER := preload("res://scripts/presentation/garrick_bar_wipe_co
 const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
 
 const STATION := Vector3(1.875, 0.0, -3.248)
-const WIPE_START := Vector3(1.95, 1.50, -3.43)
-const WIPE_END := Vector3(2.35, 1.50, -3.43)
+const WIPE_START := Vector3(1.95, 1.50, -3.55)
+const WIPE_END := Vector3(2.35, 1.50, -3.55)
 
 var _interrupted := false
 var _failures := 0
