@@ -117,6 +117,12 @@ func _restore_snapshot(snapshot: Dictionary) -> WorldSimulation:
 	# restore authored quest state rather than discarding unknown definitions.
 	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(restored)
 	_check(bool(quest_registration.get("ok", false)), "The campaign quest catalogue must register before save restoration.")
+	var troll_definition: Dictionary = restored.campaign_journal.quest_definitions.get(TROLL_CONTENT.QUEST_ID, {})
+	var troll_objective_ids: Array[String] = []
+	for objective_value in troll_definition.get("objectives", []):
+		if objective_value is Dictionary:
+			troll_objective_ids.append(String(objective_value.get("id", "")))
+	_check(troll_objective_ids.has("kill_denning_troll") and not troll_objective_ids.has("troll_slain"), "The dedicated Denning Troll quest definition must own its canonical kill objective; companion registration must not shadow it.")
 	var result: Dictionary = SNAPSHOT_RESTORER.restore(restored, loaded_snapshot)
 	_check(bool(result.get("ok", false)), "The complete campaign snapshot must restore: %s" % result)
 	save_manager.call("delete_slot", "test_slot", true)
