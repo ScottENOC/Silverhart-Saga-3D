@@ -118,8 +118,7 @@ func request_player_attack(encounter_active: bool, selected_character_id: String
 	var result := simulation.try_attack_character(
 		current.id,
 		target.id,
-		options,
-		int(current.id.hash() + target.id.hash())
+		options
 	)
 	if bool(result.get("pending", false)) or simulation.has_pending_reaction():
 		if hud != null:
