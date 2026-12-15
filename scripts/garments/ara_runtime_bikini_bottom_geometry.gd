@@ -182,13 +182,13 @@ static func _build_trims(front: Array, back: Array, gusset: Array, origin_z: flo
 	var back_trims: Array[Dictionary] = []
 	var seams: Array[Dictionary] = []
 	for path in [front[ROWS - 1], front[0]]:
-		var lifted_path := _offset_path(path, origin_z, 0.06)
+		var lifted_path := _offset_path(path, origin_z, 0.005)
 		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.01, false, 5)
 		if not cord.ok:
 			return _failure(String(cord.get("error", "Could not build front bikini trim.")))
 		front_trims.append(cord.mesh)
 	for path in [back[ROWS - 1], back[0]]:
-		var lifted_path := _offset_path(path, origin_z, 0.06)
+		var lifted_path := _offset_path(path, origin_z, 0.005)
 		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.01, false, 5)
 		if not cord.ok:
 			return _failure(String(cord.get("error", "Could not build back bikini trim.")))
