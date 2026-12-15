@@ -21,6 +21,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_test_legacy_troll_objective_migration()
 	await _test_living_troll_round_trip()
 	await _test_defeated_troll_round_trip()
 	if failures > 0:
@@ -29,6 +30,40 @@ func _run() -> void:
 	else:
 		print("Denning Troll save/restore tests passed.")
 		quit(0)
+
+
+func _test_legacy_troll_objective_migration() -> void:
+	var simulation := WorldSimulation.new()
+	var registration: Dictionary = QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The quest registry must initialise for legacy save migration.")
+	var legacy_journal := simulation.campaign_journal.to_dict()
+	legacy_journal["quests"] = {
+		TROLL_CONTENT.QUEST_ID: {
+			"status": "active",
+			"objectives": {
+				"troll_slain": {
+					"progress": 0.5,
+					"target": 1.0,
+					"required": true,
+					"completed": false
+				}
+			},
+			"decisions": {},
+			"started_at": 0.0,
+			"completed_at": null,
+			"failed_at": null,
+			"failure_reason": ""
+		}
+	}
+	var restored := WorldSimulation.new()
+	var restored_registration: Dictionary = QUEST_REGISTRY.register_definitions(restored)
+	_check(bool(restored_registration.get("ok", false)), "The canonical quest registry must initialise before legacy save migration.")
+	_check(restored.campaign_journal.load_dict(legacy_journal), "A pre-canonical Denning Troll quest save must remain loadable.")
+	var objectives: Dictionary = restored.campaign_journal.quest_state(TROLL_CONTENT.QUEST_ID).get("objectives", {})
+	_check(objectives.has("kill_denning_troll") and not objectives.has("troll_slain"), "Legacy troll objective IDs must migrate to the canonical kill_denning_troll ID.")
+	_check(is_equal_approx(float(objectives.get("kill_denning_troll", {}).get("progress", 0.0)), 0.5), "Legacy troll objective progress must be preserved during migration.")
+	simulation.free()
+	restored.free()
 
 
 func _make_simulation(with_troll: bool, defeat_troll: bool) -> WorldSimulation:
