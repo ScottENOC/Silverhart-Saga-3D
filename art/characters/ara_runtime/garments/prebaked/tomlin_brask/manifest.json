@@ -17,6 +17,10 @@
 		"leather_armor": {
 			"geometry_signature": "{\"armour_params\":{},\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{},\"garment\":\"leather_armor\",\"helmet_params\":{},\"male_support\":-1.0}",
 			"mesh_parts": 6
+		},
+		"uniform_shirt": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"garment\":\"uniform_shirt\",\"male_support\":-1.0,\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":48.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
+			"mesh_parts": 3
 		}
 	},
 	"generator": "AraRuntimeGarmentGenerator",
