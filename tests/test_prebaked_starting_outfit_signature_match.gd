@@ -56,5 +56,5 @@ func _initialize() -> void:
 	var signature_layers: Dictionary = production_signature.get("fitting_layers", {})
 	assert(signature_layers.size() == 2, "The exact signature sent to production attachment must include the underlying clothing layers.")
 	actor.free()
-		print("PREBAKED_STARTING_OUTFIT_SIGNATURE_MATCH_TEST: PASS")
+	print("PREBAKED_STARTING_OUTFIT_SIGNATURE_MATCH_TEST: PASS")
 	quit(0)
