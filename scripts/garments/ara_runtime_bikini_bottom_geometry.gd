@@ -100,8 +100,11 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	var front_mesh := AraRuntimeProjection.grid_mesh(front_lifted, 0.12)
 	var back_mesh := AraRuntimeProjection.grid_mesh(back_lifted, 0.12)
 	var gusset_mesh := AraRuntimeProjection.grid_mesh(gusset_result.grid, 0.12)
-	var front_waistband_grid := _build_waistband_grid(front_lifted[ROWS - 1], origin_z)
-	var back_waistband_grid := _build_waistband_grid(back_lifted[ROWS - 1], origin_z)
+	var front_waistband_grid := _build_waistband_grid(radial, front_lifted[ROWS - 1], origin_z)
+	var back_waistband_grid := _build_waistband_grid(radial, back_lifted[ROWS - 1], origin_z)
+	# The two panel builders meet at the side edges. Reconcile the complete
+	# waistband strips as well as the briefs so the elastic remains continuous.
+	_stitch_side_edges(front_waistband_grid, back_waistband_grid)
 	var front_waistband := AraRuntimeProjection.grid_mesh(front_waistband_grid, 0.12)
 	var back_waistband := AraRuntimeProjection.grid_mesh(back_waistband_grid, 0.12)
 	if not front_mesh.ok or not back_mesh.ok or not gusset_mesh.ok or not front_waistband.ok or not back_waistband.ok:
@@ -185,17 +188,29 @@ static func _side_join_error(front: Array, back: Array) -> float:
 	return maximum
 
 
-static func _build_waistband_grid(lower_edge: Array, origin_z: float) -> Array:
-	# The waistband is a 10 mm extension of the actual brief panel, not a
-	# detached ring. Its first row reuses the panel's top-edge vertices exactly,
-	# so the band and body fabric share a continuous boundary.
+static func _build_waistband_grid(radial_caster: AraRuntimeRadialCaster, lower_edge: Array, origin_z: float) -> Array:
+	# Extend the brief by 10 mm while staying on the wearer's waist/hip surface.
+	# A vertical extrusion is incorrect here: it cuts across the changing body
+	# profile and creates a projecting wedge over the rear. Re-cast each upper
+	# row against the original body, then restore the same 3 mm garment clearance
+	# used by the brief panels. Row zero is deliberately identical to the brief.
 	var grid: Array = []
 	for fraction in [0.0, 0.5, 1.0]:
 		var row: Array[Vector3] = []
 		for value in lower_edge:
 			var point: Vector3 = value
-			var radial := _radial_outward(point, origin_z)
-			row.append(point + Vector3.UP * (0.10 * fraction) + radial * (0.002 * fraction))
+			if fraction <= 0.0:
+				row.append(point)
+				continue
+			var outward := _radial_outward(point, origin_z)
+			var target_y := point.y + 0.10 * fraction
+			var hit := radial_caster.hit(Vector3(0.0, target_y, origin_z), outward)
+			if hit.is_empty():
+				# Retain a finite continuous strip if an unusual body has a missing
+				# ray sample. Normal production bodies should resolve every sample.
+				row.append(point + Vector3.UP * (0.10 * fraction))
+			else:
+				row.append(hit.p + outward * 0.03)
 		grid.append(row)
 	return grid
 
