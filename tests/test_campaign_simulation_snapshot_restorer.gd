@@ -127,6 +127,19 @@ func _run() -> void:
 	malformed_dwelling_snapshot["campaign_dwellings"] = {"owned": "invalid"}
 	var malformed_dwelling_result: Dictionary = RESTORER.restore(simulation, malformed_dwelling_snapshot)
 	_check(not bool(malformed_dwelling_result.get("ok", false)), "Invalid dwelling state must be rejected instead of resetting ownership and household state.")
+	var malformed_resources_snapshot := snapshot.duplicate(true)
+	malformed_resources_snapshot["wilderness_resources"] = {"nodes": {"not-a-coordinate": {"type": "timber_tree", "available": false, "regrow_at": 0.0}}}
+	var malformed_resources_result: Dictionary = RESTORER.restore(simulation, malformed_resources_snapshot)
+	_check(not bool(malformed_resources_result.get("ok", false)), "Malformed wilderness resource state must be rejected before it can replace the live resource registry.")
+	var malformed_buildings_snapshot := snapshot.duplicate(true)
+	malformed_buildings_snapshot["buildings"] = {"doors": {"restore_test_door": "invalid"}}
+	var malformed_buildings_result: Dictionary = RESTORER.restore(simulation, malformed_buildings_snapshot)
+	_check(not bool(malformed_buildings_result.get("ok", false)), "Malformed building door state must be rejected before it can replace live door state.")
+	var malformed_stock_snapshot := snapshot.duplicate(true)
+	malformed_stock_snapshot["clothing_sold_stock"] = {"merchant:refresh:garment:0": false}
+	var malformed_stock_result: Dictionary = RESTORER.restore(simulation, malformed_stock_snapshot)
+	_check(not bool(malformed_stock_result.get("ok", false)), "Invalid sold-stock entries must be rejected rather than silently replacing the clothing economy state.")
+
 
 
 	simulation.map_data.persistent_cell_overrides.clear()
