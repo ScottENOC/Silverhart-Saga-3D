@@ -2,6 +2,7 @@ extends SceneTree
 
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 const WORLD_STREAM = preload("res://scripts/world/campaign2_regional_world_stream.gd")
+const MAIN_CAMPAIGN_WORLD_HOST = preload("res://scripts/world/campaign2_regional_world_runtime_host.gd")
 const TROLL_RUNTIME = preload("res://scripts/world/campaign2_denning_troll_runtime.gd")
 const TROLL_QUEST = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 const LOCAL_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
@@ -12,10 +13,38 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	await process_frame
+	await _test_main_campaign_host_owns_troll_runtime()
 	_test_live_troll_and_active_quest_turn_in()
 	_test_grukk_dialogue_when_troll_was_killed_first()
 	print("Denning Troll / Grukk quest tests passed.")
 	quit()
+
+
+func _test_main_campaign_host_owns_troll_runtime() -> void:
+	var terrain := TERRAIN_DATA.new() as Campaign2WorldTerrainData
+	var simulation := WorldSimulation.new()
+	simulation.player_character_id = "player"
+	var player := CharacterState.new("player", "Player", Vector2i(437, 21))
+	player.side = "player"
+	simulation.register_character(player)
+	var host := MAIN_CAMPAIGN_WORLD_HOST.new() as Campaign2RegionalWorldRuntimeHost
+	var configured: Dictionary = host.configure(simulation, terrain, "player")
+	assert(bool(configured.get("ok", false)), "The actual main-campaign regional host must configure.")
+	assert(host.druid_grove_actor_runtime != null, "The main-campaign host must own the Denning Troll streamed-world runtime.")
+	host.set_process(false)
+	root.add_child(host)
+	host.chunk_nodes["18,0"] = Node3D.new()
+	var runtime := host.druid_grove_actor_runtime as Campaign2DenningTrollRuntime
+	var presented: Dictionary = runtime.present_chunk(null, Vector2i(432, 0), 24)
+	assert(bool(presented.get("ok", false)), "The main-campaign host must present the troll's source chunk.")
+	await process_frame
+	var troll := simulation.get_character(TROLL_QUEST.TROLL_ID)
+	var actor := runtime.actors_by_id.get(TROLL_QUEST.TROLL_ID) as CreatureActor
+	assert(troll != null, "The main-campaign host must register the persistent Denning Troll state.")
+	assert(actor != null and actor.model_root != null, "The main-campaign host must create the live Ara troll actor.")
+	host.queue_free()
+	await process_frame
+	simulation.free()
 
 
 func _make_runtime() -> Dictionary:
@@ -50,6 +79,8 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	assert(troll != null, "The Denning Troll must be registered as a persistent CharacterState.")
 	assert(troll.display_name == "Denning Troll" and troll.race == "troll")
 	assert(troll.max_health == 60 and troll.creature_size == 2, "The troll must retain the source template's health ranks and large-creature size.")
+	assert(troll.footprint_offsets == [Vector2i(0, 1), Vector2i(1, 0)], "The troll must retain the source template's three-hex footprint offsets.")
+	assert(String(simulation.occupied_hexes.get(Vector2i(441, 21), "")) == TROLL_QUEST.TROLL_ID and String(simulation.occupied_hexes.get(Vector2i(441, 22), "")) == TROLL_QUEST.TROLL_ID and String(simulation.occupied_hexes.get(Vector2i(442, 21), "")) == TROLL_QUEST.TROLL_ID, "All three source troll hexes must be registered as occupied.")
 	assert(int(troll.skills.get("meleeDamage", 0)) == 3 and int(troll.skills.get("club_hit", 0)) == 1)
 	assert(troll.axial == Vector2i(441, 21), "The troll must use the source-derived hex east of Skarnak's Hold.")
 	assert(troll.side == "neutral" and not troll.combat_dormant, "The troll must retain its source neutral allegiance while remaining targetable.")

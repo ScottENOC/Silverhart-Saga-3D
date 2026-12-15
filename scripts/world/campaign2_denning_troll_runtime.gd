@@ -117,6 +117,12 @@ func _ensure_troll_registered(source_hex: Vector2i) -> void:
 	if state == null:
 		push_warning("Could not create the Denning Troll's persistent CharacterState.")
 		return
+	if not _troll_footprint_is_clear(state, spawn_hex):
+		spawn_hex = _find_open_troll_footprint_hex(source_hex, state)
+		if spawn_hex == _invalid_hex():
+			push_warning("No clear three-hex footprint is available for the Denning Troll outside Skarnak's Hold.")
+			return
+		state.axial = spawn_hex
 	state.display_name = "Denning Troll"
 	state.side = "neutral"
 	state.combat_dormant = false
@@ -127,6 +133,34 @@ func _ensure_troll_registered(source_hex: Vector2i) -> void:
 		state.tags.append("campaign2_streamed_npc")
 	simulation.register_character(state)
 	_connect_troll_lifecycle(state)
+
+
+func _troll_footprint_is_clear(state: CharacterState, anchor: Vector2i) -> bool:
+	if state == null:
+		return false
+	for occupied_hex in state.occupied_hexes_at(anchor):
+		if not simulation.map_data.has_cell(occupied_hex) or not simulation.map_data.is_walkable(occupied_hex) or simulation.occupied_hexes.has(occupied_hex):
+			return false
+	return true
+
+
+func _find_open_troll_footprint_hex(origin: Vector2i, state: CharacterState) -> Vector2i:
+	for radius in range(1, 13):
+		var candidates: Array[Vector2i] = []
+		for q in range(origin.x - radius, origin.x + radius + 1):
+			for r in range(origin.y - radius, origin.y + radius + 1):
+				var candidate := Vector2i(q, r)
+				if HexGrid.distance(origin, candidate) == radius:
+					candidates.append(candidate)
+		candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+			if a.x != b.x:
+				return a.x < b.x
+			return a.y < b.y
+		)
+		for candidate in candidates:
+			if _troll_footprint_is_clear(state, candidate):
+				return candidate
+	return _invalid_hex()
 
 
 func _connect_troll_lifecycle(state: CharacterState) -> void:

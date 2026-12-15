@@ -33,6 +33,8 @@ static func dynamic_character_ids(character_diffs: Dictionary, dynamic_records: 
 		var diff: Variant = character_diffs[key_variant]
 		if not diff is Dictionary or not diff.get("__full_record", null) is Dictionary:
 			continue
+		if _is_streamed_runtime_owned_record(diff["__full_record"]):
+			continue
 		if baselines.has(character_id) or ids.has(character_id):
 			continue
 		ids.append(character_id)
@@ -40,9 +42,18 @@ static func dynamic_character_ids(character_diffs: Dictionary, dynamic_records: 
 		var character_id := CHARACTER_REGISTRY.canonical_character_id(String(key_variant))
 		if baselines.has(character_id) or ids.has(character_id):
 			continue
+		if _is_streamed_runtime_owned_record(dynamic_records[key_variant]):
+			continue
 		ids.append(character_id)
 	ids.sort()
 	return ids
+
+
+static func _is_streamed_runtime_owned_record(record: Variant) -> bool:
+	if not record is Dictionary:
+		return false
+	var tags: Variant = record.get("tags", [])
+	return tags is Array and tags.has("campaign2_streamed_npc")
 
 
 static func restore(

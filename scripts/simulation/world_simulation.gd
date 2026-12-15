@@ -248,9 +248,10 @@ func register_character(state: CharacterState) -> void:
     if characters.has(state.id):
         push_error("Duplicate character ID: %s" % state.id)
         return
-    if occupied_hexes.has(state.axial):
-        push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
-        return
+    for occupied_hex in state.occupied_hexes_at(state.axial):
+        if occupied_hexes.has(occupied_hex):
+            push_error("Cannot register %s: footprint hex %s is already occupied." % [state.id, occupied_hex])
+            return
     state.sync_skill_effects()
     ensure_npc_garments(state)
     # A combatant who enters an encounter after it has started joins with a
@@ -258,11 +259,26 @@ func register_character(state: CharacterState) -> void:
     if is_in_combat and state.side != "neutral" and not state.combat_dormant:
         state.time_points = ActionEconomy.COMBAT_TURN_READY_TP
     characters[state.id] = state
-    occupied_hexes[state.axial] = state.id
+    _claim_character_occupancy(state, state.axial)
     if state.id == player_character_id or state.side == "player":
         if not party_member_ids.has(state.id):
             party_member_ids.append(state.id)
     _attach_character_lifecycle(state)
+
+
+func _claim_character_occupancy(state: CharacterState, anchor: Vector2i) -> void:
+    if state == null or not state.mounted_animal_id.is_empty():
+        return
+    for occupied_hex in state.occupied_hexes_at(anchor):
+        occupied_hexes[occupied_hex] = state.id
+
+
+func _release_character_occupancy(state: CharacterState, anchor: Vector2i) -> void:
+    if state == null or not state.mounted_animal_id.is_empty():
+        return
+    for occupied_hex in state.occupied_hexes_at(anchor):
+        if String(occupied_hexes.get(occupied_hex, "")) == state.id:
+            occupied_hexes.erase(occupied_hex)
 
 
 ## Replace or add a batch of restored states while preserving registry ownership.
@@ -293,9 +309,10 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
         # A mounted rider shares the mount's hex and must not reserve it twice.
         if not state.mounted_animal_id.is_empty():
             continue
-        if rebuilt_occupancy.has(state.axial):
-            return false
-        rebuilt_occupancy[state.axial] = state.id
+        for occupied_hex in state.occupied_hexes_at(state.axial):
+            if rebuilt_occupancy.has(occupied_hex):
+                return false
+            rebuilt_occupancy[occupied_hex] = state.id
 
     for character_id_value in replacement_ids.keys():
         var character_id := String(character_id_value)
@@ -321,8 +338,7 @@ func unregister_character(character_id: String) -> bool:
         return false
     _detach_character_lifecycle(state)
     characters.erase(character_id)
-    if String(occupied_hexes.get(state.axial, "")) == character_id:
-        occupied_hexes.erase(state.axial)
+    _release_character_occupancy(state, state.axial)
     party_member_ids.erase(character_id)
     return true
 
@@ -662,7 +678,16 @@ func is_hex_within_range(first: Vector2i, second: Vector2i, radius: int) -> bool
 
 func is_character_within_hex_range(character_id: String, target_hex: Vector2i, radius: int) -> bool:
     var state := get_character(character_id)
-    return state != null and is_hex_within_range(state.axial, target_hex, radius)
+    return state != null and _hex_distance_to_character(target_hex, state) <= radius
+
+
+func _hex_distance_to_character(hex: Vector2i, character: CharacterState) -> int:
+    if character == null:
+        return 2147483647
+    var best_distance := 2147483647
+    for occupied_hex in character.occupied_hexes_at(character.axial):
+        best_distance = mini(best_distance, HexGrid.distance(hex, occupied_hex))
+    return best_distance
 
 
 func are_characters_within_hex_range(first_character_id: String, second_character_id: String, radius: int) -> bool:
@@ -673,14 +698,20 @@ func are_characters_within_hex_range(first_character_id: String, second_characte
 ## Move a character between connected building floors without spending movement TP.
 func relocate_character(character_id: String, destination: Vector2i) -> bool:
     var state := get_character(character_id)
-    if state == null or not map_data.is_walkable(destination) or occupied_hexes.has(destination):
+    if state == null:
         return false
+    for occupied_hex in state.occupied_hexes_at(destination):
+        if not map_data.is_walkable(occupied_hex):
+            return false
+        var occupant_id := String(occupied_hexes.get(occupied_hex, ""))
+        if not occupant_id.is_empty() and occupant_id != character_id:
+            return false
     var origin := state.axial
     if origin == destination:
         return true
-    occupied_hexes.erase(origin)
+    _release_character_occupancy(state, origin)
     state.axial = destination
-    occupied_hexes[destination] = character_id
+    _claim_character_occupancy(state, destination)
     character_moved.emit(character_id, origin, destination)
     return true
 
@@ -1286,7 +1317,7 @@ func _complete_spell_cast(context: Dictionary) -> Dictionary:
         var protection_radius := maxi(0, int(variant.get("radius", 0)))
         for value in characters.values():
             var protected_target := value as CharacterState
-            if protected_target != null and protected_target.side != caster.side and HexGrid.distance(center, protected_target.axial) <= protection_radius:
+            if protected_target != null and protected_target.side != caster.side and _hex_distance_to_character(center, protected_target) <= protection_radius:
                 _apply_spell_protection_triggers(caster, protected_target)
     if is_offensive:
         caster.remove_spell_effect("sanctuary")
@@ -1345,9 +1376,9 @@ func _offer_counterspell_reaction(context: Dictionary, caster: CharacterState, t
         if not bool(counter_variant.get("ok", false)):
             continue
         var counter_range := maxi(1, int(counter_variant.get("range", 1)))
-        var target_in_range := HexGrid.distance(reactor.axial, caster.axial) <= counter_range
+        var target_in_range := reactor.distance_to_character(caster) <= counter_range
         if target != null:
-            target_in_range = target_in_range or HexGrid.distance(reactor.axial, target.axial) <= counter_range
+            target_in_range = target_in_range or reactor.distance_to_character(target) <= counter_range
         if not target_in_range or not reactor.can_spend_time_points(5.0):
             continue
         var counter_penalty := SpellRules.armour_mana_penalty(reactor, "arcane")
@@ -1524,7 +1555,7 @@ func _submit_feint(request: SimulationActionRequest, random_seed: int) -> Dictio
         return {"ok": false, "reason": "combatant_unavailable"}
     if attacker.side == target.side or target.side == "neutral":
         return {"ok": false, "reason": "invalid_feint_target"}
-    if HexGrid.distance(attacker.axial, target.axial) != 1:
+    if attacker.distance_to_character(target) != 1:
         return {"ok": false, "reason": "target_out_of_feint_range"}
     var equipped_weapon_data: Dictionary = attacker.equipped_item_data.get("weapon", {})
     var weapon_id := String(attacker.equipment.get("weapon", equipped_weapon_data.get("id", "")))
@@ -1616,7 +1647,7 @@ func _attack_reaction_options(attacker: CharacterState, target: CharacterState, 
         var ally := ally_value as CharacterState
         if ally == null or ally == target or not ally.can_act() or ally.side != target.side or ally.reaction_blocked:
             continue
-        if HexGrid.distance(ally.axial, target.axial) > 1:
+        if ally.distance_to_character(target) > 1:
             continue
 
         var offhand: Variant = ally.equipped_item_data.get("offhand", ally.equipment.get("offhand", {}))
@@ -1744,7 +1775,11 @@ func _movement_reaction_options(mover: CharacterState, next_hex: Vector2i, exclu
         var reactor := value as CharacterState
         if reactor == null or reactor == mover or reactor.id == excluded_character_id or not reactor.can_act() or reactor.reaction_blocked:
             continue
-        if HexGrid.distance(next_hex, reactor.axial) > 1:
+        var closest_reaction_distance := 2147483647
+        for mover_hex in mover.occupied_hexes_at(next_hex):
+            for reactor_hex in reactor.occupied_hexes_at(reactor.axial):
+                closest_reaction_distance = mini(closest_reaction_distance, HexGrid.distance(mover_hex, reactor_hex))
+        if closest_reaction_distance > 1:
             continue
 
         var weapon_id := String(reactor.equipment.get("weapon", ""))
@@ -1918,7 +1953,16 @@ func _submit_move(request: SimulationActionRequest) -> Dictionary:
             return {"ok": false, "reason": "turn_movement_exhausted"}
     var cost := request.time_point_cost
     if terrain_cost:
-        cost = MovementRules.step_cost(map_data, movement_state.axial, request.destination, movement_state)
+        if movement_state.footprint_offsets.is_empty():
+            cost = MovementRules.step_cost(map_data, movement_state.axial, request.destination, movement_state)
+        else:
+            cost = 0.0
+            for target_hex in movement_state.occupied_hexes_at(request.destination):
+                var origin_hex := movement_state.axial + (target_hex - request.destination)
+                var footprint_step_cost := MovementRules.step_cost(map_data, origin_hex, target_hex, movement_state)
+                if is_inf(footprint_step_cost):
+                    return {"ok": false, "reason": "invalid_destination"}
+                cost = maxf(cost, footprint_step_cost)
     var destination_door := building_registry.get_door_at(request.destination)
     if destination_door != null and not destination_door.is_passable():
         var door_permission := _door_open_permission(destination_door)
@@ -2511,6 +2555,15 @@ func _can_move_to(state: CharacterState, destination: Vector2i) -> bool:
         return false
     if HexGrid.distance(state.axial, destination) != 1:
         return false
+    if not state.footprint_offsets.is_empty():
+        for target_hex in state.occupied_hexes_at(destination):
+            var origin_hex := state.axial + (target_hex - destination)
+            if map_data.is_edge_blocked(origin_hex, target_hex) or not map_data.is_walkable(target_hex):
+                return false
+            var occupant_id := String(occupied_hexes.get(target_hex, ""))
+            if not occupant_id.is_empty() and occupant_id != state.id:
+                return false
+        return true
     if map_data.is_edge_blocked(state.axial, destination):
         return false
     if not map_data.is_walkable(destination):
@@ -2526,7 +2579,7 @@ func _can_move_to(state: CharacterState, destination: Vector2i) -> bool:
     return true
 
 func _can_pass_through_character(mover: CharacterState, occupant: CharacterState) -> bool:
-    if mover == null or occupant == null:
+    if mover == null or occupant == null or not occupant.footprint_offsets.is_empty():
         return false
     if occupant.impassable_to_player and mover.side != "enemy":
         return false
@@ -2535,7 +2588,7 @@ func _can_pass_through_character(mover: CharacterState, occupant: CharacterState
     return true
 
 func _find_npc_sidestep_hex(occupant: CharacterState, mover_origin: Vector2i) -> Vector2i:
-    if occupant == null:
+    if occupant == null or not occupant.footprint_offsets.is_empty():
         return Vector2i(999999, 999999)
     var candidates := HexGrid.neighbors(occupant.axial)
     candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
@@ -2561,14 +2614,14 @@ func _commit_move(state: CharacterState, destination: Vector2i) -> void:
         var sidestep := _find_npc_sidestep_hex(occupant, origin)
         if occupant != null and sidestep != Vector2i(999999, 999999):
             var occupant_origin := occupant.axial
-            occupied_hexes.erase(occupant_origin)
+            _release_character_occupancy(occupant, occupant_origin)
             occupant.axial = sidestep
-            occupied_hexes[sidestep] = occupant.id
+            _claim_character_occupancy(occupant, sidestep)
             character_moved.emit(occupant.id, occupant_origin, sidestep)
     ensure_resource_at(destination)
-    occupied_hexes.erase(origin)
+    _release_character_occupancy(state, origin)
     state.axial = destination
-    occupied_hexes[destination] = state.id
+    _claim_character_occupancy(state, destination)
     if not state.mounted_by_id.is_empty():
         var mounted_rider := get_character(state.mounted_by_id)
         if mounted_rider != null and mounted_rider.mounted_animal_id == state.id:
@@ -2651,14 +2704,18 @@ func load_dict(data: Dictionary) -> void:
         var state := CharacterState.from_dict(saved_characters[character_id])
         if state.id.is_empty():
             state.id = String(character_id)
+        if state.mounted_animal_id.is_empty():
+            var overlaps_existing := false
+            for occupied_hex in state.occupied_hexes_at(state.axial):
+                if occupied_hexes.has(occupied_hex):
+                    overlaps_existing = true
+                    break
+            if overlaps_existing:
+                push_error("Save contains overlapping character footprint for %s." % state.id)
+                continue
         characters[state.id] = state
         # Mounted riders share their mount's hex and do not reserve a second cell.
-        if state.mounted_animal_id.is_empty():
-            if occupied_hexes.has(state.axial):
-                push_error("Save contains overlapping characters at %s." % state.axial)
-                characters.erase(state.id)
-                continue
-            occupied_hexes[state.axial] = state.id
+        _claim_character_occupancy(state, state.axial)
     # Validate reciprocal links after every character has been restored.
     for value in characters.values():
         var state := value as CharacterState

@@ -4,6 +4,8 @@ const ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign2_denning_t
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const TROLL_CONTENT = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 const COMBAT_AI = preload("res://scripts/simulation/combat_ai.gd")
+const MONSTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const MONSTER_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 
 
 func _initialize() -> void:
@@ -13,14 +15,18 @@ func _initialize() -> void:
 func _run() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.player_character_id = "player"
+	for q in range(-2, 8):
+		for r in range(-2, 8):
+			simulation.map_data.add_cell(Vector2i(q, r), 0.0, true, "grass")
 	var player := CharacterState.new("player", "Player", Vector2i(1, 1))
 	player.side = "player"
-	var troll := CharacterState.new(TROLL_CONTENT.TROLL_ID, "Denning Troll", Vector2i(4, 1))
-	troll.race = "troll"
+	var registry := MONSTER_REGISTRY.new()
+	var troll_profile := registry.get_npc_definition(TROLL_CONTENT.TROLL_ID)
+	troll_profile["monster_template"] = registry.get_monster_template(String(troll_profile.get("monster_type", "troll")))
+	var troll := MONSTER_FACTORY.create_state(troll_profile, Vector2i(4, 1))
 	troll.side = "neutral"
-	troll.max_health = 60
-	troll.health = 60
-	troll.skills = {"health": 5, "meleeDamage": 3, "club_hit": 1}
+	troll.combat_dormant = false
+	troll.impassable_to_player = true
 	simulation.register_character(player)
 	simulation.register_character(troll)
 	TROLL_CONTENT.register_definition(simulation.campaign_journal)
@@ -32,6 +38,31 @@ func _run() -> void:
 	_check(bool(started.get("ok", false)), "Approaching the troll should be able to start a normal encounter.")
 	_check(troll.side == "enemy" and not troll.combat_dormant, "The encounter must turn the previously neutral denning troll into an active enemy.")
 	_check(COMBAT_AI.nearest_opponent_target(simulation, troll, enemy_ids, party_ids) == player, "Troll combat AI must recognise the party as valid opponents.")
+
+	var original_troll_hex := troll.axial
+	simulation.turn_scheduler.current_character_id = troll.id
+	COMBAT_AI.take_turn(simulation, troll, enemy_ids, party_ids)
+	_check(troll.axial != original_troll_hex, "The troll AI must pursue the party using its normal combat movement.")
+	_check(HexGrid.distance(troll.axial, player.axial) < HexGrid.distance(original_troll_hex, player.axial), "The troll's pursuit step must close distance to the party.")
+	var attack_hex := Vector2i(2147483647, 2147483647)
+	for candidate in HexGrid.neighbors(troll.axial):
+		if simulation.map_data.is_walkable(candidate) and not simulation.is_hex_occupied(candidate):
+			attack_hex = candidate
+			break
+	_check(attack_hex != Vector2i(2147483647, 2147483647), "The player must have an unoccupied adjacent hex for the troll attack check.")
+	if attack_hex != Vector2i(2147483647, 2147483647):
+		simulation.relocate_character(player.id, attack_hex)
+	var ai_attack_events: Array[Dictionary] = []
+	simulation.combat_action_resolved.connect(func(result: Dictionary) -> void:
+		if String(result.get("action_type", "")) == "attack":
+			ai_attack_events.append(result)
+	)
+	troll.time_points = ActionEconomy.COMBAT_TURN_READY_TP
+	simulation.turn_scheduler.current_character_id = troll.id
+	COMBAT_AI.take_turn(simulation, troll, enemy_ids, party_ids)
+	_check(not ai_attack_events.is_empty(), "When in melee range, the troll AI must submit a normal attack action.")
+	if not ai_attack_events.is_empty():
+		_check(String(ai_attack_events[0].get("actor_id", "")) == troll.id and String(ai_attack_events[0].get("target_id", "")) == player.id, "The troll AI attack must target the party member.")
 
 	var session: Dictionary = started.get("session", {})
 	session["enemy_ids"] = enemy_ids

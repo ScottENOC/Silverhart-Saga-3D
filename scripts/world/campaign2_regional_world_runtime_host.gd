@@ -6,6 +6,7 @@ extends "res://scripts/world/campaign2_regional_world_stream.gd"
 
 const PRELOADED_CHUNK_RADIUS := 4
 const FORTIFICATION_GATE_PRESENTATION = preload("res://scripts/world/campaign2_fortification_gate_presentation.gd")
+const WORLD_ACTOR_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_denning_troll_runtime.gd")
 
 var simulation: WorldSimulation
 var player_character_id := "player"
@@ -33,6 +34,20 @@ func configure(source_simulation: WorldSimulation, source_terrain_data: Campaign
 		return {"ok": false, "reason": "multistory_registry_unavailable"}
 	_create_materials()
 	simulation.world_cell_loader.terrain_data = terrain_data
+	var actor_runtime := WORLD_ACTOR_RUNTIME_SCRIPT.new() as Node
+	var actor_runtime_configuration: Dictionary = actor_runtime.call(
+		"configure", simulation, terrain_data, self
+	)
+	if not bool(actor_runtime_configuration.get("ok", false)):
+		actor_runtime.free()
+		return {
+			"ok": false,
+			"reason": "world_actor_runtime_unavailable",
+			"details": actor_runtime_configuration
+		}
+	actor_runtime.name = "Campaign2WorldActorRuntime"
+	add_child(actor_runtime)
+	druid_grove_actor_runtime = actor_runtime
 	target = HexGrid.axial_to_world(player.axial, HEX_RADIUS, terrain_data.elevation_for_hex(player.axial))
 	configured = true
 	return {

@@ -4,6 +4,8 @@ extends RefCounted
 ## Weighted A* over the logical hex map. Closed doors are valid route steps
 ## when unlocked or authorised by the mover's faction standing.
 static func find_path(map_data: HexMapData, occupied_hexes: Dictionary, start: Vector2i, target: Vector2i, state: CharacterState, characters: Dictionary = {}, combat_active: bool = false, doors: Dictionary = {}, faction_standings: Dictionary = {}) -> Array[Vector2i]:
+	if state != null and not state.footprint_offsets.is_empty():
+		return _find_footprint_path(map_data, occupied_hexes, start, target, state, characters, combat_active, doors, faction_standings)
 	var empty: Array[Vector2i] = []
 	if state == null or not _is_traversable(map_data, start, doors, faction_standings) or not _is_traversable(map_data, target, doors, faction_standings):
 		return empty
@@ -61,8 +63,72 @@ static func find_path(map_data: HexMapData, occupied_hexes: Dictionary, start: V
 				open.append(neighbour)
 	return empty
 
+
+static func _find_footprint_path(map_data: HexMapData, occupied_hexes: Dictionary, start: Vector2i, target: Vector2i, state: CharacterState, _characters: Dictionary, _combat_active: bool, doors: Dictionary, faction_standings: Dictionary) -> Array[Vector2i]:
+	var empty: Array[Vector2i] = []
+	for occupied_hex in state.occupied_hexes_at(start):
+		if not _is_traversable(map_data, occupied_hex, doors, faction_standings):
+			return empty
+	for occupied_hex in state.occupied_hexes_at(target):
+		if not _is_traversable(map_data, occupied_hex, doors, faction_standings):
+			return empty
+		var occupant_id := String(occupied_hexes.get(occupied_hex, ""))
+		if not occupant_id.is_empty() and occupant_id != state.id:
+			return empty
+	if start == target:
+		return [start]
+
+	var open: Array[Vector2i] = [start]
+	var came_from: Dictionary = {}
+	var g_score: Dictionary = {start: 0.0}
+	var minimum_step_cost := MovementRules.base_cost_for(state) * 0.075
+	var f_score: Dictionary = {start: float(HexGrid.distance(start, target)) * minimum_step_cost}
+	var iterations := 0
+	while not open.is_empty() and iterations < 10000:
+		iterations += 1
+		var best_index := 0
+		for i in range(1, open.size()):
+			if float(f_score.get(open[i], INF)) < float(f_score.get(open[best_index], INF)):
+				best_index = i
+		var current: Vector2i = open.pop_at(best_index)
+		if current == target:
+			var path: Array[Vector2i] = [current]
+			while came_from.has(current):
+				current = came_from[current]
+				path.push_front(current)
+			return path
+		for neighbour in HexGrid.neighbors(current):
+			var blocked := false
+			var step_cost := 0.0
+			for target_hex in state.occupied_hexes_at(neighbour):
+				var origin_hex := current + (target_hex - neighbour)
+				if map_data.is_edge_blocked(origin_hex, target_hex) or not _is_traversable(map_data, target_hex, doors, faction_standings):
+					blocked = true
+					break
+				var occupant_id := String(occupied_hexes.get(target_hex, ""))
+				if not occupant_id.is_empty() and occupant_id != state.id:
+					blocked = true
+					break
+				var cell_cost := MovementRules.step_cost(map_data, origin_hex, target_hex, state)
+				if is_inf(cell_cost):
+					blocked = true
+					break
+				step_cost = maxf(step_cost, cell_cost)
+			if blocked:
+				continue
+			var tentative := float(g_score[current]) + step_cost
+			if tentative >= float(g_score.get(neighbour, INF)):
+				continue
+			came_from[neighbour] = current
+			g_score[neighbour] = tentative
+			f_score[neighbour] = tentative + float(HexGrid.distance(neighbour, target)) * minimum_step_cost
+			if not open.has(neighbour):
+				open.append(neighbour)
+	return empty
+
+
 static func _can_pass_through(mover: CharacterState, occupant: CharacterState, _combat_active: bool) -> bool:
-	if mover == null or occupant == null:
+	if mover == null or occupant == null or not occupant.footprint_offsets.is_empty():
 		return false
 	if occupant.impassable_to_player and mover.side != "enemy":
 		return false

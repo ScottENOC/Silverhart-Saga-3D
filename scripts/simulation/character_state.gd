@@ -113,6 +113,9 @@ var health_regen_remainder: float = 0.0
 var creature_kind: String = ""
 var animal_attributes: Dictionary = {}
 var creature_size: int = 0
+## Additional source-authored axial cells reserved around this character's anchor.
+## Offsets remain fixed in world axial coordinates, matching Hex-crpg extraHexes.
+var footprint_offsets: Array[Vector2i] = []
 var mount_size: int = 0
 var mountable: bool = false
 var carry_capacity: int = 0
@@ -137,6 +140,25 @@ func _init(character_id: String = "", character_name: String = "", start_hex: Ve
 	id = character_id
 	display_name = character_name
 	axial = start_hex
+
+
+func occupied_hexes_at(anchor: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = [anchor]
+	for offset in footprint_offsets:
+		var occupied_hex := anchor + offset
+		if not result.has(occupied_hex):
+			result.append(occupied_hex)
+	return result
+
+
+func distance_to_character(other: CharacterState) -> int:
+	if other == null:
+		return 2147483647
+	var best_distance := 2147483647
+	for own_hex in occupied_hexes_at(axial):
+		for other_hex in other.occupied_hexes_at(other.axial):
+			best_distance = mini(best_distance, HexGrid.distance(own_hex, other_hex))
+	return best_distance
 
 func add_inventory_item(item: Dictionary) -> bool:
 	var instance_id := String(item.get("instance_id", ""))
@@ -447,6 +469,7 @@ func to_dict() -> Dictionary:
 		"creature_kind": creature_kind,
 		"animal_attributes": animal_attributes.duplicate(true),
 		"creature_size": creature_size,
+		"footprint_offsets": footprint_offsets.duplicate(),
 		"mount_size": mount_size,
 		"mountable": mountable,
 		"carry_capacity": carry_capacity,
@@ -577,6 +600,16 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	state.creature_kind = String(data.get("creature_kind", ""))
 	state.animal_attributes = data.get("animal_attributes", {}).duplicate(true)
 	state.creature_size = maxi(0, int(data.get("creature_size", 0)))
+	var saved_footprint_offsets: Variant = data.get("footprint_offsets", [])
+	if saved_footprint_offsets is Array:
+		for offset_value in saved_footprint_offsets:
+			var offset := Vector2i.ZERO
+			if offset_value is Vector2i:
+				offset = offset_value
+			elif offset_value is Dictionary:
+				offset = Vector2i(int(offset_value.get("q", 0)), int(offset_value.get("r", 0)))
+			if offset != Vector2i.ZERO and not state.footprint_offsets.has(offset):
+				state.footprint_offsets.append(offset)
 	state.mount_size = maxi(0, int(data.get("mount_size", 0)))
 	state.mountable = bool(data.get("mountable", false))
 	state.carry_capacity = maxi(0, int(data.get("carry_capacity", 0)))
