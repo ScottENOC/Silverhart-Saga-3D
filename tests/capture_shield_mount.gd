@@ -61,7 +61,7 @@ func _capture() -> void:
 		push_error("Could not load production Wren actor for shield preview.")
 		quit(1)
 		return
-	actor.apply_equipment_visuals({"offhand": {"id": "round_shield", "type": "shield"}})
+	actor.apply_equipment_visuals({"offhand": {"id": "wooden_shield"}})
 
 	for _frame in range(12):
 		await process_frame
