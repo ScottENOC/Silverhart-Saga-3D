@@ -3,7 +3,7 @@ name: Build and Store Ara Weapon Props
 on:
   workflow_dispatch:
   push:
-    branches: [dev]
+    branches: [dev, 'feature/**']
     paths:
       - "tools/ara/patch_medieval_weapons.py"
       - ".github/workflows/ara-medieval-props.yml"
