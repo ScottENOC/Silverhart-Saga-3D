@@ -5,7 +5,6 @@ on:
   push:
     branches: [dev]
     paths:
-      - "tools/ara/patch_medieval_weapons.py"
       - "tools/ara/build_medieval_armor_props.py"
       - ".github/workflows/ara-medieval-props.yml"
       - ".github/workflows/ara-medieval-armour-props.yml"
@@ -29,7 +28,9 @@ jobs:
           set -euo pipefail
           export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           blender --background --python tools/ara/build_medieval_armor_props.py -- --output art/characters/ara_runtime/props
-          test "$(find art/characters/ara_runtime/props -name '*.glb' | wc -l)" -eq 7
+          for asset in round_shield.glb kite_shield.glb heater_shield.glb nasal_helm.glb kettle_hat.glb great_helm.glb bascinet.glb; do
+            test -s "art/characters/ara_runtime/props/$asset"
+          done
       - name: Import and smoke-test in Godot
         uses: chickensoft-games/setup-godot@v2
         with:

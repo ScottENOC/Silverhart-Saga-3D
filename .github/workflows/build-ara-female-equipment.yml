@@ -31,7 +31,6 @@ jobs:
           python -m py_compile \
             tools/ara/assemble_modular_glb.py \
             tools/ara/extract_garment_glb.py \
-            tools/ara/patch_medieval_weapons.py \
             tools/ara/build_medieval_armor_props.py \
             tools/blender/add_adult_anatomy.py \
             tools/blender/create_full_coverage_armor.py
@@ -59,7 +58,6 @@ jobs:
           set -euo pipefail
           git clone https://github.com/olatunde85/3d-gen.git /tmp/ara-3d-gen
           git -C /tmp/ara-3d-gen checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
-          python "$GITHUB_WORKSPACE/tools/ara/patch_medieval_weapons.py" /tmp/ara-3d-gen
           cd /tmp/ara-3d-gen
           corepack enable
           pnpm install --no-frozen-lockfile
@@ -269,24 +267,8 @@ jobs:
           set -euo pipefail
           blender --background --python tools/ara/build_medieval_armor_props.py -- \
             --output art/characters/ara_runtime/props
-          test "$(find art/characters/ara_runtime/props -name '*.glb' | wc -l)" -eq 7
-
-      - name: Generate separate grip-origin weapon props
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd /tmp/ara-3d-gen
-          for weapon in sword knife axe spear bow mace club; do
-            python -c 'import json,sys; w=sys.argv[1]; p={"name":"silverhart_prop","gender":0,"age":0.5,"muscle":0.5,"weight":0.5,"weapon":w,"animations":False,"faceBones":False,"faceShapes":False,"speechShapes":False}; json.dump(p,open("/tmp/silverhart-prop.params.json","w"),indent=2)' "$weapon"
-            rm -rf "/tmp/silverhart-prop-out"
-            mkdir -p "/tmp/silverhart-prop-out"
-            npm run export -- --params /tmp/silverhart-prop.params.json --detail high --formats glb --out /tmp/silverhart-prop-out
-            prop_zip="$(find /tmp/silverhart-prop-out -maxdepth 1 -type f -name '*.zip' -print -quit)"
-            test -n "$prop_zip"
-            prop_entry="$(unzip -Z1 "$prop_zip" | grep -F "silverhart_prop_${weapon}.glb" | head -n 1)"
-            test -n "$prop_entry"
-            unzip -p "$prop_zip" "$prop_entry" > "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/$weapon.glb"
-            test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/$weapon.glb"
+          for asset in round_shield.glb kite_shield.glb heater_shield.glb nasal_helm.glb kettle_hat.glb great_helm.glb bascinet.glb; do
+            test -s "art/characters/ara_runtime/props/$asset"
           done
 
       - name: Update Ara runtime asset manifest

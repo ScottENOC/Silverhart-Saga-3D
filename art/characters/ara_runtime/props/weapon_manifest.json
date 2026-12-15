@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "generator": {
+    "repository": "https://github.com/olatunde85/3d-gen",
+    "commit": "b60b5bece6d383d2cbb7067fd50e7c8e68b5a395"
+  },
+  "silverhart_patch": "tools/ara/patch_medieval_weapons.py",
+  "weapon_socket": "WeaponR",
+  "origin": "grip centre; zero-offset attachment to WeaponR",
+  "parameters": {
+    "name": "silverhart_prop",
+    "gender": 0,
+    "age": 0.5,
+    "muscle": 0.5,
+    "weight": 0.5,
+    "detail": "high",
+    "animations": false
+  },
+  "assets": {
+    "sword.glb": {
+      "size_bytes": 12720,
+      "sha256": "618f65f04d1217ef01dac34de3b1f503c7e932ece71e546a9efc3c08d1db81ff"
+    },
+    "knife.glb": {
+      "size_bytes": 6944,
+      "sha256": "18f1f2d6ed83e2c65aec7de00ced8eb9416f38d76f2f377a48b60a82640946dc"
+    },
+    "axe.glb": {
+      "size_bytes": 7180,
+      "sha256": "ec270c217e3340bc9eaf87004d8b1e993ae945e2ab23d4dea97def03013408c9"
+    },
+    "spear.glb": {
+      "size_bytes": 8104,
+      "sha256": "f349d1406a048351adb3e35916e938d385e637618aeb1793aae3b40ed6349b60"
+    },
+    "bow.glb": {
+      "size_bytes": 10424,
+      "sha256": "2b3fce79594c0bf20db8744a72862e85577f47ea77d4c090cb433ba87e682620"
+    },
+    "mace.glb": {
+      "size_bytes": 16804,
+      "sha256": "cb72aeca569406f3f2f78f3a1af994f821fbc26195c24953845dbd92809576f5"
+    },
+    "club.glb": {
+      "size_bytes": 5376,
+      "sha256": "0897c6b1bae4aca6c6f78a728e01c071d1156dbbb8a24cca99cc8e2554a4ca59"
+    }
+  }
+}
