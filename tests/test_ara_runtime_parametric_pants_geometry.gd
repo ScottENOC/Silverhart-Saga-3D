@@ -52,7 +52,7 @@ func _run() -> void:
 		high_neck_body.coords.append_array(PackedFloat32Array([sin(angle) * 0.5, 4.8, cos(angle) * 0.5]))
 		high_neck_body.regions.append(AraRuntimeBody.REGION_TORSO)
 		high_neck_body.info.append({"region": AraRuntimeBody.REGION_TORSO, "side": 1})
-	var bounded_waist := AraRuntimeParametricPantsGeometry.build(high_neck_body, {"fit_sliders": {"length": 1.0}})
+	var bounded_waist := AraRuntimeParametricPantsGeometry.build(high_neck_body, {"fit_sliders": {"length": 1.0, "top": 1.0}})
 	assert(bool(bounded_waist.get("ok", false)), String(bounded_waist.get("error", "bounded waistband build failed")))
 	assert(float(bounded_waist.diagnostics.waist_y) <= float(bounded_waist.diagnostics.trunk_top_y) - 0.019, "Waistband must remain on the measured torso surface when the neck landmark overstates torso height.")
 	assert(float(bounded_waist.diagnostics.waist_y) > float(bounded_waist.diagnostics.crotch_y), "Clamping to the torso surface must preserve a valid pelvis section.")
