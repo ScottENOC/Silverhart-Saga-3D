@@ -1,5 +1,7 @@
 class_name CompanionCampaignContent
 extends RefCounted
+
+const ORC_STRONGHOLD_TROLL := preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 ## Source-derived first-contact dialogue and recruitment gates for the eight
 ## original campaign companions. Quest completion is event-driven: map/combat
 ## systems call complete_objective when the relevant world event exists.
@@ -55,6 +57,10 @@ static func register_quest_definitions(journal: CampaignJournal) -> void:
 		var definition: Dictionary = definition_value
 		if not journal.quest_definitions.has(String(definition.id)):
 			journal.register_quest_definition(definition)
+	# Grukk uses the dedicated Denning Troll quest definition; keep it available
+	# when companion content is registered independently, without duplicating it.
+	if not journal.quest_definitions.has(ORC_STRONGHOLD_TROLL.QUEST_ID):
+		ORC_STRONGHOLD_TROLL.register_definition(journal)
 
 static func complete_with_decision(journal: CampaignJournal, quest_id: String, objective_id: String, decision_id: String, choice_id: String) -> Dictionary:
 	if journal == null:
