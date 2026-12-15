@@ -34,12 +34,11 @@ func _run() -> void:
 	changed_layer["fitting_layers"]["shirt"] = "{\"garment\":\"shirt\",\"fit_sliders\":{\"length\":0.5}}"
 	assert(original_signature != actor._runtime_garment_geometry_signature("leather_armor", changed_layer), "An underlying garment geometry change must invalidate the armour signature.")
 
-	var key := CACHE.make_key(
-		"res://art/characters/ara_runtime/ara_player_female_body.glb",
-		actor.body_shape_signature,
-		original_signature
-	)
+	var body_asset := "res://art/characters/ara_runtime/ara_player_female_body.glb"
+	var key := CACHE.make_key(body_asset, actor.body_shape_signature, original_signature)
+	var recoloured_key := CACHE.make_key(body_asset, actor.body_shape_signature, recoloured_signature)
 	assert(not key.is_empty(), "A complete player armour geometry signature must produce a cache key.")
+	assert(key == recoloured_key, "Material-only changes must reuse the same player armour geometry cache entry.")
 	var cache_path := CACHE.CACHE_ROOT.path_join(key + ".tscn")
 	if FileAccess.file_exists(cache_path):
 		assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path)) == OK, "Could not clear the prior test cache entry.")
