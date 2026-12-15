@@ -99,6 +99,7 @@ static func attach_equipped_garments(
 	var geometry_started := Time.get_ticks_usec()
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
+	var garment_timings_ms: Dictionary = {}
 	var fitting_surface: Dictionary = assembled.surface.duplicate(true)
 	var anatomy_tree: Dictionary = cache.get("anatomy_fitting_tree", {})
 	var ordered_garments: Array[String] = []
@@ -113,18 +114,28 @@ static func attach_equipped_garments(
 		var built_parts: Array[Dictionary] = []
 		var appearance: Dictionary = garment_appearances[garment_id].duplicate(true)
 		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
+		var garment_started := Time.get_ticks_usec()
 		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts)
+		var build_ms := float(Time.get_ticks_usec() - garment_started) / 1000.0
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
+			garment_timings_ms[garment_id] = {"geometry_build": build_ms, "failed": true}
 			continue
+		garment_started = Time.get_ticks_usec()
 		var layered := AraRuntimeBodySurfaceAssembler.append_runtime_fitting_parts(fitting_surface, built_parts, int(assembled.get("anatomy_vertex_count", 0)), anatomy_tree)
+		var layer_append_ms := float(Time.get_ticks_usec() - garment_started) / 1000.0
 		if not layered.get("ok", false):
 			errors[garment_id] = String(layered.get("error", "Could not add garment to cumulative fitting surface."))
+			garment_timings_ms[garment_id] = {"geometry_build": build_ms, "layer_append": layer_append_ms, "failed": true}
 			continue
+		garment_started = Time.get_ticks_usec()
 		var layered_body_result := AraRuntimeBody.create(layered.surface)
+		var body_rebuild_ms := float(Time.get_ticks_usec() - garment_started) / 1000.0
 		if not layered_body_result.get("ok", false):
 			errors[garment_id] = String(layered_body_result.get("error", "Could not create cumulative garment fitting model."))
+			garment_timings_ms[garment_id] = {"geometry_build": build_ms, "layer_append": layer_append_ms, "body_rebuild": body_rebuild_ms, "failed": true}
 			continue
+		garment_timings_ms[garment_id] = {"geometry_build": build_ms, "layer_append": layer_append_ms, "body_rebuild": body_rebuild_ms, "parts": built_parts.size()}
 		fitting_surface = layered.surface
 		anatomy_tree = layered.get("anatomy_tree", anatomy_tree)
 		body = layered_body_result.body as AraRuntimeBody
@@ -141,6 +152,7 @@ static func attach_equipped_garments(
 	stage_started = Time.get_ticks_usec()
 	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source, spatial_cache)
 	skin_transfer_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	cache["skinning_spatial"] = spatial_cache
 	if not transferred.get("ok", false):
 		return _failure(String(transferred.get("error", "Could not transfer garment skin weights to the wearer.")))
@@ -217,6 +229,7 @@ static func attach_equipped_garments(
 			"body_cache_hit": cache_matches,
 			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
 			"timings_ms": {
+				"per_garment": garment_timings_ms,
 				"body_extraction": extraction_ms,
 				"body_assembly": assembly_ms,
 				"body_model": body_model_ms,
