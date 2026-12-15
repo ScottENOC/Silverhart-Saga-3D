@@ -17800,6 +17800,88 @@
       "npcs": [],
       "creatures": [],
       "source_note": "Integration-only building identity. Existing regional fort terrain features supply the keep floor and wall presentation; this record adds no duplicate building shell."
+    },
+    {
+      "id": "hollowmere",
+      "name": "Hollowmere",
+      "location_id": "hollowmere",
+      "center": {
+        "q": 0,
+        "r": 0
+      },
+      "source_builder": "Hex-crpg/campaign2World.js:buildHollowmere",
+      "source_note": "Integration-only stable building identities for source-authored homes. Existing Hollowmere regional terrain supplies the building presentation; these records do not add duplicate building shells.",
+      "buildings": [
+        {
+          "id": "hollowmere_elder_marta_house",
+          "kind": "house",
+          "archetype": "cottage",
+          "center": {
+            "q": 0,
+            "r": -12
+          },
+          "half_q": 3,
+          "half_r": 2,
+          "door": {
+            "q": 0,
+            "r": -10
+          },
+          "door_side": "south",
+          "render_shell": false,
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/campaign2World.js:buildHollowmere houseRegion; carveBuilding(0,-12,3,2)"
+        },
+        {
+          "id": "hollowmere_mira_ashbrook_house",
+          "kind": "house",
+          "archetype": "cottage",
+          "center": {
+            "q": 12,
+            "r": 9
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": 10,
+            "r": 9
+          },
+          "door_side": "west",
+          "render_shell": false,
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/campaign2World.js:buildHollowmere miraHouseRegion; carveBuilding(12,9,2,2)"
+        },
+        {
+          "id": "hollowmere_oskar_vinn_house",
+          "kind": "house",
+          "archetype": "cottage",
+          "center": {
+            "q": -6,
+            "r": 9
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": -4,
+            "r": 9
+          },
+          "door_side": "east",
+          "render_shell": false,
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/campaign2World.js:buildHollowmere oskarHouseRegion; carveBuilding(-6,9,2,2)"
+        }
+      ],
+      "paths": [],
+      "npcs": [],
+      "creatures": []
     }
   ]
 }
