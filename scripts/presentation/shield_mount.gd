@@ -5,7 +5,7 @@ extends Node3D
 const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
 const FingerGripLayer := preload("res://scripts/posing/finger_grip_layer.gd")
 const HANDLE_RADIUS := 0.014
-const HANDLE_HALF_LENGTH := 0.05
+const HANDLE_HALF_LENGTH := 0.065
 
 var _skeleton: Skeleton3D
 var _hand := -1
@@ -16,7 +16,7 @@ var _fingers: Node
 
 
 static func create(skeleton: Skeleton3D) -> Node3D:
-	var mount := (load("res://scripts/presentation/shield_mount.gd") as GDScript).new() as Node3D
+	var mount := (preload("res://scripts/presentation/shield_mount.gd") as GDScript).new() as Node3D
 	if not mount._measure(skeleton):
 		mount.free()
 		return null
@@ -42,7 +42,8 @@ func _measure(skeleton: Skeleton3D) -> bool:
 	var palm := (index_base - wrist).cross(pinky_base - wrist).normalized()
 	if palm.dot(thumb_tip - wrist) < 0.0:
 		palm = -palm
-	var finger_direction := (at.call("HandMiddle1") as Vector3 - wrist).normalized()
+	var middle_base: Vector3 = at.call("HandMiddle1")
+	var finger_direction := (middle_base - wrist).normalized()
 	var grip := (index_base + pinky_base) * 0.5 + palm * 0.024 - finger_direction * 0.012
 	var to_hand := skeleton.get_bone_global_rest(_hand).affine_inverse()
 	_grip_local = to_hand * grip
