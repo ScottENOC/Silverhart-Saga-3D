@@ -130,11 +130,11 @@ func _start() -> void:
 				max_shortfall_target = target_position
 			var planner_clamped := bool(result.get("planner_clamped", false))
 			var target_model: Vector3 = skeleton.global_transform.affine_inverse() * target_position
-			var shoulder_distance := arm_rig.shoulder.distance_to(target_model)
-			var reach_limit := arm_rig.reach_m() * 0.985 + arm_rig.hand_len
+			var shoulder_distance: float = arm_rig.shoulder.distance_to(target_model)
+			var reach_limit: float = float(arm_rig.reach_m()) * 0.985 + float(arm_rig.hand_len)
 			max_shoulder_distance_m = maxf(max_shoulder_distance_m, shoulder_distance)
 			max_reach_limit_m = maxf(max_reach_limit_m, reach_limit)
-			var geometric_clamped := shoulder_distance > reach_limit
+			var geometric_clamped: bool = bool(result.get("geometric_clamped", false))
 			if geometric_clamped:
 				geometric_clamped_frames += 1
 			if planner_clamped:
