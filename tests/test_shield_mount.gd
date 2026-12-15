@@ -39,7 +39,7 @@ func _process(_delta: float) -> bool:
 
 
 func _equip() -> void:
-	_actor.apply_equipment_visuals({"offhand": {"id": "wooden_shield", "type": "shield"}})
+	_actor.apply_equipment_visuals({"offhand": {"id": "round_shield", "type": "shield"}})
 
 
 func _measure() -> void:
