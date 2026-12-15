@@ -33,7 +33,9 @@ concurrency:
 
 jobs:
   prebake:
-    if: ${{ github.actor != 'github-actions[bot]' }}
+    # Generated prebake commits touch only art/** and cannot retrigger this
+    # code-path-filtered workflow. Allow bot-authored source commits so fixes
+    # made through the GitHub integration still receive the full verification.
     name: Generate and verify NPC outfits and Wren's standard bra
     runs-on: ubuntu-24.04
     timeout-minutes: 90
