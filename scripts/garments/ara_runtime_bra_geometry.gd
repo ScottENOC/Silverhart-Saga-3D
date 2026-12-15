@@ -309,7 +309,7 @@ static func _build_band(body: AraRuntimeBody, radial: AraRuntimeRadialCaster, le
 		for column in range(filled[row_index].size()):
 			var point: Vector3 = filled[row_index][column]
 			var direction: Vector3 = directions[row_index][column]
-			row.append(point + direction * (0.3 * CM))
+			row.append(point + direction * (0.05 * CM))
 		band_points.append(row)
 	return AraRuntimeProjection.grid_mesh(band_points, 0.12)
 
@@ -378,14 +378,14 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 				shoulder_found = true
 		var theta_back := PI - 0.4 if side > 0 else -(PI - 0.4)
 		var direction := Vector3(sin(theta_back), 0.0, cos(theta_back))
-		var band_y := _band_top_at(theta_back, float(left_build.centre_y) - 0.55 * float(left_build.depth), float(left_build.depth), theta_outer) + 0.2 * CM
+		var band_y := _band_top_at(theta_back, float(left_build.centre_y) - 0.55 * float(left_build.depth), float(left_build.depth), theta_outer)  + 0.05 * CM
 		var hit := radial.hit(Vector3(0.0, band_y, torso_z), direction)
-		var back_anchor: Vector3 = hit.p + direction * (0.3 * CM) if not hit.is_empty() else Vector3(float(side) * 5.0 * CM, band_y, torso_z - 10.0 * CM)
+		var back_anchor: Vector3 = hit.p + direction * (0.05 * CM) if not hit.is_empty() else Vector3(float(side) * 5.0 * CM, band_y, torso_z - 10.0 * CM)
 		var mid_a := top.lerp(shoulder, 0.5)
 		var mid_b := shoulder.lerp(back_anchor, 0.5)
 		var keys: Array[Vector3] = [top, mid_a, shoulder, mid_b, back_anchor]
 		var line := AraRuntimeBikiniTopGeometry._spline(keys, 32)
-		line = AraRuntimeBikiniTopGeometry._lay_on(skin_points, skin_normals, line, 0.3 * CM, 16)
+		line = AraRuntimeBikiniTopGeometry._lay_on(skin_points, skin_normals, line, 0.05 * CM, 16)
 		var strap_normals: Array[Vector3] = []
 		for point in line:
 			var nearest_index := AraRuntimeBikiniTopGeometry._nearest_skin(skin_points, skin_normals, point, 0)
