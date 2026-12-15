@@ -45,10 +45,18 @@ func _run() -> void:
 	# rather than sampling empty space based on the skeleton landmark alone.
 	var high_neck_body := _synthetic_body()
 	high_neck_body.landmarks["neck_y"] = 20.0
+	# Isolated semantic torso vertices must not define a waistband where no
+	# connected faces exist.
+	for sample in range(8):
+		var angle := TAU * float(sample) / 8.0
+		high_neck_body.coords.append_array(PackedFloat32Array([sin(angle) * 0.5, 4.8, cos(angle) * 0.5]))
+		high_neck_body.regions.append(AraRuntimeBody.REGION_TORSO)
+		high_neck_body.info.append({"region": AraRuntimeBody.REGION_TORSO, "side": 1})
 	var bounded_waist := AraRuntimeParametricPantsGeometry.build(high_neck_body, {"fit_sliders": {"length": 1.0}})
 	assert(bool(bounded_waist.get("ok", false)), String(bounded_waist.get("error", "bounded waistband build failed")))
 	assert(float(bounded_waist.diagnostics.waist_y) <= float(bounded_waist.diagnostics.trunk_top_y) - 0.019, "Waistband must remain on the measured torso surface when the neck landmark overstates torso height.")
 	assert(float(bounded_waist.diagnostics.waist_y) > float(bounded_waist.diagnostics.crotch_y), "Clamping to the torso surface must preserve a valid pelvis section.")
+	assert(float(bounded_waist.diagnostics.waist_surface_adjustment) > 0.5, "The waistband must move below isolated torso-labelled vertices when no connected surface exists there.")
 
 	# NPC inventories use fatigue_pants as a distinct catalog visual. It must
 	# route through the same live-body trouser geometry rather than fall back to
