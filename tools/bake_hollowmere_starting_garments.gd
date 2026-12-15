@@ -203,11 +203,18 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		# available and continue baking the rest of the authored NPC population.
 		actor.queue_free()
 		await process_frame
-		print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify({
+		var skip_record := {
 			"character": character_id,
+			"body_asset": model_path,
+			"body_variant": body_variant,
+			"body_shape_signature": actor.body_shape_signature,
+			"male_support": float(actor.model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)),
 			"reason": String(generated.get("error", "No supported starting garment geometry was produced.")),
-			"runtime_fallback_garments": runtime_requests.keys()
-		}))
+			"runtime_fallback_garments": runtime_requests.keys(),
+			"runtime_fallback_errors": generated.get("errors", {}),
+			"generator_diagnostics": generated.get("diagnostics", {})
+		}
+		print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify(skip_record))
 		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no supported starting garments could be prebaked"}
 	var deferred_garments: Array[String] = []
 	for garment_id in runtime_requests:
