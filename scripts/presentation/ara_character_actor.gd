@@ -40,6 +40,7 @@ var body_variant: String = "female"
 var character_id: String = ""
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
+const SHIELD_MOUNT := preload("res://scripts/presentation/shield_mount.gd")
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
 const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "leather_armor", "leather_cap", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
@@ -861,9 +862,16 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String, sto
 	var packed := load(prop_path) as PackedScene
 	if packed == null:
 		return
-	var attachment := BoneAttachment3D.new()
+	# A held shield is aligned from the left hand joints and forearm, rather
+	# than hanging from the wrist bone like an ordinary hand prop.
+	var attachment: Node3D = null
+	if stow_profile.is_empty() and prop_id.ends_with("_shield"):
+		attachment = SHIELD_MOUNT.create(skeleton)
+	if attachment == null:
+		var bone_attachment := BoneAttachment3D.new()
+		bone_attachment.bone_name = bone_name
+		attachment = bone_attachment
 	attachment.name = "Equipment_" + slot
-	attachment.bone_name = bone_name
 	skeleton.add_child(attachment)
 	# Stowed items use item-specific attachment transforms. Hand-held items
 	# retain their authored hand socket transform until the draw/stow animation
