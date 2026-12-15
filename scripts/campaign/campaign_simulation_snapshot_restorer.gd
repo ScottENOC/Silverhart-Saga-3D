@@ -155,11 +155,11 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	if multistory_data is Dictionary and not simulation.restore_multistory_location_states(multistory_data):
 		return {"ok": false, "reason": "restore_failed", "section": "multistory_locations"}
 	var resource_data: Variant = data.get("wilderness_resources", {})
-	if resource_data is Dictionary:
-		simulation.wilderness_resources.load_dict(resource_data)
+	if resource_data is Dictionary and not simulation.wilderness_resources.load_dict(resource_data):
+		return {"ok": false, "reason": "restore_failed", "section": "wilderness_resources"}
 	var building_data: Variant = data.get("buildings", {})
-	if building_data is Dictionary:
-		simulation.building_registry.load_dict(building_data)
+	if building_data is Dictionary and not simulation.building_registry.load_dict(building_data):
+		return {"ok": false, "reason": "restore_failed", "section": "buildings"}
 	simulation.world_objects = CampaignWorldObjectState.new()
 	var world_object_data: Variant = data.get("world_objects", {})
 	if world_object_data is Dictionary and not world_object_data.is_empty():
@@ -245,6 +245,12 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 	var map_cell_candidate := HexMapData.new()
 	if not map_cell_candidate.restore_persistent_cell_overrides(data["mutable_map_cells"]):
 		return {"ok": false, "reason": "invalid_section", "section": "mutable_map_cells"}
+	var resource_candidate := WildernessResourceSystem.new()
+	if not resource_candidate.load_dict(data["wilderness_resources"]):
+		return {"ok": false, "reason": "invalid_section", "section": "wilderness_resources"}
+	var building_candidate := BuildingRegistry.new()
+	if not building_candidate.load_dict(data["buildings"]):
+		return {"ok": false, "reason": "invalid_section", "section": "buildings"}
 	var object_candidate := CampaignWorldObjectState.new()
 	if not data["world_objects"].is_empty() and not object_candidate.from_dict(data["world_objects"]):
 		return {"ok": false, "reason": "invalid_section", "section": "world_objects"}
