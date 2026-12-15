@@ -150,12 +150,24 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 		var centre: Vector2 = centres[i]
 		var u := float(i) / float(row_count)
 		var flare := _profile_at(p, u)
+		var armour_deformation_value: Variant = appearance.get("armour_underlayer_deformation", {})
+	var armour_deformation: Dictionary = armour_deformation_value if armour_deformation_value is Dictionary else {}
+	var armour_cinch_strength := clampf(float(armour_deformation.get("strength", 0.0)), 0.0, 0.18)
+	var armour_cinch_depth := clampf(float(armour_deformation.get("depth", 0.0)), 0.02, 0.30)
+	for i in range(row_count + 1):
+		var row: Array[Vector3] = []
+		var centre: Vector2 = centres[i]
+		var u := float(i) / float(row_count)
+		var flare := _profile_at(p, u)
+		var below_waist := maxf(0.0, y_top - ys[i])
+		var cinch := armour_cinch_strength * (1.0 - _smooth(clampf(below_waist / armour_cinch_depth, 0.0, 1.0)))
 		for j in range(96):
 			var direction: Vector2 = directions[i][j]
 			var body_radius := float(radii[i][j])
 			var hanging_radius := lerpf(body_radius, float(taut[i][j]), looseness)
 			var ellipse_radius := 1.0 / sqrt(pow(direction.x / rx, 2.0) + pow(direction.y / rz, 2.0))
 			var radius := maxf(maxf(body_radius, hanging_radius), hanging_radius + (ellipse_radius - hanging_radius) * flare)
+			radius *= 1.0 - cinch
 			row.append(Vector3(centre.x + direction.x * radius, ys[i], centre.y + direction.y * radius))
 		rows.append(row)
 
