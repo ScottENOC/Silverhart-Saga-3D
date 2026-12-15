@@ -11,6 +11,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	var params := ARMOUR_PARAMS.for_appearance(appearance)
 	var parts: Array[Dictionary] = []
 	var component_timings_ms: Dictionary = {}
+	var shell_timings_ms: Dictionary = {}
 	var definitions: Array[Dictionary] = [
 		{"id": "cuirass", "offset": 0.035, "required": true},
 		{"id": "shoulder_straps", "offset": 0.048, "required": false},
@@ -25,6 +26,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		var component_started := Time.get_ticks_usec()
 		var built := _build_component(body, definition, params)
 		component_timings_ms[String(definition.id)] = float(Time.get_ticks_usec() - component_started) / 1000.0
+		shell_timings_ms[String(definition.id)] = built.get("shell_timings_ms", {})
 		if not built.get("ok", false):
 			if bool(definition.required):
 				return _failure("Leather armour %s failed: %s" % [String(definition.id), String(built.get("error", "no fitted surface"))])
@@ -32,7 +34,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		parts.append({"region": String(definition.id), "mesh": built.mesh, "skin_at": built.skin_at})
 	if parts.is_empty():
 		return _failure("Leather armour generated no fitted components.")
-	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size(), "component_timings_ms": component_timings_ms}}
+	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size(), "component_timings_ms": component_timings_ms, "shell_timings_ms": shell_timings_ms}}
 
 
 static func _build_component(body: AraRuntimeBody, definition: Dictionary, params: Dictionary) -> Dictionary:
