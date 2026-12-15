@@ -203,7 +203,7 @@ static func _build_waistband_grid(radial_caster: AraRuntimeRadialCaster, lower_e
 				row.append(point)
 				continue
 			var outward := _radial_outward(point, origin_z)
-			var target_y := point.y + 0.10 * fraction
+			var target_y: float = point.y + 0.10 * float(fraction)
 			var hit := radial_caster.hit(Vector3(0.0, target_y, origin_z), outward)
 			if hit.is_empty():
 				# Retain a finite continuous strip if an unusual body has a missing
