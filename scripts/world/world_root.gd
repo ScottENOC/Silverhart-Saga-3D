@@ -370,22 +370,22 @@ func _on_dev_teleport_to_companion(companion_key: String) -> void:
 	var companion: CharacterState = DEV_COMPANION_TELEPORT.find_companion(simulation, companion_key)
 	var companion_name := DEV_COMPANION_TELEPORT.companion_display_name(companion_key)
 	if companion == null:
-		var message := "Developer teleport failed: %s is not currently registered in the campaign simulation." % companion_name
-		push_warning(message)
+		var missing_message := "Developer teleport failed: %s is not currently registered in the campaign simulation." % companion_name
+		push_warning(missing_message)
 		if campaign_hud != null:
-			campaign_hud.show_social_notification(message)
+			campaign_hud.show_social_notification(missing_message)
 		return
 	var result: Dictionary = simulation.relocate_party_to_hex(companion.axial)
 	if not bool(result.get("ok", false)):
-		var message := "Developer teleport to %s failed: %s" % [companion_name, result]
-		push_warning(message)
+		var failure_message := "Developer teleport to %s failed: %s" % [companion_name, result]
+		push_warning(failure_message)
 		if campaign_hud != null:
-			campaign_hud.show_social_notification(message)
+			campaign_hud.show_social_notification(failure_message)
 		return
-	var message := "Moved the player party beside %s." % companion.display_name
-	print("[Developer teleport] %s Hex: %s" % [message, companion.axial])
+	var success_message := "Moved the player party beside %s." % companion.display_name
+	print("[Developer teleport] %s Hex: %s" % [success_message, companion.axial])
 	if campaign_hud != null:
-		campaign_hud.show_social_notification(message)
+		campaign_hud.show_social_notification(success_message)
 
 
 
