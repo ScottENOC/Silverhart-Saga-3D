@@ -114,8 +114,8 @@ static func attach(
 ## than serialized key order; fitting-layer signatures are themselves encoded
 ## dictionaries and need the same semantic comparison.
 static func _geometry_signatures_match(expected_json: String, actual_json: String) -> bool:
-	var expected := _parse_signature_dictionary(expected_json)
-	var actual := _parse_signature_dictionary(actual_json)
+	var expected: Variant = _parse_signature_dictionary(expected_json)
+	var actual: Variant = _parse_signature_dictionary(actual_json)
 	if expected == null or actual == null:
 		return expected_json == actual_json
 	if expected.size() != actual.size():
@@ -155,8 +155,8 @@ static func _fitting_layer_signatures_match(expected_value: Variant, actual_valu
 			return false
 		var expected_signature := String(expected_value[garment_id])
 		var actual_signature := String(actual_value[garment_id])
-		var expected_geometry := _parse_signature_dictionary(expected_signature)
-		var actual_geometry := _parse_signature_dictionary(actual_signature)
+		var expected_geometry: Variant = _parse_signature_dictionary(expected_signature)
+		var actual_geometry: Variant = _parse_signature_dictionary(actual_signature)
 		if expected_geometry != null and actual_geometry != null:
 			if expected_geometry != actual_geometry:
 				print("[Ara prebake fitting-layer mismatch] layer=%s expected=%s actual=%s" % [String(garment_id), str(expected_geometry), str(actual_geometry)])
