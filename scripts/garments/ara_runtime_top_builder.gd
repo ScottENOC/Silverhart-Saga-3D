@@ -224,10 +224,7 @@ static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictiona
 		for index in range(path.size() - 1):
 			total_length += path[index].distance_to(path[index + 1])
 		var target_length := minf(total_length, total_length * minf(1.0, length_factor))
-		var ring_count := maxi(8, ceili(target_length / 0.06))
-		var arm_triangles := _arm_surface_triangles(body, side)
-		if arm_triangles.is_empty():
-			return _failure("Live Ara body has no triangulated arm surface for sleeve fitting on side %d." % side)
+		var ring_count := maxi(4, ceili(target_length / 0.12))
 		var rings: Array = []
 		for row in range(ring_count + 1):
 			var distance := target_length * float(row) / float(ring_count)
@@ -235,22 +232,10 @@ static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictiona
 			var tangent := _tangent_along_path(path, distance)
 			var ease_dm := float(params.sleeve_ease) * 0.01
 			var flare := lerpf(1.0, 1.0 + float(params.sleeve_flare) * 0.8, float(row) / float(ring_count))
-			# Fit a true cross-section perpendicular to the curved arm path.
-			# This retains local anatomy and nearby underwear/garment contours
-			# instead of convex-hulling an entire arm into a bulky sleeve.
-			var sleeve_offset := 0.015 + ease_dm + (flare - 1.0) * 0.08
-			var fit_diagnostics: Dictionary = {}
-			var ring := _fit_over_surface_plane(
-				arm_triangles,
-				body.layered_fit_triangles,
-				centre,
-				tangent,
-				sleeve_offset,
-				64,
-				fit_diagnostics
-			)
+			var ring_offset := 0.045 + ease_dm + (flare - 1.0) * 0.08
+			var ring := _sleeve_ring(arm_points, centre, tangent, ring_offset, 40)
 			if ring.is_empty():
-				return _failure("Could not construct sleeve ring %d/%d for side %d: %s" % [row, ring_count, side, JSON.stringify(fit_diagnostics)])
+				return _failure("Could not construct sleeve ring %d/%d for side %d." % [row, ring_count, side])
 			rings.append(ring)
 		var sleeve_result := RING.loft_rings(rings, {
 			"closed_around": true,
@@ -270,146 +255,53 @@ static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictiona
 	return {"ok": true, "parts": parts}
 
 
-## Triangulate only the wearer's arm surfaces. Each sleeve station intersects
-## these triangles with a plane normal to the local arm tangent.
-static func _arm_surface_triangles(body: AraRuntimeBody, side: int) -> Array[PackedVector3Array]:
-	var output: Array[PackedVector3Array] = []
-	var cursor := 0
-	for face_size_value in body.face_sizes:
-		var face_size := int(face_size_value)
-		if face_size >= 3 and cursor + face_size <= body.face_verts.size():
-			var face_vertices: Array[int] = []
-			var arm_vertex_count := 0
-			var eligible := true
-			for corner in range(face_size):
-				var vertex := int(body.face_verts[cursor + corner])
-				var region := int(body.regions[vertex])
-				var vertex_side := int(body.info[vertex].get("side", 0))
-				if region in [BODY.REGION_UPPERARM, BODY.REGION_LOWERARM]:
-					if vertex_side != side:
-						eligible = false
-						break
-					arm_vertex_count += 1
-				elif region not in [BODY.REGION_TORSO, BODY.REGION_NECK]:
-					eligible = false
-					break
-				# Torso/neck vertices are allowed to carry the opposite side
-				# label at the shoulder seam. Only arm vertices determine which
-				# sleeve this face belongs to.
-				face_vertices.append(vertex)
-			# One correctly-labelled arm vertex is enough to retain a shoulder
-			# transition triangle; the other two corners may be torso/neck.
-			if eligible and arm_vertex_count >= 1:
-				var first := body.p(face_vertices[0])
-				for corner in range(1, face_vertices.size() - 1):
-					output.append(PackedVector3Array([first, body.p(face_vertices[corner]), body.p(face_vertices[corner + 1])]))
-		cursor += face_size
-	return output
-
-
-## Radial fitting in an arbitrary plane. Body and prior-garment triangles are
-## intersected exactly with the plane; no point slab or convex hull is used.
-static func _fit_over_surface_plane(
-	body_triangles: Array[PackedVector3Array],
-	layered_triangles: Array[Dictionary],
-	origin: Vector3,
-	normal: Vector3,
-	offset: float,
-	samples: int,
-	diagnostics: Dictionary = {}
-) -> Array[Vector3]:
-	diagnostics.clear()
-	diagnostics["origin"] = [origin.x, origin.y, origin.z]
-	diagnostics["tangent"] = [normal.x, normal.y, normal.z]
-	diagnostics["body_triangle_count"] = body_triangles.size()
-	diagnostics["layer_triangle_count"] = layered_triangles.size()
-	var plane_normal := normal.normalized()
-	if plane_normal.length_squared() < 0.99:
-		diagnostics["failure"] = "invalid_plane_normal"
+## Some authored Ara arm meshes have too few vertices inside a thin plane slab.
+## Keep the convex-hull fit as the preferred path, then fall back to a bounded
+## cross-section ellipse from the nearest wearer vertices instead of dropping
+## the entire shirt/tunic because one sleeve ring was numerically degenerate.
+static func _sleeve_ring(points: Array[Vector3], centre: Vector3, tangent: Vector3, offset: float, samples: int) -> Array[Vector3]:
+	var plane := {"origin": centre, "normal": tangent, "ref": Vector3(0.0, 0.0, 1.0)}
+	var options := {"slab": 0.14, "samples": samples, "offset": offset, "nearest_fallback": true}
+	var ring := RING.hull_ring(points, plane, options)
+	if not ring.is_empty():
+		return ring
+	var normal := tangent.normalized()
+	if normal.length_squared() < 0.000001:
 		return []
-	var reference := Vector3.FORWARD
-	if absf(reference.dot(plane_normal)) > 0.95:
+	var reference := Vector3(0.0, 0.0, 1.0)
+	if absf(reference.dot(normal)) > 0.95:
 		reference = Vector3.RIGHT
-	var axis_u := (reference - plane_normal * reference.dot(plane_normal)).normalized()
-	var axis_v := plane_normal.cross(axis_u).normalized()
-	var segments: Array[Dictionary] = []
-	for triangle in body_triangles:
-		_add_plane_triangle_section(segments, triangle, origin, plane_normal, axis_u, axis_v)
-	diagnostics["body_section_segments"] = segments.size()
-	for layered in layered_triangles:
-		var triangle: PackedVector3Array = layered.get("points", PackedVector3Array())
-		if triangle.size() != 3:
-			continue
-		var centre := (triangle[0] + triangle[1] + triangle[2]) / 3.0
-		if centre.distance_squared_to(origin) > 0.65 * 0.65:
-			continue
-		if signf(centre.x) != signf(origin.x) and absf(origin.x) > 0.05:
-			continue
-		_add_plane_triangle_section(segments, triangle, origin, plane_normal, axis_u, axis_v)
-	diagnostics["total_section_segments"] = segments.size()
-	if segments.size() < 3:
-		diagnostics["failure"] = "fewer_than_three_intersection_segments"
+	var u := (reference - normal * reference.dot(normal)).normalized()
+	var v := normal.cross(u).normalized()
+	var nearest: Array[Dictionary] = []
+	for point in points:
+		var delta := point - centre
+		nearest.append({
+			"distance": absf(delta.dot(normal)),
+			"u": delta.dot(u),
+			"v": delta.dot(v)
+		})
+	nearest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) < float(b.distance))
+	if nearest.size() < 3:
 		return []
-	var output: Array[Vector3] = []
-	var ray_misses := 0
-	var maximum_radius := 0.0
-	for sample in range(maxi(16, samples)):
-		var angle := TAU * float(sample) / float(maxi(16, samples))
-		var direction := Vector2(cos(angle), sin(angle))
-		var radius := 0.0
-		for segment in segments:
-			var distance := _ray_segment_distance(Vector2.ZERO, direction, segment.a, segment.b)
-			radius = maxf(radius, distance)
-		if radius <= 0.0001:
-			ray_misses += 1
-			continue
-		maximum_radius = maxf(maximum_radius, radius)
-		var point := origin + axis_u * direction.x * (radius + offset) + axis_v * direction.y * (radius + offset)
-		output.append(point)
-	diagnostics["ray_misses"] = ray_misses
-	diagnostics["ray_hits"] = output.size()
-	diagnostics["maximum_radius_dm"] = maximum_radius
-	if ray_misses > 0:
-		diagnostics["failure"] = "open_or_incomplete_cross_section"
-		return []
-	return output
-
-
-static func _add_plane_triangle_section(
-	segments: Array[Dictionary],
-	triangle: PackedVector3Array,
-	origin: Vector3,
-	normal: Vector3,
-	axis_u: Vector3,
-	axis_v: Vector3
-) -> void:
-	if triangle.size() != 3:
-		return
-	var section: Array[Vector2] = []
-	for edge in range(3):
-		var a: Vector3 = triangle[edge]
-		var b: Vector3 = triangle[(edge + 1) % 3]
-		var da := (a - origin).dot(normal)
-		var db := (b - origin).dot(normal)
-		if absf(da) <= 0.00001:
-			_add_unique_section_point(section, Vector2((a - origin).dot(axis_u), (a - origin).dot(axis_v)))
-		if da * db < -0.0000001:
-			var point := a.lerp(b, da / (da - db))
-			_add_unique_section_point(section, Vector2((point - origin).dot(axis_u), (point - origin).dot(axis_v)))
-	if section.size() < 2:
-		return
-	var best_a := section[0]
-	var best_b := section[1]
-	var best_distance := best_a.distance_squared_to(best_b)
-	for a_index in range(section.size()):
-		for b_index in range(a_index + 1, section.size()):
-			var distance := section[a_index].distance_squared_to(section[b_index])
-			if distance > best_distance:
-				best_distance = distance
-				best_a = section[a_index]
-				best_b = section[b_index]
-	if best_distance > 0.00000001:
-		segments.append({"a": best_a, "b": best_b})
+	var min_u := INF
+	var max_u := -INF
+	var min_v := INF
+	var max_v := -INF
+	for index in range(mini(64, nearest.size())):
+		var sample: Dictionary = nearest[index]
+		min_u = minf(min_u, float(sample.u))
+		max_u = maxf(max_u, float(sample.u))
+		min_v = minf(min_v, float(sample.v))
+		max_v = maxf(max_v, float(sample.v))
+	var radius_u := maxf((max_u - min_u) * 0.5 + offset, 0.035)
+	var radius_v := maxf((max_v - min_v) * 0.5 + offset, 0.035)
+	var midpoint := centre + u * ((min_u + max_u) * 0.5) + v * ((min_v + max_v) * 0.5)
+	var result: Array[Vector3] = []
+	for index in range(maxi(3, samples)):
+		var angle := TAU * float(index) / float(maxi(3, samples))
+		result.append(midpoint + u * cos(angle) * radius_u + v * sin(angle) * radius_v)
+	return result
 
 
 static func _adaptive_ring(points: Array[Vector3], origin: Vector3, options: Dictionary) -> Array[Vector3]:
