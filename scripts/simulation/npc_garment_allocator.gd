@@ -82,6 +82,11 @@ static func _ensure_wren_standard_bra(state: CharacterState) -> bool:
 	# it in inventory during the NPC legacy-garment backfill pass.
 	var equipped: Variant = state.equipped_item_data.get("underTop", {})
 	if equipped is Dictionary and String(equipped.get("instance_id", "")) == INSTANCE_ID:
+		# Repair older snapshots that may already contain a second copy of the
+		# same unique instance in inventory, while keeping the equipped record.
+		for inventory_index in range(state.inventory.size() - 1, -1, -1):
+			if String(state.inventory[inventory_index].get("instance_id", "")) == INSTANCE_ID:
+				state.inventory.remove_at(inventory_index)
 		return false
 	var item: Dictionary = {}
 	for carried_value in state.inventory:
