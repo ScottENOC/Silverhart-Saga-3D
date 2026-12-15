@@ -69,6 +69,36 @@ jobs:
             [ -f "$file" ] && python -m json.tool "$file" > /dev/null
           done < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.json')
 
+  save-load-scope:
+    name: Detect save/load changes
+    runs-on: ubuntu-latest
+    outputs:
+      required: ${{ steps.scope.outputs.required }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: scope
+        name: Check whether this PR changes persistent-state code
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then
+            echo "required=true" >> "$GITHUB_OUTPUT"
+            echo "No pull-request base supplied; retain full save/load coverage."
+            exit 0
+          fi
+          changed="$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")"
+          if printf '%s\n' "$changed" | grep -Eq '^(scripts/save/|scripts/campaign/campaign_simulation_snapshot_.*\.gd$|scripts/simulation/(character_state|world_simulation|npc_garment_allocator|wilderness_resource_system|camp_simulation|campaign_dwelling_state|companion_bond_state|world_loot_system|campaign_world_object_state|persistent_character_relationship_store|companion_campaign_runtime_store|campaign_clothing_service)\.gd$|scripts/world/(building_registry|building_door_state)\.gd$|tests/(test_save_manager\.gd|save_restore_.*|test_campaign_simulation_snapshot_.*\.gd|test_campaign_character_save_diffs\.gd|test_campaign_dynamic_actor_restorer\.gd|test_denning_troll_save_restore\.gd|test_npc_wardrobe_save_persistence\.gd|test_companion_campaign_runtime_store\.gd|test_campaign_world_object_state\.gd|test_wren_prebaked_bra_load\.gd))'; then
+            echo "required=true" >> "$GITHUB_OUTPUT"
+            echo "Persistent-state files changed; run save/load regressions."
+          else
+            echo "required=false" >> "$GITHUB_OUTPUT"
+            echo "No persistent-state files changed; skip unrelated save/load regressions."
+          fi
+
   affected-system-tests:
     if: github.event_name == 'push'
     name: Focused affected-system tests
@@ -121,6 +151,7 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
 
   campaign-regression:
+    needs: save-load-scope
     name: Focused campaign content and quest tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -148,15 +179,6 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
 
-      - name: Run campaign save manager and Ironman tests
-        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_save_manager.gd
-
-      - name: Run full campaign save/restore scene integration
-        # Save/restore assertions do not require expensive runtime garment mesh fitting.
-        env:
-          SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
-        run: timeout --signal=TERM --kill-after=5s 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --scene res://tests/save_restore_boot.tscn
-
       - name: Run campaign content and quest service regressions
         # These tests cover simulation/content, not live garment presentation.
         # The dedicated native garment preview covers that expensive path.
@@ -176,13 +198,9 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_content.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_skill_progression_ui.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_character_definition_registry.gd
-          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_restorer.gd
-          timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_character_save_diffs.gd
-          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_dynamic_actor_restorer.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_monster_npc_runtime.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_quest_runtime.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_denning_troll_encounter.gd
-          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_save_restore.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_footprint.gd
           timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_quest_service.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_elder_marta_content.gd
@@ -217,7 +235,6 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_bone_trader_runtime_spawn.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_necromancer_boss_runtime.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_relationship_state.gd
-          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_campaign_runtime_store.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_contextual_banter_service.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_personality_dialogue_service.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_triad_conversation_service.gd
@@ -234,34 +251,42 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_aelwen_living_accord_content.gd
 
 
-  world-object-persistence:
-    if: github.event_name == 'pull_request'
-    name: Persistent world-object and snapshot tests
+  campaign-save-load-regression:
+    needs: save-load-scope
+    if: needs.save-load-scope.outputs.required == 'true'
+    name: Campaign save/load and persistent-state regressions
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
-
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
           use-dotnet: false
-
       - name: Import project resources
         run: godot --headless --editor --path . --quit
-
-      - name: Test persistent world-object state and authored chest registration
-        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_world_object_state.gd
-
-      - name: Test campaign snapshot builder world-object persistence
-        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_builder.gd
-
-      - name: Test campaign snapshot restorer world-object persistence
-        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_restorer.gd
-
+      - name: Run SaveManager and Ironman tests
+        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_save_manager.gd
+      - name: Run full campaign save/restore scene integration
+        env:
+          SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
+        run: timeout --signal=TERM --kill-after=5s 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --scene res://tests/save_restore_boot.tscn
+      - name: Run snapshot, character, relationship and dynamic actor round trips
+        env:
+          SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
+        run: |
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_builder.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_restorer.gd
+          timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_character_save_diffs.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_dynamic_actor_restorer.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_save_restore.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_campaign_runtime_store.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_world_object_state.gd
+      - name: Run NPC wardrobe persistence regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_wardrobe_save_persistence.gd
 
   broader-regression:
     name: Manual broader regression suite
