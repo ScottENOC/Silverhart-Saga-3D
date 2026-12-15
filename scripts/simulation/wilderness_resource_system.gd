@@ -179,8 +179,33 @@ func advance_time(world_seconds: float) -> void:
 func to_dict() -> Dictionary:
 	return {"nodes": nodes.duplicate(true)}
 
-func load_dict(data: Dictionary) -> void:
-	nodes = data.get("nodes", {}).duplicate(true)
+func load_dict(data: Dictionary) -> bool:
+	var saved: Variant = data.get("nodes", {})
+	if not saved is Dictionary:
+		return false
+	var validated: Dictionary = {}
+	var allowed_types := ["ore_node", "stone_deposit", "fruit_tree", "herb_patch", "timber_tree", "fishing_spot"]
+	for key_variant in saved:
+		var key := String(key_variant).strip_edges()
+		var node: Variant = saved[key_variant]
+		if key.is_empty() or not node is Dictionary:
+			return false
+		var node_type := String(node.get("type", ""))
+		if not allowed_types.has(node_type):
+			return false
+		if not node.get("regrow_at", 0.0) is float and not node.get("regrow_at", 0.0) is int:
+			return false
+		if float(node.get("regrow_at", 0.0)) < 0.0:
+			return false
+		if node_type in ["ore_node", "stone_deposit"] and not node.get("depleted", null) is bool:
+			return false
+		if node_type in ["fruit_tree", "herb_patch", "timber_tree"] and not node.get("available", null) is bool:
+			return false
+		if node_type == "fishing_spot" and (not node.get("last_harvest_at", null) is float and not node.get("last_harvest_at", null) is int):
+			return false
+		validated[key] = node.duplicate(true)
+	nodes = validated
+	return true
 
 static func _key(hex: Vector2i) -> String:
 	return "%d,%d" % [hex.x, hex.y]
