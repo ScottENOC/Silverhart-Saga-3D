@@ -239,16 +239,18 @@ static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictiona
 			# This retains local anatomy and nearby underwear/garment contours
 			# instead of convex-hulling an entire arm into a bulky sleeve.
 			var sleeve_offset := 0.015 + ease_dm + (flare - 1.0) * 0.08
+			var fit_diagnostics: Dictionary = {}
 			var ring := _fit_over_surface_plane(
 				arm_triangles,
 				body.layered_fit_triangles,
 				centre,
 				tangent,
 				sleeve_offset,
-				64
+				64,
+				fit_diagnostics
 			)
 			if ring.is_empty():
-				return _failure("Could not construct sleeve ring %d/%d for side %d." % [row, ring_count, side])
+				return _failure("Could not construct sleeve ring %d/%d for side %d: %s" % [row, ring_count, side, JSON.stringify(fit_diagnostics)])
 			rings.append(ring)
 		var sleeve_result := RING.loft_rings(rings, {
 			"closed_around": true,
@@ -313,10 +315,17 @@ static func _fit_over_surface_plane(
 	origin: Vector3,
 	normal: Vector3,
 	offset: float,
-	samples: int
+	samples: int,
+	diagnostics: Dictionary = {}
 ) -> Array[Vector3]:
+	diagnostics.clear()
+	diagnostics["origin"] = [origin.x, origin.y, origin.z]
+	diagnostics["tangent"] = [normal.x, normal.y, normal.z]
+	diagnostics["body_triangle_count"] = body_triangles.size()
+	diagnostics["layer_triangle_count"] = layered_triangles.size()
 	var plane_normal := normal.normalized()
 	if plane_normal.length_squared() < 0.99:
+		diagnostics["failure"] = "invalid_plane_normal"
 		return []
 	var reference := Vector3.FORWARD
 	if absf(reference.dot(plane_normal)) > 0.95:
@@ -326,6 +335,7 @@ static func _fit_over_surface_plane(
 	var segments: Array[Dictionary] = []
 	for triangle in body_triangles:
 		_add_plane_triangle_section(segments, triangle, origin, plane_normal, axis_u, axis_v)
+	diagnostics["body_section_segments"] = segments.size()
 	for layered in layered_triangles:
 		var triangle: PackedVector3Array = layered.get("points", PackedVector3Array())
 		if triangle.size() != 3:
@@ -336,9 +346,13 @@ static func _fit_over_surface_plane(
 		if signf(centre.x) != signf(origin.x) and absf(origin.x) > 0.05:
 			continue
 		_add_plane_triangle_section(segments, triangle, origin, plane_normal, axis_u, axis_v)
+	diagnostics["total_section_segments"] = segments.size()
 	if segments.size() < 3:
+		diagnostics["failure"] = "fewer_than_three_intersection_segments"
 		return []
 	var output: Array[Vector3] = []
+	var ray_misses := 0
+	var maximum_radius := 0.0
 	for sample in range(maxi(16, samples)):
 		var angle := TAU * float(sample) / float(maxi(16, samples))
 		var direction := Vector2(cos(angle), sin(angle))
@@ -347,9 +361,17 @@ static func _fit_over_surface_plane(
 			var distance := _ray_segment_distance(Vector2.ZERO, direction, segment.a, segment.b)
 			radius = maxf(radius, distance)
 		if radius <= 0.0001:
-			return []
+			ray_misses += 1
+			continue
+		maximum_radius = maxf(maximum_radius, radius)
 		var point := origin + axis_u * direction.x * (radius + offset) + axis_v * direction.y * (radius + offset)
 		output.append(point)
+	diagnostics["ray_misses"] = ray_misses
+	diagnostics["ray_hits"] = output.size()
+	diagnostics["maximum_radius_dm"] = maximum_radius
+	if ray_misses > 0:
+		diagnostics["failure"] = "open_or_incomplete_cross_section"
+		return []
 	return output
 
 
