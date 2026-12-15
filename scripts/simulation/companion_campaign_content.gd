@@ -1,5 +1,7 @@
 class_name CompanionCampaignContent
 extends RefCounted
+
+const ORC_STRONGHOLD_TROLL := preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 ## Source-derived first-contact dialogue and recruitment gates for the eight
 ## original campaign companions. Quest completion is event-driven: map/combat
 ## systems call complete_objective when the relevant world event exists.
@@ -8,7 +10,6 @@ const DEFINITIONS := [
 	{"id":"goblin_threat","title":"The Skarn-tooth Tribe","description":"Resolve the goblin threat. Nix Sharpear joins only if the tribe is peacefully allied.","objectives":[{"id":"resolved","description":"Resolve the goblin threat and choose the goblin alliance.","target":1.0,"required":true}]},
 	{"id":"star_fort_companion","title":"A Choice at Star Fort","description":"Resolve the Star Fort encounter and choose the greenskin alliance; Snik Fangtooth will then offer to join.","objectives":[{"id":"greenskin_resolution","description":"Choose the greenskin side at Star Fort.","target":1.0,"required":true}]},
 	{"id":"aldric_rescue","title":"A Debt at the Goblin Camp","description":"Find Ser Aldric Thorne captive at the goblin camp and free him.","objectives":[{"id":"freed","description":"Free Ser Aldric from captivity.","target":1.0,"required":true}]},
-	{"id":"orc_stronghold_trust","title":"Prove Your Strength","description":"Deal with the troll denning east of Skarnak's Hold and earn the orc stronghold's trust.","objectives":[{"id":"troll_slain","description":"Defeat the troll threatening the orc scouts and cattle.","target":1.0,"required":true}]},
 	{"id":"reyna_dire_wolf_hunt","title":"The Child in the Wolf's Den","description":"Find Tessa, bring her safely home and defeat the dire wolf stalking Old Mac's farmstead.","objectives":[{"id":"trail_found","description":"Follow the signs of the missing child beyond Old Mac's pasture.","target":1.0,"required":true},{"id":"child_rescued","description":"Find Tessa in the abandoned shepherd's shelter and get her safely home.","target":1.0,"required":true},{"id":"dire_wolf_slain","description":"Defeat the dire wolf threatening the farmstead.","target":1.0,"required":true}]},
 	{"id":"mirabel_spider_ruin","title":"The Ruin's Quiet","description":"Clear the spider nest at the nearby ruin so Mirabel can recover what is inside.","objectives":[{"id":"nest_cleared","description":"Defeat the spiders guarding the ruin.","target":1.0,"required":true}]},
 	{"id":"fenn_herb_gathering","title":"Three Bundles for the Grove","description":"Gather three bundles of herbs for Fenn Oakheart.","objectives":[{"id":"herbs_delivered","description":"Deliver three bundles of herbs to Fenn.","target":3.0,"required":true}]},
@@ -56,6 +57,10 @@ static func register_quest_definitions(journal: CampaignJournal) -> void:
 		var definition: Dictionary = definition_value
 		if not journal.quest_definitions.has(String(definition.id)):
 			journal.register_quest_definition(definition)
+	# Grukk uses the dedicated Denning Troll quest definition; keep it available
+	# when companion content is registered independently, without duplicating it.
+	if not journal.quest_definitions.has(ORC_STRONGHOLD_TROLL.QUEST_ID):
+		ORC_STRONGHOLD_TROLL.register_definition(journal)
 
 static func complete_with_decision(journal: CampaignJournal, quest_id: String, objective_id: String, decision_id: String, choice_id: String) -> Dictionary:
 	if journal == null:

@@ -295,7 +295,30 @@ func to_dict() -> Dictionary:
 	}
 
 
+static func _normalise_legacy_saved_objectives(data: Dictionary) -> Dictionary:
+	var normalized := data.duplicate(true)
+	var saved_quests: Variant = normalized.get("quests", {})
+	if not saved_quests is Dictionary:
+		return normalized
+	var troll_state: Variant = saved_quests.get("orc_stronghold_trust", {})
+	if not troll_state is Dictionary:
+		return normalized
+	var objectives: Variant = troll_state.get("objectives", {})
+	if not objectives is Dictionary:
+		return normalized
+	# Earlier companion-owned saves used "troll_slain". The dedicated quest
+	# content now owns the canonical "kill_denning_troll" objective.
+	if objectives.has("troll_slain") and not objectives.has("kill_denning_troll"):
+		objectives["kill_denning_troll"] = objectives["troll_slain"]
+		objectives.erase("troll_slain")
+		troll_state["objectives"] = objectives
+		saved_quests["orc_stronghold_trust"] = troll_state
+		normalized["quests"] = saved_quests
+	return normalized
+
+
 func validate_dict(data: Dictionary) -> Dictionary:
+	data = _normalise_legacy_saved_objectives(data)
 	for section in ["quests", "faction_standings", "npc_standings", "faction_knowledge", "npc_knowledge", "merchant_influence", "world_flags", "region_stats"]:
 		if not data.has(section) or not data[section] is Dictionary:
 			return {"ok": false, "reason": "invalid_journal_section", "section": section}
@@ -372,6 +395,7 @@ func validate_dict(data: Dictionary) -> Dictionary:
 
 
 func load_dict(data: Dictionary) -> bool:
+	data = _normalise_legacy_saved_objectives(data)
 	var validation := validate_dict(data)
 	if not bool(validation.get("ok", false)):
 		return false

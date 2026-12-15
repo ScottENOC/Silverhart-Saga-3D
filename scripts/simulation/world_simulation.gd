@@ -8,6 +8,9 @@ const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_h
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 var _active_damage_source_id: String = ""
+var _combat_action_seed_rng := RandomNumberGenerator.new()
+var _combat_action_seed_base: int = 1
+var _combat_action_seed_counter: int = 0
 
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
 
@@ -58,6 +61,8 @@ var camp_shared_axe_provisioned: bool = false
 signal multistory_transition_unlocked(location_id: String, quest_id: String, transitions: Array[Dictionary])
 
 func _init() -> void:
+    _combat_action_seed_rng.randomize()
+    _combat_action_seed_base = _combat_action_seed_rng.randi_range(1, 1000000000)
     clock.ticked.connect(_on_clock_ticked)
     turn_scheduler.turn_started.connect(_on_combat_turn_started)
     campaign_journal.journal_event.connect(_on_campaign_journal_event)
@@ -1192,19 +1197,34 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
 func try_attack_character(attacker_id: String, target_id: String, options: Dictionary = {}, random_seed: int = 0) -> Dictionary:
     return submit_action(SimulationActionRequest.attack(attacker_id, target_id, options), random_seed)
 
+## Generate a non-repeating seed for each unseeded combat action.
+## The random base varies between simulation sessions; the counter guarantees
+## distinct seeds for successive actions within the same session.
+func _next_combat_action_seed() -> int:
+    _combat_action_seed_counter += 1
+    return _combat_action_seed_base + _combat_action_seed_counter
+
+
 ## Authoritative entry point for simulation actions.
 func submit_action(request: SimulationActionRequest, random_seed: int = 0) -> Dictionary:
     if request == null:
         return {"ok": false, "reason": "missing_action_request"}
+    var action_seed := random_seed
+    if action_seed == 0 and request.action_type in [
+        SimulationActionRequest.ActionType.ATTACK,
+        SimulationActionRequest.ActionType.FEINT,
+        SimulationActionRequest.ActionType.CAST_SPELL
+    ]:
+        action_seed = _next_combat_action_seed()
     match request.action_type:
         SimulationActionRequest.ActionType.ATTACK:
-            return _submit_attack(request, random_seed)
+            return _submit_attack(request, action_seed)
         SimulationActionRequest.ActionType.FEINT:
-            return _submit_feint(request, random_seed)
+            return _submit_feint(request, action_seed)
         SimulationActionRequest.ActionType.MOVE:
             return _submit_move(request)
         SimulationActionRequest.ActionType.CAST_SPELL:
-            return _submit_spell_cast(request, random_seed)
+            return _submit_spell_cast(request, action_seed)
         _:
             return {"ok": false, "reason": "unsupported_action_type"}
 
@@ -2608,12 +2628,18 @@ func _commit_move(state: CharacterState, destination: Vector2i) -> void:
     if not _is_virtual_building_floor_hex(destination):
         ensure_exploration_region(destination)
     var origin: Vector2i = state.axial
+    var travel_facing := HexGrid.direction_index_for_step(origin, destination)
+    if travel_facing >= 0:
+        state.facing_direction = travel_facing
     var occupant_id := String(occupied_hexes.get(destination, ""))
     if not occupant_id.is_empty():
         var occupant := get_character(occupant_id)
         var sidestep := _find_npc_sidestep_hex(occupant, origin)
         if occupant != null and sidestep != Vector2i(999999, 999999):
             var occupant_origin := occupant.axial
+            var sidestep_facing := HexGrid.direction_index_for_step(occupant_origin, sidestep)
+            if sidestep_facing >= 0:
+                occupant.facing_direction = sidestep_facing
             _release_character_occupancy(occupant, occupant_origin)
             occupant.axial = sidestep
             _claim_character_occupancy(occupant, sidestep)

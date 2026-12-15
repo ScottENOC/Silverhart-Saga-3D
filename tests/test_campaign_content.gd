@@ -334,7 +334,7 @@ func _test_companion_campaign_dialogue_and_recruitment() -> void:
 	_check(_has_companion_recruit_choice(nix_after), "Nix should join only after the peaceful goblin alliance")
 
 	_check(bool(journal.start_quest("orc_stronghold_trust").get("ok", false)))
-	_check(bool(CompanionCampaignContent.complete_objective(journal, "orc_stronghold_trust", "troll_slain").get("ok", false)))
+	_check(bool(CompanionCampaignContent.complete_objective(journal, "orc_stronghold_trust", "kill_denning_troll").get("ok", false)))
 	var grukk_without_trust := CompanionCampaignContent.conversation("warlord_grukk_ironhide", journal, empty_inventory, no_party)
 	_check(not _has_companion_recruit_choice(grukk_without_trust), "Grukk must require deeper orc faction trust after the troll quest")
 	journal.adjust_faction_standing("orc_raiders", 40, "companion recruitment test")

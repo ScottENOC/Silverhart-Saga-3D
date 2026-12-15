@@ -64,8 +64,7 @@ static func take_turn(
 		var result := simulation.try_attack_character(
 			combatant.id,
 			target.id,
-			attack_options_for(combatant),
-			int(combatant.id.hash())
+			attack_options_for(combatant)
 		)
 		if bool(result.get("pending", false)) or simulation.has_pending_reaction():
 			return true
@@ -144,8 +143,7 @@ static func _try_heal_ally(
 	if best_target == null or combatant.distance_to_character(best_target) > 1:
 		return {}
 	return simulation.submit_action(
-		SimulationActionRequest.cast_spell(combatant.id, best_target.id, spell),
-		int(combatant.id.hash())
+		SimulationActionRequest.cast_spell(combatant.id, best_target.id, spell)
 	)
 
 
@@ -161,8 +159,7 @@ static func _try_firebolt(simulation: WorldSimulation, combatant: CharacterState
 	if distance <= attack_range_for(combatant) or distance > spell_range:
 		return {}
 	return simulation.submit_action(
-		SimulationActionRequest.cast_spell(combatant.id, target.id, spell),
-		int(combatant.id.hash())
+		SimulationActionRequest.cast_spell(combatant.id, target.id, spell)
 	)
 
 

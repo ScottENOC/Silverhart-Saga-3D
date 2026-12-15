@@ -73,7 +73,7 @@ static func create_actor(
 		is_player,
 		ambient_role,
 		hair_id,
-		deg_to_rad(float(state.facing_direction - 2) * 60.0)
+		HexGrid.yaw_for_direction(state.facing_direction)
 	)
 	var ara_model := _get_ara_actor(actor) if actor != null else null
 	if ara_model != null:
@@ -136,7 +136,7 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 		false,
 		"",
 		String(appearance.get("hair_style", "")),
-		deg_to_rad(180.0)
+		HexGrid.yaw_for_direction(state.facing_direction)
 	)
 	if actor != null:
 		actor.name = "NPC_" + character_id
