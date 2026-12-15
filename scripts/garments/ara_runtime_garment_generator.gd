@@ -297,10 +297,13 @@ static func _build_garment_parts(
 			_append_mesh(output, bottom.get("front", {}), "body", garment_id, PackedFloat32Array(), appearance)
 			_append_mesh(output, bottom.get("back", {}), "body", garment_id, PackedFloat32Array(), appearance)
 			_append_mesh(output, bottom.get("gusset", {}), "gusset", garment_id, PackedFloat32Array(), appearance)
+			# The band starts on the exact top edge of each brief panel, forming a continuous garment.
+			_append_mesh(output, bottom.get("front_waistband", {}), "waistband", garment_id, PackedFloat32Array(), appearance)
+			_append_mesh(output, bottom.get("back_waistband", {}), "waistband", garment_id, PackedFloat32Array(), appearance)
 			_append_meshes(output, bottom.get("front_trims", []), "waistband", garment_id, appearance)
 			_append_meshes(output, bottom.get("back_trims", []), "waistband", garment_id, appearance)
 			_append_meshes(output, bottom.get("side_seams", []), "waistband", garment_id, appearance)
-			var expected_bottom_parts: int = 3 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
+			var expected_bottom_parts: int = 5 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
 			if output.size() - bottom_part_start != expected_bottom_parts:
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
 		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress":
