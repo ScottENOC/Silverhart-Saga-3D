@@ -54,8 +54,8 @@ func _run() -> void:
 		mixed_region_body.info[vertex] = {"side": 0}
 	mixed_region_body.face_sizes = PackedByteArray([3, 3, 3, 3, 3, 3, 3, 3])
 	mixed_region_body.face_verts = PackedInt32Array([
-		0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5,
-		2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7
+		0, 1, 2, 0, 2, 3, 4, 7, 6, 4, 6, 5,
+		1, 5, 6, 1, 6, 2, 0, 3, 7, 0, 7, 4
 	])
 	var mixed_region_bins := PANTS._triangle_bins(mixed_region_body)
 	var mixed_region_hull := PANTS._section_hull(mixed_region_bins, 1.0, 0)
