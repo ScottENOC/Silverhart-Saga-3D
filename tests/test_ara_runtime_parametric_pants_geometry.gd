@@ -27,6 +27,17 @@ func _run() -> void:
 	labelled_body.side_labels = PackedInt32Array([1])
 	assert(labelled_body._side_for_vertex(0, Vector3(-0.1, 0.0, 0.0)) == 1, "A left-leg vertex may cross X=0 and must retain its skin-bone side label.")
 
+	# A slice on an exact 0.25-dm bucket boundary must still find triangles
+	# whose imported float bounds landed in the neighbouring bucket.
+	var boundary_bins := {
+		4: [
+			{"points": PackedVector3Array([Vector3(0.0, 1.24, 0.0), Vector3(1.0, 1.26, 0.0), Vector3(0.0, 1.26, 1.0)]), "leg_only": false, "side": 0},
+			{"points": PackedVector3Array([Vector3(1.0, 1.26, 0.0), Vector3(1.0, 1.24, 1.0), Vector3(0.0, 1.26, 1.0)]), "leg_only": false, "side": 0}
+		]
+	}
+	var boundary_hull := PANTS._section_hull(boundary_bins, 1.25, 0)
+	assert(boundary_hull.size() >= 3, "A boundary-aligned pants slice must inspect neighbouring triangle bins.")
+
 	var body := _synthetic_body()
 	var full_started_usec := Time.get_ticks_usec()
 	var full := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 1.0}})
