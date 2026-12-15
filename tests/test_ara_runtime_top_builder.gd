@@ -40,6 +40,18 @@ func _run() -> void:
 	# Synthetic coordinate model checks ring construction without depending on
 	# a local-only GLB asset. The live-Wren pipeline is covered by the workflow's
 	# full native runtime suite once the builder is wired to the live body loader.
+	# Sparse, nearly-collinear endpoint samples must still produce a bounded ring.
+	var sparse_arm_points: Array[Vector3] = [
+		Vector3(-0.03, 0.0, 0.0),
+		Vector3(0.02, 0.001, 0.0),
+		Vector3(0.04, -0.001, 0.002),
+		Vector3(-0.02, 0.002, -0.001)
+	]
+	var fallback_ring := BUILDER._fallback_sleeve_ring(sparse_arm_points, Vector3.ZERO, Vector3.DOWN, 40, 0.045)
+	assert(fallback_ring.size() == 40, "Sparse shoulder/wrist samples must produce a closed fallback sleeve ring.")
+	for point in fallback_ring:
+		assert(is_finite(point.x) and is_finite(point.y) and is_finite(point.z), "Fallback sleeve rings must remain finite.")
+
 	var body := BODY.new()
 	body.coords = PackedFloat32Array()
 	body.normals = PackedFloat32Array()
