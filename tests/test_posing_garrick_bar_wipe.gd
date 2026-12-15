@@ -104,6 +104,12 @@ func _start() -> void:
 	var max_shortfall_m := 0.0
 	var max_shortfall_target := Vector3.ZERO
 	var any_clamped := false
+	var geometric_clamped_frames := 0
+	var planner_clamped_frames := 0
+	var max_shoulder_distance_m := 0.0
+	var max_reach_limit_m := 0.0
+	var clamped_samples: Array[Dictionary] = []
+	var arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(skeleton, &"right")
 	var invalid_reach_frames := 0
 	var saw_valid_reach := false
 	var sample_count := 0
@@ -122,6 +128,27 @@ func _start() -> void:
 			if frame_shortfall > max_shortfall_m:
 				max_shortfall_m = frame_shortfall
 				max_shortfall_target = target_position
+			var planner_clamped := bool(result.get("planner_clamped", false))
+			var target_model: Vector3 = skeleton.global_transform.affine_inverse() * target_position
+			var shoulder_distance := arm_rig.shoulder.distance_to(target_model)
+			var reach_limit := arm_rig.reach_m() * 0.985 + arm_rig.hand_len
+			max_shoulder_distance_m = maxf(max_shoulder_distance_m, shoulder_distance)
+			max_reach_limit_m = maxf(max_reach_limit_m, reach_limit)
+			var geometric_clamped := shoulder_distance > reach_limit
+			if geometric_clamped:
+				geometric_clamped_frames += 1
+			if planner_clamped:
+				planner_clamped_frames += 1
+			if bool(result.get("clamped", false)) and clamped_samples.size() < 12:
+				clamped_samples.append({
+					"x": target_position.x,
+					"shoulder_distance_m": shoulder_distance,
+					"reach_limit_m": reach_limit,
+					"geometric_clamped": geometric_clamped,
+					"planner_clamped": planner_clamped,
+					"shortfall_m": frame_shortfall,
+					"reasons": result.get("reasons", [])
+				})
 			any_clamped = any_clamped or bool(result.get("clamped", false))
 		else:
 			invalid_reach_frames += 1
@@ -189,6 +216,11 @@ func _start() -> void:
 		"max_shortfall_m": max_shortfall_m,
 		"max_shortfall_target": [max_shortfall_target.x, max_shortfall_target.y, max_shortfall_target.z],
 		"any_clamped": any_clamped,
+		"geometric_clamped_frames": geometric_clamped_frames,
+		"planner_clamped_frames": planner_clamped_frames,
+		"max_shoulder_distance_m": max_shoulder_distance_m,
+		"max_reach_limit_m": max_reach_limit_m,
+		"clamped_samples": clamped_samples,
 		"invalid_reach_frames": invalid_reach_frames,
 		"neutral_to_first_pose_position_m": _first_pose_position_delta,
 		"neutral_to_first_pose_rotation_rad": _first_pose_rotation_delta,
