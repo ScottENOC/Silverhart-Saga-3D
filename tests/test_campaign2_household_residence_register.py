@@ -22,6 +22,28 @@ HOLLOWMERE_HOME_ASSIGNMENTS = {
     "oskar_vinn_human_male": ("hollowmere_oskar_vinn_house", "oskarHouseRegion"),
 }
 
+MILLBROOK_HOME_ASSIGNMENTS = {
+    "millbrook_iven_noll": ("millbrook_home_1", "millbrook-home-1", {"q": -10, "r": -8}),
+    "millbrook_rilla_noll": ("millbrook_home_2", "millbrook-home-2", {"q": -3, "r": -10}),
+    "millbrook_tom_ewer": ("millbrook_home_3", "millbrook-home-3", {"q": 6, "r": -9}),
+    "millbrook_mae_ewer": ("millbrook_home_4", "millbrook-home-4", {"q": 12, "r": -4}),
+    "millbrook_elsin_ward": ("millbrook_home_5", "millbrook-home-5", {"q": 13, "r": 6}),
+    "millbrook_pate_durn": ("millbrook_home_6", "millbrook-home-6", {"q": 8, "r": 13}),
+    "millbrook_sella_durn": ("millbrook_home_7", "millbrook-home-7", {"q": -2, "r": 14}),
+    "millbrook_nim_orrel": ("millbrook_home_8", "millbrook-home-8", {"q": -11, "r": 10}),
+}
+
+MILLBROOK_RESIDENT_SOURCES = {
+    "millbrook_iven_noll": "Hex-crpg/millbrookContent.js:millbrook-home-1 resident (dialogue ID: millbrook_iven)",
+    "millbrook_rilla_noll": "Hex-crpg/millbrookContent.js:millbrook-home-2 resident (dialogue ID: millbrook_rilla)",
+    "millbrook_tom_ewer": "Hex-crpg/millbrookContent.js:millbrook-home-3 resident (dialogue ID: millbrook_tom)",
+    "millbrook_mae_ewer": "Hex-crpg/millbrookContent.js:millbrook-home-4 resident (dialogue ID: millbrook_mae)",
+    "millbrook_elsin_ward": "Hex-crpg/millbrookContent.js:millbrook-home-5 resident (dialogue ID: millbrook_elsin)",
+    "millbrook_pate_durn": "Hex-crpg/millbrookContent.js:millbrook-home-6 resident (dialogue ID: millbrook_pate)",
+    "millbrook_sella_durn": "Hex-crpg/millbrookContent.js:millbrook-home-7 resident (dialogue ID: millbrook_sella)",
+    "millbrook_nim_orrel": "Hex-crpg/millbrookContent.js:millbrook-home-8 resident (dialogue ID: millbrook_nim)",
+}
+
 HOLLOWMERE_RESIDENT_SOURCES = {
     "elder_marta_wynfield_human_female": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:setupVillageScene houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
     "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
@@ -45,6 +67,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             if npc.get("residence_evidence")
         })
         resident_sources.update(HOLLOWMERE_RESIDENT_SOURCES)
+        resident_sources.update(MILLBROOK_RESIDENT_SOURCES)
         self.assertEqual(data["schema_version"], 1)
         self.assertEqual(data["scope"], "campaign2")
         self.assertEqual(data["policy"]["no_plausible_home_status"], "todo_build_home")
@@ -59,8 +82,8 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         for resident in data["residents"]:
             character_id = resident["character_id"]
             self.assertEqual(resident["provenance"], resident_sources[character_id])
-            if character_id in SILVERHART_HOME_ASSIGNMENTS or character_id in HOLLOWMERE_HOME_ASSIGNMENTS:
-                assignments = SILVERHART_HOME_ASSIGNMENTS if character_id in SILVERHART_HOME_ASSIGNMENTS else HOLLOWMERE_HOME_ASSIGNMENTS
+            if character_id in SILVERHART_HOME_ASSIGNMENTS or character_id in HOLLOWMERE_HOME_ASSIGNMENTS or character_id in MILLBROOK_HOME_ASSIGNMENTS:
+                assignments = SILVERHART_HOME_ASSIGNMENTS if character_id in SILVERHART_HOME_ASSIGNMENTS else (HOLLOWMERE_HOME_ASSIGNMENTS if character_id in HOLLOWMERE_HOME_ASSIGNMENTS else MILLBROOK_HOME_ASSIGNMENTS)
                 self.assertEqual(resident["housing_status"], "housed")
                 self.assertEqual(resident["home_id"], assignments[character_id][0])
                 self.assertNotIn("household_id", resident)
@@ -114,6 +137,39 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         for character_id, (home_id, _source_name) in HOLLOWMERE_HOME_ASSIGNMENTS.items():
             self.assertEqual(buildings[home_id]["source"], expected_sources[character_id])
 
+    def test_millbrook_home_assignments_resolve_to_source_authored_cottages(self):
+        layouts = json.loads(SETTLEMENT_LAYOUTS_PATH.read_text(encoding="utf-8"))
+        millbrook = next(row for row in layouts["settlements"] if row["id"] == "millbrook")
+        buildings = {row["id"]: row for row in millbrook["buildings"]}
+        self.assertEqual(len(MILLBROOK_HOME_ASSIGNMENTS), 8)
+        residents = {
+            row["character_id"]: row
+            for row in json.loads(REGISTER_PATH.read_text(encoding="utf-8"))["residents"]
+        }
+        for character_id, (home_id, source_name, anchor) in MILLBROOK_HOME_ASSIGNMENTS.items():
+            building = buildings[home_id]
+            self.assertEqual(building["kind"], "house")
+            self.assertEqual(building["style"], "timber_cottage")
+            self.assertEqual(building["source_anchor"], anchor)
+            self.assertEqual(building["source_search_radius"], 10)
+            self.assertEqual(building["source_placement_rule"], "findSite")
+            expected_center = {
+                "q": millbrook["center"]["q"] + anchor["q"],
+                "r": millbrook["center"]["r"] + anchor["r"],
+            }
+            self.assertEqual(building["center"], expected_center)
+            self.assertIn("millbrookExpansion.js:expand", building["source"])
+            self.assertIn(source_name, building["source"])
+            self.assertEqual(residents[character_id]["home_id"], home_id)
+            self.assertEqual(residents[character_id]["housing_status"], "housed")
+        service_residents = {
+            "millbrook_edda_crowl", "millbrook_bran_tallow",
+            "millbrook_brother_cale", "millbrook_marda_pell",
+        }
+        for character_id in service_residents:
+            self.assertEqual(residents[character_id]["housing_status"], "todo_build_home")
+            self.assertNotIn("home_id", residents[character_id])
+
     def test_contract_documents_future_child_and_no_fabricated_assignments(self):
         document = (ROOT / "docs/campaign2_household_residence_register.md").read_text(encoding="utf-8")
         self.assertIn('housing_status: "todo_build_home"', document)
@@ -122,6 +178,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertIn("child", document)
         self.assertIn("provenance", document)
         self.assertIn("28", document)
+        self.assertIn("eight source-authored cottages", document)
         self.assertIn("currently has no authored child NPCs", document)
         self.assertIn("- No child NPCs are added.", document)
 
