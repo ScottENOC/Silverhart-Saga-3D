@@ -13,6 +13,10 @@ const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_ou
 const NPC_PROFILES_PATH := "res://data/characters/hollowmere_npcs.json"
 const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
+const ARMOURED_COMPANIONS := [
+	"companion_wren_talbot", "companion_ser_aldric_thorne", "companion_dagna_stoneward",
+	"companion_reyna_fletcher", "companion_mirabel_quill"
+]
 const RUNTIME_GARMENTS := [
 	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
 	"shorts", "shirt", "tunic", "long_tunic", "uniform_shirt",
@@ -41,8 +45,18 @@ func _run() -> void:
 		_fail("Hollowmere starting loadouts are missing or invalid.")
 		return
 	var starting_loadouts: Dictionary = loadouts.get("characters", {})
+	var character_profiles: Array = profiles.get("characters", []).duplicate(true)
+	var has_dagna := false
+	for existing_profile in character_profiles:
+		if existing_profile is Dictionary and String(existing_profile.get("game_id", existing_profile.get("id", ""))) == "companion_dagna_stoneward":
+			has_dagna = true
+	if not has_dagna and FileAccess.file_exists("res://art/characters/companions/dagna.glb"):
+		character_profiles.append({
+			"game_id": "companion_dagna_stoneward", "name": "Dagna Stoneward", "race": "dwarf",
+			"params": {"gender": 0, "height": 0.48, "muscle": 0.58, "weight": 0.52, "proportions": 0.5}
+		})
 	var failures: Array[String] = []
-	for profile_value in profiles.get("characters", []):
+	for profile_value in character_profiles:
 		if not profile_value is Dictionary:
 			continue
 		var profile: Dictionary = profile_value
@@ -128,6 +142,14 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		actor.queue_free()
 		await process_frame
 		return _failure("Required body-shape morph could not be calculated.")
+	if character_id in ARMOURED_COMPANIONS:
+		var armour_appearance := actor._default_leather_appearance("leather_armor")
+		var fitting_layers: Dictionary = {}
+		for inner_garment in runtime_requests.keys():
+			fitting_layers[String(inner_garment)] = actor._runtime_garment_geometry_signature(String(inner_garment), runtime_requests[inner_garment])
+		armour_appearance["fitting_layers"] = fitting_layers
+		appearances["leather_armor"] = armour_appearance
+		runtime_requests["leather_armor"] = armour_appearance
 	var geometry_signatures: Dictionary = {}
 	for garment_id in runtime_requests:
 		geometry_signatures[garment_id] = actor._runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
@@ -138,7 +160,9 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		actor.model_root,
 		body_variant,
 		runtime_requests,
-		fitting_cache
+		fitting_cache,
+		[],
+		{}
 	)
 	var generation_ms := float(Time.get_ticks_usec() - generation_started) / 1000.0
 	var attachments: Dictionary = generated.get("attachments", {})
@@ -245,10 +269,21 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 			if is_instance_valid(mesh_value):
 				(mesh_value as Node).queue_free()
 	await process_frame
+	# Exercise the real production equipment path with light leather armour equipped.
+	# Wren intentionally keeps her swimwear as her starting outfit and stores her
+	# reinforced armour unequipped; the other companions do not all start in armour.
+	# The prebake is still required for each companion so armour can be equipped later.
+	var production_equipment := state.equipped_item_data.duplicate(true)
+	if character_id in ARMOURED_COMPANIONS:
+		var armour_item_id := "reinforced_leather_armor" if character_id == "companion_wren_talbot" else "light_armor"
+		var production_armour := ItemCatalog.create_instance(armour_item_id, "prebake_verify_%s_armour" % character_id)
+		if production_armour.is_empty():
+			actor.queue_free()
+			await process_frame
+			return _failure("Could not create production verification armour item '%s' for %s" % [armour_item_id, character_id])
+		production_equipment["armour"] = production_armour
 	var production_apply_started_usec := Time.get_ticks_usec()
-	actor.apply_equipment_visuals(state.equipped_item_data)
-	await process_frame
-	await process_frame
+	actor.apply_equipment_visuals(production_equipment)
 	var production_apply_ms := float(Time.get_ticks_usec() - production_apply_started_usec) / 1000.0
 	var total_character_ms := float(Time.get_ticks_usec() - character_started_usec) / 1000.0
 	_total_actor_setup_ms += configure_ms + production_apply_ms
@@ -264,10 +299,11 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 				actor.queue_free()
 				await process_frame
 				return _failure("Production actor attached an invalid or unskinned prebaked mesh for " + garment_id)
-			if not String(mesh.name).begins_with("Prebaked_") and not String(mesh.name).begins_with("PrebakedWrenBra_"):
+			var mesh_name := String(mesh.name)
+			if not mesh_name.begins_with("Prebaked_") and not mesh_name.begins_with("PrebakedWrenBra_"):
 				actor.queue_free()
 				await process_frame
-				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh.name])
+				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh_name])
 
 	actor.queue_free()
 	await process_frame

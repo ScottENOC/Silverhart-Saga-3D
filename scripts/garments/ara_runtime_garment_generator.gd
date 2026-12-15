@@ -30,7 +30,9 @@ static func attach_equipped_garments(
 	model_root: Node3D,
 	body_variant: String,
 	garment_appearances: Dictionary,
-	cache: Dictionary = {}
+	cache: Dictionary = {},
+	fitting_garment_ids: Array[String] = [],
+	fit_priorities: Dictionary = {}
 ) -> Dictionary:
 	var total_started := Time.get_ticks_usec()
 	var extraction_ms := 0.0
@@ -49,10 +51,14 @@ static func attach_equipped_garments(
 		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
+	var sorted_fitting_ids := fitting_garment_ids.duplicate()
+	sorted_fitting_ids.sort()
+	var fitting_signature := ",".join(sorted_fitting_ids)
 	var cache_matches := (
 		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
 		and String(cache.get("body_variant", "")) == body_variant
 		and float(cache.get("male_support", -1.0)) == float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+		and String(cache.get("fitting_signature", "")) == fitting_signature
 		and cache.has("extracted") and cache.has("assembled") and cache.has("body")
 	)
 	var extracted: Dictionary
@@ -63,8 +69,9 @@ static func attach_equipped_garments(
 		assembled = cache.assembled
 		body = cache.body as AraRuntimeBody
 	else:
+		cache.erase("anatomy_fitting_tree")
 		stage_started = Time.get_ticks_usec()
-		extracted = AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
+		extracted = AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant, fitting_garment_ids)
 		extraction_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 		if not extracted.get("ok", false):
 			return _failure(String(extracted.get("error", "Could not extract the wearer's live body GLB.")))
@@ -82,6 +89,7 @@ static func attach_equipped_garments(
 		cache["model_root_id"] = model_root.get_instance_id()
 		cache["body_variant"] = body_variant
 		cache["male_support"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+		cache["fitting_signature"] = fitting_signature
 		cache["extracted"] = extracted
 		cache["assembled"] = assembled
 		cache["body"] = body
@@ -91,18 +99,39 @@ static func attach_equipped_garments(
 	var geometry_started := Time.get_ticks_usec()
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
+	var fitting_surface: Dictionary = assembled.surface.duplicate(true)
+	var anatomy_tree: Dictionary = cache.get("anatomy_fitting_tree", {})
+	var ordered_garments: Array[String] = []
 	for garment_variant in garment_appearances.keys():
-		var garment_id := String(garment_variant)
+		ordered_garments.append(String(garment_variant))
+	ordered_garments.sort_custom(func(a: String, b: String) -> bool:
+		var pa := int(fit_priorities.get(a, _default_fit_priority(a)))
+		var pb := int(fit_priorities.get(b, _default_fit_priority(b)))
+		return pa < pb if pa != pb else a < b
+	)
+	for garment_id in ordered_garments:
 		var built_parts: Array[Dictionary] = []
-		var appearance: Dictionary = garment_appearances[garment_variant].duplicate(true)
+		var appearance: Dictionary = garment_appearances[garment_id].duplicate(true)
 		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
 		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts)
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
 			continue
+		var layered := AraRuntimeBodySurfaceAssembler.append_runtime_fitting_parts(fitting_surface, built_parts, int(assembled.get("anatomy_vertex_count", 0)), anatomy_tree)
+		if not layered.get("ok", false):
+			errors[garment_id] = String(layered.get("error", "Could not add garment to cumulative fitting surface."))
+			continue
+		var layered_body_result := AraRuntimeBody.create(layered.surface)
+		if not layered_body_result.get("ok", false):
+			errors[garment_id] = String(layered_body_result.get("error", "Could not create cumulative garment fitting model."))
+			continue
+		fitting_surface = layered.surface
+		anatomy_tree = layered.get("anatomy_tree", anatomy_tree)
+		body = layered_body_result.body as AraRuntimeBody
 		for part in built_parts:
 			raw_parts.append(part)
 			part_garments.append(garment_id)
+	cache["anatomy_fitting_tree"] = anatomy_tree
 	geometry_build_ms = float(Time.get_ticks_usec() - geometry_started) / 1000.0
 	if raw_parts.is_empty():
 		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
@@ -171,6 +200,7 @@ static func attach_equipped_garments(
 		for index in range(meshes.size()):
 			meshes[index].set_meta("garment_region", String(final_by_garment[garment_variant][index].get("region", "body")))
 			meshes[index].set_meta("ara_runtime_generated_garment", true)
+			meshes[index].set_meta("ara_runtime_garment", garment_id)
 			if garment_id == "corset":
 				meshes[index].set_meta("garment_shade", AraRuntimeCorsetGeometry.SHADES.get(String(meshes[index].get_meta("garment_region")), 1.0))
 		attachments[garment_id] = meshes
@@ -429,6 +459,16 @@ static func _find_skeleton(node: Node) -> Skeleton3D:
 		if found != null:
 			return found
 	return null
+
+
+static func _default_fit_priority(garment_id: String) -> int:
+	match garment_id:
+		"corset", "bra", "bikini_top", "bikini_bottom": return 10
+		"pants", "trousers", "shorts", "skirt": return 20
+		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress": return 30
+		"leather_armor": return 40
+		"leather_cap": return 50
+	return 25
 
 
 static func _failure(message: String) -> Dictionary:

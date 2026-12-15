@@ -347,6 +347,73 @@ static func _append_surface(surface: Dictionary, vertex_regions: PackedByteArray
 		face_verts.append(int(index) + offset)
 
 
+
+## Append generated garment geometry to the cumulative fitting surface. Region labels
+## are projected from the original anatomy, which remains the skin-transfer source.
+static func append_runtime_fitting_parts(surface: Dictionary, parts: Array[Dictionary], anatomy_vertex_count: int, cached_tree: Dictionary = {}) -> Dictionary:
+	var skin_source: Dictionary = surface.get("skin_source", {})
+	var anatomy_coords: PackedFloat32Array = skin_source.get("coords", PackedFloat32Array())
+	if anatomy_coords.is_empty() or anatomy_vertex_count <= 0:
+		return _failure("Cannot layer garment geometry without the original anatomy surface.")
+	var regions: PackedByteArray = surface.get("regions", PackedByteArray())
+	var sides: PackedInt32Array = surface.get("side_labels", PackedInt32Array())
+	if anatomy_vertex_count > regions.size() or anatomy_vertex_count > sides.size():
+		return _failure("Cumulative fitting surface has inconsistent anatomy labels.")
+	var anatomy_regions := regions.slice(0, anatomy_vertex_count)
+	var anatomy_sides := sides.slice(0, anatomy_vertex_count)
+	var tree := cached_tree
+	if tree.is_empty():
+		var indices: Array[int] = []
+		indices.resize(anatomy_vertex_count)
+		for index in range(anatomy_vertex_count):
+			indices[index] = index
+		tree = _build_kd_tree(anatomy_coords, indices)
+	if tree.is_empty():
+		return _failure("Could not build the anatomy lookup for layered garment fitting.")
+	var output := surface.duplicate(true)
+	var coords: PackedFloat32Array = output.get("coords", PackedFloat32Array()).duplicate()
+	var normals: PackedFloat32Array = output.get("normals", PackedFloat32Array()).duplicate()
+	var output_regions: PackedByteArray = output.get("regions", PackedByteArray()).duplicate()
+	var output_sides: PackedInt32Array = output.get("side_labels", PackedInt32Array()).duplicate()
+	var face_sizes: PackedByteArray = output.get("face_sizes", PackedByteArray()).duplicate()
+	var face_verts: PackedInt32Array = output.get("face_verts", PackedInt32Array()).duplicate()
+	for part in parts:
+		var mesh: Dictionary = part.get("mesh", {})
+		var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
+		var part_face_sizes: PackedByteArray = mesh.get("face_sizes", PackedByteArray())
+		var part_face_verts: PackedInt32Array = mesh.get("face_verts", PackedInt32Array())
+		if positions.is_empty() or positions.size() % 3 != 0 or part_face_sizes.is_empty():
+			continue
+		if part_face_verts.size() != _sum(part_face_sizes):
+			return _failure("Generated garment layer has inconsistent polygon topology.")
+		var part_normals := AraRuntimeMeshAssembler._vertex_normals(positions, part_face_sizes, part_face_verts)
+		if part_normals.size() != positions.size():
+			return _failure("Could not calculate normals for a generated garment fitting layer.")
+		var base_offset := coords.size() / 3
+		for vertex in range(positions.size() / 3):
+			var point := _point_at(positions, vertex)
+			var nearest := _nearest_vertex(anatomy_coords, tree, point)
+			var offset := vertex * 3
+			coords.append(point.x)
+			coords.append(point.y)
+			coords.append(point.z)
+			normals.append(part_normals[offset])
+			normals.append(part_normals[offset + 1])
+			normals.append(part_normals[offset + 2])
+			output_regions.append(anatomy_regions[nearest])
+			output_sides.append(anatomy_sides[nearest])
+		face_sizes.append_array(part_face_sizes)
+		for index in part_face_verts:
+			face_verts.append(base_offset + int(index))
+	output["coords"] = coords
+	output["normals"] = normals
+	output["regions"] = output_regions
+	output["side_labels"] = output_sides
+	output["face_sizes"] = face_sizes
+	output["face_verts"] = face_verts
+	return {"ok": true, "surface": output, "anatomy_tree": tree}
+
+
 static func _build_kd_tree(coords: PackedFloat32Array, indices: Array[int]) -> Dictionary:
 	if indices.is_empty():
 		return {}

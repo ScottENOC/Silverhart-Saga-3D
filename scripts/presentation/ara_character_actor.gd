@@ -11,6 +11,7 @@ const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtim
 const ARA_RUNTIME_TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
 const ARA_PREBAKED_WREN_BRA = preload("res://scripts/garments/ara_prebaked_wren_bra.gd")
 const ARA_PREBAKED_STARTING_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
+const ARA_PREBAKED_ARMOUR_CACHE = preload("res://scripts/garments/ara_prebaked_armour_cache.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
@@ -260,6 +261,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["armour_params"] = appearance.get("armour_params", {})
 			geometry["helmet_params"] = appearance.get("helmet_params", {})
+			geometry["fitting_layers"] = appearance.get("fitting_layers", {})
 		"corset":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 		"bra":
@@ -322,6 +324,8 @@ func _load_garment_attachment(garment_id: String) -> bool:
 		"player",
 		"companion_wren_talbot",
 		"companion_dagna",
+		"companion_dagna_stoneward",
+		"companion_ser_aldric_thorne",
 		"companion_reyna_fletcher",
 		"companion_mirabel_quill"
 	]
@@ -573,6 +577,25 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
+	# Armour geometry depends on the exact clothing surfaces beneath it.
+	if garment_appearances.has("leather_armor"):
+		var armour_appearance: Dictionary = garment_appearances["leather_armor"].duplicate(true)
+		var fitting_layers: Dictionary = {}
+		for inner_garment in visible_garments:
+			if inner_garment == "leather_armor" or not RUNTIME_GENERATED_GARMENTS.has(inner_garment):
+				continue
+			fitting_layers[inner_garment] = _runtime_garment_geometry_signature(inner_garment, garment_appearances.get(inner_garment, {}))
+		armour_appearance["fitting_layers"] = fitting_layers
+		garment_appearances["leather_armor"] = armour_appearance
+	# Refit supported outer runtime layers whenever a lower layer changes.
+	if not runtime_requests.is_empty():
+		var lowest_changed_priority := 2147483647
+		for changed_garment in runtime_requests.keys():
+			lowest_changed_priority = mini(lowest_changed_priority, int(garment_render_priorities.get(String(changed_garment), 25)))
+		for visible_garment in visible_garments:
+			var visible_priority := int(garment_render_priorities.get(visible_garment, 25))
+			if RUNTIME_GENERATED_GARMENTS.has(visible_garment) and visible_priority > lowest_changed_priority and not runtime_requests.has(visible_garment):
+				runtime_requests[visible_garment] = garment_appearances.get(visible_garment, {})
 	# Wren's standard bra is a one-off, versioned prebake. Never fall back to
 	# the expensive runtime generator when its body/fit manifest does not match:
 	# fail visibly and require an explicit rebake instead.
@@ -623,14 +646,34 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not prebake_missing.is_empty():
 			print("[Ara starting outfit fallback] character=%s runtime_garments=%s" % [character_id, str(prebake_missing)])
 
+	# Player light armour uses a local geometry cache keyed by the final body and
+	# exact underlying clothing geometry. Material tint/colour is intentionally absent.
+	var player_armour_cache_key := ""
+	if character_id == "player" and runtime_requests.has("leather_armor"):
+		player_armour_cache_key = ARA_PREBAKED_ARMOUR_CACHE.make_key(
+			loaded_asset_path,
+			body_shape_signature,
+			_runtime_garment_geometry_signature("leather_armor", runtime_requests["leather_armor"])
+		)
+		var cached_armour := ARA_PREBAKED_ARMOUR_CACHE.attach(model_root, player_armour_cache_key)
+		if not cached_armour.is_empty():
+			garment_attachments["leather_armor"] = cached_armour
+			garment_attachment_signatures["leather_armor"] = _runtime_garment_geometry_signature("leather_armor", runtime_requests["leather_armor"])
+			runtime_requests.erase("leather_armor")
+			print("[Ara prebaked armour cache] character=player source=user_cache parts=%d" % cached_armour.size())
+
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
 	# dedicated garment tests exercise the runtime generator separately.
 	var skip_runtime_garment_fitting := OS.get_environment("SILVERHART_SKIP_RUNTIME_GARMENT_FITTING") == "1"
 	if not runtime_requests.is_empty() and not skip_runtime_garment_fitting:
 		var fitting_cache: Dictionary = get_meta("ara_runtime_garment_fitting_cache", {})
+		var fitting_garment_ids: Array[String] = []
+		for fitted_garment in visible_garments:
+			if not runtime_requests.has(fitted_garment):
+				fitting_garment_ids.append(fitted_garment)
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
-			model_root, body_variant, runtime_requests, fitting_cache
+			model_root, body_variant, runtime_requests, fitting_cache, fitting_garment_ids, garment_render_priorities
 		)
 		set_meta("ara_runtime_garment_fitting_cache", fitting_cache)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
@@ -644,6 +687,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					old_instance.queue_free()
 			garment_attachments[garment_id] = new_attachments[garment_id]
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+		if player_armour_cache_key != "" and new_attachments.has("leather_armor"):
+			var saved := ARA_PREBAKED_ARMOUR_CACHE.save(model_root, new_attachments["leather_armor"], player_armour_cache_key)
+			print("[Ara prebaked armour cache] character=player source=generated_saved success=%s" % str(saved))
 		if generated_batch.has("diagnostics"):
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 

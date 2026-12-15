@@ -57,7 +57,48 @@ func _run() -> void:
 	root.add_child(save_manager)
 	save_manager.configure_run(false, false)
 	save_manager.delete_slot("test_slot", true)
-	var snapshot := {"world_simulation": simulation.to_dict(), "player_profile": {"name": "Prebaked Bra Test"}}
+	var snapshot := {
+		"schema_version": 2,
+		"location": "Wren Prebaked Bra Test",
+		"player_profile": {"name": "Prebaked Bra Test", "body_variant": "female"},
+		"world_flags": {
+			"ambient_security": 50,
+			"shakedown_started": false,
+			"shakedown_resolved": false,
+			"abandoned_house_journal_read": false,
+			"elder_locket_collected": false,
+			"farm_wolves_spawned": false,
+			"farm_wolves_retry_armed": false,
+			"wilderness_steps_since_spawn": 0,
+			"rowan_roaming_hex": Vector2i(2147483647, 2147483647)
+		},
+		"camera": {"zoom_distance": 28.0, "rotation": Vector3.ZERO},
+		"playtime_seconds": 0.0,
+		"position": Vector3.ZERO,
+		"party_member_ids": ["player", "companion_wren_talbot"],
+		"active_character_id": "player",
+		"active_party_index": 0,
+		"active_multistory_location_id": "",
+		"character_diffs": {},
+		"appearance_diffs": {},
+		"clock": {},
+		"world_weather": {},
+		"campaign_journal": {},
+		"persistent_character_relationships": {},
+		"companion_campaign_runtime": {},
+		"wilderness_resources": {},
+		"multistory_locations": {},
+		"buildings": {},
+		"camp_simulation": {},
+		"world_loot": {},
+		"world_objects": {},
+		"companion_bonds": {},
+		"campaign_dwellings": {},
+		"clothing_orders": [],
+		"clothing_sold_stock": {},
+		"dynamic_campaign_characters": {},
+		"world_simulation": simulation.to_dict()
+	}
 	var saved: Dictionary = save_manager.save_snapshot("test_slot", snapshot, "Wren Prebaked Bra Test")
 	_check(bool(saved.get("ok", false)), "Wren's equipped bra should save through SaveManager.")
 	var loaded: Dictionary = save_manager.load_snapshot("test_slot")

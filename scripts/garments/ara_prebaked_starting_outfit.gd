@@ -73,7 +73,7 @@ static func attach(
 			missing.append(garment_id)
 			continue
 		var entry: Dictionary = entry_value
-		if String(entry.get("geometry_signature", "")) != String(geometry_signatures[garment_id]):
+		if not _geometry_signatures_match(String(entry.get("geometry_signature", "")), String(geometry_signatures[garment_id])):
 			missing.append(garment_id)
 			continue
 		var expected_parts := int(entry.get("mesh_parts", 0))
@@ -108,6 +108,63 @@ static func attach(
 		"missing": missing,
 		"source": scene_path
 	}
+
+
+## Geometry signatures are JSON-encoded dictionaries. Compare their data rather
+## than serialized key order; fitting-layer signatures are themselves encoded
+## dictionaries and need the same semantic comparison.
+static func _geometry_signatures_match(expected_json: String, actual_json: String) -> bool:
+	var expected: Variant = _parse_signature_dictionary(expected_json)
+	var actual: Variant = _parse_signature_dictionary(actual_json)
+	if expected == null or actual == null:
+		return expected_json == actual_json
+	if expected.size() != actual.size():
+		print("[Ara prebake signature mismatch] top-level size expected=%d actual=%d" % [expected.size(), actual.size()])
+		return false
+	for key in expected:
+		if not actual.has(key):
+			print("[Ara prebake signature mismatch] missing key=%s" % String(key))
+			return false
+		if String(key) == "fitting_layers":
+			if not _fitting_layer_signatures_match(expected[key], actual[key]):
+				return false
+		elif expected[key] != actual[key]:
+			print("[Ara prebake signature mismatch] key=%s expected=%s actual=%s" % [String(key), str(expected[key]), str(actual[key])])
+			return false
+	return true
+
+
+## Empty or non-JSON layer signatures are valid opaque values in older manifests.
+## Never feed them to JSON.parse_string: Godot emits a parse error for empty input.
+static func _parse_signature_dictionary(signature: String) -> Variant:
+	if signature.is_empty() or not signature.strip_edges().begins_with("{"):
+		return null
+	var parsed: Variant = JSON.parse_string(signature)
+	return parsed if parsed is Dictionary else null
+
+
+static func _fitting_layer_signatures_match(expected_value: Variant, actual_value: Variant) -> bool:
+	if not expected_value is Dictionary or not actual_value is Dictionary:
+		return expected_value == actual_value
+	if expected_value.size() != actual_value.size():
+		print("[Ara prebake fitting-layer mismatch] layer count expected=%d actual=%d" % [expected_value.size(), actual_value.size()])
+		return false
+	for garment_id in expected_value:
+		if not actual_value.has(garment_id):
+			print("[Ara prebake fitting-layer mismatch] missing layer=%s" % String(garment_id))
+			return false
+		var expected_signature := String(expected_value[garment_id])
+		var actual_signature := String(actual_value[garment_id])
+		var expected_geometry: Variant = _parse_signature_dictionary(expected_signature)
+		var actual_geometry: Variant = _parse_signature_dictionary(actual_signature)
+		if expected_geometry != null and actual_geometry != null:
+			if expected_geometry != actual_geometry:
+				print("[Ara prebake fitting-layer mismatch] layer=%s expected=%s actual=%s" % [String(garment_id), str(expected_geometry), str(actual_geometry)])
+				return false
+		elif expected_signature != actual_signature:
+			print("[Ara prebake fitting-layer mismatch] layer=%s expected_opaque=%s actual_opaque=%s" % [String(garment_id), expected_signature, actual_signature])
+			return false
+	return true
 
 
 static func _find_anatomy_reference_mesh(root: Node) -> MeshInstance3D:
