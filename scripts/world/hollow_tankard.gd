@@ -1967,6 +1967,27 @@ func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
 func _select_dialogue_choice(choice: Dictionary) -> void:
 	_refresh_party_reaction_perception()
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("container_take:"):
+		var runtime := multistory_runtime_host.get_active_runtime() if multistory_runtime_host != null else null
+		if runtime == null:
+			_show_dialogue("Storage chest", "The chest is no longer accessible.", [{"id": "conversation_end", "label": "Close", "text": ""}])
+			return
+		var transfer := runtime.take_container_item(
+			simulation.player_character_id,
+			String(choice.get("container_object_id", "")),
+			String(choice.get("container_item_instance_id", ""))
+		)
+		if not bool(transfer.get("ok", false)):
+			_show_dialogue("Storage chest", "That item could not be taken: %s." % String(transfer.get("reason", "unknown error")), [{"id": "conversation_end", "label": "Close", "text": ""}])
+			return
+		var chest_dialogue: Variant = transfer.get("dialogue", {})
+		if chest_dialogue is Dictionary and not chest_dialogue.is_empty():
+			_show_dialogue(
+				String(chest_dialogue.get("speaker", "Storage chest")),
+				String(chest_dialogue.get("text", "")),
+				chest_dialogue.get("choices", [])
+			)
+		return
 	if CAMPAIGN_CLOTHING_INTERACTION_SERVICE.handles_choice(choice_id):
 		if campaign_hud != null:
 			campaign_hud.tailor_open_requested.emit()
