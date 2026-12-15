@@ -168,6 +168,27 @@
       "home_id": "silverhart_outlying_house_3",
       "provenance": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident3 (title: Resident; buildSilverhartPalace outlyingSpecs[2])",
       "note": "The legacy source places this explicitly titled Resident inside the third source-authored outlying house. No household membership or bed is inferred."
+    },
+    {
+      "character_id": "elder_marta_wynfield_human_female",
+      "housing_status": "housed",
+      "home_id": "hollowmere_elder_marta_house",
+      "provenance": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:buildHollowmere houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
+      "note": "The legacy source explicitly identifies the House as Elder Marta's home and her daily schedule returns her there overnight. No household membership or bed is inferred."
+    },
+    {
+      "character_id": "mira_ashbrook_human_female",
+      "housing_status": "housed",
+      "home_id": "hollowmere_mira_ashbrook_house",
+      "provenance": "Hex-crpg/campaign2World.js:buildHollowmere miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
+      "note": "The legacy source explicitly describes Mira's separate small home and her daily schedule returns her there overnight. No household membership or bed is inferred."
+    },
+    {
+      "character_id": "oskar_vinn_human_male",
+      "housing_status": "housed",
+      "home_id": "hollowmere_oskar_vinn_house",
+      "provenance": "Hex-crpg/campaign2World.js:buildHollowmere oskarHouseRegion; gameEngine.js:getNpcSchedules (home at {q:-6,r:9} overnight)",
+      "note": "The legacy source explicitly describes Oskar's separate small home and his daily schedule returns him there overnight. No household membership or bed is inferred."
     }
   ],
   "relationships": []
