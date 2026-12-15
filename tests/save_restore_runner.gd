@@ -55,7 +55,7 @@ func _run() -> void:
 	var resource_data := baseline.wilderness_resources.to_dict()
 	resource_data["nodes"] = {
 		"10,10": {
-			"type": "berry_bush",
+			"type": "fruit_tree",
 			"available": false,
 			"regrow_at": 123456.0
 		}
