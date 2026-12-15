@@ -277,15 +277,27 @@ static func _arm_surface_triangles(body: AraRuntimeBody, side: int) -> Array[Pac
 		var face_size := int(face_size_value)
 		if face_size >= 3 and cursor + face_size <= body.face_verts.size():
 			var face_vertices: Array[int] = []
+			var arm_vertex_count := 0
 			var eligible := true
 			for corner in range(face_size):
 				var vertex := int(body.face_verts[cursor + corner])
 				var region := int(body.regions[vertex])
-				if region not in [BODY.REGION_UPPERARM, BODY.REGION_LOWERARM] or int(body.info[vertex].get("side", 0)) != side:
+				var vertex_side := int(body.info[vertex].get("side", 0))
+				if vertex_side != side:
+					eligible = false
+					break
+				if region in [BODY.REGION_UPPERARM, BODY.REGION_LOWERARM]:
+					arm_vertex_count += 1
+				elif region not in [BODY.REGION_TORSO, BODY.REGION_NECK]:
 					eligible = false
 					break
 				face_vertices.append(vertex)
-			if eligible:
+			# Keep the shoulder-cap transition faces: Ara's region labels split
+			# the shoulder surface between arm and torso/neck. Requiring every
+			# corner to be arm-labelled opens the first sleeve cross-section.
+			# Two arm vertices ensure we only add faces genuinely attached to
+			# this arm, while the side check excludes the opposite shoulder.
+			if eligible and arm_vertex_count >= 2:
 				var first := body.p(face_vertices[0])
 				for corner in range(1, face_vertices.size() - 1):
 					output.append(PackedVector3Array([first, body.p(face_vertices[corner]), body.p(face_vertices[corner + 1])]))
