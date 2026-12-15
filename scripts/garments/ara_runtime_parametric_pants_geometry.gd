@@ -191,15 +191,14 @@ static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
 	var cursor := 0
 	for size_value in body.face_sizes:
 		var size := int(size_value)
-		var eligible := size >= 3
+		var fitted_corner_count := 0
 		var leg_only := size >= 3
 		var triangle_side := 0
 		for corner in range(size):
 			var vertex := int(body.face_verts[cursor + corner])
 			var region := int(body.regions[vertex])
-			if region not in FITTED_REGIONS:
-				eligible = false
-				break
+			if region in FITTED_REGIONS:
+				fitted_corner_count += 1
 			if region not in LEG_REGIONS:
 				leg_only = false
 			var vertex_side := int(body.info[vertex].get("side", 1 if body.p(vertex).x >= 0.0 else -1))
@@ -207,6 +206,10 @@ static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
 				triangle_side = vertex_side
 			elif vertex_side != triangle_side:
 				triangle_side = 0
+		# Keep triangles that cross a semantic bone-region seam: two fitted
+		# corners still define a real body surface even if the third corner's
+		# dominant skin weight labels it unknown or outside the fitted set.
+		var eligible := size >= 3 and fitted_corner_count >= mini(2, size)
 		if eligible:
 			var a := body.p(body.face_verts[cursor])
 			for corner in range(1, size - 1):
