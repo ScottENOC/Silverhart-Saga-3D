@@ -8,7 +8,7 @@ const MAX_CORRECTION := 0.06
 const MAX_NEIGHBOUR_CELLS := 1
 
 
-static func correct_mesh(mesh: Dictionary, body: Object, clearance: float = 0.0015) -> Dictionary:
+static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> Dictionary:
 	var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array()).duplicate()
 	if body == null or positions.is_empty() or positions.size() % 3 != 0:
 		return {"ok": false, "error": "Collision correction requires a body and valid mesh positions."}
@@ -31,9 +31,9 @@ static func correct_mesh(mesh: Dictionary, body: Object, clearance: float = 0.00
 				for dz in range(-MAX_NEIGHBOUR_CELLS, MAX_NEIGHBOUR_CELLS + 1):
 					var key := Vector3i(cell.x + dx, cell.y + dy, cell.z + dz)
 					for triangle_data in bins.get(key, []):
-						var a: Vector3 = triangle_data.a
-						var b: Vector3 = triangle_data.b
-						var c: Vector3 = triangle_data.c
+						var a: Vector3 = triangle_data["a"]
+						var b: Vector3 = triangle_data["b"]
+						var c: Vector3 = triangle_data["c"]
 						var closest := _closest_point_on_triangle(point, a, b, c)
 						var distance_squared := point.distance_squared_to(closest)
 						if distance_squared >= best_distance_squared:
@@ -41,9 +41,9 @@ static func correct_mesh(mesh: Dictionary, body: Object, clearance: float = 0.00
 						var bary := _barycentric(closest, a, b, c)
 						var normal: Vector3
 						if triangle_data.has("na"):
-							normal = (triangle_data.na * bary.x + triangle_data.nb * bary.y + triangle_data.nc * bary.z).normalized()
+							normal = (triangle_data["na"] * bary.x + triangle_data["nb"] * bary.y + triangle_data["nc"] * bary.z).normalized()
 						else:
-						normal = triangle_data.normal
+						normal = triangle_data["normal"]
 						if normal.length_squared() < 0.5:
 							continue
 						best_distance_squared = distance_squared
@@ -80,7 +80,7 @@ static func correct_mesh(mesh: Dictionary, body: Object, clearance: float = 0.00
 	}
 
 
-static func _surface_triangles(body: Object) -> Array[Dictionary]:
+static func _surface_triangles(body) -> Array[Dictionary]:
 	var output: Array[Dictionary] = []
 	var cursor := 0
 	for face_size_value in body.face_sizes:
@@ -158,7 +158,7 @@ static func _nearest_body_normal(point: Vector3, bins: Dictionary) -> Vector3:
 	return best_normal
 
 
-static func _normal_at(body: Object, vertex: int) -> Vector3:
+static func _normal_at(body, vertex: int) -> Vector3:
 	var offset := vertex * 3
 	if offset + 2 >= body.normals.size():
 		return Vector3.ZERO
@@ -168,9 +168,9 @@ static func _normal_at(body: Object, vertex: int) -> Vector3:
 static func _build_bins(triangles: Array[Dictionary]) -> Dictionary:
 	var bins: Dictionary = {}
 	for triangle in triangles:
-		var a: Vector3 = triangle.a
-		var b: Vector3 = triangle.b
-		var c: Vector3 = triangle.c
+		var a: Vector3 = triangle["a"]
+		var b: Vector3 = triangle["b"]
+		var c: Vector3 = triangle["c"]
 		var low := Vector3i(
 			floori(minf(a.x, minf(b.x, c.x)) / CELL_SIZE),
 			floori(minf(a.y, minf(b.y, c.y)) / CELL_SIZE),
