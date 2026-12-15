@@ -13,6 +13,12 @@ const QUEST_REGISTRY := preload("res://scripts/quests/campaign_quest_registry.gd
 static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "reason": "missing_simulation"}
+	# Journal validation depends on the authored quest catalogue. A newly-created
+	# simulation may not have had its campaign coordinator run yet, so ensure the
+	# canonical definitions exist before validating or applying saved quest state.
+	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(simulation)
+	if not bool(quest_registration.get("ok", false)):
+		return {"ok": false, "reason": "quest_catalogue_registration_failed", "details": quest_registration}
 	var schema_result: Dictionary = SAVE_SCHEMA.validate_snapshot(data)
 	if not bool(schema_result.get("ok", false)):
 		return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
