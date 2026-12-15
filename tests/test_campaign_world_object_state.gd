@@ -60,6 +60,20 @@ func _run() -> void:
 			var authored_chest: Dictionary = runtime.simulation.world_objects.get_object("silverhart_thieves_guild", "guild_vault_chest")
 			_check(authored_chest.get("container_items", []).size() == 3, "Authored thieves-guild chest contents should be seeded as item instances.")
 			_check(String(authored_chest.get("container_items", [])[0].get("instance_id", "")).begins_with("world_object_silverhart_thieves_guild_guild_vault_chest_"), "Authored chest item instance IDs should be deterministic and stable.")
+			runtime.location_state = runtime.simulation.register_multistory_location_state(location_variant)
+			var chest_player := CharacterState.new("player", "Chest Tester", Vector2i(22, -426))
+			runtime.simulation.register_character(chest_player)
+			var chest_dialogue: Dictionary = runtime.interact_with_tile_object("player", "guild_vault_chest")
+			_check(bool(chest_dialogue.get("ok", false)) and chest_dialogue.get("choices", []).size() == 4, "Clicking the authored vault chest should open a loot dialogue with one choice per item plus Close.")
+			var first_chest_item: Dictionary = chest_dialogue.get("choices", [])[0] if not chest_dialogue.get("choices", []).is_empty() else {}
+			var chest_transfer: Dictionary = runtime.take_container_item("player", "guild_vault_chest", String(first_chest_item.get("container_item_instance_id", "")))
+			_check(bool(chest_transfer.get("ok", false)), "A player should be able to take an authored chest item through the location runtime.")
+			_check(chest_player.inventory.size() == 1, "Taking a chest item should add it to the recipient inventory.")
+			_check(runtime.simulation.world_objects.get_object("silverhart_thieves_guild", "guild_vault_chest").get("container_items", []).size() == 2, "Taking a chest item should remove it from authoritative container contents.")
+			var saved_chest_state: Dictionary = runtime.simulation.world_objects.to_dict()
+			var restored_chest_state = WORLD_OBJECT_STATE.new()
+			_check(restored_chest_state.from_dict(saved_chest_state), "Looted chest state should remain serialisable.")
+			_check(restored_chest_state.get_object("silverhart_thieves_guild", "guild_vault_chest").get("container_items", []).size() == 2, "Looted chest contents should survive a save/load round trip.")
 			runtime.free()
 			break
 	if failures > 0:
