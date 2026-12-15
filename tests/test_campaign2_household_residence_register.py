@@ -23,9 +23,9 @@ HOLLOWMERE_HOME_ASSIGNMENTS = {
 }
 
 HOLLOWMERE_RESIDENT_SOURCES = {
-    "elder_marta_wynfield_human_female": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:buildHollowmere houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
-    "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:buildHollowmere miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
-    "oskar_vinn_human_male": "Hex-crpg/campaign2World.js:buildHollowmere oskarHouseRegion; gameEngine.js:getNpcSchedules (home at {q:-6,r:9} overnight)",
+    "elder_marta_wynfield_human_female": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:setupVillageScene houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
+    "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
+    "oskar_vinn_human_male": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; gameEngine.js:getNpcSchedules (home at {q:-6,r:9} overnight)",
 }
 
 
@@ -104,7 +104,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             self.assertEqual(building["center"], centre)
             self.assertEqual(building["door"], door)
             self.assertFalse(building["render_shell"])
-            self.assertIn(f"buildHollowmere {source_name}", building["source"])
+            self.assertIn(f"setupVillageScene {source_name}", building["source"])
         self.assertEqual(len(buildings), 3)
         expected_sources = {
             "elder_marta_wynfield_human_female": "Hex-crpg/campaign2World.js:setupVillageScene houseRegion; carveBuilding(0,-12,3,2)",
