@@ -115,7 +115,18 @@ def main() -> None:
         raise SystemExit(f"Missing character profile file: {args.profiles}")
 
     manifest = json.loads(args.profiles.read_text())
-    validate_profiles(manifest)
+    # A targeted rebuild must validate the profiles it will actually build.
+    # Unselected legacy profiles may use runtime-only Silverhart garment IDs
+    # that are intentionally absent from Ara's base-body export catalogue.
+    validation_manifest = manifest
+    if args.only:
+        selected = set(args.only)
+        validation_manifest = dict(manifest)
+        validation_manifest["characters"] = [
+            profile for profile in manifest.get("characters", [])
+            if str(profile.get("id", "")) in selected
+        ]
+    validate_profiles(validation_manifest)
     args.out.mkdir(parents=True, exist_ok=True)
 
     # The current source roster no longer stores world hexes. Preserve the
