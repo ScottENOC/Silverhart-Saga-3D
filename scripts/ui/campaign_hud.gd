@@ -25,7 +25,7 @@ signal nearby_location_selected(site_id: String)
 signal reaction_choice_selected(choice_id: String, request_id: int)
 signal merchant_purchase_requested(item_id: String)
 signal merchant_closed
-signal dev_teleport_reyna_requested
+signal dev_teleport_companion_requested(companion_key: String)
 signal dev_level_up_requested(class_id: String)
 signal dev_tailor_requested(garment_id: String, appearance: Dictionary)
 signal dev_armour_requested(appearance: Dictionary)
@@ -58,7 +58,7 @@ var game_menu: PopupMenu
 var controls_dialog: AcceptDialog
 var settings_dialog: PanelContainer
 var dev_menu_button: Button
-var dev_teleport_button: Button
+var dev_teleport_buttons: Array[Button] = []
 var dev_level_up_button: Button
 var dev_hide_outer_clothing_toggle: CheckButton
 var dev_hide_underwear_toggle: CheckButton
@@ -416,14 +416,20 @@ func _build_settings_dialog(parent: Node) -> void:
 	dev_toggle.disabled = not OS.is_debug_build()
 	dev_toggle.toggled.connect(func(enabled: bool): DEV_MODE_ACCESS.set_enabled(enabled))
 	content.add_child(dev_toggle)
-	dev_teleport_button = Button.new()
-	dev_teleport_button.name = "DevTeleportToReynaButton"
-	dev_teleport_button.text = "Teleport to Reyna"
-	dev_teleport_button.pressed.connect(func():
-		if DEV_MODE_ACCESS.is_enabled():
-			dev_teleport_reyna_requested.emit()
-	)
-	content.add_child(dev_teleport_button)
+	dev_teleport_buttons.clear()
+	for companion in [
+		{"key": "dagna", "name": "Dagna"},
+		{"key": "reyna", "name": "Reyna"},
+		{"key": "mirabel", "name": "Mirabel"},
+		{"key": "aldric", "name": "Aldric"}
+	]:
+		var teleport_button := Button.new()
+		var companion_name := String(companion["name"])
+		teleport_button.name = "DevTeleportTo%sButton" % companion_name.replace(" ", "")
+		teleport_button.text = "Teleport to " + companion_name
+		teleport_button.pressed.connect(_on_dev_teleport_companion_button_pressed.bind(String(companion["key"])))
+		content.add_child(teleport_button)
+		dev_teleport_buttons.append(teleport_button)
 	dev_level_up_button = Button.new()
 	dev_level_up_button.name = "DevLevelUpButton"
 	dev_level_up_button.text = "Level up"
@@ -547,10 +553,16 @@ func _on_dev_mode_changed(_enabled: bool) -> void:
 	_refresh_dev_controls()
 
 
+func _on_dev_teleport_companion_button_pressed(companion_key: String) -> void:
+	if DEV_MODE_ACCESS.is_enabled():
+		dev_teleport_companion_requested.emit(companion_key)
+
+
 func _refresh_dev_controls() -> void:
 	var visible_in_dev_mode := OS.is_debug_build() and DEV_MODE_ACCESS.is_enabled()
-	if dev_teleport_button != null:
-		dev_teleport_button.visible = visible_in_dev_mode
+	for teleport_button in dev_teleport_buttons:
+		if is_instance_valid(teleport_button):
+			teleport_button.visible = visible_in_dev_mode
 	if dev_level_up_button != null:
 		dev_level_up_button.visible = visible_in_dev_mode
 	var tailor_button := settings_dialog.find_child("DevTailorButton", true, false) as Button if settings_dialog != null else null
