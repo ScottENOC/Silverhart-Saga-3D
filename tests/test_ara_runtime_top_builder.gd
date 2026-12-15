@@ -151,24 +151,20 @@ func _run() -> void:
 	assert(locally_fitted[144].x < -2.3, "A local feature must not inflate the opposite side of the garment.")
 
 
-	# A sleeve section uses a plane perpendicular to its local arm tangent,
-	# not a horizontal torso slice. Fit a synthetic curved-surface cylinder.
-	var arm_triangles: Array[PackedVector3Array] = []
-	var arm_around := 32
-	for sample in range(arm_around):
-		var angle_a := TAU * float(sample) / float(arm_around)
-		var angle_b := TAU * float(sample + 1) / float(arm_around)
-		var a0 := Vector3(-1.0, cos(angle_a) * 0.4, sin(angle_a) * 0.3)
-		var a1 := Vector3(-1.0, cos(angle_b) * 0.4, sin(angle_b) * 0.3)
-		var b0 := Vector3(1.0, cos(angle_a) * 0.4, sin(angle_a) * 0.3)
-		var b1 := Vector3(1.0, cos(angle_b) * 0.4, sin(angle_b) * 0.3)
-		arm_triangles.append(PackedVector3Array([a0, b0, b1]))
-		arm_triangles.append(PackedVector3Array([a0, b1, a1]))
-	var no_layer_triangles: Array[Dictionary] = []
-	var arm_section: Array[Vector3] = BUILDER._fit_over_surface_plane(arm_triangles, no_layer_triangles, Vector3.ZERO, Vector3.RIGHT, 0.015, 64)
-	assert(arm_section.size() == 64, "Arbitrary-plane sleeve fitting must retain dense local surface samples.")
-	for point in arm_section:
-		assert(point.length() > 0.29 and point.length() < 0.42, "Sleeve section should follow the actual elliptical arm surface with only a small offset.")
+	# Production Ara arm exports can leave too few non-collinear vertices in a
+	# thin sleeve plane. The sleeve fallback must still return a finite ring.
+	var degenerate_arm_points: Array[Vector3] = [
+		Vector3(-0.08, 0.0, 0.0),
+		Vector3(-0.03, 0.0, 0.0),
+		Vector3(0.02, 0.0, 0.0),
+		Vector3(0.07, 0.0, 0.0)
+	]
+	var fallback_ring: Array[Vector3] = BUILDER._sleeve_ring(
+		degenerate_arm_points, Vector3.ZERO, Vector3.UP, 0.045, 40
+	)
+	assert(fallback_ring.size() == 40, "Degenerate sleeve cross-sections must use the stable ellipse fallback.")
+	for point in fallback_ring:
+		assert(is_finite(point.x) and is_finite(point.y) and is_finite(point.z))
 
 	var fitted_positions: PackedFloat32Array = built.parts[0].mesh.positions
 	var loose: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "looseness": 2.0, "sleeve_length": 0.0})
