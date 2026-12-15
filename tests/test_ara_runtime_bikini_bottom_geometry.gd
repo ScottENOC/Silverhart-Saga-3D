@@ -84,6 +84,11 @@ func _run() -> void:
 		assert(result.back_waistband_grid[0][column].is_equal_approx(result.back_grid[19][column]), "back waistband must share the brief panel boundary exactly")
 		assert(result.front_waistband_grid[2][column].y > result.front_waistband_grid[0][column].y, "front elastic waistband must rise above the brief panel")
 		assert(result.back_waistband_grid[2][column].y > result.back_waistband_grid[0][column].y, "back elastic waistband must rise above the brief panel")
+		assert(result.front_waistband_grid[2][column].distance_to(result.front_waistband_grid[0][column]) < 0.13, "front waistband must follow the body rather than extrude vertically away from it")
+		assert(result.back_waistband_grid[2][column].distance_to(result.back_waistband_grid[0][column]) < 0.13, "back waistband must follow the body rather than extrude vertically away from it")
+	for row in range(result.front_waistband_grid.size()):
+		for column in [0, result.front_waistband_grid[row].size() - 1]:
+			assert(result.front_waistband_grid[row][column].is_equal_approx(result.back_waistband_grid[row][column]), "front and back waistband strips must meet continuously at both side seams")
 	assert(result.front.face_sizes.size() == 19 * 20)
 	assert(result.back.face_sizes.size() == 19 * 20)
 	assert(result.gusset.face_sizes.size() == 14 * 4)
