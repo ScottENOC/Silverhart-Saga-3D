@@ -224,18 +224,24 @@ static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
 ## Convex outline (x, z) of the body at height y. side 0 = whole body, +1/-1 = one leg.
 static func _section_hull(bins: Dictionary, y: float, side: int) -> Array[Vector2]:
 	var points: Array[Vector2] = []
-	for triangle_data in bins.get(floori(y / BIN_HEIGHT), []):
-		if side != 0 and (not bool(triangle_data.leg_only) or int(triangle_data.side) != side):
-			continue
-		var triangle: PackedVector3Array = triangle_data.points
-		for edge in range(3):
-			var a: Vector3 = triangle[edge]
-			var b: Vector3 = triangle[(edge + 1) % 3]
-			if (a.y - y) * (b.y - y) > 0.0 or is_equal_approx(a.y, b.y):
+	# A slice exactly on a BIN_HEIGHT boundary can round into the adjacent
+	# bucket from the one holding a triangle whose min/max was calculated from
+	# imported float coordinates. Search neighbouring buckets too; the edge
+	# intersection test below still admits only triangles that truly cross y.
+	var centre_bin := floori(y / BIN_HEIGHT)
+	for bin_offset in [-1, 0, 1]:
+		for triangle_data in bins.get(centre_bin + bin_offset, []):
+			if side != 0 and (not bool(triangle_data.leg_only) or int(triangle_data.side) != side):
 				continue
-			var hit := a.lerp(b, clampf((y - a.y) / (b.y - a.y), 0.0, 1.0))
-			if side == 0 or hit.x * float(side) >= 0.0:
-				points.append(Vector2(hit.x, hit.z))
+			var triangle: PackedVector3Array = triangle_data.points
+			for edge in range(3):
+				var a: Vector3 = triangle[edge]
+				var b: Vector3 = triangle[(edge + 1) % 3]
+				if (a.y - y) * (b.y - y) > 0.0 or is_equal_approx(a.y, b.y):
+					continue
+				var hit := a.lerp(b, clampf((y - a.y) / (b.y - a.y), 0.0, 1.0))
+				if side == 0 or hit.x * float(side) >= 0.0:
+					points.append(Vector2(hit.x, hit.z))
 	if points.size() < 3:
 		return []
 	return AraRuntimeRingGeometry._convex_hull(points)
