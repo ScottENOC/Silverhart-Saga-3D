@@ -199,7 +199,7 @@ static func best_approach_step(
 		return INVALID_HEX
 	var best_path: Array[Vector2i] = []
 	var ranged := bool(attack_options_for(enemy).get("is_ranged", false))
-	var max_range := attack_range_for(enemy, simulation, target)
+	var max_range := _base_attack_range_for_approach(enemy) + (2 if ranged else 0)
 	var destinations: Array[Vector2i] = []
 	for target_hex in target.occupied_hexes_at(target.axial):
 		if ranged:
