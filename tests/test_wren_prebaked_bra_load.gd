@@ -122,6 +122,7 @@ func _run() -> void:
 		_check(legacy_restored_wren != null, "Wren should be restored from WorldSimulation's complete serialized state.")
 		if legacy_restored_wren != null:
 			_check(legacy_restored_wren.equipped_item_data.get("underTop", {}) == original_bra, "WorldSimulation load should preserve Wren's complete equipped bra item record.")
+			_check(String(legacy_restored_wren.equipment.get("underTop", "")) == String(original_bra.get("id", "")), "WorldSimulation load should preserve the equipped bra slot mapping.")
 			var legacy_duplicate_bra_count := 0
 			for inventory_item in legacy_restored_wren.inventory:
 				if String(inventory_item.get("instance_id", "")) == String(original_bra.get("instance_id", "")):
@@ -136,6 +137,7 @@ func _run() -> void:
 	if restored_state != null:
 		saved_bra = restored_state.equipped_item_data.get("underTop", {}).duplicate(true)
 		_check(saved_bra == original_bra, "Save/load should preserve Wren's entire bra item: identity, visual/style IDs, fit, fabric, colour, opacity and region data.")
+		_check(String(restored_state.equipment.get("underTop", "")) == String(original_bra.get("id", "")), "Campaign snapshot restoration should preserve Wren's equipped bra slot mapping.")
 		var campaign_duplicate_bra_count := 0
 		for inventory_item in restored_state.inventory:
 			if String(inventory_item.get("instance_id", "")) == String(original_bra.get("instance_id", "")):
