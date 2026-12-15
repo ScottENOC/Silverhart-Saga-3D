@@ -2,6 +2,7 @@ extends SceneTree
 ## A held shield is gripped by its handle, and unequipping releases the fingers.
 
 const Actor := preload("res://scripts/presentation/ara_character_actor.gd")
+const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
 
 var _actor: Node3D
 var _skeleton: Skeleton3D
@@ -45,5 +46,7 @@ func _equip() -> void:
 func _measure() -> void:
 	var mount: Node3D = _actor.equipment_attachments.get("offhand")
 	if mount != null:
-		var wrist := _skeleton.get_bone_global_pose(_skeleton.find_bone("LeftHand")).origin
+		var hand_bone := ArmRigBuilder.find_bone(_skeleton, ["LeftHand", "mixamorig:LeftHand"])
+		assert(hand_bone >= 0, "Wren skeleton has no left hand bone")
+		var wrist := _skeleton.get_bone_global_pose(hand_bone).origin
 		_wrist_distance = wrist.distance_to(mount.position)
