@@ -14,9 +14,12 @@ SILVERHART_HOME_ASSIGNMENTS = {
     "osric_fenn_human_male": ("silverhart_outlying_house_1", "outlyingSpecs[0]"),
     "greta_aldwyn_human_female": ("silverhart_outlying_house_2", "outlyingSpecs[1]"),
     "tomlin_reed_human_male": ("silverhart_outlying_house_3", "outlyingSpecs[2]"),
-    "elder_marta_wynfield_human_female": ("hollowmere_elder_marta_house", "buildHollowmere houseRegion"),
-    "mira_ashbrook_human_female": ("hollowmere_mira_ashbrook_house", "buildHollowmere miraHouseRegion"),
-    "oskar_vinn_human_male": ("hollowmere_oskar_vinn_house", "buildHollowmere oskarHouseRegion"),
+}
+
+HOLLOWMERE_HOME_ASSIGNMENTS = {
+    "elder_marta_wynfield_human_female": ("hollowmere_elder_marta_house", "houseRegion"),
+    "mira_ashbrook_human_female": ("hollowmere_mira_ashbrook_house", "miraHouseRegion"),
+    "oskar_vinn_human_male": ("hollowmere_oskar_vinn_house", "oskarHouseRegion"),
 }
 
 HOLLOWMERE_RESIDENT_SOURCES = {
@@ -56,9 +59,10 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         for resident in data["residents"]:
             character_id = resident["character_id"]
             self.assertEqual(resident["provenance"], resident_sources[character_id])
-            if character_id in SILVERHART_HOME_ASSIGNMENTS:
+            if character_id in SILVERHART_HOME_ASSIGNMENTS or character_id in HOLLOWMERE_HOME_ASSIGNMENTS:
+                assignments = SILVERHART_HOME_ASSIGNMENTS if character_id in SILVERHART_HOME_ASSIGNMENTS else HOLLOWMERE_HOME_ASSIGNMENTS
                 self.assertEqual(resident["housing_status"], "housed")
-                self.assertEqual(resident["home_id"], SILVERHART_HOME_ASSIGNMENTS[character_id][0])
+                self.assertEqual(resident["home_id"], assignments[character_id][0])
                 self.assertNotIn("household_id", resident)
                 self.assertNotIn("bed_id", resident)
                 self.assertIn("No household membership or bed is inferred", resident["note"])
@@ -73,7 +77,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             for settlement in layouts["settlements"]
             for building in settlement.get("buildings", [])
         }
-        self.assertEqual(len(SILVERHART_HOME_ASSIGNMENTS), 6)
+        self.assertEqual(len(SILVERHART_HOME_ASSIGNMENTS), 3)
         for home_id, source_suffix in SILVERHART_HOME_ASSIGNMENTS.values():
             self.assertIn(home_id, buildings)
             self.assertEqual(buildings[home_id]["kind"], "house")
@@ -102,6 +106,8 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             self.assertFalse(building["render_shell"])
             self.assertIn(f"buildHollowmere {source_name}", building["source"])
         self.assertEqual(len(buildings), 3)
+        for character_id, (home_id, source_name) in HOLLOWMERE_HOME_ASSIGNMENTS.items():
+            self.assertEqual(buildings[home_id]["source"], f"Hex-crpg/campaign2World.js:buildHollowmere {source_name}; " + buildings[home_id]["source"].split("; ", 1)[1])
 
     def test_contract_documents_future_child_and_no_fabricated_assignments(self):
         document = (ROOT / "docs/campaign2_household_residence_register.md").read_text(encoding="utf-8")
