@@ -140,7 +140,7 @@ static func attach_equipped_garments(
 			errors[garment_id] = String(layered_body_result.get("error", "Could not create cumulative garment fitting model."))
 			garment_timings_ms[garment_id] = {"geometry_build": build_ms, "layer_append": layer_append_ms, "body_rebuild": body_rebuild_ms, "failed": true}
 			continue
-		garment_timings_ms[garment_id] = {"geometry_build": build_ms, "layer_append": layer_append_ms, "body_rebuild": body_rebuild_ms, "parts": built_parts.size()}
+		garment_timings_ms[garment_id] = {"geometry_build": build_ms, "layer_append": layer_append_ms, "body_rebuild": body_rebuild_ms, "parts": built_parts.size(), "geometry_diagnostics": build_result.get("diagnostics", {})}
 		fitting_surface = layered.surface
 		anatomy_tree = layered.get("anatomy_tree", anatomy_tree)
 		body = layered_body_result.body as AraRuntimeBody
