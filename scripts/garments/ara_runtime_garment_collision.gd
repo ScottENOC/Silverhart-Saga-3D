@@ -43,7 +43,7 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 						if triangle_data.has("na"):
 							normal = (triangle_data["na"] * bary.x + triangle_data["nb"] * bary.y + triangle_data["nc"] * bary.z).normalized()
 						else:
-						normal = triangle_data["normal"]
+							normal = triangle_data["normal"]
 						if normal.length_squared() < 0.5:
 							continue
 						best_distance_squared = distance_squared
