@@ -10,6 +10,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		return _failure("Leather armour requires the wearer's live Ara body.")
 	var params := ARMOUR_PARAMS.for_appearance(appearance)
 	var parts: Array[Dictionary] = []
+	var component_timings_ms: Dictionary = {}
 	var definitions: Array[Dictionary] = [
 		{"id": "cuirass", "offset": 0.035, "required": true},
 		{"id": "shoulder_straps", "offset": 0.048, "required": false},
@@ -21,7 +22,9 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		{"id": "boots", "offset": 0.045, "required": false}
 	]
 	for definition in definitions:
+		var component_started := Time.get_ticks_usec()
 		var built := _build_component(body, definition, params)
+		component_timings_ms[String(definition.id)] = float(Time.get_ticks_usec() - component_started) / 1000.0
 		if not built.get("ok", false):
 			if bool(definition.required):
 				return _failure("Leather armour %s failed: %s" % [String(definition.id), String(built.get("error", "no fitted surface"))])
@@ -29,7 +32,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		parts.append({"region": String(definition.id), "mesh": built.mesh, "skin_at": built.skin_at})
 	if parts.is_empty():
 		return _failure("Leather armour generated no fitted components.")
-	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size()}}
+	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size(), "component_timings_ms": component_timings_ms}}
 
 
 static func _build_component(body: AraRuntimeBody, definition: Dictionary, params: Dictionary) -> Dictionary:
@@ -58,7 +61,7 @@ static func _build_component(body: AraRuntimeBody, definition: Dictionary, param
 		skin_at.append(point.z)
 	if skin_at.size() != positions.size():
 		return _failure("Shell body references do not match the generated vertex count.")
-	return {"ok": true, "mesh": mesh, "skin_at": skin_at}
+	return {"ok": true, "mesh": mesh, "skin_at": skin_at, "shell_timings_ms": result.get("timings_ms", {})}
 
 
 static func _component_covers(component_id: String, info: Dictionary, params: Dictionary) -> bool:
