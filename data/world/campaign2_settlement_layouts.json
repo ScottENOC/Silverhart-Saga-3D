@@ -17809,8 +17809,8 @@
         "q": 0,
         "r": 0
       },
-      "source_builder": "Hex-crpg/campaign2World.js:buildHollowmere",
-      "source_note": "Integration-only stable building identities for source-authored homes. Existing Hollowmere regional terrain supplies the building presentation; these records do not add duplicate building shells.",
+      "source_builder": "Hex-crpg/campaign2World.js:setupVillageScene",
+      "source_note": "Integration-only stable building identities for source-authored Hollowmere homes. The legacy source builds these carved regions inside setupVillageScene; existing Hollowmere regional terrain supplies their presentation, and these records do not add duplicate building shells.",
       "buildings": [
         {
           "id": "hollowmere_elder_marta_house",
@@ -17832,7 +17832,7 @@
             "kind": "single_room",
             "floor": "wood"
           },
-          "source": "Hex-crpg/campaign2World.js:buildHollowmere houseRegion; carveBuilding(0,-12,3,2)"
+          "source": "Hex-crpg/campaign2World.js:setupVillageScene houseRegion; carveBuilding(0,-12,3,2)"
         },
         {
           "id": "hollowmere_mira_ashbrook_house",
@@ -17854,7 +17854,7 @@
             "kind": "single_room",
             "floor": "wood"
           },
-          "source": "Hex-crpg/campaign2World.js:buildHollowmere miraHouseRegion; carveBuilding(12,9,2,2)"
+          "source": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; carveBuilding(12,9,2,2)"
         },
         {
           "id": "hollowmere_oskar_vinn_house",
@@ -17876,7 +17876,7 @@
             "kind": "single_room",
             "floor": "wood"
           },
-          "source": "Hex-crpg/campaign2World.js:buildHollowmere oskarHouseRegion; carveBuilding(-6,9,2,2)"
+          "source": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; carveBuilding(-6,9,2,2)"
         }
       ],
       "paths": [],
