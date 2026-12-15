@@ -110,6 +110,11 @@ func _run() -> void:
 	var malformed_loot_result: Dictionary = RESTORER.restore(simulation, malformed_loot_snapshot)
 	_check(not bool(malformed_loot_result.get("ok", false)), "Malformed subsystem state must be rejected.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Subsystem preflight must reject malformed state before mutating characters.")
+	var malformed_world_object_snapshot := snapshot.duplicate(true)
+	malformed_world_object_snapshot["world_objects"]["objects"]["restore_site"]["restore_chest"]["container_items"] = [{"id": "gem_blue", "instance_id": "", "quantity": 1}]
+	var malformed_world_object_result: Dictionary = RESTORER.restore(simulation, malformed_world_object_snapshot)
+	_check(not bool(malformed_world_object_result.get("ok", false)), "Malformed persistent container contents must reject the complete campaign restore.")
+	_check(simulation.get_character("player").display_name == "Original Hero", "Malformed container data must be rejected before mutating live campaign state.")
 
 	simulation.map_data.persistent_cell_overrides.clear()
 	simulation.map_data.cells[Vector2i(1, 1)] = {"elevation": 0.0, "walkable": true, "terrain_id": "grass", "movement_multiplier": 1.0}
