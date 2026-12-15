@@ -90,9 +90,9 @@ static func _surface_triangles(body) -> Array[Dictionary]:
 			for corner in range(1, face_size - 1):
 				var ib := int(body.face_verts[cursor + corner])
 				var ic := int(body.face_verts[cursor + corner + 1])
-				var a := body.p(first)
-				var b := body.p(ib)
-				var c := body.p(ic)
+				var a: Vector3 = body.p(first)
+				var b: Vector3 = body.p(ib)
+				var c: Vector3 = body.p(ic)
 				var face_normal := (b - a).cross(c - a)
 				if face_normal.length_squared() > 0.00000001:
 					output.append({
@@ -142,9 +142,9 @@ static func _nearest_body_normal(point: Vector3, bins: Dictionary) -> Vector3:
 			for dz in range(-MAX_NEIGHBOUR_CELLS, MAX_NEIGHBOUR_CELLS + 1):
 				var key := Vector3i(cell.x + dx, cell.y + dy, cell.z + dz)
 				for triangle_data in bins.get(key, []):
-					var a: Vector3 = triangle_data.a
-					var b: Vector3 = triangle_data.b
-					var c: Vector3 = triangle_data.c
+					var a: Vector3 = triangle_data["a"]
+					var b: Vector3 = triangle_data["b"]
+					var c: Vector3 = triangle_data["c"]
 					var closest := _closest_point_on_triangle(point, a, b, c)
 					var distance_squared := point.distance_squared_to(closest)
 					if distance_squared >= best_distance_squared:
