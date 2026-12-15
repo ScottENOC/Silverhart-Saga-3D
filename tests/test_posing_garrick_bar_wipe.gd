@@ -109,7 +109,6 @@ func _start() -> void:
 	var max_shoulder_distance_m := 0.0
 	var max_reach_limit_m := 0.0
 	var clamped_samples: Array[Dictionary] = []
-	var arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(skeleton, &"right")
 	var invalid_reach_frames := 0
 	var saw_valid_reach := false
 	var sample_count := 0
@@ -130,8 +129,9 @@ func _start() -> void:
 				max_shortfall_target = target_position
 			var planner_clamped := bool(result.get("planner_clamped", false))
 			var target_model: Vector3 = skeleton.global_transform.affine_inverse() * target_position
-			var shoulder_distance: float = arm_rig.shoulder.distance_to(target_model)
-			var reach_limit: float = float(arm_rig.reach_m()) * 0.985 + float(arm_rig.hand_len)
+			var frame_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(skeleton, &"right")
+			var shoulder_distance: float = frame_rig.shoulder.distance_to(target_model)
+			var reach_limit: float = float(frame_rig.reach_m()) * 0.985 + float(frame_rig.hand_len)
 			max_shoulder_distance_m = maxf(max_shoulder_distance_m, shoulder_distance)
 			max_reach_limit_m = maxf(max_reach_limit_m, reach_limit)
 			var geometric_clamped: bool = bool(result.get("geometric_clamped", false))
