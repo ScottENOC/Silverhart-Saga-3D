@@ -55,13 +55,26 @@ jobs:
       - name: Install Blender for source-mesh diagnostics
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Render Nix and Snik lower-body geometry diagnostics
         run: |
           set -euo pipefail
           mkdir -p diagnostic-review/nix diagnostic-review/snik
+          # Ubuntu's Blender GLTF importer imports numpy. Expose the distro
+          # package to Blender's embedded Python rather than relying on its
+          # private site-packages.
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          python3 -c "import numpy; print('NumPy', numpy.__version__)"
           blender --background --python tools/blender/render_nix_snik_pants_diagnostics.py -- --input art/characters/hollowmere/nix_sharpear.glb --character nix_sharpear --output-dir diagnostic-review/nix
+          test -s diagnostic-review/nix/geometry-report.json
+          for view in full_body_front full_body_side full_body_rear lower_body_front lower_body_side lower_body_rear lower_body_wireframe; do
+            test -s "diagnostic-review/nix/${view}.png"
+          done
           blender --background --python tools/blender/render_nix_snik_pants_diagnostics.py -- --input art/characters/hollowmere/snik_fangtooth.glb --character snik_fangtooth --output-dir diagnostic-review/snik
+          test -s diagnostic-review/snik/geometry-report.json
+          for view in full_body_front full_body_side full_body_rear lower_body_front lower_body_side lower_body_rear lower_body_wireframe; do
+            test -s "diagnostic-review/snik/${view}.png"
+          done
       - name: Bake every authored Hollowmere NPC starting outfit and verify production attachment
         run: |
           set -o pipefail
