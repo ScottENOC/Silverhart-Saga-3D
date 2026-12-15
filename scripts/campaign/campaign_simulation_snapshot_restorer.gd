@@ -16,6 +16,13 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var schema_result: Dictionary = SAVE_SCHEMA.validate_snapshot(data)
 	if not bool(schema_result.get("ok", false)):
 		return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
+	# Quest definitions are shipped content, not saved state. A freshly created
+	# WorldSimulation may not have had the campaign coordinator initialise its
+	# catalogue yet, so establish that catalogue before validating/restoring the
+	# saved journal.
+	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(simulation)
+	if not bool(quest_registration.get("ok", false)):
+		return {"ok": false, "reason": "quest_catalogue_registration_failed", "details": quest_registration}
 	var preflight_result := _preflight_snapshot(simulation, data)
 	if not bool(preflight_result.get("ok", false)):
 		return preflight_result
@@ -261,11 +268,15 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 		if not order is Dictionary:
 			return {"ok": false, "reason": "invalid_clothing_order"}
 
-	var journal_validation := simulation.campaign_journal.validate_dict(data["campaign_journal"])
-	if not bool(journal_validation.get("ok", false)):
-		return {"ok": false, "reason": "invalid_section", "section": "campaign_journal", "validation": journal_validation}
 	var staged_simulation := WorldSimulation.new()
-	QUEST_REGISTRY.register_definitions(staged_simulation)
+	var staged_quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(staged_simulation)
+	if not bool(staged_quest_registration.get("ok", false)):
+		staged_simulation.free()
+		return {"ok": false, "reason": "quest_catalogue_registration_failed", "details": staged_quest_registration}
+	var journal_validation := staged_simulation.campaign_journal.validate_dict(data["campaign_journal"])
+	if not bool(journal_validation.get("ok", false)):
+		staged_simulation.free()
+		return {"ok": false, "reason": "invalid_section", "section": "campaign_journal", "validation": journal_validation}
 	if not staged_simulation.campaign_journal.load_dict(data["campaign_journal"]):
 		staged_simulation.free()
 		return {"ok": false, "reason": "invalid_section", "section": "campaign_journal"}
