@@ -145,12 +145,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary = {}) -> Dictiona
 	var rz := rx * clampf(float(p.hem_depth_ratio), 0.3, 1.5)
 	var looseness := clampf(float(p.looseness), 0.0, 1.0)
 	var rows: Array = []
-	for i in range(row_count + 1):
-		var row: Array[Vector3] = []
-		var centre: Vector2 = centres[i]
-		var u := float(i) / float(row_count)
-		var flare := _profile_at(p, u)
-		var armour_deformation_value: Variant = appearance.get("armour_underlayer_deformation", {})
+	var armour_deformation_value: Variant = appearance.get("armour_underlayer_deformation", {})
 	var armour_deformation: Dictionary = armour_deformation_value if armour_deformation_value is Dictionary else {}
 	var armour_cinch_strength := clampf(float(armour_deformation.get("strength", 0.0)), 0.0, 0.18)
 	var armour_cinch_depth := clampf(float(armour_deformation.get("depth", 0.0)), 0.02, 0.30)
