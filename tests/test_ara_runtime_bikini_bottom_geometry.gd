@@ -76,15 +76,25 @@ func _run() -> void:
 	assert(result.front_grid[0].size() == 21)
 	assert(result.back_grid[0].size() == 21)
 	assert(result.gusset_grid[0].size() == 5)
+	assert(result.front_waistband_grid.size() == 3 and result.back_waistband_grid.size() == 3)
+	assert(result.front_waistband_grid[0].size() == result.front_grid[0].size())
+	assert(result.back_waistband_grid[0].size() == result.back_grid[0].size())
+	for column in range(result.front_grid[0].size()):
+		assert(result.front_waistband_grid[0][column].is_equal_approx(result.front_grid[19][column]), "front waistband must share the brief panel boundary exactly")
+		assert(result.back_waistband_grid[0][column].is_equal_approx(result.back_grid[19][column]), "back waistband must share the brief panel boundary exactly")
+		assert(result.front_waistband_grid[2][column].y > result.front_waistband_grid[0][column].y, "front elastic waistband must rise above the brief panel")
+		assert(result.back_waistband_grid[2][column].y > result.back_waistband_grid[0][column].y, "back elastic waistband must rise above the brief panel")
 	assert(result.front.face_sizes.size() == 19 * 20)
 	assert(result.back.face_sizes.size() == 19 * 20)
 	assert(result.gusset.face_sizes.size() == 14 * 4)
+	assert(result.front_waistband.face_sizes.size() == 2 * 20)
+	assert(result.back_waistband.face_sizes.size() == 2 * 20)
 	assert(result.front_trims.size() == 4, "front waist, leg and gusset-edge cords should be generated")
 	assert(result.back_trims.size() == 2, "back waist and leg cords should be generated")
 	assert(result.side_seams.size() == 2, "both side seams should be generated")
 	assert(float(result.diagnostics.side_join_max_error) < 0.001, "front and back panels must meet exactly at the existing side joins")
 	assert(result.front.positions.size() > 0 and result.back.positions.size() > 0 and result.gusset.positions.size() > 0)
-	for mesh in [result.front, result.back, result.gusset, result.front_trims[0], result.front_trims[1], result.front_trims[2], result.front_trims[3], result.back_trims[0], result.back_trims[1], result.side_seams[0], result.side_seams[1]]:
+	for mesh in [result.front, result.back, result.gusset, result.front_waistband, result.back_waistband, result.front_trims[0], result.front_trims[1], result.front_trims[2], result.front_trims[3], result.back_trims[0], result.back_trims[1], result.side_seams[0], result.side_seams[1]]:
 		for coordinate in mesh.positions:
 			assert(is_finite(coordinate), "garment mesh must not contain NaN or infinite coordinates")
 	for point in result.gusset_grid[0]:
