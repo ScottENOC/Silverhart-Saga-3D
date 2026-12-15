@@ -28,6 +28,7 @@ var _baked_garments := 0
 var _baked_mesh_parts := 0
 var _total_started_usec := 0
 var _total_actor_setup_ms := 0.0
+var _armour_fit_diagnostics: Array[Dictionary] = []
 
 
 func _initialize() -> void:
@@ -36,6 +37,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_total_started_usec = Time.get_ticks_usec()
+	root.size = Vector2i(900, 1100)
+	_setup_armour_diagnostic_stage()
 	var profiles := _read_json(NPC_PROFILES_PATH)
 	var loadouts := _read_json(STARTING_LOADOUTS_PATH)
 	if profiles.is_empty() or not profiles.get("characters", []) is Array:
@@ -70,6 +73,7 @@ func _run() -> void:
 		_fail("Starting outfit bake failures: " + "; ".join(failures))
 		return
 	var elapsed_ms := float(Time.get_ticks_usec() - _total_started_usec) / 1000.0
+	_write_armour_diagnostic_report()
 	print("HOLLOWMERE_STARTING_GARMENT_PREBAKE_OK " + JSON.stringify({
 		"characters": _baked_characters,
 		"verified_actor_setup_ms": _total_actor_setup_ms,
@@ -166,6 +170,8 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	)
 	var generation_ms := float(Time.get_ticks_usec() - generation_started) / 1000.0
 	var attachments: Dictionary = generated.get("attachments", {})
+	if character_id in ARMOURED_COMPANIONS and attachments.has("leather_armor"):
+		await _capture_armour_fit_views(actor, attachments, character_id, "fresh")
 	if attachments.is_empty():
 		# No currently supported starting garment could be baked for this actor.
 		# This is a valid partial-coverage result: keep the existing runtime path
@@ -305,6 +311,8 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 				await process_frame
 				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh_name])
 
+	if character_id in ARMOURED_COMPANIONS:
+		await _capture_armour_fit_views(actor, actor.garment_attachments, character_id, "production")
 	actor.queue_free()
 	await process_frame
 	_baked_characters += 1
@@ -323,6 +331,153 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"timings_ms": generated.get("diagnostics", {}).get("timings_ms", {})
 	}))
 	return {"ok": true, "character": character_id, "garments": garment_manifest.size(), "mesh_parts": character_mesh_parts}
+
+
+func _setup_armour_diagnostic_stage() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#252a30")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#b8c0c9")
+	environment.ambient_light_energy = 0.45
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	root.add_child(world)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-24.0, -28.0, 0.0)
+	light.light_energy = 1.2
+	light.shadow_enabled = false
+	root.add_child(light)
+
+
+func _capture_armour_fit_views(actor: AraCharacterActor, garment_attachments: Dictionary, character_id: String, stage_name: String) -> void:
+	var armour_meshes: Array[MeshInstance3D] = []
+	for garment_value in garment_attachments.values():
+		if not garment_value is Array:
+			continue
+		for mesh_value in garment_value:
+			if not mesh_value is MeshInstance3D:
+				continue
+			var mesh := mesh_value as MeshInstance3D
+			if mesh.mesh == null:
+				continue
+			mesh.visible = true
+			if String(mesh.get_meta("ara_runtime_garment", "")) == "leather_armor":
+				armour_meshes.append(mesh)
+	if armour_meshes.is_empty():
+		push_error("ARMOUR_FIT_DIAGNOSTIC_NO_ARMOUR_MESH character=%s stage=%s" % [character_id, stage_name])
+		return
+
+	var bounds := AABB()
+	var has_bounds := false
+	var body_meshes: Array[MeshInstance3D] = []
+	_collect_meshes(actor.model_root, body_meshes)
+	for mesh in body_meshes:
+		if mesh.mesh == null:
+			continue
+		var mesh_bounds: AABB = mesh.global_transform * mesh.get_aabb()
+		bounds = mesh_bounds if not has_bounds else bounds.merge(mesh_bounds)
+		has_bounds = true
+	if not has_bounds:
+		push_error("ARMOUR_FIT_DIAGNOSTIC_NO_BODY_BOUNDS character=%s stage=%s" % [character_id, stage_name])
+		return
+
+	var centre := bounds.get_center()
+	var distance := maxf(maxf(bounds.size.x, bounds.size.z), bounds.size.y) * 2.4
+	var camera := Camera3D.new()
+	camera.name = "ArmourFitDiagnosticCamera"
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = maxf(bounds.size.y * 1.08, 1.4)
+	camera.current = true
+	root.add_child(camera)
+	var output_dir := ProjectSettings.globalize_path("res://build/armour-fit-diagnostics")
+	DirAccess.make_dir_recursive_absolute(output_dir)
+
+	for view in ["front", "side", "rear"]:
+		match view:
+			"front":
+				camera.global_position = centre + Vector3(0.0, 0.0, -distance)
+			"side":
+				camera.global_position = centre + Vector3(distance, 0.0, 0.0)
+			"rear":
+				camera.global_position = centre + Vector3(0.0, 0.0, distance)
+		camera.look_at(centre, Vector3.UP)
+		for _frame in range(4):
+			await process_frame
+		var image := root.get_texture().get_image()
+		if image == null or image.is_empty():
+			push_error("ARMOUR_FIT_DIAGNOSTIC_EMPTY_RENDER character=%s stage=%s view=%s" % [character_id, stage_name, view])
+			continue
+		var filename := "%s-%s-%s.png" % [character_id, stage_name, view]
+		var save_error := image.save_png(output_dir.path_join(filename))
+		if save_error != OK:
+			push_error("ARMOUR_FIT_DIAGNOSTIC_SAVE_FAILED path=%s error=%d" % [filename, save_error])
+			continue
+		print("ARMOUR_FIT_DIAGNOSTIC_RENDER_OK character=%s stage=%s view=%s path=%s" % [character_id, stage_name, view, filename])
+
+	var vertex_count := 0
+	var triangle_count := 0
+	var degenerate_triangles := 0
+	var armour_bounds := AABB()
+	var has_armour_bounds := false
+	for mesh_instance in armour_meshes:
+		var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+		armour_bounds = mesh_bounds if not has_armour_bounds else armour_bounds.merge(mesh_bounds)
+		has_armour_bounds = true
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var arrays: Array = mesh_instance.mesh.surface_get_arrays(surface_index)
+			if arrays.size() <= Mesh.ARRAY_VERTEX or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+				continue
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			vertex_count += vertices.size()
+			var indices := PackedInt32Array()
+			if arrays.size() > Mesh.ARRAY_INDEX and arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
+				indices = arrays[Mesh.ARRAY_INDEX]
+			var triangle_indices := indices if not indices.is_empty() else PackedInt32Array()
+			if triangle_indices.is_empty():
+				for index in range(vertices.size()):
+					triangle_indices.append(index)
+			triangle_count += int(triangle_indices.size() / 3)
+			for index in range(0, triangle_indices.size() - 2, 3):
+				var a := vertices[triangle_indices[index]]
+				var b := vertices[triangle_indices[index + 1]]
+				var d := vertices[triangle_indices[index + 2]]
+				if (b - a).cross(d - a).length_squared() <= 0.0000000001:
+					degenerate_triangles += 1
+	_armour_fit_diagnostics.append({
+		"character": character_id,
+		"stage": stage_name,
+		"armour_mesh_parts": armour_meshes.size(),
+		"vertices": vertex_count,
+		"triangles": triangle_count,
+		"degenerate_triangles": degenerate_triangles,
+		"bounds": {
+			"min": [armour_bounds.position.x, armour_bounds.position.y, armour_bounds.position.z] if has_armour_bounds else [],
+			"max": [armour_bounds.end.x, armour_bounds.end.y, armour_bounds.end.z] if has_armour_bounds else []
+		},
+		"rendered_views": ["front", "side", "rear"]
+	})
+	camera.queue_free()
+	await process_frame
+
+
+func _write_armour_diagnostic_report() -> void:
+	var output_dir := ProjectSettings.globalize_path("res://build/armour-fit-diagnostics")
+	DirAccess.make_dir_recursive_absolute(output_dir)
+	var report_file := FileAccess.open(output_dir.path_join("armour-fit-diagnostics.json"), FileAccess.WRITE)
+	if report_file == null:
+		push_error("Could not write armour fit diagnostic report.")
+		return
+	report_file.store_string(JSON.stringify({"diagnostics": _armour_fit_diagnostics}, "\t") + "\n")
+	report_file.close()
+
+
+func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D:
+		output.append(node as MeshInstance3D)
+	for child in node.get_children():
+		_collect_meshes(child, output)
 
 
 func _read_json(path: String) -> Dictionary:
