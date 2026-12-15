@@ -132,7 +132,8 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 
 	var sold_clothing_stock: Variant = data.get("clothing_sold_stock", {})
 	if sold_clothing_stock is Dictionary:
-		CampaignClothingService.restore_sold_stock(sold_clothing_stock)
+		if not CampaignClothingService.restore_sold_stock(sold_clothing_stock):
+			return {"ok": false, "reason": "invalid_section", "section": "clothing_sold_stock"}
 
 	var saved_clothing_orders: Variant = data.get("clothing_orders", [])
 	simulation.clothing_orders.clear()
@@ -157,10 +158,12 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 		return {"ok": false, "reason": "invalid_section", "section": "multistory_locations"}
 	var resource_data: Variant = data.get("wilderness_resources", {})
 	if resource_data is Dictionary:
-		simulation.wilderness_resources.load_dict(resource_data)
+		if not simulation.wilderness_resources.load_dict(resource_data):
+			return {"ok": false, "reason": "invalid_section", "section": "wilderness_resources"}
 	var building_data: Variant = data.get("buildings", {})
 	if building_data is Dictionary:
-		simulation.building_registry.load_dict(building_data)
+		if not simulation.building_registry.load_dict(building_data):
+			return {"ok": false, "reason": "invalid_section", "section": "buildings"}
 	simulation.world_objects = CampaignWorldObjectState.new()
 	var world_object_data: Variant = data.get("world_objects", {})
 	if world_object_data is Dictionary and not world_object_data.is_empty():
@@ -249,6 +252,14 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 	var object_candidate := CampaignWorldObjectState.new()
 	if not data["world_objects"].is_empty() and not object_candidate.from_dict(data["world_objects"]):
 		return {"ok": false, "reason": "invalid_section", "section": "world_objects"}
+	var resource_candidate := WildernessResourceSystem.new()
+	if not resource_candidate.load_dict(data["wilderness_resources"]):
+		return {"ok": false, "reason": "invalid_section", "section": "wilderness_resources"}
+	var building_candidate := BuildingRegistry.new()
+	if not building_candidate.load_dict(data["buildings"]):
+		return {"ok": false, "reason": "invalid_section", "section": "buildings"}
+	if not CampaignClothingService.validate_sold_stock(data["clothing_sold_stock"]):
+		return {"ok": false, "reason": "invalid_section", "section": "clothing_sold_stock"}
 	for location_id_value in data["multistory_locations"]:
 		if String(location_id_value).strip_edges().is_empty() or not data["multistory_locations"][location_id_value] is Dictionary:
 			return {"ok": false, "reason": "invalid_multistory_location_record", "location_id": String(location_id_value)}
