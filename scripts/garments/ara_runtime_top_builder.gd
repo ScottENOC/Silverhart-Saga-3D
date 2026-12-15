@@ -151,6 +151,12 @@ static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictiona
 				"nearest_fallback": true
 			})
 			if ring.is_empty():
+				# Sparse endpoint topology can leave fewer than three usable
+				# vertices in the sampling slab (especially at the wrist or
+				# shoulder cap). Preserve the local measured cross-section with a
+				# bounded ellipse from the nearest arm vertices.
+				ring = _fallback_sleeve_ring(arm_points, centre, tangent, 40, 0.045 + ease_dm + (flare - 1.0) * 0.08)
+			if ring.is_empty():
 				return _failure("Could not construct sleeve ring %d/%d for side %d." % [row, ring_count, side])
 			rings.append(ring)
 		var sleeve_result := RING.loft_rings(rings, {
@@ -215,51 +221,50 @@ static func _apply_neckline_edge(ring: Array[Vector3], params: Dictionary, centr
 
 
 static func _fallback_sleeve_ring(
-\tpoints: Array[Vector3],
-\torigin: Vector3,
-\tnormal: Vector3,
-\tsamples: int = 40,
-\toffset: float = 0.045
+	points: Array[Vector3],
+	origin: Vector3,
+	normal: Vector3,
+	samples: int = 40,
+	offset: float = 0.045
 ) -> Array[Vector3]:
-\tif points.size() < 3 or normal.length_squared() < 0.000001:
-\t\treturn []
-\tvar axis := normal.normalized()
-\tvar reference := Vector3(0.0, 0.0, 1.0)
-\tif absf(reference.dot(axis)) > 0.95:
-\t\treference = Vector3.RIGHT
-\tvar u := (reference - axis * reference.dot(axis)).normalized()
-\tvar v := axis.cross(u).normalized()
-\tvar projected: Array[Dictionary] = []
-\tfor point in points:
-\t\tvar delta := point - origin
-\t\tprojected.append({
-\t\t\t"distance": absf(delta.dot(axis)),
-\t\t\t"point": Vector2(delta.dot(u), delta.dot(v))
-\t\t})
-\tprojected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-\t\treturn float(a.distance) < float(b.distance)
-\t)
-\tvar nearest_count := mini(24, projected.size())
-\tvar minimum := Vector2(INF, INF)
-\tvar maximum := Vector2(-INF, -INF)
-\tfor index in range(nearest_count):
-\t\tvar point: Vector2 = projected[index].point
-\t\tminimum = minimum.min(point)
-\t\tmaximum = maximum.max(point)
-\tif not is_finite(minimum.x) or not is_finite(maximum.x):
-\t\treturn []
-\tvar centre_2d := (minimum + maximum) * 0.5
-\t# A small lower bound prevents a nearly planar endpoint sample collapsing
-\t# into a line; the dimensions otherwise follow the measured local vertices.
-\tvar radius_u := maxf(0.018, (maximum.x - minimum.x) * 0.5)
-\tvar radius_v := maxf(0.018, (maximum.y - minimum.y) * 0.5)
-\tvar ring: Array[Vector3] = []
-\tfor index in range(maxi(8, samples)):
-\t\tvar angle := TAU * float(index) / float(maxi(8, samples))
-\t\tvar local := centre_2d + Vector2(cos(angle) * (radius_u + offset), sin(angle) * (radius_v + offset))
-\t\tring.append(origin + u * local.x + v * local.y)
-\treturn ring
-
+	if points.size() < 3 or normal.length_squared() < 0.000001:
+		return []
+	var axis := normal.normalized()
+	var reference := Vector3(0.0, 0.0, 1.0)
+	if absf(reference.dot(axis)) > 0.95:
+		reference = Vector3.RIGHT
+	var u := (reference - axis * reference.dot(axis)).normalized()
+	var v := axis.cross(u).normalized()
+	var projected: Array[Dictionary] = []
+	for point in points:
+		var delta := point - origin
+		projected.append({
+			"distance": absf(delta.dot(axis)),
+			"point": Vector2(delta.dot(u), delta.dot(v))
+		})
+	projected.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.distance) < float(b.distance)
+	)
+	var nearest_count := mini(24, projected.size())
+	var minimum := Vector2(INF, INF)
+	var maximum := Vector2(-INF, -INF)
+	for index in range(nearest_count):
+		var point: Vector2 = projected[index].point
+		minimum = minimum.min(point)
+		maximum = maximum.max(point)
+	if not is_finite(minimum.x) or not is_finite(maximum.x):
+		return []
+	var centre_2d := (minimum + maximum) * 0.5
+	# A small lower bound prevents a nearly planar endpoint sample collapsing
+	# into a line; the dimensions otherwise follow the measured local vertices.
+	var radius_u := maxf(0.018, (maximum.x - minimum.x) * 0.5)
+	var radius_v := maxf(0.018, (maximum.y - minimum.y) * 0.5)
+	var ring: Array[Vector3] = []
+	for index in range(maxi(8, samples)):
+		var angle := TAU * float(index) / float(maxi(8, samples))
+		var local_point := centre_2d + Vector2(cos(angle) * (radius_u + offset), sin(angle) * (radius_v + offset))
+		ring.append(origin + u * local_point.x + v * local_point.y)
+	return ring
 
 static func _point_along_path(path: Array[Vector3], distance: float) -> Vector3:
 	var remaining := distance
