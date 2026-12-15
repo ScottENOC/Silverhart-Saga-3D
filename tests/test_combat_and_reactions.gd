@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_test_initiative_timeline_model()
 	_test_simulation_ownership_snapshots_and_restore()
 	_test_combat_ai_decisions()
+	_test_shared_ranged_combat_rules()
 	_test_combat_resolution()
 	_test_status_effects_and_combat_debuffs()
 	_test_downed_and_death_lifecycle()
@@ -775,3 +776,53 @@ func _test_combat_ai_decisions() -> void:
 	_check(not COMBAT_AI.take_turn(turn_sim, lone_enemy, no_targets, no_targets), "An AI turn without a target should not wait for a reaction")
 	_check(not turn_sim.turn_scheduler.has_active_turn(), "An AI turn without a target should end its active turn")
 	turn_sim.free()
+
+func _test_shared_ranged_combat_rules() -> void:
+	var attacker := CharacterState.new("archer", "Archer", Vector2i.ZERO)
+	var target := CharacterState.new("target", "Target", Vector2i(4, 0))
+	attacker.equipment["weapon"] = "hunting_bow"
+	attacker.equipped_item_data["weapon"] = ItemCatalog.get_definition("hunting_bow")
+	_check(CombatRules.attack_range_for(attacker) == 16, "Hunting Bow range uses the source weapon range plus one")
+	attacker.skills["elf_bow_range"] = 1
+	_check(CombatRules.attack_range_for(attacker) == 20, "Elf bow range rank adds four hexes")
+	attacker.skills["elf_bow_range"] = 0
+
+	var sim := WorldSimulation.new()
+	for q in range(0, 5):
+		sim.map_data.add_cell(Vector2i(q, 0))
+	sim.map_data.cells[Vector2i.ZERO]["elevation"] = 1.0
+	attacker.equipment["weapon"] = "test_short_bow"
+	attacker.equipped_item_data["weapon"] = {"id": "test_short_bow", "subType": "ranged", "range": 2}
+	sim.register_character(attacker)
+	sim.register_character(target)
+	var elevated := CombatRules.validate_attack_target(sim.map_data, attacker, target)
+	_check(bool(elevated.get("ok", false)), "Higher elevation grants two additional ranged hexes")
+	sim.map_data.cells[Vector2i.ZERO]["elevation"] = 0.0
+	var level_ground := CombatRules.validate_attack_target(sim.map_data, attacker, target)
+	_check(not bool(level_ground.get("ok", false)) and String(level_ground.get("reason", "")) == "target_out_of_range", "The elevation range bonus does not apply on level ground")
+
+	attacker.equipped_item_data["weapon"]["range"] = 5
+	sim.map_data.cells[Vector2i(2, 0)]["blocks_vision"] = true
+	var blocked := CombatRules.validate_attack_target(sim.map_data, attacker, target)
+	_check(not bool(blocked.get("ok", false)) and String(blocked.get("reason", "")) == "line_of_sight_blocked", "An opaque intermediate cell blocks ranged attacks")
+	sim.free()
+
+	var authoritative := WorldSimulation.new()
+	for q in range(0, 5):
+		authoritative.map_data.add_cell(Vector2i(q, 0))
+	var shooter := CharacterState.new("shooter", "Shooter", Vector2i.ZERO)
+	var victim := CharacterState.new("victim", "Victim", Vector2i(4, 0))
+	shooter.time_points = 30.0
+	shooter.equipment["weapon"] = "hunting_bow"
+	shooter.equipped_item_data["weapon"] = ItemCatalog.get_definition("hunting_bow")
+	authoritative.register_character(shooter)
+	authoritative.register_character(victim)
+	authoritative.start_combat()
+	authoritative.turn_scheduler.current_character_id = shooter.id
+	authoritative.map_data.cells[Vector2i(2, 0)]["blocks_vision"] = true
+	var rejected := authoritative.try_attack_character(shooter.id, victim.id, {"time_point_cost": 5.0}, 13)
+	_check(not bool(rejected.get("ok", false)) and String(rejected.get("reason", "")) == "line_of_sight_blocked", "The authoritative simulation rejects attacks through blocked sight")
+	_check(is_equal_approx(shooter.time_points, 30.0), "Rejected ranged attacks do not spend TP")
+	authoritative.free()
+
+
