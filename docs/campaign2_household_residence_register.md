@@ -1,6 +1,6 @@
 # Campaign 2 Household and Residence Register
 
-**Status:** evidence-backed resident register; 25 explicit residents are classified, with six residents assigned to source-authored homes and 22 residents still needing homes. No home, household, bed or family relationship has been invented.
+**Status:** evidence-backed resident register; 28 explicit residents are classified, with six residents assigned to source-authored homes and 22 residents still needing homes. No home, household, bed or family relationship has been invented.
 
 ## Design rule
 
@@ -25,7 +25,7 @@ The source of truth is `data/campaign/campaign2_household_residences.json`.
 
 ## First evidence-backed resident pass
 
-The register now includes **28** explicitly identified residents across three source groups:
+The register now includes **28** explicitly identified residents across four source groups:
 
 - Millbrook: 12 (four named service/workplace residents and eight `home-1` through `home-8` residents).
 - Emberlode: 10 (five named service/workplace residents and five `home-1` through `home-5` residents).
