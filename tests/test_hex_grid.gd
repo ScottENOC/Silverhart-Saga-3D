@@ -8,6 +8,8 @@ func _initialize() -> void:
     _test_round_trip()
     _test_neighbors_and_distance()
     _test_flat_top_tiling_geometry()
+    _test_facing_direction_round_trip()
+    _test_movement_persists_facing_direction()
     if _failures > 0:
         push_error("%d test assertion(s) failed." % _failures)
         quit(1)
@@ -19,6 +21,36 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
     if not condition:
         _failures += 1
         push_error(message)
+
+func _test_facing_direction_round_trip() -> void:
+    for direction_index in range(HexGrid.SIDE_COUNT):
+        var axial_step: Vector2i = HexGrid.DIRECTIONS[direction_index]
+        var world_step := HexGrid.axial_to_world(axial_step, 1.0)
+        var world_vector := Vector3(world_step.x, 0.0, world_step.z)
+        _check(HexGrid.direction_index_for_step(Vector2i.ZERO, axial_step) == direction_index,
+            "Axial step should resolve to its matching facing index")
+        _check(HexGrid.direction_index_from_world_vector(world_vector) == direction_index,
+            "World-space movement should resolve to its matching facing index")
+        var yaw := HexGrid.yaw_for_direction(direction_index)
+        var facing_vector := Vector3(-sin(yaw), 0.0, -cos(yaw))
+        _check(facing_vector.normalized().dot(world_vector.normalized()) > 0.9999,
+            "Actor yaw should face the matching axial direction")
+
+
+func _test_movement_persists_facing_direction() -> void:
+    var simulation := WorldSimulation.new()
+    var character := CharacterState.new("facing_test", "Facing Test", Vector2i.ZERO)
+    simulation.register_character(character)
+    for direction_index in range(HexGrid.SIDE_COUNT):
+        var destination: Vector2i = character.axial + HexGrid.DIRECTIONS[direction_index]
+        simulation._commit_move(character, destination)
+        _check(character.facing_direction == direction_index,
+            "Committed movement should persist the direction of travel")
+    var restored := CharacterState.from_dict(character.to_dict())
+    _check(restored.facing_direction == character.facing_direction,
+        "Saved character state should restore its facing direction")
+    simulation.free()
+
 
 func _test_round_trip() -> void:
     for q in range(-8, 9):
