@@ -8,6 +8,7 @@ const DWELLING_DIALOGUE_SERVICE = preload("res://scripts/simulation/campaign_dwe
 const ABANDONED_HOUSE_DIALOGUE_SERVICE = preload("res://scripts/simulation/abandoned_house_dialogue_service.gd")
 const REYNA_RESCUE_SERVICE = preload("res://scripts/quests/reyna_rescue_service.gd")
 const HOLLOWMERE_SHAKEDOWN_DIALOGUE_SERVICE = preload("res://scripts/quests/hollowmere_shakedown_dialogue_service.gd")
+const TROLL_CONTENT = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 
 var _failures: int = 0
 
@@ -315,10 +316,10 @@ func _test_hollowmere_campaign_content() -> void:
 func _test_companion_campaign_dialogue_and_recruitment() -> void:
 	var journal := CampaignJournal.new()
 	CompanionCampaignContent.register_quest_definitions(journal)
-	var troll_registration := OrcStrongholdTrollQuestContent.register_definition(journal)
+	var troll_registration := TROLL_CONTENT.register_definition(journal)
 	_check(bool(troll_registration.get("ok", false)), "The dedicated Denning Troll quest must register alongside companion recruitment quests")
 	_check(journal.quest_definitions.size() >= 8, "All companion recruitment quests and the dedicated Grukk troll quest should be registered")
-	var grukk_definition: Dictionary = journal.quest_definitions.get(OrcStrongholdTrollQuestContent.QUEST_ID, {})
+	var grukk_definition: Dictionary = journal.quest_definitions.get(TROLL_CONTENT.QUEST_ID, {})
 	var grukk_objectives: Array = grukk_definition.get("objectives", [])
 	var has_canonical_troll_objective := false
 	for objective_value in grukk_objectives:
