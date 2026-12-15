@@ -47,7 +47,11 @@ static func direction_index_from_world_vector(world_direction: Vector3) -> int:
 static func yaw_for_direction(direction_index: int) -> float:
 	var normalized_index := posmod(direction_index, DIRECTIONS.size())
 	var step_world := axial_to_world(DIRECTIONS[normalized_index], 1.0)
-	return atan2(-step_world.x, -step_world.z)
+	return yaw_for_world_vector(step_world)
+
+
+static func yaw_for_world_vector(world_direction: Vector3) -> float:
+	return atan2(-world_direction.x, -world_direction.z)
 
 
 static func axial_to_world(hex: Vector2i, radius: float = DEFAULT_RADIUS_M, elevation: float = 0.0) -> Vector3:
