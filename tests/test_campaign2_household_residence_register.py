@@ -16,6 +16,18 @@ SILVERHART_HOME_ASSIGNMENTS = {
     "tomlin_reed_human_male": ("silverhart_outlying_house_3", "outlyingSpecs[2]"),
 }
 
+HOLLOWMERE_HOME_ASSIGNMENTS = {
+    "elder_marta_wynfield_human_female": ("hollowmere_elder_marta_house", "houseRegion"),
+    "mira_ashbrook_human_female": ("hollowmere_mira_ashbrook_house", "miraHouseRegion"),
+    "oskar_vinn_human_male": ("hollowmere_oskar_vinn_house", "oskarHouseRegion"),
+}
+
+HOLLOWMERE_RESIDENT_SOURCES = {
+    "elder_marta_wynfield_human_female": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:setupVillageScene houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
+    "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
+    "oskar_vinn_human_male": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; gameEngine.js:getNpcSchedules (home at {q:-6,r:9} overnight)",
+}
+
 
 class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
     def test_register_contains_only_explicitly_authored_residents(self):
@@ -32,6 +44,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             for npc in legacy_roster
             if npc.get("residence_evidence")
         })
+        resident_sources.update(HOLLOWMERE_RESIDENT_SOURCES)
         self.assertEqual(data["schema_version"], 1)
         self.assertEqual(data["scope"], "campaign2")
         self.assertEqual(data["policy"]["no_plausible_home_status"], "todo_build_home")
@@ -39,16 +52,17 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertFalse(data["policy"]["children_currently_authored"])
         self.assertEqual(data["households"], [])
         self.assertEqual(data["relationships"], [])
-        self.assertEqual(len(data["residents"]), 25)
+        self.assertEqual(len(data["residents"]), 28)
         resident_ids = [row["character_id"] for row in data["residents"]]
         self.assertEqual(len(resident_ids), len(set(resident_ids)))
         self.assertEqual(set(resident_ids), set(resident_sources))
         for resident in data["residents"]:
             character_id = resident["character_id"]
             self.assertEqual(resident["provenance"], resident_sources[character_id])
-            if character_id in SILVERHART_HOME_ASSIGNMENTS:
+            if character_id in SILVERHART_HOME_ASSIGNMENTS or character_id in HOLLOWMERE_HOME_ASSIGNMENTS:
+                assignments = SILVERHART_HOME_ASSIGNMENTS if character_id in SILVERHART_HOME_ASSIGNMENTS else HOLLOWMERE_HOME_ASSIGNMENTS
                 self.assertEqual(resident["housing_status"], "housed")
-                self.assertEqual(resident["home_id"], SILVERHART_HOME_ASSIGNMENTS[character_id][0])
+                self.assertEqual(resident["home_id"], assignments[character_id][0])
                 self.assertNotIn("household_id", resident)
                 self.assertNotIn("bed_id", resident)
                 self.assertIn("No household membership or bed is inferred", resident["note"])
@@ -72,6 +86,34 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
                 f"Hex-crpg/campaign2World.js:buildSilverhartPalace {source_suffix}",
             )
 
+
+    def test_hollowmere_homes_resolve_to_source_authored_house_buildings(self):
+        layouts = json.loads(SETTLEMENT_LAYOUTS_PATH.read_text(encoding="utf-8"))
+        hollowmere = next(row for row in layouts["settlements"] if row["id"] == "hollowmere")
+        self.assertEqual(hollowmere["location_id"], "hollowmere")
+        self.assertEqual(hollowmere["source_builder"], "Hex-crpg/campaign2World.js:setupVillageScene")
+        buildings = {row["id"]: row for row in hollowmere["buildings"]}
+        expected = {
+            "hollowmere_elder_marta_house": ({"q": 0, "r": -12}, {"q": 0, "r": -10}, "houseRegion"),
+            "hollowmere_mira_ashbrook_house": ({"q": 12, "r": 9}, {"q": 10, "r": 9}, "miraHouseRegion"),
+            "hollowmere_oskar_vinn_house": ({"q": -6, "r": 9}, {"q": -4, "r": 9}, "oskarHouseRegion"),
+        }
+        for building_id, (centre, door, source_name) in expected.items():
+            building = buildings[building_id]
+            self.assertEqual(building["kind"], "house")
+            self.assertEqual(building["center"], centre)
+            self.assertEqual(building["door"], door)
+            self.assertFalse(building["render_shell"])
+            self.assertIn(f"setupVillageScene {source_name}", building["source"])
+        self.assertEqual(len(buildings), 3)
+        expected_sources = {
+            "elder_marta_wynfield_human_female": "Hex-crpg/campaign2World.js:setupVillageScene houseRegion; carveBuilding(0,-12,3,2)",
+            "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; carveBuilding(12,9,2,2)",
+            "oskar_vinn_human_male": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; carveBuilding(-6,9,2,2)",
+        }
+        for character_id, (home_id, _source_name) in HOLLOWMERE_HOME_ASSIGNMENTS.items():
+            self.assertEqual(buildings[home_id]["source"], expected_sources[character_id])
+
     def test_contract_documents_future_child_and_no_fabricated_assignments(self):
         document = (ROOT / "docs/campaign2_household_residence_register.md").read_text(encoding="utf-8")
         self.assertIn('housing_status: "todo_build_home"', document)
@@ -79,7 +121,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertIn("adult", document)
         self.assertIn("child", document)
         self.assertIn("provenance", document)
-        self.assertIn("25", document)
+        self.assertIn("28", document)
         self.assertIn("currently has no authored child NPCs", document)
         self.assertIn("- No child NPCs are added.", document)
 
