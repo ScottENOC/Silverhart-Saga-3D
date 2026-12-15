@@ -7,6 +7,7 @@ head centre. Dimensions are metre-scale approximations and require visual fit
 review against the pinned male/female Ara exports before game integration.
 """
 import argparse
+import math
 import sys
 from pathlib import Path
 import bpy
@@ -29,6 +30,7 @@ def material(name, colour, metallic=0.0, roughness=0.55):
     return mat
 
 MATS = {
+    "leather": material("Strap leather", LEATHER, 0.0, 0.7),
     "steel": material("Steel", STEEL, 0.78, 0.32),
     "dark": material("Darkened steel", DARK_STEEL, 0.72, 0.38),
     "wood": material("Oak", WOOD, 0.0, 0.78),
@@ -90,19 +92,85 @@ def join_and_export(name, objects, output):
     bpy.ops.export_scene.gltf(filepath=str(output), export_format="GLB", use_selection=True)
     bpy.data.objects.remove(obj, do_unlink=True)
 
+# Shield frame, in exported glTF/Godot metres (scripts/presentation/shield_mount.gd):
+#   origin  centre of the fist, on the handle
+#   +X      along the handle
+#   +Y      up the forearm, toward the elbow
+#   +Z      out of the shield face, away from the arm
+SHIELD_BACK_Z = 0.062      # board's back face: clears the knuckles and forearm
+SHIELD_THICKNESS = 0.022
+SHIELD_CENTRE_Y = 0.09     # midway between the hand and the forearm strap
+HANDLE_HALF_LENGTH = 0.065
+HANDLE_RADIUS = 0.014      # keep in step with ShieldMount.HANDLE_RADIUS
+STRAP_Y = 0.17             # along the forearm from the grip
+ARM_CENTRE_Z = 0.022       # forearm centre line relative to the grip
+
+
+def strap(name, path, width, thickness=0.006, mat="leather"):
+    """Flat band following `path`, a list of (x, z) points, centred on y=STRAP_Y."""
+    pts = [Vector((x, 0.0, z)) for x, z in path]
+    verts = []
+    for i, p in enumerate(pts):
+        tangent = (pts[min(i+1, len(pts)-1)] - pts[max(i-1, 0)]).normalized()
+        side = Vector((-tangent.z, 0.0, tangent.x)) * (thickness / 2)
+        for offset in (side, -side):
+            for y in (STRAP_Y - width/2, STRAP_Y + width/2):
+                verts.append((p.x + offset.x, p.y + y, p.z + offset.z))
+    faces = [(0, 1, 3, 2)]
+    for i in range(len(pts) - 1):
+        a, b = i*4, (i+1)*4
+        faces += [(a, b, b+1, a+1), (a+2, a+3, b+3, b+2), (a, a+2, b+2, b), (a+1, b+1, b+3, a+3)]
+    end = (len(pts) - 1) * 4
+    faces.append((end, end+2, end+3, end+1))
+    mesh = bpy.data.meshes.new(name + "Mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(MATS[mat])
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
 def build_shield(kind, out):
     clear_scene()
     if kind == "round":
-        outline = [(0.16*__import__("math").cos(i*__import__("math").tau/48),
-                    0.16*__import__("math").sin(i*__import__("math").tau/48)) for i in range(48)]
+        outline = [(0.16*math.cos(i*math.tau/48),
+                    0.16*math.sin(i*math.tau/48)) for i in range(48)]
     elif kind == "kite":
         outline = [(-0.15,0.16),(0.15,0.16),(0.13,-0.03),(0,-0.29),(-0.13,-0.03)]
+        outline.reverse()
     else:
         outline = [(-0.15,0.17),(0.15,0.17),(0.14,-0.10),(0,-0.27),(-0.14,-0.10)]
-    shield = shield_mesh(kind + "_shield", outline)
-    boss = uv_sphere("Shield boss", (0,0,0.025), (0.055,0.055,0.025), "steel")
-    rim = cylinder("Boss ring", (0,0,0.005), 0.073, 0.012, "brass", 32)
-    join_and_export(kind + "_shield", [shield,boss,rim], out)
+        outline.reverse()
+    front_z = SHIELD_BACK_Z + SHIELD_THICKNESS
+    board = shield_mesh(kind + "_shield", [(x, y + SHIELD_CENTRE_Y) for x, y in outline], SHIELD_THICKNESS)
+    board.location.z = SHIELD_BACK_Z + SHIELD_THICKNESS / 2
+    parts = [board,
+        uv_sphere("Shield boss", (0, SHIELD_CENTRE_Y, front_z), (0.055,0.055,0.025), "steel"),
+        cylinder("Boss ring", (0, SHIELD_CENTRE_Y, front_z), 0.073, 0.008, "brass", 32),
+        cylinder("Handle", (0,0,0), HANDLE_RADIUS, HANDLE_HALF_LENGTH*2, "leather", 16, (0, math.pi/2, 0))]
+    for x in (-HANDLE_HALF_LENGTH, HANDLE_HALF_LENGTH):
+        parts.append(cylinder("Handle post", (x, 0, SHIELD_BACK_Z/2), 0.011, SHIELD_BACK_Z, "dark", 12))
+        parts.append(uv_sphere("Handle knuckle", (x, 0, 0), (HANDLE_RADIUS,)*3, "dark", 12, 8))
+        parts.append(uv_sphere("Handle rivet", (x, 0, front_z), (0.011,0.011,0.006), "brass", 12, 8))
+    # Forearm loop: fixed to the board either side, passing under the arm.
+    loop = [(0.056, SHIELD_BACK_Z)] + [
+        (0.046*math.cos(t), ARM_CENTRE_Z + 0.044*math.sin(t))
+        for t in [math.radians(10 - i*20) for i in range(11)]
+    ] + [(-0.056, SHIELD_BACK_Z)]
+    parts.append(strap("Forearm strap", loop, 0.038))
+    for x in (-0.056, 0.056):
+        parts.append(uv_sphere("Strap rivet", (x, STRAP_Y, front_z), (0.011,0.011,0.006), "brass", 12, 8))
+    # Authored Y-up above; Blender is Z-up and the glTF exporter converts back.
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in parts:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = board
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for obj in parts:
+        obj.rotation_euler.x = math.pi / 2
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    join_and_export(kind + "_shield", parts, out)
 
 def build_helmet(kind, out):
     clear_scene()
