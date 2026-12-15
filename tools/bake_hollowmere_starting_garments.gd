@@ -112,6 +112,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		return _failure("Could not configure production actor from " + model_path)
 	await process_frame
 	var configure_ms := float(Time.get_ticks_usec() - configure_started_usec) / 1000.0
+	var bake_timings_ms: Dictionary = {"actor_configure_and_import": configure_ms}
 
 	var appearances: Dictionary = {}
 	var runtime_requests: Dictionary = {}
@@ -138,8 +139,10 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		await process_frame
 		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no runtime-generated starting garments"}
 
+	var body_shape_started := Time.get_ticks_usec()
 	var body_morph_required := BODY_SHAPING._has_active_body_morph(body_variant, appearances)
 	actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, body_variant, appearances)
+	bake_timings_ms["body_shape_refresh"] = float(Time.get_ticks_usec() - body_shape_started) / 1000.0
 	if actor.body_shape_signature.is_empty() and not body_morph_required:
 		actor.body_shape_signature = PREBAKED_OUTFIT.base_body_shape_signature(body_variant)
 	if actor.body_shape_signature.is_empty():
@@ -154,9 +157,11 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		armour_appearance["fitting_layers"] = fitting_layers
 		appearances["leather_armor"] = armour_appearance
 		runtime_requests["leather_armor"] = armour_appearance
+	var signature_started := Time.get_ticks_usec()
 	var geometry_signatures: Dictionary = {}
 	for garment_id in runtime_requests:
 		geometry_signatures[garment_id] = actor._runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+	bake_timings_ms["geometry_signatures"] = float(Time.get_ticks_usec() - signature_started) / 1000.0
 
 	var generation_started := Time.get_ticks_usec()
 	var fitting_cache: Dictionary = {}
@@ -169,9 +174,12 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		{}
 	)
 	var generation_ms := float(Time.get_ticks_usec() - generation_started) / 1000.0
+	bake_timings_ms["generator_total"] = generation_ms
 	var attachments: Dictionary = generated.get("attachments", {})
 	if character_id in ARMOURED_COMPANIONS and attachments.has("leather_armor"):
+		var fresh_capture_started := Time.get_ticks_usec()
 		await _capture_armour_fit_views(actor, attachments, character_id, "fresh")
+		bake_timings_ms["fresh_armour_render_and_metrics"] = float(Time.get_ticks_usec() - fresh_capture_started) / 1000.0
 	if attachments.is_empty():
 		# No currently supported starting garment could be baked for this actor.
 		# This is a valid partial-coverage result: keep the existing runtime path
@@ -234,15 +242,19 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		actor.queue_free()
 		await process_frame
 		return _failure("Could not create output directory: " + str(directory_error))
+	var scene_pack_started := Time.get_ticks_usec()
 	var packed := PackedScene.new()
 	var pack_error := packed.pack(baked_root)
+	bake_timings_ms["scene_pack"] = float(Time.get_ticks_usec() - scene_pack_started) / 1000.0
 	baked_root.free()
 	if pack_error != OK:
 		actor.queue_free()
 		await process_frame
 		return _failure("Could not pack outfit scene: " + str(pack_error))
 	var scene_path := character_output.path_join("starting_outfit.tscn")
+	var scene_save_started := Time.get_ticks_usec()
 	var save_error := ResourceSaver.save(packed, scene_path)
+	bake_timings_ms["scene_save"] = float(Time.get_ticks_usec() - scene_save_started) / 1000.0
 	if save_error != OK:
 		actor.queue_free()
 		await process_frame
@@ -291,6 +303,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	var production_apply_started_usec := Time.get_ticks_usec()
 	actor.apply_equipment_visuals(production_equipment)
 	var production_apply_ms := float(Time.get_ticks_usec() - production_apply_started_usec) / 1000.0
+	bake_timings_ms["production_equipment_apply"] = production_apply_ms
 	var total_character_ms := float(Time.get_ticks_usec() - character_started_usec) / 1000.0
 	_total_actor_setup_ms += configure_ms + production_apply_ms
 	for garment_id in garment_manifest:
@@ -312,7 +325,9 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh_name])
 
 	if character_id in ARMOURED_COMPANIONS:
+		var production_capture_started := Time.get_ticks_usec()
 		await _capture_armour_fit_views(actor, actor.garment_attachments, character_id, "production")
+		bake_timings_ms["production_armour_render_and_metrics"] = float(Time.get_ticks_usec() - production_capture_started) / 1000.0
 	actor.queue_free()
 	await process_frame
 	_baked_characters += 1
@@ -328,7 +343,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		"configure_ms": configure_ms,
 		"production_apply_ms": production_apply_ms,
 		"total_character_ms": total_character_ms,
-		"timings_ms": generated.get("diagnostics", {}).get("timings_ms", {})
+		"timings_ms": bake_timings_ms, "generator_timings_ms": generated.get("diagnostics", {}).get("timings_ms", {})
 	}))
 	return {"ok": true, "character": character_id, "garments": garment_manifest.size(), "mesh_parts": character_mesh_parts}
 
