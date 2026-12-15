@@ -14,7 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	actor.body_shape_signature = "cache-round-trip-body"
-	var fitting_layers := {"shirt": "{\\"garment\\":\\"shirt\\",\\"fit_sliders\\":{\\"length\\":1.0}}"}
+	var fitting_layers := {"shirt": JSON.stringify({"garment": "shirt", "fit_sliders": {"length": 1.0}})}
 	var original_appearance := {
 		"material_id": "leather",
 		"colour": "#5B321C",
@@ -33,7 +33,7 @@ func _run() -> void:
 	if not _expect(original_signature != actor._runtime_garment_geometry_signature("leather_armor", changed_fit), "A geometry fit change must invalidate the armour signature."):
 		return
 	var changed_layer := original_appearance.duplicate(true)
-	changed_layer["fitting_layers"]["shirt"] = "{\\"garment\\":\\"shirt\\",\\"fit_sliders\\":{\\"length\\":0.5}}"
+	changed_layer["fitting_layers"]["shirt"] = JSON.stringify({"garment": "shirt", "fit_sliders": {"length": 0.5}})
 	if not _expect(original_signature != actor._runtime_garment_geometry_signature("leather_armor", changed_layer), "An underlying garment geometry change must invalidate the armour signature."):
 		return
 
