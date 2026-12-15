@@ -33,7 +33,6 @@ on:
       - "tests/test_ara_runtime_skin_bind_names.gd"
       - "tests/test_ara_tailor_runtime_controls.gd"
       - "tests/test_ara_female_anatomy_pigmentation.gd"
-      - "tests/test_npc_wardrobe_save_persistence.gd"
       - "scripts/simulation/world_simulation.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
