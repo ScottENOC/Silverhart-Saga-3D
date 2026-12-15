@@ -14,7 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	actor.body_shape_signature = "cache-round-trip-body"
-	var fitting_layers := {"shirt": "{\"garment\":\"shirt\",\"fit_sliders\":{\"length\":1.0}}"}
+	var fitting_layers := {"shirt": "{\\"garment\\":\\"shirt\\",\\"fit_sliders\\":{\\"length\\":1.0}}"}
 	var original_appearance := {
 		"material_id": "leather",
 		"colour": "#5B321C",
@@ -26,24 +26,35 @@ func _run() -> void:
 	recoloured_appearance["colour"] = "#17120F"
 	var original_signature := actor._runtime_garment_geometry_signature("leather_armor", original_appearance)
 	var recoloured_signature := actor._runtime_garment_geometry_signature("leather_armor", recoloured_appearance)
-	assert(original_signature == recoloured_signature, "Material-only changes must not invalidate fitted armour geometry.")
+	if not _expect(original_signature == recoloured_signature, "Material-only changes must not invalidate fitted armour geometry."):
+		return
 	var changed_fit := original_appearance.duplicate(true)
 	changed_fit["fit_sliders"]["cuirass_coverage"] = 0.95
-	assert(original_signature != actor._runtime_garment_geometry_signature("leather_armor", changed_fit), "A geometry fit change must invalidate the armour signature.")
+	if not _expect(original_signature != actor._runtime_garment_geometry_signature("leather_armor", changed_fit), "A geometry fit change must invalidate the armour signature."):
+		return
 	var changed_layer := original_appearance.duplicate(true)
-	changed_layer["fitting_layers"]["shirt"] = "{\"garment\":\"shirt\",\"fit_sliders\":{\"length\":0.5}}"
-	assert(original_signature != actor._runtime_garment_geometry_signature("leather_armor", changed_layer), "An underlying garment geometry change must invalidate the armour signature.")
+	changed_layer["fitting_layers"]["shirt"] = "{\\"garment\\":\\"shirt\\",\\"fit_sliders\\":{\\"length\\":0.5}}"
+	if not _expect(original_signature != actor._runtime_garment_geometry_signature("leather_armor", changed_layer), "An underlying garment geometry change must invalidate the armour signature."):
+		return
 
 	var body_asset := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 	var key := CACHE.make_key(body_asset, actor.body_shape_signature, original_signature)
 	var recoloured_key := CACHE.make_key(body_asset, actor.body_shape_signature, recoloured_signature)
-	assert(not key.is_empty(), "A complete player armour geometry signature must produce a cache key.")
-	assert(key == recoloured_key, "Material-only changes must reuse the same player armour geometry cache entry.")
+	if not _expect(not key.is_empty(), "A complete player armour geometry signature must produce a cache key."):
+		return
+	if not _expect(key == recoloured_key, "Material-only changes must reuse the same player armour geometry cache entry."):
+		return
 	var cache_path := CACHE.CACHE_ROOT.path_join(key + ".tscn")
 	if FileAccess.file_exists(cache_path):
-		assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path)) == OK, "Could not clear the prior test cache entry.")
+		if not _expect(DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path)) == OK, "Could not clear the prior test cache entry."):
+			return
 
+	# Global transforms are only valid after the test rig enters the SceneTree.
+	# This mirrors the production actor hierarchy and avoids silently caching
+	# identity transforms from detached test nodes.
 	var model_root := Node3D.new()
+	model_root.name = "ArmourCacheRoundTripTestRoot"
+	root.add_child(model_root)
 	var rig_root := Node3D.new()
 	model_root.add_child(rig_root)
 	var skeleton := Skeleton3D.new()
@@ -63,21 +74,47 @@ func _run() -> void:
 	fresh_armour.skeleton = fresh_armour.get_path_to(skeleton)
 	fresh_armour.transform = Transform3D(Basis.IDENTITY, Vector3(0.02, 0.03, 0.04))
 
-	assert(CACHE.save(model_root, [fresh_armour], key), "Fresh fitted armour geometry was not saved to the player cache.")
+	if not _expect(CACHE.save(model_root, [fresh_armour], key), "Fresh fitted armour geometry was not saved to the player cache."):
+		model_root.free()
+		actor.free()
+		return
 	var cached_meshes := CACHE.attach(model_root, key)
-	assert(cached_meshes.size() == 1, "Saved player armour cache did not load exactly one mesh.")
+	if not _expect(cached_meshes.size() == 1, "Saved player armour cache did not load exactly one mesh."):
+		model_root.free()
+		actor.free()
+		return
 	var cached_armour := cached_meshes[0]
-	assert(cached_armour.mesh != null and cached_armour.skin != null, "Cached armour lost its mesh or skin binding.")
+	if not _expect(cached_armour.mesh != null and cached_armour.skin != null, "Cached armour lost its mesh or skin binding."):
+		model_root.free()
+		actor.free()
+		return
 	var fresh_arrays: Array = fresh_armour.mesh.surface_get_arrays(0)
 	var cached_arrays: Array = cached_armour.mesh.surface_get_arrays(0)
-	assert(fresh_arrays[Mesh.ARRAY_VERTEX] == cached_arrays[Mesh.ARRAY_VERTEX], "Cached armour vertices differ from the fresh fitted geometry.")
-	assert(fresh_arrays[Mesh.ARRAY_INDEX] == cached_arrays[Mesh.ARRAY_INDEX], "Cached armour triangle indices differ from the fresh fitted geometry.")
-	assert(fresh_armour.transform.is_equal_approx(cached_armour.transform), "Cached armour transform differs from the fresh fitted geometry.")
+	if not _expect(fresh_arrays[Mesh.ARRAY_VERTEX] == cached_arrays[Mesh.ARRAY_VERTEX], "Cached armour vertices differ from the fresh fitted geometry."):
+		model_root.free()
+		actor.free()
+		return
+	if not _expect(fresh_arrays[Mesh.ARRAY_INDEX] == cached_arrays[Mesh.ARRAY_INDEX], "Cached armour triangle indices differ from the fresh fitted geometry."):
+		model_root.free()
+		actor.free()
+		return
+	if not _expect(fresh_armour.transform.is_equal_approx(cached_armour.transform), "Cached armour transform differs from the fresh fitted geometry."):
+		model_root.free()
+		actor.free()
+		return
 
 	print("ARA_PREBAKED_ARMOUR_CACHE_ROUND_TRIP_TEST: PASS")
 	model_root.free()
 	actor.free()
 	quit(0)
+
+
+func _expect(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("ARA_PREBAKED_ARMOUR_CACHE_ROUND_TRIP_TEST: " + message)
+	quit(1)
+	return false
 
 
 func _triangle_mesh(material_name: String) -> ArrayMesh:
