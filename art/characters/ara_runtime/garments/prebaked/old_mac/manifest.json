@@ -1,0 +1,20 @@
+{
+	"body_appearance_signature": "{\"appearance\":\"{\\\"body_variant\\\":\\\"male\\\",\\\"breasts\\\":0.0,\\\"height\\\":0.71,\\\"legs\\\":0.68,\\\"muscle\\\":0.59,\\\"proportions\\\":0.4,\\\"weight\\\":0.7}\",\"male_anatomy_size\":{\"girth\":0.997870292479418,\"length\":0.746951219512195}}",
+	"body_asset": "res://art/characters/ara_runtime/ara_player_male_body.glb",
+	"body_sha256": "9a88f5d874c9a98b1cab4aaee60677042f0ebf33aaaac56432522d4dcce15b05",
+	"body_shape_signature": "base-v1:male",
+	"character_id": "old_mac",
+	"display_name": "Old Mac",
+	"garments": {
+		"fatigue_shirt": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"garment\":\"fatigue_shirt\",\"male_support\":-1.0,\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":48.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
+			"mesh_parts": 3
+		},
+		"trousers": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\",\"male_support\":-1.0}",
+			"mesh_parts": 1
+		}
+	},
+	"generator": "AraRuntimeGarmentGenerator",
+	"schema": 1
+}

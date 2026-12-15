@@ -1,4 +1,5 @@
 {
+	"body_appearance_signature": "",
 	"body_asset": "res://art/characters/hollowmere/tomlin.glb",
 	"body_sha256": "0e46d42dce661b718db9d0ed13f93a64cb514b6bcb4b77e2edc4adefa0b65626",
 	"body_shape_signature": "base-v1:male",
@@ -6,8 +7,16 @@
 	"display_name": "Tomlin Brask",
 	"garments": {
 		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.644796544916367,\"fabric_tension\":0.502470423980835,\"front_coverage\":0.496608683884427,\"leg_cut\":0.413891958032684,\"rise\":0.433594927626473},\"garment\":\"bikini_bottom\"}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.644796544916367,\"fabric_tension\":0.502470423980835,\"front_coverage\":0.496608683884427,\"leg_cut\":0.413891958032684,\"rise\":0.433594927626473},\"garment\":\"bikini_bottom\",\"male_support\":-1.0}",
 			"mesh_parts": 11
+		},
+		"fatigue_pants": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"fatigue_pants\",\"male_support\":-1.0}",
+			"mesh_parts": 1
+		},
+		"leather_armor": {
+			"geometry_signature": "{\"armour_params\":{},\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{},\"garment\":\"leather_armor\",\"helmet_params\":{},\"male_support\":-1.0}",
+			"mesh_parts": 6
 		}
 	},
 	"generator": "AraRuntimeGarmentGenerator",

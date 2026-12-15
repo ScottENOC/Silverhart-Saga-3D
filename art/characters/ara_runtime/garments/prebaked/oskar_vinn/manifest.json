@@ -1,4 +1,5 @@
 {
+	"body_appearance_signature": "",
 	"body_asset": "res://art/characters/hollowmere/oskar_vinn.glb",
 	"body_sha256": "cf3ffa772223272852961048c59740986c906025e87ec3e3d542a74e74df284e",
 	"body_shape_signature": "base-v1:male",
@@ -6,15 +7,15 @@
 	"display_name": "Oskar Vinn",
 	"garments": {
 		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.821263947790146,\"fabric_tension\":0.665678844305537,\"front_coverage\":0.476773194864752,\"leg_cut\":0.451429699944067,\"rise\":0.53723142172081},\"garment\":\"bikini_bottom\"}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.821263947790146,\"fabric_tension\":0.665678844305537,\"front_coverage\":0.476773194864752,\"leg_cut\":0.451429699944067,\"rise\":0.53723142172081},\"garment\":\"bikini_bottom\",\"male_support\":-1.0}",
 			"mesh_parts": 11
 		},
 		"long_tunic": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"garment\":\"long_tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":70.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"garment\":\"long_tunic\",\"male_support\":-1.0,\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":70.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
 			"mesh_parts": 3
 		},
 		"trousers": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\"}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\",\"male_support\":-1.0}",
 			"mesh_parts": 1
 		}
 	},

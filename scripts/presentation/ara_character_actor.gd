@@ -30,7 +30,7 @@ var body_shape_signature: String = ""
 var _last_equipped_item_data: Dictionary = {}
 var helmet_hides_hair: bool = false
 var helmet_visible: bool = true
-const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
+const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -267,7 +267,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			for key in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "strapless"]:
 				if appearance.has(key):
 					geometry[key] = appearance[key]
-		"pants", "trousers", "shorts":
+		"pants", "trousers", "shorts", "fatigue_pants":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", { "length": 0.3 if garment_id == "shorts" else 1.0 })
 			for key in ["under_skirt", "under_skirt_top", "under_skirt_length_ratio", "under_skirt_length_cm", "under_skirt_cover_hem", "back_ruching", "elasticity", "fabric_tension"]:
 				if appearance.has(key):
@@ -312,6 +312,11 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 	if garment_id == "bra" and model_root != null:
 		shape_signature = String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", shape_signature))
 	geometry["body_shape_signature"] = shape_signature
+	# Male support changes the actual fitting surface independently of the
+	# clothing geometry sliders. Include it so prebakes cannot survive a change
+	# in briefs/trouser support settings.
+	if body_variant == "male" and model_root != null and is_instance_valid(model_root):
+		geometry["male_support"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, 0.0))
 	return JSON.stringify(geometry)
 
 
@@ -958,6 +963,15 @@ func apply_male_anatomy_size(length_scale: float, girth_scale: float) -> bool:
 	var safe_girth := clampf(girth_scale, 0.70, 1.30)
 	skeleton.set_bone_pose_scale(root_bone, base_scale * Vector3(safe_girth, safe_length, safe_girth))
 	set_meta("male_anatomy_size_scales", {"length": safe_length, "girth": safe_girth})
+	var base_appearance_signature := String(model_root.get_meta(
+		"ara_npc_body_appearance_base_signature",
+		model_root.get_meta("ara_npc_body_appearance_signature", "")
+	))
+	if not base_appearance_signature.is_empty():
+		model_root.set_meta("ara_npc_body_appearance_signature", JSON.stringify({
+			"appearance": base_appearance_signature,
+			"male_anatomy_size": {"length": safe_length, "girth": safe_girth}
+		}))
 	return true
 
 ## Attach a standalone Ara hair GLB to this character's existing skeleton.
@@ -1779,6 +1793,18 @@ func apply_npc_parameters(params: Dictionary) -> void:
 		hair_tint.to_html(false), hair_surfaces_tinted, str(params.get("hair", "short02"))
 	])
 	_apply_appearance_details(params)
+	var body_appearance_signature := {
+		"body_variant": "male" if gender == 1 else "female",
+		"height": float(params.get("height", 0.5)),
+		"muscle": float(params.get("muscle", 0.5)),
+		"weight": float(params.get("weight", 0.5)),
+		"proportions": float(params.get("proportions", 0.5)),
+		"breasts": float(params.get("breasts", 0.5)),
+		"legs": float(params.get("legs", 0.5))
+	}
+	var base_body_appearance_signature := JSON.stringify(body_appearance_signature)
+	model_root.set_meta("ara_npc_body_appearance_base_signature", base_body_appearance_signature)
+	model_root.set_meta("ara_npc_body_appearance_signature", base_body_appearance_signature)
 	refresh_portrait()
 
 

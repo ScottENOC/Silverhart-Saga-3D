@@ -3,6 +3,7 @@ extends SceneTree
 const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
 const PANTS = preload("res://scripts/garments/ara_runtime_parametric_pants_geometry.gd")
 const BODY_SURFACE = preload("res://scripts/garments/ara_runtime_body_surface_assembler.gd")
+const GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -38,6 +39,27 @@ func _run() -> void:
 	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
 	assert(is_equal_approx(float(full.diagnostics.hem_y), ankle_y + PANTS.HEM_ABOVE_ANKLE), "Full-length trousers must finish just above the ankle, not partway up the calf.")
 	assert(full.parts[0].skin_at.size() == mesh.positions.size(), "Every generated vertex must retain a skin-transfer coordinate.")
+
+	# Some short/proportionally unusual rigs have a neck landmark above the
+	# actual torso mesh. The waistband must be clamped to measured trunk bounds
+	# rather than sampling empty space based on the skeleton landmark alone.
+	var high_neck_body := _synthetic_body()
+	high_neck_body.landmarks["neck_y"] = 20.0
+	var bounded_waist := AraRuntimeParametricPantsGeometry.build(high_neck_body, {"fit_sliders": {"length": 1.0}})
+	assert(bool(bounded_waist.get("ok", false)), String(bounded_waist.get("error", "bounded waistband build failed")))
+	assert(float(bounded_waist.diagnostics.waist_y) <= float(bounded_waist.diagnostics.trunk_top_y) - 0.019, "Waistband must remain on the measured torso surface when the neck landmark overstates torso height.")
+	assert(float(bounded_waist.diagnostics.waist_y) > float(bounded_waist.diagnostics.crotch_y), "Clamping to the torso surface must preserve a valid pelvis section.")
+
+	# NPC inventories use fatigue_pants as a distinct catalog visual. It must
+	# route through the same live-body trouser geometry rather than fall back to
+	# a missing male_fatigue_pants.glb asset.
+	var fatigue_parts: Array[Dictionary] = []
+	var fatigue_result := GENERATOR.build_garment_parts(
+		body, "male", "fatigue_pants", {"fit_sliders": {"length": 1.0}}, fatigue_parts
+	)
+	assert(bool(fatigue_result.get("ok", false)), String(fatigue_result.get("error", "fatigue trouser generation failed")))
+	assert(fatigue_parts.size() == 1, "Fatigue trousers must use the connected parametric trouser mesh.")
+	assert(String(fatigue_parts[0].get("source_garment", "")) == "fatigue_pants", "Fatigue trouser mesh must retain its authored visual identity.")
 	for coordinate in mesh.positions:
 		assert(is_finite(coordinate), "Connected pants geometry must contain only finite coordinates.")
 	var split_y := float(full.diagnostics.crotch_y) + AraRuntimeParametricPantsGeometry.SEAM_DROP

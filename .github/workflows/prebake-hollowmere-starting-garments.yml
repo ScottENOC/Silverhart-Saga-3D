@@ -5,8 +5,12 @@ on:
     branches: [dev]
     paths:
       - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
       - "scripts/garments/ara_prebaked_starting_outfit.gd"
+      - "scripts/garments/ara_prebaked_wren_bra.gd"
       - "tools/bake_hollowmere_starting_garments.gd"
+      - "tools/bake_wren_standard_bra.gd"
+      - "tests/test_wren_prebaked_bra_load.gd"
       - "data/characters/hollowmere_npcs.json"
       - "data/characters/hollowmere_loadouts.json"
       - "art/characters/hollowmere/**"
@@ -24,7 +28,7 @@ concurrency:
 jobs:
   prebake:
     if: ${{ github.actor != 'github-actions[bot]' }}
-    name: Generate and verify all authored NPC starting outfits
+    name: Generate and verify NPC outfits and Wren's standard bra
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -43,22 +47,30 @@ jobs:
         run: |
           set -o pipefail
           timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
-      - name: Commit generated prebakes to the PR or manually dispatched branch
+      - name: Bake Wren's standard black bra
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=5s 900s godot --headless --path . --script res://tools/bake_wren_standard_bra.gd 2>&1 | tee wren-bra-prebake.log
+      - name: Test Wren startup, five prebaked NPCs and save/load restoration
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=5s 900s godot --headless --path . --script res://tests/test_wren_prebaked_bra_load.gd 2>&1 | tee wren-bra-load-test.log
+      - name: Commit all generated prebakes once to the PR or manually dispatched branch
         if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
-          # pull_request runs use refs/pull/<n>/merge for github.ref; always push to the PR source branch.
+          # Both bake operations finish before this single commit/push, avoiding competing writers.
           TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add art/characters/ara_runtime/garments/prebaked/
           if git diff --cached --quiet; then
-            echo "All starting-outfit prebakes are already current."
+            echo "All starting-outfit and Wren bra prebakes are already current."
           else
-            git commit -m "Prebake authored Hollowmere NPC starting outfits"
+            git commit -m "Prebake authored NPC outfits and Wren's standard bra"
             git push origin "HEAD:${TARGET_BRANCH}"
           fi
-      - name: Upload prebaked outfit scenes and diagnostics
+      - name: Upload prebake scenes and diagnostics
         if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -66,5 +78,7 @@ jobs:
           path: |
             art/characters/ara_runtime/garments/prebaked/
             hollowmere-starting-garment-prebake.log
+            wren-bra-prebake.log
+            wren-bra-load-test.log
           if-no-files-found: warn
           retention-days: 30

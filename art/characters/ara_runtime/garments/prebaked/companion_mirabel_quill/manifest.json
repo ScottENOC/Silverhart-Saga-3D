@@ -1,4 +1,5 @@
 {
+	"body_appearance_signature": "",
 	"body_asset": "res://art/characters/companions/mirabel.glb",
 	"body_sha256": "ad65b9828bd0e2a5c0ce0a09be225c6ca07741f31b22d933b5a4159c7afac8b5",
 	"body_shape_signature": "base-v1:female",
@@ -16,6 +17,10 @@
 		"long_tunic": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"long_tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":70.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
 			"mesh_parts": 3
+		},
+		"skirt": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.012,\"skirt_flare_curve\":1.2,\"skirt_flare_start\":0.25,\"skirt_hem_depth_ratio\":0.9,\"skirt_hem_width_ratio\":1.75,\"skirt_length_ratio\":0.46,\"skirt_looseness\":0.7,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.5,\"skirt_top_ease_ratio\":0.006}",
+			"mesh_parts": 2
 		}
 	},
 	"generator": "AraRuntimeGarmentGenerator",

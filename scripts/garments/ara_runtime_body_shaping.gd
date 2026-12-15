@@ -176,7 +176,8 @@ static func _clear_shape_metadata(model_root: Node3D) -> void:
 		"ara_body_shape_signature_by_garment",
 		"ara_body_shape_joint_positions",
 		"ara_body_reference_mesh",
-		"ara_body_reference_surface_indices"
+		"ara_body_reference_surface_indices",
+		"ara_body_shape_source"
 	]:
 		if model_root.has_meta(key):
 			model_root.remove_meta(key)
