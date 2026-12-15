@@ -40,6 +40,8 @@ jobs:
         run: godot --headless --editor --path . --quit
       - name: Verify prebake geometry signature matching
         run: godot --headless --path . --script res://tests/test_prebaked_starting_outfit_signature_match.gd
+      - name: Verify player armour cache round-trip and geometry identity
+        run: godot --headless --path . --script res://tests/test_ara_prebaked_armour_cache_round_trip.gd
       - name: Install virtual display and software OpenGL for armour fit diagnostics
         run: |
           sudo apt-get update
