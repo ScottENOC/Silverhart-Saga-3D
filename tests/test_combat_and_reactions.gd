@@ -779,7 +779,8 @@ func _test_combat_ai_decisions() -> void:
 
 func _test_shared_ranged_combat_rules() -> void:
 	var attacker := CharacterState.new("archer", "Archer", Vector2i.ZERO)
-	var target := CharacterState.new("target", "Target", Vector2i(4, 0))
+	var target := CharacterState.new("target", "Target", Vector2i(5, 0))
+	target.footprint_offsets.append(Vector2i(-1, 0))
 	attacker.equipment["weapon"] = "hunting_bow"
 	attacker.equipped_item_data["weapon"] = ItemCatalog.get_definition("hunting_bow")
 	_check(CombatRules.attack_range_for(attacker) == 16, "Hunting Bow range uses the source weapon range plus one")
@@ -788,7 +789,7 @@ func _test_shared_ranged_combat_rules() -> void:
 	attacker.skills["elf_bow_range"] = 0
 
 	var sim := WorldSimulation.new()
-	for q in range(0, 5):
+	for q in range(0, 6):
 		sim.map_data.add_cell(Vector2i(q, 0))
 	sim.map_data.cells[Vector2i.ZERO]["elevation"] = 1.0
 	attacker.equipment["weapon"] = "test_short_bow"
