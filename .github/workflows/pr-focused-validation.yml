@@ -119,8 +119,14 @@ jobs:
       - name: Generate shield and helmet test assets
         run: |
           export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
-          blender --background --python tools/ara/build_medieval_armor_props.py -- --output art/characters/ara_runtime/props
-          test "$(find art/characters/ara_runtime/props -name '*.glb' | wc -l)" -eq 7
+          PROP_DIR="$GITHUB_WORKSPACE/art/characters/ara_runtime/props"
+          mkdir -p "$PROP_DIR"
+          blender --background --python tools/ara/build_medieval_armor_props.py -- --output "$PROP_DIR"
+          printf 'Generated prop files:\n'
+          find "$PROP_DIR" -maxdepth 1 -type f -name '*.glb' -printf '%f\n' | sort
+          for asset in round_shield.glb kite_shield.glb heater_shield.glb nasal_helm.glb kettle_hat.glb great_helm.glb bascinet.glb; do
+            test -s "$PROP_DIR/$asset"
+          done
 
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
