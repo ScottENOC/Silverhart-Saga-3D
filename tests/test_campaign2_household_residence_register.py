@@ -106,8 +106,13 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             self.assertFalse(building["render_shell"])
             self.assertIn(f"buildHollowmere {source_name}", building["source"])
         self.assertEqual(len(buildings), 3)
-        for character_id, (home_id, source_name) in HOLLOWMERE_HOME_ASSIGNMENTS.items():
-            self.assertEqual(buildings[home_id]["source"], f"Hex-crpg/campaign2World.js:buildHollowmere {source_name}; " + buildings[home_id]["source"].split("; ", 1)[1])
+        expected_sources = {
+            "elder_marta_wynfield_human_female": "Hex-crpg/campaign2World.js:buildHollowmere houseRegion; carveBuilding(0,-12,3,2)",
+            "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:buildHollowmere miraHouseRegion; carveBuilding(12,9,2,2)",
+            "oskar_vinn_human_male": "Hex-crpg/campaign2World.js:buildHollowmere oskarHouseRegion; carveBuilding(-6,9,2,2)",
+        }
+        for character_id, (home_id, _source_name) in HOLLOWMERE_HOME_ASSIGNMENTS.items():
+            self.assertEqual(buildings[home_id]["source"], expected_sources[character_id])
 
     def test_contract_documents_future_child_and_no_fabricated_assignments(self):
         document = (ROOT / "docs/campaign2_household_residence_register.md").read_text(encoding="utf-8")
@@ -116,7 +121,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertIn("adult", document)
         self.assertIn("child", document)
         self.assertIn("provenance", document)
-        self.assertIn("25", document)
+        self.assertIn("28", document)
         self.assertIn("currently has no authored child NPCs", document)
         self.assertIn("- No child NPCs are added.", document)
 
