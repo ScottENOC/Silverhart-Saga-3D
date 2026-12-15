@@ -29,6 +29,12 @@ func _initialize() -> void:
 		_fail("Mirabel was not resolved by her canonical runtime ID.")
 		return
 
+	var aldric := CharacterState.new("runtime_aldric", "Ser Aldric Thorne", Vector2i(2, 0))
+	simulation.characters[aldric.id] = aldric
+	if TELEPORT_SERVICE.find_companion(simulation, "aldric") != aldric:
+		_fail("Aldric was not resolved by his full display name.")
+		return
+
 	if TELEPORT_SERVICE.find_companion(simulation, "dagna") != null:
 		_fail("An absent companion unexpectedly resolved.")
 		return
