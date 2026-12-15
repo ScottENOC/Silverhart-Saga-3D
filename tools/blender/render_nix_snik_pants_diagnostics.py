@@ -83,10 +83,13 @@ def main():
             hit=p.lerp(q,t); segments.append(obj.matrix_world @ hit)
         report["cross_sections"].append({"mesh":obj.name,"height_local_y":y,"intersected_edges":len(segments)})
         if segments:
-            # Curves mark the actual edge intersections in bright orange.
-            curve=bpy.data.curves.new("Slice_"+obj.name,"CURVE"); curve.dimensions="3D"; curve.bevel_depth=.006; curve.bevel_resolution=2
-            for point in segments:
-                sp=curve.splines.new("POLY"); sp.points.add(0); sp.points[0].co=(*point,1)
+            # Connect the exact-height edge intersections into a contour.
+            # This is a visual diagnostic of the actual mesh section, not a
+            # guessed horizontal ring.
+            segments.sort(key=lambda p: __import__("math").atan2((p-centre).y, (p-centre).x))
+            curve=bpy.data.curves.new("Slice_"+obj.name,"CURVE"); curve.dimensions="3D"; curve.bevel_depth=.004; curve.bevel_resolution=2
+            sp=curve.splines.new("POLY"); sp.points.add(len(segments)-1); sp.use_cyclic_u=True
+            for index,point in enumerate(segments): sp.points[index].co=(*point,1)
             ob=bpy.data.objects.new("ExactSlice_"+obj.name,curve); scene.collection.objects.link(ob)
             ob.data.materials.append(material("Exact sampling plane",(1,.15,.025,1)))
         if any(x in obj.name.lower() for x in ("pant","trouser","fatigue")):
