@@ -1,0 +1,76 @@
+name: Garrick bar-wipe GIF capture
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tests/capture_garrick_bar_wipe_gif.gd"
+      - "scripts/presentation/garrick_bar_wipe_controller.gd"
+      - "scripts/world/hollow_tankard.gd"
+      - "scripts/posing/**"
+      - "data/settlements/hollowmere/interiors/**"
+      - "art/characters/**"
+      - "art/environment/**"
+      - "project.godot"
+      - ".github/workflows/garrick-bar-wipe-gif.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: garrick-bar-wipe-gif-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Capture live Hollow Tankard bar-wipe GIF
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Install capture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg
+
+      - name: Capture 96 frames from the real campaign scene
+        run: |
+          mkdir -p artifacts
+          timeout --signal=TERM --kill-after=10s 300s xvfb-run -a godot \
+            --path . \
+            --script res://tests/capture_garrick_bar_wipe_gif.gd \
+            --rendering-method gl_compatibility \
+            --resolution 960x540
+
+      - name: Assemble review GIF
+        run: |
+          test "$(find artifacts/garrick-bar-wipe-frames -maxdepth 1 -name 'frame_*.png' | wc -l)" -eq 96
+          ffmpeg -hide_banner -loglevel warning -y \
+            -framerate 30 -i artifacts/garrick-bar-wipe-frames/frame_%04d.png \
+            -vf "fps=24,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3" \
+            -loop 0 artifacts/garrick-bar-wipe.gif
+          ls -lh artifacts/garrick-bar-wipe.gif
+
+      - name: Upload GIF and diagnostic frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: garrick-bar-wipe-review
+          path: |
+            artifacts/garrick-bar-wipe.gif
+            artifacts/garrick-bar-wipe-frames/
+          if-no-files-found: warn
+          retention-days: 14
