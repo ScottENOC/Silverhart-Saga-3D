@@ -847,6 +847,11 @@ func _test_race_and_wildcard_progression() -> void:
 	_check(int(level_two.get("rogue", 0)) == 1 and int(level_two.get("fighter", 0)) == 1, "Each class level should grant its own class-tree point")
 	_check(NPCSkillSpending._total_points(level_two) == 22, "Level-two Human Rogue/Fighter should receive two complete race-plus-class allocations")
 
+	var elf_levels: Array[String] = ["rogue", "fighter"]
+	var elf_two_levels := NPCSkillSpending._build_attributes("elf", elf_levels)
+	_check(int(elf_two_levels.get("elf", 0)) == 2, "Elf racial-tree points should be granted at every level")
+	_check(int(elf_two_levels.get("agility", 0)) == 4 and int(elf_two_levels.get("arcane", 0)) == 2, "Elf general-tree bonuses should recur alongside each selected class allocation")
+
 	var wildcard_only := CharacterState.new("wildcard_rules_test", "Wildcard Rules Test")
 	wildcard_only.attributes = {"wildcard": 1}
 	SkillProgression.initialise(wildcard_only)
@@ -925,6 +930,11 @@ func _test_character_skill_progression_and_wren_build() -> void:
 	_check(int(wren.skills.get("bow_hit", 0)) == 1, "Wren's authored build should purchase Bow Proficiency")
 	_check(int(wren.skills.get("bow_dmg", 0)) == 1, "Wren's authored build should purchase Bow Mastery")
 	_check(int(wren.npc_skill_point_budget) == 11, "Wren should receive the complete level-one Human-plus-Rogue skill-point budget")
+	_check(int(wren.npc_unspent_skill_points) == 0, "Wren's NPC allocator should spend all eleven legal level-one points where suitable skills are available")
+	var wren_spent_total := 0
+	for spent in wren.skill_spent_by_pool.values():
+		wren_spent_total += int(spent)
+	_check(wren_spent_total == int(wren.npc_skill_point_budget), "Wren's pool spending ledger should account for her complete starting skill-point budget")
 	_check(int(wren.skill_spent_by_pool.get("endurance", 0)) >= 2, "Wren should spend multiple Endurance points on Health and/or Health Regeneration")
 	_check(int(wren.skill_spent_by_pool.get("weapons", 0)) >= 1, "Wren's Bow Proficiency should be funded from the Rogue Weapons point")
 	_check(int(wren.skill_spent_by_pool.get("wildcard", 0)) >= 1, "Wren's Bow Mastery should be funded from the Human wildcard after Bow Proficiency")
