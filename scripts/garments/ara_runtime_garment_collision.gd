@@ -19,6 +19,8 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 	var corrected := 0
 	var unresolved := 0
 	var maximum_displacement := 0.0
+	var maximum_required_correction := 0.0
+	var unresolved_samples: Array[Dictionary] = []
 	for vertex_index in range(positions.size() / 3):
 		var offset := vertex_index * 3
 		var point := Vector3(positions[offset], positions[offset + 1], positions[offset + 2])
@@ -55,8 +57,18 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 		if signed_distance >= clearance:
 			continue
 		var required := clearance - signed_distance
+		maximum_required_correction = maxf(maximum_required_correction, required)
 		if required > MAX_CORRECTION:
 			unresolved += 1
+			if unresolved_samples.size() < 12:
+				unresolved_samples.append({
+					"vertex_index": vertex_index,
+					"point": [point.x, point.y, point.z],
+					"nearest_surface_point": [best_point.x, best_point.y, best_point.z],
+					"surface_normal": [best_normal.x, best_normal.y, best_normal.z],
+					"signed_distance_dm": signed_distance,
+					"required_correction_dm": required
+				})
 			required = MAX_CORRECTION
 		var displacement := best_normal * required
 		point += displacement
@@ -75,6 +87,8 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 			"vertices_corrected": corrected,
 			"unresolved_penetrations": unresolved,
 			"maximum_displacement_dm": maximum_displacement,
+			"maximum_required_correction_dm": maximum_required_correction,
+			"unresolved_samples": unresolved_samples,
 			"clearance_dm": clearance
 		}
 	}
