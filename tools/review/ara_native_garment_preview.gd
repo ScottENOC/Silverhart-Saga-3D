@@ -72,10 +72,12 @@ func _run() -> void:
 			})
 		actor.apply_equipment_visuals(state.equipped_item_data)
 
+		var lower_body_slot := "pants" if state.equipped_item_data.has("pants") else "skirt"
+		var lower_body_visuals := ["fatigue_pants", "trousers", "shorts"] if lower_body_slot == "pants" else ["skirt"]
 		for slot_visual in [
 			{"slot": "underTop", "allowed_visuals": ["bra", "bikini_top", "halter_bra_lace", "halter_bra_fishnet"]},
 			{"slot": "underBottom", "allowed_visuals": ["briefs", "bikini_bottom", "lace_briefs", "fishnet_briefs"]},
-			{"slot": "skirt", "allowed_visuals": ["skirt"]}
+			{"slot": lower_body_slot, "allowed_visuals": lower_body_visuals}
 		]:
 			var slot := String(slot_visual.slot)
 			var item: Dictionary = state.equipped_item_data.get(slot, {})
