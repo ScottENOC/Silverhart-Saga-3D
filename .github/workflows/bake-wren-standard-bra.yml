@@ -4,7 +4,6 @@ on:
   pull_request:
     branches: [dev]
     paths:
-      - "scripts/presentation/ara_character_actor.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
       - "scripts/garments/ara_prebaked_wren_bra.gd"
       - "tools/bake_wren_standard_bra.gd"

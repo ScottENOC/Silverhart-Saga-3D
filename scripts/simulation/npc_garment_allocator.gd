@@ -78,6 +78,16 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 static func _ensure_wren_standard_bra(state: CharacterState) -> bool:
 	const INSTANCE_ID := "wren_start_standard_bra"
 	const BLACK := "#29292d"
+	# A restored equipped item is already owned and equipped. Do not recreate
+	# it in inventory during the NPC legacy-garment backfill pass.
+	var equipped: Variant = state.equipped_item_data.get("underTop", {})
+	if equipped is Dictionary and String(equipped.get("instance_id", "")) == INSTANCE_ID:
+		# Repair older snapshots that may already contain a second copy of the
+		# same unique instance in inventory, while keeping the equipped record.
+		for inventory_index in range(state.inventory.size() - 1, -1, -1):
+			if String(state.inventory[inventory_index].get("instance_id", "")) == INSTANCE_ID:
+				state.inventory.remove_at(inventory_index)
+		return false
 	var item: Dictionary = {}
 	for carried_value in state.inventory:
 		if not carried_value is Dictionary:
@@ -123,9 +133,6 @@ static func _ensure_wren_standard_bra(state: CharacterState) -> bool:
 	else:
 		if not state.add_inventory_item(item):
 			return false
-	var equipped: Dictionary = state.equipped_item_data.get("underTop", {})
-	if String(equipped.get("instance_id", "")) == INSTANCE_ID:
-		return false
 	if state.equipped_item_data.has("underTop") and not state.unequip_equipment_slot("underTop"):
 		return false
 	return state.equip_inventory_item(INSTANCE_ID)
