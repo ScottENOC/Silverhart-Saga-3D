@@ -1843,7 +1843,12 @@ func _show_restore_failure(result: Dictionary) -> void:
 	notice.title = "Save could not be loaded"
 	notice.dialog_text = "This save could not be restored completely. No playable session has been started.\n\nReason: %s" % String(result.get("reason", "unknown error"))
 	add_child(notice)
-	notice.confirmfunc _restore_dynamic_campaign_actor_presentations(data: Dictionary) -> Dictionary:
+	notice.confirmed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	notice.canceled.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	notice.popup_centered()
+
+
+func _restore_dynamic_campaign_actor_presentations(data: Dictionary) -> Dictionary:
 	var character_diffs: Variant = data.get("character_diffs", {})
 	var dynamic_records: Variant = data.get("dynamic_campaign_characters", {})
 	var appearance_diffs: Variant = data.get("appearance_diffs", {})
@@ -1888,10 +1893,7 @@ func _show_restore_failure(result: Dictionary) -> void:
 		CampaignCharacterActorFactory.apply_npc_parameters(actor, merged_appearance)
 		if actor_id == "missing_child_tessa":
 			actor.scale = Vector3.ONE * 0.72
-	return {"ok": true, "created": result.get("created", [])}.merge(appearance_diffs[actor_id_variant], true)
-			CampaignCharacterActorFactory.apply_npc_parameters(actor, merged_appearance)
-			if actor_id == "missing_child_tessa":
-				actor.scale = Vector3.ONE * 0.72
+	return {"ok": true, "created": result.get("created", [])}
 
 
 func configure_world_interaction_controller(controller: Campaign2WorldInteractionController) -> void:
