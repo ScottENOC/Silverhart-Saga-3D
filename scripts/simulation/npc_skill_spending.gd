@@ -530,6 +530,6 @@ static func _check_equipment_legality(character: CharacterState) -> void:
 			missing.append(skill_id)
 	if not missing.is_empty():
 		character.npc_equipment_legality_warnings.append({"item_id": armor_id, "missing_skills": missing})
-		character.equipment.erase("armour")
+		character.unequip_equipment_slot("armour")
 	if (character.is_rider or character.tags.has("requires_riding_skill")) and int(character.skills.get("riding", 0)) <= 0:
 		character.npc_equipment_legality_warnings.append({"item_id": "mount", "missing_skills": ["riding"]})
