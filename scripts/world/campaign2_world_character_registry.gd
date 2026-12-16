@@ -1,0 +1,366 @@
+class_name Campaign2WorldCharacterRegistry
+extends RefCounted
+## Canonical world-wide index of authored character placements.
+## This owns logical population registration only. It never creates presentation
+## actors or loads 3D models; chunk and interior presenters consume CharacterState.
+
+const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const MULTISTORY_LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
+const CAMPAIGN_NPC_PLACEMENT_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
+const CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
+const MONSTER_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
+
+const SETTLEMENT_PRIORITY := 1
+const MULTISTORY_PRIORITY := 2
+const CAMPAIGN_PRIORITY := 3
+
+var placements_by_id: Dictionary = {}
+var validation_errors: Array[String] = []
+var resolved_conflicts: Array[Dictionary] = []
+
+
+func populate_simulation(simulation: WorldSimulation) -> Dictionary:
+	placements_by_id.clear()
+	validation_errors.clear()
+	resolved_conflicts.clear()
+	if simulation == null:
+		return _result(false, 0, [], [], [])
+
+	var terrain_data: Campaign2WorldTerrainData = simulation.world_cell_loader.terrain_data
+	var character_definitions: Campaign2CharacterDefinitionRegistry = CHARACTER_DEFINITION_REGISTRY_SCRIPT.new()
+	_collect_placements(terrain_data)
+
+	for error in character_definitions.validation_errors:
+		validation_errors.append(String(error))
+	if not validation_errors.is_empty():
+		return _result(false, placements_by_id.size(), [], [], [])
+
+	var starting_loadouts: Dictionary = CHARACTER_FACTORY.load_starting_loadouts()
+	var states_to_register: Array[CharacterState] = []
+	var already_present_ids: Array[String] = []
+	var position_mismatches: Array[Dictionary] = []
+
+	var character_ids: Array[String] = []
+	for character_id_variant in placements_by_id.keys():
+		character_ids.append(String(character_id_variant))
+	character_ids.sort()
+
+	for character_id in character_ids:
+		var placement: Dictionary = placements_by_id[character_id]
+		var spawn_hex: Vector2i = placement.get("position", Vector2i.ZERO)
+		var existing_state: CharacterState = simulation.get_character(character_id)
+		if existing_state != null:
+			already_present_ids.append(character_id)
+			if existing_state.axial != spawn_hex:
+				position_mismatches.append({
+					"character_id": character_id,
+					"authored_position": spawn_hex,
+					"saved_position": existing_state.axial
+				})
+			continue
+
+		var profile: Dictionary = character_definitions.get_npc_definition(character_id)
+		if profile.is_empty():
+			validation_errors.append("World character %s has a placement but no character or monster definition." % character_id)
+			continue
+		var state: CharacterState = _create_character_state(
+			character_id,
+			profile,
+			spawn_hex,
+			starting_loadouts
+		)
+		if state == null:
+			validation_errors.append("Could not create world CharacterState for %s." % character_id)
+			continue
+		states_to_register.append(state)
+
+	if not validation_errors.is_empty():
+		return _result(false, placements_by_id.size(), [], already_present_ids, position_mismatches)
+
+	# Batch restore validates occupancy for the entire world population before
+	# committing any new state. Existing saved states are deliberately retained.
+	if not states_to_register.is_empty() and not simulation.restore_character_states(states_to_register):
+		validation_errors.append("World character population batch was rejected; check duplicate occupied hexes and existing saved characters.")
+		return _result(false, placements_by_id.size(), [], already_present_ids, position_mismatches)
+
+	var registered_ids: Array[String] = []
+	for state in states_to_register:
+		registered_ids.append(state.character_id)
+	registered_ids.sort()
+	return _result(true, placements_by_id.size(), registered_ids, already_present_ids, position_mismatches)
+
+
+func get_character_ids() -> Array[String]:
+	var result: Array[String] = []
+	for character_id in placements_by_id:
+		result.append(String(character_id))
+	result.sort()
+	return result
+
+
+func get_placement(character_id: String) -> Dictionary:
+	var canonical_id := CHARACTER_DEFINITION_REGISTRY_SCRIPT.canonical_character_id(character_id)
+	return (placements_by_id.get(canonical_id, {}) as Dictionary).duplicate(true)
+
+
+func _collect_placements(terrain_data: Campaign2WorldTerrainData) -> void:
+	if terrain_data == null:
+		validation_errors.append("World character registry requires Campaign2WorldTerrainData.")
+		return
+
+	# Settlement-owned named actors use the settlement's explicit world transform.
+	for entry_variant in terrain_data.settlement_layouts:
+		if not entry_variant is Dictionary:
+			continue
+		var entry: Dictionary = entry_variant
+		var definition: Dictionary = entry.get("definition", {})
+		var layout: Dictionary = definition.get("layout", {})
+		var settlement_id := String(entry.get("id", definition.get("id", "unknown")))
+		var origin := _read_axial(entry.get("origin", Vector2i.ZERO))
+		var actors_value: Variant = layout.get("npcs", [])
+		if not actors_value is Array:
+			validation_errors.append("Settlement %s has a non-array NPC placement list." % settlement_id)
+			continue
+		for actor_value in actors_value:
+			if not actor_value is Dictionary:
+				continue
+			var actor: Dictionary = actor_value
+			var character_id := String(actor.get("id", actor.get("character_id", ""))).strip_edges()
+			if character_id.is_empty() or not actor.has("position"):
+				validation_errors.append("Settlement %s has an NPC placement missing id or position." % settlement_id)
+				continue
+			_add_placement(
+				character_id,
+				_read_axial(actor.get("position")) + origin,
+				"settlement:%s" % settlement_id,
+				SETTLEMENT_PRIORITY
+			)
+
+	# Multi-story actor positions are already authored in the global world frame.
+	var multistory_registry: Campaign2MultiStoryLocationRegistry = MULTISTORY_LOCATION_REGISTRY_SCRIPT.new()
+	for location_id in multistory_registry.location_ids():
+		var location: Dictionary = multistory_registry.get_definition(location_id)
+		for floor_value in location.get("floors", []):
+			if not floor_value is Dictionary:
+				continue
+			var floor_definition: Dictionary = floor_value
+			var floor_number := int(floor_definition.get("floor", 0))
+			for actor_value in floor_definition.get("actors", []):
+				if not actor_value is Dictionary:
+					continue
+				var actor: Dictionary = actor_value
+				var character_id := String(actor.get("character_id", actor.get("id", ""))).strip_edges()
+				if character_id.is_empty() or not actor.has("position"):
+					validation_errors.append("Multi-story location %s floor %d has an actor missing id or position." % [location_id, floor_number])
+					continue
+				_add_placement(
+					character_id,
+					_read_axial(actor.get("position")),
+					"multistory:%s:%d" % [location_id, floor_number],
+					MULTISTORY_PRIORITY
+				)
+
+	# Campaign-owned floor placements take precedence over the older exterior/
+	# settlement placement for the same stable identity.
+	var campaign_registry: Campaign2CampaignNpcPlacementRegistry = CAMPAIGN_NPC_PLACEMENT_REGISTRY_SCRIPT.new()
+	for placement_value in campaign_registry.all_placements():
+		if not placement_value is Dictionary:
+			continue
+		var placement: Dictionary = placement_value
+		var location_id := String(placement.get("location_id", "unknown"))
+		var floor_number := int(placement.get("floor", 0))
+		for actor_value in placement.get("actors", []):
+			if not actor_value is Dictionary:
+				continue
+			var actor: Dictionary = actor_value
+			var character_id := String(actor.get("character_id", actor.get("id", ""))).strip_edges()
+			if character_id.is_empty() or not actor.has("position"):
+				validation_errors.append("Campaign placement %s floor %d has an actor missing id or position." % [location_id, floor_number])
+				continue
+			_add_placement(
+				character_id,
+				_read_axial(actor.get("position")),
+				"campaign:%s:%d" % [location_id, floor_number],
+				CAMPAIGN_PRIORITY
+			)
+
+	_validate_unique_positions()
+
+
+func _add_placement(character_id: String, position: Vector2i, source: String, priority: int) -> void:
+	var canonical_id := CHARACTER_DEFINITION_REGISTRY_SCRIPT.canonical_character_id(character_id)
+	if canonical_id.is_empty():
+		validation_errors.append("World character placement from %s has an empty stable ID." % source)
+		return
+
+	if not placements_by_id.has(canonical_id):
+		placements_by_id[canonical_id] = {
+			"character_id": canonical_id,
+			"position": position,
+			"priority": priority,
+			"primary_source": source,
+			"sources": [source],
+			"alternate_positions": []
+		}
+		return
+
+	var record: Dictionary = placements_by_id[canonical_id]
+	var sources: Array = record.get("sources", [])
+	if not sources.has(source):
+		sources.append(source)
+	record["sources"] = sources
+	if record.get("position", Vector2i.ZERO) == position:
+		if priority > int(record.get("priority", 0)):
+			record["priority"] = priority
+			record["primary_source"] = source
+		placements_by_id[canonical_id] = record
+		return
+
+	var existing_priority := int(record.get("priority", 0))
+	var existing_position: Vector2i = record.get("position", Vector2i.ZERO)
+	var existing_source := String(record.get("primary_source", "unknown"))
+	if priority > existing_priority:
+		(record["alternate_positions"] as Array).append({
+			"position": existing_position,
+			"source": existing_source
+		})
+		record["position"] = position
+		record["priority"] = priority
+		record["primary_source"] = source
+		resolved_conflicts.append({
+			"character_id": canonical_id,
+			"kept_position": position,
+			"kept_source": source,
+			"superseded_position": existing_position,
+			"superseded_source": existing_source
+		})
+	elif priority < existing_priority:
+		(record["alternate_positions"] as Array).append({
+			"position": position,
+			"source": source
+		})
+		resolved_conflicts.append({
+			"character_id": canonical_id,
+			"kept_position": existing_position,
+			"kept_source": existing_source,
+			"superseded_position": position,
+			"superseded_source": source
+		})
+	else:
+		validation_errors.append(
+			"Character %s has conflicting equal-priority placements at %s (%s) and %s (%s)." %
+			[canonical_id, existing_position, existing_source, position, source]
+		)
+	placements_by_id[canonical_id] = record
+
+
+func _validate_unique_positions() -> void:
+	var owner_by_hex: Dictionary = {}
+	for character_id_variant in placements_by_id:
+		var character_id := String(character_id_variant)
+		var position: Vector2i = placements_by_id[character_id].get("position", Vector2i.ZERO)
+		var key := "%d,%d" % [position.x, position.y]
+		if owner_by_hex.has(key) and String(owner_by_hex[key]) != character_id:
+			validation_errors.append(
+				"World characters %s and %s share authored starting hex %s." %
+				[String(owner_by_hex[key]), character_id, key]
+			)
+		else:
+			owner_by_hex[key] = character_id
+
+
+func _create_character_state(
+	character_id: String,
+	profile: Dictionary,
+	spawn_hex: Vector2i,
+	base_starting_loadouts: Dictionary
+) -> CharacterState:
+	if String(profile.get("profile_kind", "character")) == "monster_npc":
+		return MONSTER_FACTORY.create_state(profile, spawn_hex)
+
+	var npc_profile := profile.duplicate(true)
+	var progression := {
+		"race": String(profile.get("race", "human")),
+		"class_levels": _duplicate_collection(profile.get("class_levels", [])),
+		"skill_picks": _duplicate_collection(profile.get("skill_picks", [])),
+		"seed": profile.get("seed", "world-character:%s" % character_id)
+	}
+	npc_profile["progression"] = progression
+	var params: Dictionary = {}
+	var params_value: Variant = profile.get("params", {})
+	if params_value is Dictionary:
+		params = params_value.duplicate(true)
+	params["gender"] = int(profile.get("gender", 0))
+	npc_profile["params"] = params
+
+	var starting_loadouts := base_starting_loadouts.duplicate(true)
+	var equipment_value: Variant = profile.get("equipment", [])
+	if equipment_value is Array and not (equipment_value as Array).is_empty():
+		starting_loadouts[character_id] = (equipment_value as Array).duplicate(true)
+
+	var state: CharacterState = CHARACTER_FACTORY.create_npc_state(
+		character_id,
+		String(profile.get("name", character_id)),
+		spawn_hex,
+		npc_profile,
+		starting_loadouts
+	)
+	if state == null:
+		return null
+
+	var appearance: Dictionary = {}
+	var appearance_value: Variant = profile.get("appearance", {})
+	if appearance_value is Dictionary:
+		appearance = appearance_value
+	var body_variant := String(appearance.get("body_variant", ""))
+	if body_variant.is_empty():
+		var gender_value := String(profile.get("gender", "")).to_lower()
+		body_variant = "female" if gender_value in ["female", "feminine", "woman", "she/her"] else "male"
+	state.gender_presentation = body_variant
+	state.side = String(profile.get("side", "neutral"))
+	state.combat_dormant = state.side == "neutral"
+	state.time_points = state.max_time_points
+	state.sync_skill_effects()
+	return state
+
+
+func _duplicate_collection(value: Variant) -> Variant:
+	if value is Array:
+		return (value as Array).duplicate(true)
+	if value is Dictionary:
+		return (value as Dictionary).duplicate(true)
+	return []
+
+
+func _read_axial(value: Variant) -> Vector2i:
+	if value is Vector2i:
+		return value
+	if value is Vector2:
+		return Vector2i(roundi(value.x), roundi(value.y))
+	if value is Dictionary:
+		return Vector2i(
+			int(value.get("q", value.get("x", 0))),
+			int(value.get("r", value.get("y", 0)))
+		)
+	if value is Array and value.size() >= 2:
+		return Vector2i(int(value[0]), int(value[1]))
+	return Vector2i.ZERO
+
+
+func _result(
+	ok: bool,
+	placement_count: int,
+	registered_ids: Array[String],
+	already_present_ids: Array[String],
+	position_mismatches: Array[Dictionary]
+) -> Dictionary:
+	return {
+		"ok": ok and validation_errors.is_empty(),
+		"placement_count": placement_count,
+		"registered_count": registered_ids.size(),
+		"registered_ids": registered_ids.duplicate(),
+		"already_present_ids": already_present_ids.duplicate(),
+		"position_mismatches": position_mismatches.duplicate(true),
+		"resolved_conflicts": resolved_conflicts.duplicate(true),
+		"errors": validation_errors.duplicate()
+	}
