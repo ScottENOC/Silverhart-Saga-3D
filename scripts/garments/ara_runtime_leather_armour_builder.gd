@@ -91,5 +91,15 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 	return false
 
 
+## Shared anatomical coverage query used by underlayer compression. The armour remains
+## fitted to the anatomical body; clothing is compressed only where an armour panel
+## actually covers that body region.
+static func covers_anatomical_point(info: Dictionary, params: Dictionary) -> bool:
+	for component_id in ["cuirass", "shoulder_straps", "belt", "pteruges", "spaulders", "bracers", "greaves", "boots"]:
+		if _component_covers(component_id, info, params):
+			return true
+	return false
+
+
 static func _failure(message: String) -> Dictionary:
 	return {"ok": false, "error": message}
