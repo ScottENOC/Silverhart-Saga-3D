@@ -74,5 +74,16 @@ func _run() -> void:
 	assert(inner_corrected.get("ok", false), String(inner_corrected.get("error", "inner-limb correction failed")))
 	assert(inner_corrected.mesh.positions[0] > -0.14, "An inner-limb layer must be corrected toward its local outward normal.")
 
+	# A correction capped at 6 mm must not hide the original penetration depth.
+	# Production outfit reports use this to distinguish true deep overlap from
+	# a local normal/orientation error before changing the correction bound.
+	var deep_mesh := {"positions": PackedFloat32Array([-0.1, 0.0, 0.0])}
+	var deep_corrected: Dictionary = COLLISION.correct_mesh(deep_mesh, body)
+	assert(deep_corrected.get("ok", false), String(deep_corrected.get("error", "deep collision diagnostic failed")))
+	assert(int(deep_corrected.diagnostics.unresolved_penetrations) == 1, "deep penetration beyond the correction cap must be reported")
+	assert(float(deep_corrected.diagnostics.maximum_required_correction_dm) > COLLISION.MAX_CORRECTION, "diagnostics must retain the uncapped required correction")
+	assert(deep_corrected.diagnostics.unresolved_samples.size() == 1, "deep penetration report must include a representative vertex and nearest surface")
+	assert(float(deep_corrected.diagnostics.unresolved_samples[0].signed_distance_dm) < 0.0, "deep penetration sample must retain its signed distance")
+
 	print("ARA_RUNTIME_GARMENT_COLLISION_OK")
 	quit(0)
