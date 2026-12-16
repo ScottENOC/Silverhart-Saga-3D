@@ -221,6 +221,10 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 			return {"ok": false, "reason": "invalid_dynamic_character_record", "character_id": character_id}
 		staged_ids[character_id] = true
 
+	var character_batch_validation := _validate_staged_character_registry(simulation, diffs, dynamic_records)
+	if not bool(character_batch_validation.get("ok", false)):
+		return character_batch_validation
+
 	var party_ids: Array = data["party_member_ids"]
 	var seen_party: Dictionary = {}
 	for member_value in party_ids:
@@ -294,4 +298,81 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 		staged_simulation.free()
 		return {"ok": false, "reason": "invalid_section", "section": "companion_campaign_runtime"}
 	staged_simulation.free()
+	return {"ok": true}
+
+
+static func _validate_staged_character_registry(simulation: WorldSimulation, diffs: Dictionary, dynamic_records: Dictionary) -> Dictionary:
+	# Character occupancy, mount links and dynamic registrations must be checked
+	# against one complete candidate registry before the live simulation is touched.
+	var staged := WorldSimulation.new()
+	for character_id_value in simulation.characters.keys():
+		var existing := simulation.get_character(String(character_id_value))
+		if existing == null:
+			staged.free()
+			return {"ok": false, "reason": "invalid_existing_character_state", "character_id": String(character_id_value)}
+		var existing_copy := CharacterState.from_dict(existing.to_dict())
+		if existing_copy == null:
+			staged.free()
+			return {"ok": false, "reason": "invalid_existing_character_state", "character_id": existing.id}
+		staged.register_character(existing_copy)
+		if staged.get_character(existing_copy.id) == null:
+			staged.free()
+			return {"ok": false, "reason": "invalid_existing_character_registry", "character_id": existing_copy.id}
+
+	var restored_states: Array[CharacterState] = []
+	var normalized_ids: Dictionary = {}
+	for saved_id_value in diffs.keys():
+		var character_id := CHARACTER_REGISTRY.canonical_character_id(String(saved_id_value))
+		if normalized_ids.has(character_id):
+			staged.free()
+			return {"ok": false, "reason": "duplicate_character_alias_state", "character_id": character_id}
+		normalized_ids[character_id] = true
+		var diff: Variant = diffs[saved_id_value]
+		if not diff is Dictionary:
+			staged.free()
+			return {"ok": false, "reason": "invalid_character_diff", "character_id": character_id}
+		var candidate: CharacterState
+		if diff.has("__full_record"):
+			if not diff["__full_record"] is Dictionary:
+				staged.free()
+				return {"ok": false, "reason": "invalid_character_record", "character_id": character_id}
+			var record: Dictionary = diff["__full_record"].duplicate(true)
+			record["id"] = character_id
+			candidate = CharacterState.from_dict(record)
+		else:
+			var existing := staged.get_character(character_id)
+			if existing == null:
+				staged.free()
+				return {"ok": false, "reason": "unknown_base_character", "character_id": character_id}
+			var merged := existing.to_dict()
+			merged.merge(diff, true)
+			candidate = CharacterState.from_dict(merged)
+		if candidate == null:
+			staged.free()
+			return {"ok": false, "reason": "invalid_character_record", "character_id": character_id}
+		candidate.id = character_id
+		restored_states.append(candidate)
+	if not staged.restore_character_states(restored_states):
+		staged.free()
+		return {"ok": false, "reason": "invalid_character_registry_batch"}
+
+	for saved_id_value in dynamic_records.keys():
+		var character_id := CHARACTER_REGISTRY.canonical_character_id(String(saved_id_value))
+		if staged.get_character(character_id) != null:
+			continue
+		var raw_record: Variant = dynamic_records[saved_id_value]
+		if not raw_record is Dictionary:
+			staged.free()
+			return {"ok": false, "reason": "invalid_dynamic_character", "character_id": character_id}
+		var dynamic_record: Dictionary = raw_record.duplicate(true)
+		dynamic_record["id"] = character_id
+		var dynamic_state := CharacterState.from_dict(dynamic_record)
+		if dynamic_state == null:
+			staged.free()
+			return {"ok": false, "reason": "invalid_dynamic_character_record", "character_id": character_id}
+		staged.register_character(dynamic_state)
+		if staged.get_character(character_id) == null:
+			staged.free()
+			return {"ok": false, "reason": "dynamic_character_registration_failed", "character_id": character_id}
+	staged.free()
 	return {"ok": true}
