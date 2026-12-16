@@ -260,7 +260,7 @@ func _start() -> void:
 
 
 func _final_forearm_pose(controller: GarrickBarWipeController, skeleton: Skeleton3D, bone_index: int) -> Transform3D:
-	var recorder := controller.pose_director.anchor_recorder
+	var recorder: SkeletonModifier3D = controller.pose_director.anchor_recorder
 	var poses: Dictionary = recorder.get("poses")
 	return poses.get(bone_index, skeleton.get_bone_global_pose(bone_index))
 
