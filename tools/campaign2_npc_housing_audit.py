@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -20,6 +21,10 @@ SETTLEMENTS_PATH = Path("data/world/campaign2_settlement_layouts.json")
 MULTISTORY_PATH = Path("data/world/campaign2_multistory_locations.json")
 CAMPAIGN_PLACEMENTS_PATH = Path("data/campaign/campaign2_named_npc_placements.json")
 RESIDENCE_REGISTER_PATH = Path("data/campaign/campaign2_household_residences.json")
+CHARACTER_PROFILES_PATH = Path("data/characters/campaign2_named_npc_profiles.json")
+HOLLOWMERE_NPC_MANIFEST_PATH = Path("data/characters/hollowmere_npcs.json")
+HOLLOWMERE_PLACEMENTS_PATH = Path("data/settlements/hollowmere/placements.gd")
+LEGACY_NPC_ROSTER_PATH = Path("data/characters/legacy_named_npcs.json")
 BED_CAPACITY = {"single": 1, "double": 2, "bunk": 2}
 STABLE_ID = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -54,6 +59,10 @@ def audit_data(
     multistory_data: dict[str, Any],
     campaign_placements_data: dict[str, Any],
     residence_data: dict[str, Any] | None = None,
+    character_profiles_data: dict[str, Any] | None = None,
+    hollowmere_npcs_data: dict[str, Any] | None = None,
+    hollowmere_start_models: set[str] | None = None,
+    legacy_roster_data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a deterministic report; only structural defects are errors."""
     errors: list[str] = []
@@ -334,6 +343,46 @@ def audit_data(
         elif vacant_home_id in assigned_home_ids:
             errors.append(f"Vacant dwelling {vacant_home_id} is also assigned to a resident.")
 
+    # Cross-check residence IDs against the actual profile and placement sources.
+    # Legacy-roster-only names are reported separately: they are not yet runtime profiles.
+    character_profiles_data = character_profiles_data or {"characters": []}
+    hollowmere_npcs_data = hollowmere_npcs_data or {"characters": []}
+    legacy_roster_data = legacy_roster_data or {"named_npcs": []}
+    hollowmere_start_models = hollowmere_start_models or set()
+    runtime_definition_ids: set[str] = set()
+    for profile in _array(character_profiles_data.get("characters", []), "named character profiles", errors):
+        profile_id = profile.get("id")
+        if _stable_id(profile_id):
+            runtime_definition_ids.add(profile_id)
+    for settlement in _array(settlements_data.get("settlements", []), "settlements", errors):
+        for npc in _array(settlement.get("npcs", []), f"settlement {settlement.get('id', '<unknown>')} npcs", errors):
+            npc_id = npc.get("id")
+            if _stable_id(npc_id):
+                runtime_definition_ids.add(npc_id)
+    hollowmere_game_ids: set[str] = set()
+    hollowmere_placed_ids: set[str] = set()
+    for character in _array(hollowmere_npcs_data.get("characters", []), "Hollowmere NPC manifest", errors):
+        game_id = character.get("game_id", character.get("id"))
+        if _stable_id(game_id):
+            hollowmere_game_ids.add(game_id)
+            if character.get("id") in hollowmere_start_models:
+                hollowmere_placed_ids.add(game_id)
+    runtime_definition_ids.update(hollowmere_game_ids)
+    legacy_roster_ids = {
+        npc.get("id")
+        for npc in _array(legacy_roster_data.get("named_npcs", []), "legacy named NPC roster", errors)
+        if _stable_id(npc.get("id")) and npc.get("residence_evidence")
+    }
+    placed_actor_ids = set().union(*(set(records) for records in actor_sources.values())) | hollowmere_placed_ids
+    resident_ids = set(residents_by_id)
+    resident_definition_count = len(resident_ids & runtime_definition_ids)
+    resident_legacy_only_count = len(resident_ids & (legacy_roster_ids - runtime_definition_ids))
+    resident_missing_definition_count = len(resident_ids - runtime_definition_ids - legacy_roster_ids)
+    resident_world_placement_count = len(resident_ids & placed_actor_ids)
+    resident_missing_world_placement_count = len(resident_ids - placed_actor_ids)
+    resident_profile_only_count = len((resident_ids & runtime_definition_ids) - placed_actor_ids)
+    resident_legacy_only_unplaced_count = len((resident_ids & legacy_roster_ids) - runtime_definition_ids - placed_actor_ids)
+
     for actor_id, bed_id in actor_bed_assignments.items():
         if bed_id not in bed_records:
             errors.append(f"Actor {actor_id} references unknown bed id {bed_id}.")
@@ -410,6 +459,13 @@ def audit_data(
             "resident_todo_home_rows": resident_todo_home_count,
             "household_definition_rows": len(household_ids),
             "vacant_dwellings_rows": len(vacant_dwellings),
+            "resident_runtime_definition_rows": resident_definition_count,
+            "resident_legacy_only_rows": resident_legacy_only_count,
+            "resident_missing_definition_rows": resident_missing_definition_count,
+            "resident_world_placement_rows": resident_world_placement_count,
+            "resident_missing_world_placement_rows": resident_missing_world_placement_count,
+            "resident_profile_only_unplaced_rows": resident_profile_only_count,
+            "resident_legacy_only_unplaced_rows": resident_legacy_only_unplaced_count,
             "authored_family_relationship_record_rows": family_relationship_record_count,
             "authored_placement_schedule_record_rows": schedule_record_count,
             "authored_bed_assignment_rows": len(actor_bed_assignments),
@@ -446,12 +502,24 @@ def audit_data(
     return report
 
 
+def read_hollowmere_start_models(root: Path) -> set[str]:
+    source = (root / HOLLOWMERE_PLACEMENTS_PATH).read_text(encoding="utf-8")
+    match = re.search(r"const\\s+CHARACTER_STARTS\\s*:=\\s*\\{([\\s\\S]*?)\\n\\}", source)
+    if match is None:
+        raise ValueError(f"Could not find CHARACTER_STARTS in {HOLLOWMERE_PLACEMENTS_PATH}")
+    return set(re.findall(r'"([^"]+)"\\s*:\\s*Vector2i\\(', match.group(1)))
+
+
 def build_report(root: Path) -> dict[str, Any]:
     return audit_data(
         read_object(root / SETTLEMENTS_PATH),
         read_object(root / MULTISTORY_PATH),
         read_object(root / CAMPAIGN_PLACEMENTS_PATH),
         read_object(root / RESIDENCE_REGISTER_PATH),
+        read_object(root / CHARACTER_PROFILES_PATH),
+        read_object(root / HOLLOWMERE_NPC_MANIFEST_PATH),
+        read_hollowmere_start_models(root),
+        read_object(root / LEGACY_NPC_ROSTER_PATH),
     )
 
 
