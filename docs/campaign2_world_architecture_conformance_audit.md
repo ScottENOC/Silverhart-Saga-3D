@@ -79,6 +79,14 @@ The canonical `old_mac_farmstead` settlement definition places Old Mac at (1,194
 
 The Dev Mode controls should distinguish “not yet authored/placed” from “not currently loaded”. Once the world population registry exists, a placed-but-unloaded companion must still be teleportable.
 
+### Local cast collisions and ad-hoc creature state
+
+Hollowmere's `CHARACTER_STARTS` assigns both Oskar Vinn and tavern patron Bram Fenwick to (3,-2). `HollowTankard._find_valid_spawn_hex()` responds by searching every currently loaded walkable map cell and selecting the nearest unoccupied one. That makes the final placement depend on spawn order and which cells happen to be materialised, rather than an authored world position. The settlement builder has a similar neighbour-search fallback in `_resolve_npc_spawn_hex()`.
+
+The world-population migration must validate unique authored occupancy before runtime. Resolve the Oskar/Bram collision in placement data with a tested free hex; do not preserve either global search fallback as a hidden placement system.
+
+Multi-story creature presentation has a separate lazy-state path in `_present_floor_creatures()`: when a creature is first presented it constructs a `CharacterState` directly and assigns a hard-coded 10 maximum health. This bypasses the shared monster state factory and the project's skill-derived progression rules. Authored creature identities and conditional encounter spawns need a shared, data-driven state factory too; creature actors must not acquire different combat stats merely because a floor was loaded.
+
 ## Streaming findings
 
 `Campaign2RegionalWorldStream` centres its presentation on the player/camera, loads nearby chunks and calls `_prune_stale_chunks()` to queue-free stale presentation nodes. This is aligned with the ADR: visual actors and terrain nodes are disposable.
