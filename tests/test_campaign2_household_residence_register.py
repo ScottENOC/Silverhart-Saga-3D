@@ -17,9 +17,9 @@ SILVERHART_HOME_ASSIGNMENTS = {
 }
 
 HOLLOWMERE_HOME_ASSIGNMENTS = {
-    "elder_marta_wynfield_human_female": ("hollowmere_elder_marta_house", "houseRegion"),
-    "mira_ashbrook_human_female": ("hollowmere_mira_ashbrook_house", "miraHouseRegion"),
-    "oskar_vinn_human_male": ("hollowmere_oskar_vinn_house", "oskarHouseRegion"),
+    "marta_wynfield": ("hollowmere_elder_marta_house", "houseRegion"),
+    "mira_ashbrook": ("hollowmere_mira_ashbrook_house", "miraHouseRegion"),
+    "oskar_vinn": ("hollowmere_oskar_vinn_house", "oskarHouseRegion"),
 }
 
 MILLBROOK_HOME_ASSIGNMENTS = {
@@ -54,9 +54,9 @@ MILLBROOK_RESIDENT_SOURCES = {
 }
 
 HOLLOWMERE_RESIDENT_SOURCES = {
-    "elder_marta_wynfield_human_female": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:setupVillageScene houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
-    "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
-    "oskar_vinn_human_male": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; gameEngine.js:getNpcSchedules (home at {q:-6,r:9} overnight)",
+    "marta_wynfield": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:setupVillageScene houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
+    "mira_ashbrook": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
+    "oskar_vinn": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; gameEngine.js:getNpcSchedules (home at {q:-6,r:9} overnight)",
 }
 
 
@@ -149,9 +149,9 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             self.assertIn(f"setupVillageScene {source_name}", building["source"])
         self.assertEqual(len(buildings), 3)
         expected_sources = {
-            "elder_marta_wynfield_human_female": "Hex-crpg/campaign2World.js:setupVillageScene houseRegion; carveBuilding(0,-12,3,2)",
-            "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; carveBuilding(12,9,2,2)",
-            "oskar_vinn_human_male": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; carveBuilding(-6,9,2,2)",
+            "marta_wynfield": "Hex-crpg/campaign2World.js:setupVillageScene houseRegion; carveBuilding(0,-12,3,2)",
+            "mira_ashbrook": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; carveBuilding(12,9,2,2)",
+            "oskar_vinn": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; carveBuilding(-6,9,2,2)",
         }
         for character_id, (home_id, _source_name) in HOLLOWMERE_HOME_ASSIGNMENTS.items():
             self.assertEqual(buildings[home_id]["source"], expected_sources[character_id])
