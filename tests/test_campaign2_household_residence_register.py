@@ -80,6 +80,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertEqual(data["schema_version"], 1)
         self.assertEqual(data["scope"], "campaign2")
         self.assertEqual(data["policy"]["no_plausible_home_status"], "todo_build_home")
+        self.assertIn("does not imply a live CharacterState", data["policy"]["housing_status_semantics"])
         self.assertTrue(data["policy"]["children_supported"])
         self.assertFalse(data["policy"]["children_currently_authored"])
         self.assertEqual({row["id"] for row in data["households"]}, set(MILLBROOK_HOUSEHOLDS))
