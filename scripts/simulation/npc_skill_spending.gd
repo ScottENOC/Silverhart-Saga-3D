@@ -318,8 +318,7 @@ static func _weapon_skill_family(character: CharacterState) -> String:
     var weapon_id := _weapon_id(character)
     if weapon_id.is_empty():
         return ""
-    var definition := ItemCatalog.get_definition(weapon_id)
-    return String(definition.get("weapon_skill_family", weapon_id))
+    return CombatRules.weapon_skill_family(weapon_id, ItemCatalog.get_definition(weapon_id))
 
 static func _has_shield(character: CharacterState) -> bool:
     var offhand := String(character.equipment.get("offhand", ""))
