@@ -80,8 +80,15 @@
         "starts_in_party": true,
         "never_voluntarily_leaves": true
       },
+      "progression": {
+        "race": "human",
+        "class_levels": ["rogue"],
+        "skill_picks": ["health", "bow_hit", "bow_dmg"],
+        "seed": "canonical-companion:wren-talbot-rogue"
+      },
       "extra_inventory": [
-        "rucksack"
+        "rucksack",
+        "sword"
       ]
     },
     {
