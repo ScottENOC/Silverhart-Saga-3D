@@ -73,8 +73,9 @@ func _make_simulation(with_troll: bool, defeat_troll: bool) -> WorldSimulation:
 	player.side = "player"
 	simulation.register_character(player)
 	simulation.restore_party_members(["player"])
-	TROLL_CONTENT.register_definition(simulation.campaign_journal)
-	simulation.campaign_journal.start_quest(TROLL_CONTENT.QUEST_ID)
+	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(quest_registration.get("ok", false)), "The source campaign must initialise the full quest catalogue before creating a save.")
+	_check(bool(simulation.campaign_journal.start_quest(TROLL_CONTENT.QUEST_ID).get("ok", false)), "The Denning Troll quest must start from its registered campaign definition.")
 	if with_troll:
 		var registry := MONSTER_REGISTRY.new()
 		var profile: Dictionary = registry.get_npc_definition(TROLL_CONTENT.TROLL_ID)
@@ -147,19 +148,16 @@ func _restore_snapshot(snapshot: Dictionary) -> WorldSimulation:
 	var player := CharacterState.new("player", "Player", Vector2i(435, 20))
 	player.side = "player"
 	restored.register_character(player)
-	# The production CampaignCoordinator registers every quest definition before
-	# applying a save. Mirror that order so CampaignJournal.load_dict can safely
-	# restore authored quest state rather than discarding unknown definitions.
-	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(restored)
-	_check(bool(quest_registration.get("ok", false)), "The campaign quest catalogue must register before save restoration.")
+	# Deliberately do not register quest definitions on the destination simulation:
+	# the snapshot restorer must initialise the canonical shipped catalogue itself.
+	var result: Dictionary = SNAPSHOT_RESTORER.restore(restored, loaded_snapshot)
+	_check(bool(result.get("ok", false)), "A fresh simulation must restore the complete campaign snapshot: %s" % result)
 	var troll_definition: Dictionary = restored.campaign_journal.quest_definitions.get(TROLL_CONTENT.QUEST_ID, {})
 	var troll_objective_ids: Array[String] = []
 	for objective_value in troll_definition.get("objectives", []):
 		if objective_value is Dictionary:
 			troll_objective_ids.append(String(objective_value.get("id", "")))
-	_check(troll_objective_ids.has("kill_denning_troll") and not troll_objective_ids.has("troll_slain"), "The dedicated Denning Troll quest definition must own its canonical kill objective; companion registration must not shadow it.")
-	var result: Dictionary = SNAPSHOT_RESTORER.restore(restored, loaded_snapshot)
-	_check(bool(result.get("ok", false)), "The complete campaign snapshot must restore: %s" % result)
+	_check(troll_objective_ids.has("kill_denning_troll") and not troll_objective_ids.has("troll_slain"), "Restoration must initialise the canonical Denning Troll definition without allowing companion content to shadow its objective.")
 	save_manager.call("delete_slot", "test_slot", true)
 	save_manager.free()
 	return restored
