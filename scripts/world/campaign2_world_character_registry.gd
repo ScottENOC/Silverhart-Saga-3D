@@ -317,15 +317,9 @@ func _create_character_state(
 	if state == null:
 		return null
 
-	var appearance: Dictionary = {}
-	var appearance_value: Variant = profile.get("appearance", {})
-	if appearance_value is Dictionary:
-		appearance = appearance_value
-	var body_variant := String(appearance.get("body_variant", ""))
-	if body_variant.is_empty():
-		body_variant = "female" if gender_code == 0 else "male"
-	state.gender_presentation = body_variant
-	state.side = String(profile.get("side", "neutral"))
+	var authored_side := String(profile.get("side", "")).strip_edges()
+	if not authored_side.is_empty():
+		state.side = authored_side
 	state.combat_dormant = state.side == "neutral"
 	state.time_points = state.max_time_points
 	state.sync_skill_effects()
