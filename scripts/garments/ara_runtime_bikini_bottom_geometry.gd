@@ -204,15 +204,10 @@ static func _build_waistband_grid(radial_caster: AraRuntimeRadialCaster, lower_e
 				continue
 			var outward := _radial_outward(point, origin_z)
 			var target_y: float = point.y + 0.10 * float(fraction)
-			# Cast from the torso centre plane, not origin_z (the pattern's
-			# legacy radial reference is offset half a decimetre toward the back).
-			# Measure the existing panel's clearance at its lower edge, then carry
-			# that clearance up the body. Re-snapping the upper row to a fixed 3 mm
-			# offset collapses any drape allowance at the waist and creates a
-			# triangular rear wedge between the two rows.
-			var body_centre_z: float = origin_z + 0.5
-			var lower_hit := radial_caster.hit(Vector3(0.0, point.y, body_centre_z), outward)
-			var target_hit := radial_caster.hit(Vector3(0.0, target_y, body_centre_z), outward)
+			# Use the same offset radial origin as the source pattern and drape
+			# solver. The lower-edge clearance is carried upward along the body.
+			var lower_hit := radial_caster.hit(Vector3(0.0, point.y, origin_z), outward)
+			var target_hit := radial_caster.hit(Vector3(0.0, target_y, origin_z), outward)
 			if lower_hit.is_empty() or target_hit.is_empty():
 				# Retain a finite continuous strip if an unusual body has a missing
 				# ray sample. Normal production bodies should resolve every sample.
@@ -333,11 +328,10 @@ static func _drape(grid: Array, origin_z: float, tension: float) -> Array:
 		var arc_row: Array[float] = [0.0]
 		for j in range(columns):
 			var point: Vector3 = grid[i][j]
-			# Match _radial_outward(): origin_z is the legacy pattern reference,
-			# offset 0.5 dm behind the actual torso centreline. Measuring drape
-			# around that legacy point skews rear/side radii and creates a wedge.
-			var body_centre_z: float = origin_z + 0.5
-			var radial := Vector2(point.x, point.z - body_centre_z)
+			# Keep the native port on the source generator's radial reference:
+			# the pattern rays and the TypeScript drape solver both use origin_z
+			# (torso_z - 0.5 dm), not the torso centreline.
+			var radial := Vector2(point.x, point.z - origin_z)
 			depth_row.append(radial.length())
 			unit_row.append(radial.normalized() if radial.length_squared() > 1.0e-12 else Vector2(0, 1))
 			if j > 0:
@@ -378,8 +372,7 @@ static func _drape(grid: Array, origin_z: float, tension: float) -> Array:
 			var weight := _smoothstep(clampf(float(edge) / 3.0, 0.0, 1.0))
 			var radius: float = float(depth[i][j]) + (maxf(float(depth[i][j]), float(closed[i][j])) - float(depth[i][j])) * weight
 			var direction: Vector2 = unit[i][j]
-			var body_centre_z: float = origin_z + 0.5
-			row.append(Vector3(direction.x * radius, grid[i][j].y, body_centre_z + direction.y * radius))
+			row.append(Vector3(direction.x * radius, grid[i][j].y, origin_z + direction.y * radius))
 		output.append(row)
 	return output
 
@@ -515,11 +508,9 @@ static func _make_phi(theta: float) -> Array[float]:
 
 
 static func _radial_outward(point: Vector3, origin_z: float) -> Vector3:
-	# origin_z is the pattern's legacy radial reference (torso_z - 0.5),
-	# not the body's centreline. Recover torso_z before choosing the outward
-	# direction so rear points (negative Z) project toward negative Z.
-	var body_centre_z: float = origin_z + 0.5
-	var radial := Vector3(point.x, 0.0, point.z - body_centre_z)
+	# Match the source TypeScript radial reference used by panel casting
+	# and drape: origin_z is torso_z - 0.5 dm.
+	var radial := Vector3(point.x, 0.0, point.z - origin_z)
 	return radial.normalized() if radial.length_squared() > 1.0e-12 else Vector3.FORWARD
 
 
