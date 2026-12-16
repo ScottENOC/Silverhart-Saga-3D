@@ -298,7 +298,8 @@ func _create_character_state(
 	var params_value: Variant = profile.get("params", {})
 	if params_value is Dictionary:
 		params = params_value.duplicate(true)
-	params["gender"] = int(profile.get("gender", 0))
+	var gender_code := _gender_code(profile.get("gender", 0))
+	params["gender"] = gender_code
 	npc_profile["params"] = params
 
 	var starting_loadouts := base_starting_loadouts.duplicate(true)
@@ -322,14 +323,23 @@ func _create_character_state(
 		appearance = appearance_value
 	var body_variant := String(appearance.get("body_variant", ""))
 	if body_variant.is_empty():
-		var gender_value := String(profile.get("gender", "")).to_lower()
-		body_variant = "female" if gender_value in ["female", "feminine", "woman", "she/her"] else "male"
+		body_variant = "female" if gender_code == 0 else "male"
+	state.gender = gender_code
 	state.gender_presentation = body_variant
 	state.side = String(profile.get("side", "neutral"))
 	state.combat_dormant = state.side == "neutral"
 	state.time_points = state.max_time_points
 	state.sync_skill_effects()
 	return state
+
+
+func _gender_code(value: Variant) -> int:
+	if value is int or value is float:
+		return clampi(int(value), 0, 1)
+	var normalized := String(value).strip_edges().to_lower()
+	if normalized in ["male", "masculine", "man", "he/him"]:
+		return 1
+	return 0
 
 
 func _duplicate_collection(value: Variant) -> Variant:
