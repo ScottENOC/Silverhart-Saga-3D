@@ -873,6 +873,8 @@ func _test_character_skill_progression_and_wren_build() -> void:
 	_check(int(wren.skills.get("health", 0)) >= 1, "Wren's authored build should purchase Health")
 	_check(int(wren.skills.get("bow_hit", 0)) == 1, "Wren's authored build should purchase Bow Proficiency")
 	_check(int(wren.skills.get("bow_dmg", 0)) == 1, "Wren's authored build should purchase Bow Mastery")
+	_check(String(wren.equipment.get("armor", "")) == "light_armor", "Wren should start in light armour so her Rogue skill budget can fund her authored bow build")
+	_check(int(wren.skills.get("medium_armor_training", 0)) == 0, "Wren should not spend her wildcard point on medium armour training")
 	_check(wren.max_health >= 110, "Wren's Health skill should raise her maximum HP above the baseline")
 	_check(String(wren.equipment.get("weapon", "")) == "hunting_bow", "Wren should start with her hunting bow equipped")
 	var has_reserve_sword := false
