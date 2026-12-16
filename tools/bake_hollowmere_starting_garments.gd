@@ -152,8 +152,6 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	var armour_appearance: Dictionary = {}
 	if character_id in ARMOURED_COMPANIONS:
 		armour_appearance = actor._default_leather_appearance("leather_armor")
-		if character_id == "companion_wren_talbot":
-			armour_appearance["armour_params"] = {"experimental_outer_layer": true, "spaulder_length": 0.38}
 		var fitting_layers: Dictionary = {}
 		for inner_garment in runtime_requests.keys():
 			fitting_layers[String(inner_garment)] = actor._runtime_garment_geometry_signature(String(inner_garment), runtime_requests[inner_garment])
