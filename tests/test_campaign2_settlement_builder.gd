@@ -2,6 +2,7 @@ extends SceneTree
 
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 const SETTLEMENT_BUILDER = preload("res://scripts/world/campaign2_settlement_builder.gd")
+const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
 
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
@@ -11,6 +12,11 @@ func _initialize() -> void:
 	# frame before the builder queries parent.get_tree().
 	var test_simulation := WorldSimulation.new()
 	root.add_child(test_simulation)
+	var population_result: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(test_simulation)
+	if not bool(population_result.get("ok", false)):
+		push_error("World character registry must populate before chunk presentation: %s" % population_result)
+		quit(1)
+		return
 	await process_frame
 	var parent := Node3D.new()
 	root.add_child(parent)
