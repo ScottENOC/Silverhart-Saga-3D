@@ -12,7 +12,8 @@
       "current_spawn_location"
     ],
     "children_supported": true,
-    "children_currently_authored": false
+    "children_currently_authored": false,
+    "housing_status_semantics": "housed means an authored home_id assignment exists; it does not imply a live CharacterState, current physical occupancy, schedule or bed assignment."
   },
   "households": [
     {
@@ -265,5 +266,5 @@
   ],
   "relationships": [],
   "vacant_dwellings": [],
-  "millbrook_dwelling_note": "The current Silverhart map retains Petra Hollis's source-authored millbrook_house and adds five source-positioned cottages (millbrook_home_1, -3, -5, -6 and -8) for the eight named cottage residents. The three unoccupied legacy home slots are not created because the current map had only one house and the approved target is five additional resident cottages. Co-residence does not assert family relationships; no bed assignments are inferred."
+  "millbrook_dwelling_note": "The current Silverhart map retains Petra Hollis's source-authored millbrook_house and adds five source-positioned cottages (millbrook_home_1, _3, _5, _6 and _8) for the eight named cottage residents. The three unoccupied legacy cottage sites are not created because the current map had only one house and the approved target is five additional resident cottages. These are residence assignments only: the eight residents do not yet have world actor placements or live occupancy. Co-residence does not assert family relationships; no bed assignments are inferred."
 }
