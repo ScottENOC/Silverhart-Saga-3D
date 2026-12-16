@@ -35,6 +35,13 @@ class Campaign2NpcHousingAuditTests(unittest.TestCase):
         self.assertEqual(summary["resident_todo_home_rows"], 14)
         self.assertEqual(summary["household_definition_rows"], 5)
         self.assertEqual(summary["vacant_dwellings_rows"], 0)
+        self.assertEqual(summary["resident_runtime_definition_rows"], 26)
+        self.assertEqual(summary["resident_legacy_only_rows"], 3)
+        self.assertEqual(summary["resident_missing_definition_rows"], 0)
+        self.assertEqual(summary["resident_world_placement_rows"], 4)
+        self.assertEqual(summary["resident_missing_world_placement_rows"], 25)
+        self.assertEqual(summary["resident_profile_only_unplaced_rows"], 22)
+        self.assertEqual(summary["resident_legacy_only_unplaced_rows"], 3)
         persistence = report["persistence_boundary"]
         self.assertEqual(persistence["save_schema_version"], 2)
         self.assertFalse(persistence["save_schema_changed"])
