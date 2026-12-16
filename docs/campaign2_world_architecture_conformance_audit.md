@@ -8,7 +8,7 @@
 
 The continuous-world architecture is documented and several of its core systems are implemented. The game is not yet conformant end-to-end.
 
-The central gap was **world population versus presentation streaming**. A first shared population pass is now implemented: `Campaign2WorldCharacterRegistry` combines canonical settlement, multi-story and campaign-owned placements and registers 80 persistent world `CharacterState` records before the opening location is loaded. It does not load chunks or create 3D actors. The local Hollowmere opening cast and conditional creature/quest actors remain on separate legacy paths, so the game is not yet conformant end-to-end.
+The central gap was **world population versus presentation streaming**. A first shared population pass is now implemented: `Campaign2WorldCharacterRegistry` combines non-Hollowmere canonical settlement placements, multi-story placements and campaign-owned placements and registers 80 persistent world `CharacterState` records before the opening location is loaded. Hollowmere is intentionally excluded from this first pass: its adapter currently emits Ara model IDs, while the legacy spawner registers `game_id` values. It does not load chunks or create 3D actors. The local Hollowmere opening cast and conditional creature/quest actors remain on separate legacy paths, so the game is not yet conformant end-to-end.
 
 The same split appears in housing: the new residence register records authored homes, but the generic NPC runtime does not consume it. A special-purpose household service exists for Halvard Greer, while player-owned dwelling state remains a separate system.
 
@@ -16,7 +16,7 @@ This audit records the actual implementation and the migration sequence needed t
 
 ## First world-population implementation
 
-The current branch adds `Campaign2WorldCharacterRegistry` as a `WorldRoot`-owned startup service. It reads the canonical settlement definitions, multi-story floor actor placements and campaign-owned interior placements, canonicalises stable IDs, and resolves the three known source conflicts in favour of the campaign-owned positions. The result is 80 unique authored world-character records.
+The current branch adds `Campaign2WorldCharacterRegistry` as a `WorldRoot`-owned startup service. It reads non-Hollowmere canonical settlement definitions, multi-story floor actor placements and campaign-owned interior placements, canonicalises stable IDs, and resolves the three known source conflicts in favour of the campaign-owned positions. The result is 80 unique authored world-character records. It deliberately skips Hollowmere's local cast because `adapt_hollowmere()` currently publishes Ara model IDs (such as `elder_marta`) while `hollow_tankard.gd` registers runtime `game_id` values (such as `marta_wynfield`). The local cast must be migrated to one identity source before it can join the registry safely.
 
 The service creates missing `CharacterState` records in one validated batch before `Campaign2LocationLoader` loads Hollowmere. Existing saved states and their current positions are preserved; the registry does not reset a character to their authored starting position after they have moved. The regression test asserts all 80 states exist while the world-cell loader has loaded zero chunks.
 
