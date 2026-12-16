@@ -11,6 +11,7 @@ const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaig
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const DEV_COMPANION_TELEPORT = preload("res://scripts/world/dev_companion_teleport_service.gd")
 const WORLD_CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_world_character_registry.gd")
+const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
 const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
@@ -294,6 +295,24 @@ func _on_character_created(profile: Dictionary) -> void:
 	multistory_runtime_host.name = "Campaign2MultiStoryRuntimeHost"
 	multistory_runtime_host.configure(simulation)
 	add_child(multistory_runtime_host)
+
+	# The player is a logical world character, not an actor created by the
+	# starting tavern. Register the profile-derived baseline before any chunk or
+	# location presentation; save diffs are applied later by the snapshot restorer.
+	var starting_player_state: CharacterState = simulation.get_character(simulation.player_character_id)
+	if starting_player_state == null:
+		starting_player_state = CampaignCharacterFactory.create_player_state(
+			profile,
+			simulation.player_character_id,
+			HOLLOWMERE_PLACEMENTS.PLAYER_START_HEX
+		)
+		if starting_player_state == null:
+			push_error("Campaign player factory could not create the initial world CharacterState.")
+			return
+		simulation.register_character(starting_player_state)
+	if simulation.get_character(simulation.player_character_id) == null:
+		push_error("Campaign player could not be registered before world population.")
+		return
 
 	_profile_startup_stage("world_character_population")
 	world_character_registry = WORLD_CHARACTER_REGISTRY_SCRIPT.new() as Campaign2WorldCharacterRegistry
