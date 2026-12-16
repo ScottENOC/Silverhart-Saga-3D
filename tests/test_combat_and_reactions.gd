@@ -940,7 +940,8 @@ func _test_character_skill_progression_and_wren_build() -> void:
 	_check(int(wren.skill_spent_by_pool.get("wildcard", 0)) >= 1, "Wren's Bow Mastery should be funded from the Human wildcard after Bow Proficiency")
 	_check(int(wren.skills.get("health", 0)) >= 2, "Wren's three Endurance points should support more than one Health rank")
 	_check(int(wren.skills.get("health_regen", 0)) >= 1, "Wren should consider Health Regeneration when allocating her Endurance points")
-	_check(String(wren.equipment.get("armor", "")) == "light_armor", "Wren should start in light armour so her Rogue skill budget can fund her authored bow build")
+	_check(String(wren.equipment.get("armour", "")) == "light_armor", "Wren should start in light armour so her Rogue skill budget can fund her authored bow build")
+	_check(int(wren.skills.get("light_armor_training", 0)) == 1, "Wren should purchase the training required for her equipped light armour")
 	_check(int(wren.skills.get("medium_armor_training", 0)) == 0, "Wren should not spend her wildcard point on medium armour training")
 	_check(wren.max_health >= 110, "Wren's Health skill should raise her maximum HP above the baseline")
 	_check(String(wren.equipment.get("weapon", "")) == "hunting_bow", "Wren should start with her hunting bow equipped")
@@ -979,4 +980,6 @@ func _test_character_skill_progression_and_wren_build() -> void:
 	_check(int(bow_options.get("weapon_skill_hit_rank", 0)) == 1, "Wren's equipped bow should use her Bow Proficiency rank")
 	_check(int(bow_options.get("weapon_skill_damage", 0)) == 1, "Wren's equipped bow should use her Bow Mastery rank")
 	_check(is_equal_approx(CombatRules.hit_chance(wren, CharacterState.new("bow_target", "Bow Target"), bow_options), 55.0), "Wren's Bow Proficiency should add five percentage points to ranged hit chance")
-	_check(CombatRules.raw_damage(wren, bow_options) == 5, "Wren's Bow Mastery should add two damage to her hunting bow attack")
+	var bow_options_without_mastery := bow_options.duplicate(true)
+	bow_options_without_mastery["weapon_skill_damage"] = 0
+	_check(CombatRules.raw_damage(wren, bow_options) - CombatRules.raw_damage(wren, bow_options_without_mastery) == 2, "Wren's Bow Mastery should add exactly two damage to her hunting bow attack")
