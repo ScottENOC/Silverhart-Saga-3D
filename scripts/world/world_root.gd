@@ -9,6 +9,7 @@ const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coo
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
+const DEV_COMPANION_TELEPORT = preload("res://scripts/world/dev_companion_teleport_service.gd")
 const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
@@ -278,7 +279,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_coordinator.contextual_banter_requested.connect(_on_contextual_banter_requested)
 	campaign_coordinator.triad_conversation_available.connect(campaign_hud.show_social_notification)
 	campaign_hud.narrative_cutscene_choice_selected.connect(_on_narrative_cutscene_choice_selected)
-	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
+	campaign_hud.dev_teleport_companion_requested.connect(_on_dev_teleport_to_companion)
 	campaign_hud.dev_level_up_requested.connect(_on_dev_level_up_requested)
 	campaign_hud.dev_tailor_requested.connect(_on_dev_tailor_requested)
 	campaign_hud.dev_armour_requested.connect(_on_dev_armour_requested)
@@ -363,25 +364,28 @@ func _on_character_created(profile: Dictionary) -> void:
 	_profile_startup_finish()
 
 
-func _on_dev_teleport_to_reyna() -> void:
+func _on_dev_teleport_to_companion(companion_key: String) -> void:
 	if not DEV_MODE_ACCESS.is_enabled() or simulation == null:
 		return
-	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
-	if reyna == null:
-		reyna = simulation.get_character("reyna_fletcher")
-	if reyna == null:
-		for value in simulation.characters.values():
-			if value is CharacterState and String(value.display_name).strip_edges().to_lower() == "reyna":
-				reyna = value
-				break
-	if reyna == null:
-		push_warning("Developer teleport failed: Reyna is not currently registered in the campaign simulation.")
+	var companion: CharacterState = DEV_COMPANION_TELEPORT.find_companion(simulation, companion_key)
+	var companion_name := DEV_COMPANION_TELEPORT.companion_display_name(companion_key)
+	if companion == null:
+		var missing_message := "Developer teleport failed: %s is not currently registered in the campaign simulation." % companion_name
+		push_warning(missing_message)
+		if campaign_hud != null:
+			campaign_hud.show_social_notification(missing_message)
 		return
-	var result: Dictionary = simulation.relocate_party_to_hex(reyna.axial)
+	var result: Dictionary = simulation.relocate_party_to_hex(companion.axial)
 	if not bool(result.get("ok", false)):
-		push_warning("Developer teleport to Reyna failed: %s" % result)
+		var failure_message := "Developer teleport to %s failed: %s" % [companion_name, result]
+		push_warning(failure_message)
+		if campaign_hud != null:
+			campaign_hud.show_social_notification(failure_message)
 		return
-	print("[Developer teleport] Moved the player party beside Reyna at %s (%s)." % [reyna.axial, reyna.display_name])
+	var success_message := "Moved the player party beside %s." % companion.display_name
+	print("[Developer teleport] %s Hex: %s" % [success_message, companion.axial])
+	if campaign_hud != null:
+		campaign_hud.show_social_notification(success_message)
 
 
 
