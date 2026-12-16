@@ -1,6 +1,6 @@
 # Campaign 2 Household and Residence Register
 
-**Status:** evidence-backed resident register; 29 explicit residents are classified, with 15 assigned homes and 14 still needing homes. “Housed” means a home is assigned; it does not mean the actor is currently spawned or physically occupying it. Millbrook retains Petra Hollis’s original house and now has five additional source-positioned cottages for eight named residents. The three unoccupied legacy cottage sites are not added. No family relationship, marriage or bed assignment is inferred.
+**Status:** evidence-backed resident register; 29 explicit residents are classified, with 15 assigned homes and 14 still needing homes. “Housed” means a home is assigned; it does not mean the actor is currently spawned or physically occupying it. Millbrook retains Petra Hollis’s original house and now has five source-positioned cottages for eight named residents. The three unoccupied legacy cottage sites are not added. No family relationship, marriage or bed assignment is inferred.
 
 ## Design rule
 
@@ -26,11 +26,11 @@ The source of truth is `data/campaign/campaign2_household_residences.json`.
 
 ## First evidence-backed resident pass
 
-The register now includes **28** explicitly identified residents across four source groups:
+The register now includes **29** explicitly identified residents across four source groups:
 
 - Millbrook: 13 (Petra Hollis is assigned to her preserved original house; eight named cottage residents share five additional cottages; four named service/workplace residents remain `todo_build_home`).
 - Emberlode: 10 (five named service/workplace residents and five `home-1` through `home-5` residents).
-- Silverhart: 3 (Osric Fenn, Greta Aldwyn and Tomlin Reed), each explicitly titled `Resident` and placed in a distinct source-authored outlying house.
+- Silverhart: 3 (Osric Fenn, Greta Aldwyn and Tomlin Reed), each explicitly titled `Resident` and assigned to a distinct source-authored outlying house. These three identities are still legacy-roster-only and need current runtime profiles and world placements.
 - Hollowmere: 3 (Elder Marta Wynfield, Mira Ashbrook and Oskar Vinn), each with a source-authored house and a daily schedule that returns them home overnight.
 
 Petra Hollis remains in her source-authored `millbrook_house`. The eight Millbrook cottage residents share five additional homes: Iven and Rilla Noll share `millbrook_home_1`; Tom and Mae Ewer share `millbrook_home_3`; Elsin Ward occupies `millbrook_home_5`; Pate and Sella Durn share `millbrook_home_6`; and Nim Orrel occupies `millbrook_home_8`. These co-residence groupings do not assert family or marital relationships. Four Millbrook service/workplace residents and all ten Emberlode residents remain `todo_build_home` with their original source annotations preserved as provenance. The three Silverhart residents have one-to-one `home_id` assignments because the legacy source pairs each resident with a distinct outlying house, and the settlement layout contains matching stable house IDs. Those assignments do not create household memberships or bed assignments. Hollowmere’s three home records use stable building IDs paired to the original `setupVillageScene` carving definitions. The source identifies Marta’s House as her home and explicitly describes Mira’s and Oskar’s separate small homes; their daily schedules return each NPC to the corresponding home coordinates overnight. The layout records are integration-only identities (`render_shell: false`) so they do not create duplicate building shells over the existing Hollowmere regional presentation. No bed assignment is inferred. This is a resident classification and authored home mapping, not a claim that all 29 currently spawn in the world. The current placement cross-check finds only four matching residents in world actor placement sources: Petra Hollis and the three Hollowmere locals. The 22 Millbrook/Emberlode profile-backed residents have no world placements yet; the three Silverhart names exist only in the legacy named-NPC roster and still need runtime character profiles as well as placements.
