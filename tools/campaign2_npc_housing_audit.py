@@ -235,6 +235,8 @@ def audit_data(
             continue
         residents_by_id[character_id] = resident
         status = resident.get("housing_status")
+        if status not in {"housed", "todo_build_home"}:
+            errors.append(f"Resident {character_id} has unsupported housing_status {status!r}.")
         home_id = resident.get("home_id")
         if status == "housed" and home_id is None:
             errors.append(f"Resident {character_id} is housed but has no home_id.")
@@ -288,6 +290,9 @@ def audit_data(
         member_ids = household.get("resident_ids", [])
         if not isinstance(member_ids, list):
             errors.append(f"Household {household_id} resident_ids must be an array.")
+            continue
+        if any(not isinstance(resident_id, str) or not _stable_id(resident_id) for resident_id in member_ids):
+            errors.append(f"Household {household_id} has invalid resident_ids.")
             continue
         if len(member_ids) != len(set(member_ids)):
             errors.append(f"Household {household_id} has duplicate resident_ids.")
@@ -403,7 +408,7 @@ def audit_data(
             "vacant_dwellings_rows": len(vacant_dwellings),
             "authored_family_relationship_record_rows": family_relationship_record_count,
             "authored_placement_schedule_record_rows": schedule_record_count,
-            "authored_bed_assignment_rows": len(actor_bed_assignments),
+            "authored_bed_assignment_rows": len(actor_bed_assignments) + resident_bed_assignment_count,
         },
         "cross_source_actor_overlaps": overlaps,
         "bed_capacity_by_location": dict(sorted(bed_capacity_by_location.items())),
