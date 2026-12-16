@@ -876,8 +876,6 @@ func _test_race_and_wildcard_progression() -> void:
 	_check(int(level_state.attributes.get("agility", 0)) == 5 and int(level_state.attributes.get("endurance", 0)) == 6, "Level-up should add Human race points alongside Fighter's class points")
 	var accounting := SkillProgression.accounting_report(level_state)
 	_check(bool(accounting.get("pools", {}).get("wildcard", {}).get("balanced", false)), "Wildcard grant ledger should balance after a race-based level-up")
-	wildcard_only.free()
-	level_state.free()
 
 
 func _test_character_skill_progression_and_wren_build() -> void:
