@@ -8,11 +8,21 @@
 
 The continuous-world architecture is documented and several of its core systems are implemented. The game is not yet conformant end-to-end.
 
-The central gap is **world population versus presentation streaming**. Character definitions and placements exist in several registries, but there is no single world-population service that turns all authored world placements into persistent campaign character states before their chunks are encountered. Instead, some states are created lazily when a settlement chunk or multi-story floor is presented. This makes chunk loading an accidental condition of character existence.
+The central gap was **world population versus presentation streaming**. A first shared population pass is now implemented: `Campaign2WorldCharacterRegistry` combines canonical settlement, multi-story and campaign-owned placements and registers 80 persistent world `CharacterState` records before the opening location is loaded. It does not load chunks or create 3D actors. The local Hollowmere opening cast and conditional creature/quest actors remain on separate legacy paths, so the game is not yet conformant end-to-end.
 
 The same split appears in housing: the new residence register records authored homes, but the generic NPC runtime does not consume it. A special-purpose household service exists for Halvard Greer, while player-owned dwelling state remains a separate system.
 
 This audit records the actual implementation and the migration sequence needed to make the running game match ADR 0001. It does not propose a new architecture or another settlement-specific workaround.
+
+## First world-population implementation
+
+The current branch adds `Campaign2WorldCharacterRegistry` as a `WorldRoot`-owned startup service. It reads the canonical settlement definitions, multi-story floor actor placements and campaign-owned interior placements, canonicalises stable IDs, and resolves the three known source conflicts in favour of the campaign-owned positions. The result is 80 unique authored world-character records.
+
+The service creates missing `CharacterState` records in one validated batch before `Campaign2LocationLoader` loads Hollowmere. Existing saved states and their current positions are preserved; the registry does not reset a character to their authored starting position after they have moved. The regression test asserts all 80 states exist while the world-cell loader has loaded zero chunks.
+
+`Campaign2SettlementBuilder` and `Campaign2MultiStoryLocationRuntime` are now presentation-only for named actors: they require an existing world state and report an error rather than creating one when it is missing. Their actor nodes remain disposable presentation.
+
+This first pass does not yet include Hollowmere's opening cast, whose profile/placement data is still split between `hollowmere_npcs.json`, `placements.gd` and `hollow_tankard.gd`. It also does not yet migrate conditional quest creatures or the 22 profile-backed residents without world placements. Those remain explicit follow-up work, not hidden exceptions.
 
 ## Conformance matrix
 
@@ -21,8 +31,8 @@ This audit records the actual implementation and the migration sequence needed t
 | World geography and coordinates | One world-coordinate system; world/region data | `Campaign2WorldTerrainData`, canonical settlement registry and regional terrain providers | **Mostly conformant** |
 | Settlement authoring | Data definitions consumed by shared factories/presenters | Canonical settlement definitions and `Campaign2SettlementBuilder`; Hollowmere has a modular data/presenter path | **Mostly conformant** |
 | Character identity/definitions | One canonical character-definition catalogue | `Campaign2CharacterDefinitionRegistry`; currently falls back to legacy settlement layouts because `data/characters/campaign2_characters.json` is absent, then merges supplemental profiles | **Migration incomplete** |
-| World character population | Persistent world-owned character records independent of loaded chunks | No unified population registry; settlement and multi-story runtimes create missing states on demand | **Not conformant** |
-| World placements | One validated world placement authority, with explicit alternate contexts | Settlement placements, multi-story floor actors and campaign-owned placements are separate sources | **Not conformant** |
+| World character population | Persistent world-owned character records independent of loaded chunks | `Campaign2WorldCharacterRegistry` registers 80 canonical settlement/multi-story/campaign placements before location loading; Hollowmere's opening cast and conditional quest actors remain separate | **Partial** |
+| World placements | One validated world placement authority, with explicit alternate contexts | `Campaign2WorldCharacterRegistry` merges the three canonical sources and applies explicit priority; Hollowmere local placements remain separate | **Partial** |
 | 3D chunk streaming | Load nearby presentation; retire distant presentation without changing simulation | `Campaign2RegionalWorldStream` loads a 3×3 neighbourhood and queues stale chunk nodes for removal | **Mostly conformant** |
 | Logical world-cell materialisation | Load cells on demand; preserve runtime changes independently of presentation | `Campaign2WorldCellLoader` loads cells but has no unload/eviction path | **Needs an explicit memory/persistence policy** |
 | Character save/persistence | Persistent state survives presentation destruction/recreation | `WorldSimulation.characters` is authoritative once a state has been registered and campaign snapshots persist registered states | **Partial: population is incomplete** |
@@ -55,25 +65,22 @@ These are not safe to silently merge by picking whichever source loads first. Th
 
 ### State creation is currently tied to presentation
 
-Two runtime paths can create a missing `CharacterState`:
+`Campaign2SettlementBuilder._add_character()` and `Campaign2MultiStoryLocationRuntime._get_or_create_settlement_character_state()` previously created missing states during presentation. Those creation paths have now been removed. Both presenters require a pre-registered state and cannot make chunk/floor loading the condition of existence.
 
-1. `Campaign2SettlementBuilder._add_character()` calls `_create_streamed_npc_state()` when a settlement placement's state is absent.
-2. `Campaign2MultiStoryLocationRuntime._get_or_create_settlement_character_state()` creates a state when a floor actor is presented and no state exists.
+For the 80 canonical settlement/multi-story/campaign placements, `WorldRoot` now invokes `Campaign2WorldCharacterRegistry` before location loading. Reyna and Mirabel therefore exist in `WorldSimulation.characters` even while their distant chunks are unloaded, and the Dev Mode teleport service can resolve them. Existing saved positions are preserved rather than overwritten by authored start positions.
 
-Consequently, a named character can have a valid definition and authored world position but no state in `WorldSimulation.characters` until the corresponding chunk or floor is loaded. The developer teleport service only searches the live simulation registry, so it cannot find such a character.
-
-This is the core defect to fix. Chunk and interior presenters must only create/dispose actor nodes for already-existing world character states. They must not decide when a person enters the world.
+The remaining exception is Hollowmere's local opening cast: `hollow_tankard.gd` still creates those states during location initialisation. Multi-story conditional creature actors also still have a separate lazy-state path. These are the next population migrations; they must be moved into the shared registry/state-factory boundary before the game can be called fully conformant.
 
 ### A concrete stale-position conflict: Old Mac
 
-`HollowTankard._create_characters()` currently spawns Old Mac at `HOLLOWMERE_PLACEMENTS.OLD_MAC_START_HEX`, which is (12,58).
+`HollowTankard._create_characters()` previously spawned Old Mac at the obsolete Hollowmere coordinate (12,58), conflicting with the canonical `old_mac_farmstead` placement. That manual spawn has been removed. `Campaign2WorldCharacterRegistry` now registers Old Mac at (1,194) and Reyna Fletcher at (6,198); the regional stream presents Old Mac when the Farmstead chunk is loaded.
 
-The canonical `old_mac_farmstead` settlement definition places Old Mac at (1,194), and Reyna Fletcher at (6,198). Because the streamed settlement builder reuses an existing `CharacterState` and its current axial position, the manually registered Old Mac state can prevent the canonical Farmstead placement from being used. The old local spawn must be removed; Old Mac's state and presentation must come from his canonical Farmstead placement.
+The rescue destination, Reyna shelter/clue and farmstead dire-wolf coordinates have also been translated into the Farmstead's canonical world frame, preserving their original offsets from Old Mac. Their physical shelter/clue/wolf presentation is still created by `hollow_tankard.gd`, so it remains to be migrated to streamed world-feature/encounter presentation.
 
 ### Companion placement completeness
 
-- **Reyna Fletcher:** canonical profile/placement exists at Old Mac's Farmstead; her state is currently dependent on the Farmstead chunk being presented.
-- **Mirabel Quill:** canonical profile/placement exists at Reddale; her state is currently dependent on the Reddale chunk being presented.
+- **Reyna Fletcher:** canonical profile/placement exists at Old Mac's Farmstead; the new world registry creates her state before the Farmstead chunk is loaded.
+- **Mirabel Quill:** canonical profile/placement exists at Reddale; the new world registry creates her state before the Reddale chunk is loaded.
 - **Ser Aldric Thorne:** a Hollowmere companion profile exists, but he is marked `awaiting_recruitment_region` and has no placement in the settlement, multi-story or campaign-owned placement sources audited here. His actual recruitment location must be authored; do not invent one.
 - **Dagna:** no current character definition or world placement was found in the audited sources. Her profile and placement must be authored before she can be registered or teleported to. Do not fabricate her attributes or location.
 
@@ -81,7 +88,7 @@ The Dev Mode controls should distinguish “not yet authored/placed” from “n
 
 ### Local cast collisions and ad-hoc creature state
 
-Hollowmere's `CHARACTER_STARTS` assigns both Oskar Vinn and tavern patron Bram Fenwick to (3,-2). `HollowTankard._find_valid_spawn_hex()` responds by searching every currently loaded walkable map cell and selecting the nearest unoccupied one. That makes the final placement depend on spawn order and which cells happen to be materialised, rather than an authored world position. The settlement builder has a similar neighbour-search fallback in `_resolve_npc_spawn_hex()`.
+Hollowmere's `CHARACTER_STARTS` assigns both Oskar Vinn and tavern patron Bram Fenwick to (3,-2). `HollowTankard._find_valid_spawn_hex()` responds by searching every currently loaded walkable map cell and selecting the nearest unoccupied one. That makes the final placement depend on spawn order and which cells happen to be materialised, rather than an authored world position. The settlement builder's `_resolve_npc_spawn_hex()` neighbour-search fallback has been removed. The Hollowmere local spawner still uses `_find_valid_spawn_hex()` and must be migrated after its Oskar/Bram duplicate is resolved in authored placement data.
 
 The world-population migration must validate unique authored occupancy before runtime. Resolve the Oskar/Bram collision in placement data with a tested free hex; do not preserve either global search fallback as a hidden placement system.
 
@@ -120,12 +127,12 @@ The intended migration is not to rename this script or move its responsibilities
 
 ## Required remediation sequence
 
-1. **Canonical world population registry.** Build one validated registry from the character-definition catalogue, settlement placements, multi-story placements, campaign-owned placements and Hollowmere's authored opening cast. Resolve duplicate IDs and placement contexts explicitly. Register every authored character state before destination chunks are loaded.
-2. **Presentation-only actor lifecycle.** Change settlement and multi-story presenters to require an existing `CharacterState`. They may instantiate an actor when its chunk/floor is visible and dispose that actor when it is not; they must not create, delete or reset the persistent state.
-3. **Correct stale and missing placements.** Remove Old Mac's stale Hollowmere spawn and use his Farmstead placement. Add explicit validation for missing character definitions/placements. Keep Aldric and Dagna visibly unplaced until their authored locations/profiles exist.
-4. **Streaming and teleport acceptance.** Test remote teleport to an unloaded character, destination-cell materialisation, actor presentation, movement, chunk unload/reload, and save/load. Assert one state per canonical ID and no duplicate live actor.
-5. **Generic residence runtime.** Consume the residence register through a shared service; support home identity, household co-residence, routines and sleeping capacity with persistent state. Keep family links and bed assignments unset until authored.
-6. **Remove the HollowTankard world-controller role.** Extract its simulation setup, opening population, regional stream lifecycle, household service and other cross-domain responsibilities into shared owners. Then remove the obsolete controller reference and file.
+1. **Complete canonical world population.** The registry now covers 80 settlement/multi-story/campaign placements. Add Hollowmere's opening cast to the same definition/placement authority, migrate conditional named quest actors and creatures, and author the 25 resident placements still missing. Do not fabricate Dagna's profile or Aldric's recruitment location.
+2. **Presentation-only actor lifecycle.** Settlement and multi-story named-character presenters now require an existing `CharacterState`. Verify duplicate actor prevention across exterior/interior contexts and ensure actor unload never deletes state.
+3. **Complete stale and missing placement reconciliation.** Old Mac's duplicate spawn is removed and the Farmstead quest coordinates now use the canonical world frame. Resolve the Oskar/Bram local cast collision in authored data and remove HollowTankard's neighbour-search fallback.
+4. **Streaming and teleport acceptance.** Test remote teleport to Reyna and Mirabel while their chunks are unloaded, destination-cell materialisation, actor presentation, movement, chunk unload/reload, and save/load. Assert one state per canonical ID and no duplicate live actor.
+5. **Generic residence runtime.** Consume the residence register through a shared service; support home identity, household co-residence, routines and sleeping capacity with persistent state. The current audit shows only four of 29 residents have matching world placements. Keep family links and bed assignments unset until authored.
+6. **Remove the HollowTankard world-controller role.** Extract local cast population, shelter/clue/wolf presentation, regional stream lifecycle, household service and other cross-domain responsibilities into shared owners. Then remove the obsolete controller reference and file.
 7. **Logical-cell memory policy.** Measure loaded-cell growth during long travel. Add eviction only after mutable cell state has a save/rebuild contract; presentation unloading must remain independent.
 
 ## Acceptance criteria
