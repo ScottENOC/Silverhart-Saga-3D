@@ -536,7 +536,7 @@ static func _compress_underlayer_parts(
 			var nearest := AraRuntimeBodySurfaceAssembler._nearest_vertex(body.coords, tree, skin_point)
 			if nearest < 0 or nearest >= body.info.size():
 				continue
-			if not AraRuntimeLeatherArmourBuilder.covers_anatomical_point(body.info[nearest], armour_params):
+			if not AraRuntimeLeatherArmourBuilder.covers_anatomical_point(body.info[nearest], skin_point, body, armour_params):
 				continue
 			var garment_point := Vector3(positions[offset], positions[offset + 1], positions[offset + 2])
 			var compressed_point := skin_point + (garment_point - skin_point) * compression
