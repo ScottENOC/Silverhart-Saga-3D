@@ -115,6 +115,12 @@ func _collect_placements(terrain_data: Campaign2WorldTerrainData) -> void:
 		var entry: Dictionary = entry_variant
 		var definition: Dictionary = entry.get("definition", {})
 		var settlement_id := String(entry.get("id", definition.get("id", "unknown")))
+		# Hollowmere's opening cast is still spawned by the legacy location
+		# adapter. Its placement IDs are Ara model IDs rather than the game_id
+		# values used by CharacterState; migrate that manifest before including
+		# it here, otherwise the registry would create duplicate/mismatched actors.
+		if settlement_id == "hollowmere":
+			continue
 		var origin := _read_axial(entry.get("origin", Vector2i.ZERO))
 		var authored_placements: Dictionary = definition.get("placements", {})
 		var actors_value: Variant = authored_placements.get("characters", [])
@@ -125,7 +131,9 @@ func _collect_placements(terrain_data: Campaign2WorldTerrainData) -> void:
 			if not actor_value is Dictionary:
 				continue
 			var actor: Dictionary = actor_value
-			var character_id := String(actor.get("id", actor.get("character_id", ""))).strip_edges()
+			var character_id := String(actor.get("character_id", actor.get("id", ""))).strip_edges()
+			if character_id == "player" or character_id == "player_start":
+				continue
 			if character_id.is_empty() or not actor.has("position"):
 				validation_errors.append("Settlement %s has an NPC placement missing id or position." % settlement_id)
 				continue
