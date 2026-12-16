@@ -62,6 +62,22 @@ func _run() -> void:
 	body.face_sizes = sizes
 	body.face_verts = verts
 
+	# Drape must preserve radial direction around the actual torso centreline,
+	# not the legacy pattern reference offset half a decimetre behind it.
+	var drape_probe: Array = [
+		[Vector3(-0.2, 0.0, -0.55), Vector3(0.0, 0.0, -0.6), Vector3(0.2, 0.0, -0.55)],
+		[Vector3(-0.2, 0.1, -0.55), Vector3(0.0, 0.1, -0.6), Vector3(0.2, 0.1, -0.55)],
+		[Vector3(-0.2, 0.2, -0.55), Vector3(0.0, 0.2, -0.6), Vector3(0.2, 0.2, -0.55)]
+	]
+	var draped_probe: Array = BOTTOM._drape(drape_probe, -0.5, 0.6)
+	for row_index in range(drape_probe.size()):
+		for column_index in range(drape_probe[row_index].size()):
+			var before: Vector3 = drape_probe[row_index][column_index]
+			var after: Vector3 = draped_probe[row_index][column_index]
+			var before_radial := Vector2(before.x, before.z).normalized()
+			var after_radial := Vector2(after.x, after.z).normalized()
+			assert(before_radial.dot(after_radial) > 0.999, "drape must preserve radial direction around torso centreline")
+
 	var result: Dictionary = BOTTOM.build(body, {
 		"rise": 0.6,
 		"front_coverage": 0.8,
