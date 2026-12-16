@@ -318,9 +318,8 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 		)
 		return
 
-	# A location-owned actor (for example Old Mac in the opening farmstead)
-	# may already represent this same persistent NPC. Never create a second body
-	# merely because the regional stream also owns the NPC's authored placement.
+	# An actor presented by another location controller may already represent this
+	# persistent NPC. Never create a second body for the same stable identity.
 	var scene_tree := parent.get_tree()
 	var actor_hex := state.axial if state != null else world_hex
 	if scene_tree != null:
