@@ -62,6 +62,20 @@ func _run() -> void:
 
 	simulation.free()
 
+	# Migrate only the exact obsolete Old Mac spawn coordinate from legacy saves.
+	var legacy_simulation: WorldSimulation = WORLD_SIMULATION.new()
+	var legacy_old_mac := CharacterState.new()
+	legacy_old_mac.id = "old_mac"
+	legacy_old_mac.axial = Vector2i(12, 58)
+	var legacy_states: Array[CharacterState] = [legacy_old_mac]
+	_check(legacy_simulation.restore_character_states(legacy_states), "test fixture should restore the legacy Old Mac state")
+	var legacy_registry: Campaign2WorldCharacterRegistry = WORLD_CHARACTER_REGISTRY.new()
+	var legacy_result: Dictionary = legacy_registry.populate_simulation(legacy_simulation)
+	_check(bool(legacy_result.get("ok", false)), "legacy Old Mac save should migrate without blocking world population")
+	_check(legacy_result.get("legacy_migrations", []).size() == 1, "exact obsolete Old Mac start should produce one targeted migration")
+	_check(legacy_simulation.get_character("old_mac").axial == Vector2i(1, 194), "legacy Old Mac state should move to his canonical Farmstead placement")
+	legacy_simulation.free()
+
 	# A restored character may have moved since its authored starting placement.
 	# Population must add missing people without resetting that saved position.
 	var saved_simulation: WorldSimulation = WORLD_SIMULATION.new()
