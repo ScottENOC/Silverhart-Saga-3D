@@ -22,6 +22,7 @@ var _first_pose_position_delta := 0.0
 var _first_pose_rotation_delta := 0.0
 var _last_reach_callback_pose := Transform3D.IDENTITY
 var _has_reach_callback_pose := false
+var _reach_callback_count := 0
 var _max_final_vs_reach_position_delta := 0.0
 var _max_final_vs_reach_rotation_delta := 0.0
 var _max_pose_frame_position_delta := 0.0
@@ -69,6 +70,10 @@ func _start() -> void:
 
 	var skeleton: Skeleton3D = controller.pose_director.skeleton
 	var reach_modifier: SkeletonModifier3D = controller.pose_director.reach_layer.chain_nodes()[0]
+	var retargeter: SkeletonModifier3D = ara.skeleton_retargeter
+	_check(retargeter != null, "Garrick uses the shared Ara animation retargeter")
+	if retargeter != null:
+		_check(skeleton.get_index(retargeter) < skeleton.get_index(reach_modifier), "animation retargeter runs before procedural arm reach")
 	var forearm_bone := int(controller.pose_director.reach_layer.result(&"right").get("forearm_bone", -1))
 	if forearm_bone < 0:
 		var bones: Dictionary = ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
@@ -117,6 +122,7 @@ func _start() -> void:
 	var saw_valid_reach := false
 	var sample_count := 0
 	while controller._wipe_elapsed_s < cycle_start_elapsed + WIPE_CONTROLLER.WIPE_PERIOD_S and sample_count < 1200:
+		var callback_count_before := _reach_callback_count
 		await process_frame
 		sample_count += 1
 		var target_position := controller.wipe_target.global_position
@@ -157,6 +163,9 @@ func _start() -> void:
 		else:
 			invalid_reach_frames += 1
 		var current_pose := skeleton.get_bone_global_pose(forearm_bone)
+		if _reach_callback_count > callback_count_before and _has_reach_callback_pose:
+			_max_final_vs_reach_position_delta = maxf(_max_final_vs_reach_position_delta, _last_reach_callback_pose.origin.distance_to(current_pose.origin))
+			_max_final_vs_reach_rotation_delta = maxf(_max_final_vs_reach_rotation_delta, _last_reach_callback_pose.basis.get_rotation_quaternion().angle_to(current_pose.basis.get_rotation_quaternion()))
 		var current_cycle := int(floor(controller._wipe_elapsed_s / WIPE_CONTROLLER.WIPE_PERIOD_S))
 		if current_cycle > previous_cycle:
 			loop_boundary_position_delta = previous_pose.origin.distance_to(current_pose.origin)
@@ -251,6 +260,7 @@ func _start() -> void:
 func _capture_modified_pose(skeleton: Skeleton3D, bone_index: int, controller: GarrickBarWipeController) -> void:
 	if controller.pose_director == null:
 		return
+	_reach_callback_count += 1
 	var sampled_pose := skeleton.get_bone_global_pose(bone_index)
 	_last_reach_callback_pose = sampled_pose
 	_has_reach_callback_pose = true
