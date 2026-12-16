@@ -358,27 +358,6 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 	parent.add_child(actor)
 
 
-func _resolve_npc_spawn_hex(origin: Vector2i, character_id: String) -> Vector2i:
-	if simulation == null:
-		return origin
-	if not simulation.occupied_hexes.has(origin) or str(simulation.occupied_hexes.get(origin, "")) == character_id:
-		return origin
-	for radius in range(1, 4):
-		var candidates: Array[Vector2i] = [origin]
-		var frontier: Array[Vector2i] = [origin]
-		for _step in range(radius):
-			var next_frontier: Array[Vector2i] = []
-			for hex in frontier:
-				for neighbour in HexGrid.neighbors(hex):
-					if not candidates.has(neighbour):
-						candidates.append(neighbour)
-						next_frontier.append(neighbour)
-			frontier = next_frontier
-		for candidate in candidates:
-			if not simulation.occupied_hexes.has(candidate):
-				return candidate
-	return Vector2i(2147483647, 2147483647)
-
 func _contains_chunk(hex: Vector2i, chunk_min: Vector2i, chunk_size: int) -> bool:
 	return hex.x >= chunk_min.x and hex.x < chunk_min.x + chunk_size and hex.y >= chunk_min.y and hex.y < chunk_min.y + chunk_size
 
