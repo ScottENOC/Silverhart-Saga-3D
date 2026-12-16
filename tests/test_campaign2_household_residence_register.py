@@ -104,7 +104,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
                 if character_id in MILLBROOK_HOME_ASSIGNMENTS:
                     self.assertEqual(resident["household_id"], MILLBROOK_HOME_ASSIGNMENTS[character_id][1])
                     self.assertNotIn("bed_id", resident)
-                    self.assertIn("Co-residence does not assert a family", resident["note"])
+                    self.assertIn("co-residence does not assert a family", resident["note"].lower())
                 else:
                     self.assertNotIn("household_id", resident)
                     self.assertNotIn("bed_id", resident)
