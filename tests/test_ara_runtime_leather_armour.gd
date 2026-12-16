@@ -85,14 +85,23 @@ func _run() -> void:
 			uncovered_skin.x, uncovered_skin.y, uncovered_skin.z
 		]),
 		"mesh": {"positions": garment_positions}
+	}, {
+		# Flowing garments without explicit skin_at data must still be projected
+		# to anatomy and compressed under armour.
+		"mesh": {"positions": PackedFloat32Array([
+			covered_skin.x, covered_skin.y, covered_skin.z + 0.2
+		])}
 	}]
-	var compression := GENERATOR._compress_underlayer_parts(underlayers, ["skirt"], body, PARAMS.for_appearance({}))
+	var compression := GENERATOR._compress_underlayer_parts(underlayers, ["skirt", "dress"], body, PARAMS.for_appearance({}))
 	if not _check(bool(compression.get("ok", false)), "general underlayer compression must complete"):
 		return
 	var compressed_positions: PackedFloat32Array = underlayers[0].mesh.positions
 	if not _check(is_equal_approx(compressed_positions[2] - covered_skin.z, 0.07), "cloth beneath cuirass must be compressed towards anatomy by the shared fit ratio"):
 		return
 	if not _check(is_equal_approx(compressed_positions[5] - uncovered_skin.z, 0.2), "cloth outside armour coverage must retain its original volume"):
+		return
+	var projected_positions: PackedFloat32Array = underlayers[1].mesh.positions
+	if not _check(is_equal_approx(projected_positions[2] - covered_skin.z, 0.07), "flowing clothing without explicit skin correspondence must also compress towards anatomy"):
 		return
 	var armour := ARMOUR.build(body, {})
 	if not _check(bool(armour.get("ok", false)), String(armour.get("error", "leather armour build failed"))):
