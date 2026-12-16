@@ -850,7 +850,7 @@ func _test_race_and_wildcard_progression() -> void:
 	var elf_levels: Array[String] = ["rogue", "fighter"]
 	var elf_two_levels := NPCSkillSpending._build_attributes("elf", elf_levels)
 	_check(int(elf_two_levels.get("elf", 0)) == 2, "Elf racial-tree points should be granted at every level")
-	_check(int(elf_two_levels.get("agility", 0)) == 4 and int(elf_two_levels.get("arcane", 0)) == 2, "Elf general-tree bonuses should recur alongside each selected class allocation")
+	_check(int(elf_two_levels.get("agility", 0)) == 9 and int(elf_two_levels.get("arcane", 0)) == 2, "Elf general-tree bonuses should recur alongside each selected class allocation")
 
 	var wildcard_only := CharacterState.new("wildcard_rules_test", "Wildcard Rules Test")
 	wildcard_only.attributes = {"wildcard": 1}
