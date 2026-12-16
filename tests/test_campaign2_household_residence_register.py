@@ -181,7 +181,14 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             self.assertEqual(buildings[home_id]["kind"], "house")
             self.assertEqual(buildings[home_id]["center"], centre)
             self.assertEqual(buildings[home_id]["door"], door)
-            self.assertEqual(buildings[home_id]["source"], f"Hex-crpg/millbrookExpansion.js:expand {home_id.removeprefix('millbrook-')}")
+            expected_sources = {
+                "millbrook_home_1": "Hex-crpg/millbrookExpansion.js:expand home-1",
+                "millbrook_home_3": "Hex-crpg/millbrookExpansion.js:expand home-3",
+                "millbrook_home_5": "Hex-crpg/millbrookExpansion.js:expand home-5",
+                "millbrook_home_6": "Hex-crpg/millbrookExpansion.js:expand home-6",
+                "millbrook_home_8": "Hex-crpg/millbrookExpansion.js:expand home-8",
+            }
+            self.assertEqual(buildings[home_id]["source"], expected_sources[home_id])
         self.assertEqual(len(expected_homes), 5)
 
         for character_id, (home_id, household_id) in MILLBROOK_HOME_ASSIGNMENTS.items():
