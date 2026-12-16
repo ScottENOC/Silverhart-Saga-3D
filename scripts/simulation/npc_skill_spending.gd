@@ -313,6 +313,14 @@ static func _total_points(attributes: Dictionary) -> int:
 static func _weapon_id(character: CharacterState) -> String:
     return String(character.equipment.get("weapon", ""))
 
+
+static func _weapon_skill_family(character: CharacterState) -> String:
+    var weapon_id := _weapon_id(character)
+    if weapon_id.is_empty():
+        return ""
+    var definition := ItemCatalog.get_definition(weapon_id)
+    return String(definition.get("weapon_skill_family", weapon_id))
+
 static func _has_shield(character: CharacterState) -> bool:
     var offhand := String(character.equipment.get("offhand", ""))
     return String(ItemCatalog.get_definition(offhand).get("type", "")) == "shield"
@@ -344,8 +352,8 @@ static func _contextually_suitable(character: CharacterState, skill_id: String, 
         return character.is_rider or character.tags.has("requires_riding_skill")
     for prefix in ["sword_", "axe_", "bow_", "spear_", "dagger_", "club_"]:
         if skill_id.begins_with(prefix):
-            var equipped_weapon := _weapon_id(character)
-            if not equipped_weapon.is_empty() and equipped_weapon != prefix.trim_suffix("_"):
+            var equipped_weapon_family := _weapon_skill_family(character)
+            if not equipped_weapon_family.is_empty() and equipped_weapon_family != prefix.trim_suffix("_"):
                 return false
     return true
 
