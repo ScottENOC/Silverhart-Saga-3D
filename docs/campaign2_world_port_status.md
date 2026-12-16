@@ -11,7 +11,7 @@ The current Campaign 2 world foundation contains:
 - Source-derived strategic road traces and a macro-world preview.
 - A continuous local axial coordinate frame, deterministic regional terrain, chunk loading and a regional streamed preview.
 - A canonical settlement definition registry and shared chunk presenter.
-- `Campaign2WorldCharacterRegistry` now registers 80 unique settlement, multi-story and campaign-owned character states before opening-location presentation. It creates no 3D actors and loads no chunks; the streamers present those states when their locations are encountered. Hollowmere's local opening cast remains on its legacy spawner pending migration.
+- `Campaign2WorldCharacterRegistry` now registers 80 unique non-Hollowmere settlement, multi-story and campaign-owned character states before opening-location presentation. It creates no 3D actors and loads no chunks; the streamers present those states when their locations are encountered. Hollowmere's local opening cast is intentionally excluded until its Ara model IDs and runtime `game_id` values are unified; it remains on the legacy spawner pending migration.
 - Source local terrain noise, the Silverhart heartland stream, Northwatch/Ridgehold waterway and Emberwood Grove terrain are ported. The fort waterway includes a small continuity repair where the original source leaves a gap.
 - Authored ground footprints for Skarn-tooth Camp, Skarnak's Hold, Ashveil's Dragon Lair, Sil'thandriel, Kragmoor, Northwatch, Ridgehold and the northern dungeon chain are represented in the regional terrain layer.
 
