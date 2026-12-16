@@ -1167,7 +1167,9 @@ func _get_or_create_settlement_character_state(_character: Dictionary, character
 	var state: CharacterState = simulation.get_character(character_id) if simulation != null else null
 	if state == null:
 		push_error(
-			"Multi-story actor %s reached floor presentation without a pre-registered CharacterState. " +
-			"Floor presentation must never create logical population." % character_id
+			(
+				"Multi-story actor %s reached floor presentation without a pre-registered CharacterState. " +
+				"Floor presentation must never create logical population."
+			) % character_id
 		)
 	return state
