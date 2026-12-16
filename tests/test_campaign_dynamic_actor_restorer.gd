@@ -68,6 +68,37 @@ func _run() -> void:
 	)
 	_check(bool(second_result.get("ok", false)) and actors_by_id.size() == 2, "Repeated restoration must not duplicate already-present actors.")
 
+	# A failed restore must not leave a subset of dynamic actors attached to the world.
+	var failure_simulation := WorldSimulation.new()
+	var valid_staged_npc := CharacterState.new("valid_staged_npc", "Valid Staged NPC", Vector2i(6, 2))
+	var unsupported_creature := CharacterState.new("unsupported_saved_creature", "Unsupported Creature", Vector2i(7, 2))
+	unsupported_creature.creature_kind = "unregistered_beast"
+	failure_simulation.register_character(valid_staged_npc)
+	failure_simulation.register_character(unsupported_creature)
+	var failure_diffs := {
+		"valid_staged_npc": {"__full_record": valid_staged_npc.to_dict()},
+		"unsupported_saved_creature": {"__full_record": unsupported_creature.to_dict()},
+		"missing_saved_character": {"__full_record": CharacterState.new("missing_saved_character", "Missing Character", Vector2i(8, 2)).to_dict()}
+	}
+	var failure_parent := Node3D.new()
+	root.add_child(failure_parent)
+	var failure_actors: Dictionary = {}
+	var failure_result: Dictionary = RESTORER.restore(
+		failure_simulation,
+		failure_parent,
+		failure_actors,
+		failure_diffs,
+		{},
+		{},
+		{"body_variant": "female"},
+		position_for_hex
+	)
+	_check(not bool(failure_result.get("ok", false)), "Missing saved character state or unsupported creature presentation must fail restoration.")
+	_check(failure_parent.get_child_count() == 0 and failure_actors.is_empty(), "A failed dynamic actor restore must not leave partially-created actors in the world.")
+	_check(failure_result.get("created", []).is_empty(), "A failed dynamic actor restore must report no actors as committed.")
+
+	failure_parent.free()
+	failure_simulation.free()
 	parent.queue_free()
 	simulation.free()
 	if failures > 0:
