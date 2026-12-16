@@ -61,6 +61,24 @@ func _run() -> void:
 		occupied_hexes[key] = character_id
 
 	simulation.free()
+
+	# A restored character may have moved since its authored starting placement.
+	# Population must add missing people without resetting that saved position.
+	var saved_simulation: WorldSimulation = WORLD_SIMULATION.new()
+	var saved_old_mac := CharacterState.new()
+	saved_old_mac.id = "old_mac"
+	saved_old_mac.axial = Vector2i(500, 500)
+	var saved_states: Array[CharacterState] = [saved_old_mac]
+	_check(saved_simulation.restore_character_states(saved_states), "test fixture should restore the existing saved Old Mac state")
+	var saved_registry: Campaign2WorldCharacterRegistry = WORLD_CHARACTER_REGISTRY.new()
+	var saved_result: Dictionary = saved_registry.populate_simulation(saved_simulation)
+	_check(bool(saved_result.get("ok", false)), "world population should add missing states around existing save data")
+	_check(saved_result.get("already_present_ids", []).has("old_mac"), "existing Old Mac state should be recognised")
+	_check(saved_result.get("position_mismatches", []).size() == 1, "existing moved Old Mac should be reported as a preserved saved position")
+	_check(saved_simulation.get_character("old_mac").axial == Vector2i(500, 500), "world population must not reset a saved character to the authored start")
+	_check(int(saved_result.get("registered_count", 0)) == 79, "only the 79 missing world characters should be added to this save")
+	saved_simulation.free()
+
 	if failures > 0:
 		push_error("Campaign2 world character registry tests failed: %d" % failures)
 		quit(1)
