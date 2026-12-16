@@ -72,20 +72,23 @@ static func restore(
 	var created: Array[String] = []
 	var skipped: Array[String] = []
 	var errors: Array[String] = []
+	var staged_actors: Dictionary = {}
+	var existing_actors: Dictionary = {}
 	for character_id in dynamic_character_ids(character_diffs, dynamic_records, baselines):
 		var state := simulation.get_character(character_id)
-		if state == null or not state.alive:
+		if state == null:
+			errors.append("missing_character_state:%s" % character_id)
+			continue
+		if not state.alive:
 			skipped.append(character_id)
 			continue
 		var existing := actors_by_id.get(character_id) as Node3D
 		if is_instance_valid(existing):
-			existing.position = position_for_hex.call(state.axial)
-			existing.rotation.y = deg_to_rad(float(state.facing_direction - 2) * 60.0)
+			existing_actors[character_id] = existing
 			continue
 		var actor := _create_actor(state, registry, player_profile, position_for_hex.call(state.axial))
 		if actor == null:
-			errors.append(character_id)
-			push_warning("Could not restore dynamic campaign actor presentation: %s" % character_id)
+			errors.append("actor_creation_failed:%s" % character_id)
 			continue
 		actor.position = position_for_hex.call(state.axial)
 		actor.rotation.y = deg_to_rad(float(state.facing_direction - 2) * 60.0)
@@ -95,10 +98,28 @@ static func restore(
 		actor.set_meta("ambient_enabled", false)
 		if character_id == "missing_child_tessa":
 			actor.scale = Vector3.ONE * 0.72
+		staged_actors[character_id] = actor
+
+	# Do not leave a half-restored presentation in the world. Build every required
+	# actor first, then attach/update only after all creations have succeeded.
+	if not errors.is_empty():
+		for staged_variant in staged_actors.values():
+			var staged := staged_variant as Node3D
+			if is_instance_valid(staged):
+				staged.free()
+		return {"ok": false, "created": [], "skipped": skipped, "errors": errors}
+
+	for character_id in existing_actors:
+		var existing := existing_actors[character_id] as Node3D
+		var existing_state := simulation.get_character(character_id)
+		existing.position = position_for_hex.call(existing_state.axial)
+		existing.rotation.y = deg_to_rad(float(existing_state.facing_direction - 2) * 60.0)
+	for character_id in staged_actors:
+		var actor := staged_actors[character_id] as Node3D
 		parent.add_child(actor)
 		actors_by_id[character_id] = actor
 		created.append(character_id)
-	return {"ok": errors.is_empty(), "created": created, "skipped": skipped, "errors": errors}
+	return {"ok": true, "created": created, "skipped": skipped, "errors": []}
 
 
 static func _create_actor(state: CharacterState, registry: Campaign2CharacterDefinitionRegistry, player_profile: Dictionary, world_position: Vector3) -> Node3D:
