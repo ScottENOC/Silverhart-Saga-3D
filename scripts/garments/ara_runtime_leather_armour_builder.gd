@@ -22,10 +22,6 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		{"id": "greaves", "offset": 0.042, "required": false},
 		{"id": "boots", "offset": 0.045, "required": false}
 	]
-	if bool(params.get("experimental_outer_layer", false)):
-		for definition in definitions:
-			if String(definition.get("id", "")) == "spaulders":
-				definition["offset"] = 0.058
 	for definition in definitions:
 		var component_started := Time.get_ticks_usec()
 		var built := _build_component(body, definition, params)
@@ -85,11 +81,6 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 		"pteruges":
 			return region == AraRuntimeBody.REGION_HIPS and tt >= float(params.pteruges_bottom) and tt <= float(params.pteruges_top)
 		"spaulders":
-			if bool(params.get("experimental_outer_layer", false)):
-				if region == AraRuntimeBody.REGION_TORSO:
-					var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
-					return theta >= 0.88 and theta <= 1.72 and tt >= 0.76 and tt <= 1.02
-				return region == AraRuntimeBody.REGION_UPPERARM and t >= 0.0 and t <= float(params.spaulder_length)
 			return region == AraRuntimeBody.REGION_UPPERARM and t >= 0.0 and t <= float(params.spaulder_length)
 		"bracers":
 			return region == AraRuntimeBody.REGION_LOWERARM and t >= float(params.bracer_start) and t <= float(params.bracer_end)
