@@ -269,6 +269,12 @@ func _initialize() -> void:
 	# simulation-backed path; the live game never keeps both presenters.
 	silverhart_palace_chunk.free()
 	var palace_simulation := WorldSimulation.new()
+	root.add_child(palace_simulation)
+	var palace_population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(palace_simulation)
+	if not bool(palace_population.get("ok", false)):
+		push_error("Palace simulation must use the canonical world population registry before presentation: %s" % palace_population)
+		quit(1)
+		return
 	var palace_simulation_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, palace_simulation)
 	var palace_runtime_chunk := Node3D.new()
 	root.add_child(palace_runtime_chunk)
