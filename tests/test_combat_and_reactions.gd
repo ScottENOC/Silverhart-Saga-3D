@@ -879,3 +879,5 @@ func _test_character_skill_progression_and_wren_build() -> void:
 	var bow_options := CombatRules.options_with_skill_ranks(wren, null, {})
 	_check(int(bow_options.get("weapon_skill_hit_rank", 0)) == 1, "Wren's equipped bow should use her Bow Proficiency rank")
 	_check(int(bow_options.get("weapon_skill_damage", 0)) == 1, "Wren's equipped bow should use her Bow Mastery rank")
+	_check(is_equal_approx(CombatRules.hit_chance(wren, CharacterState.new("bow_target", "Bow Target"), bow_options), 55.0), "Wren's Bow Proficiency should add five percentage points to ranged hit chance")
+	_check(CombatRules.raw_damage(wren, bow_options) == 5, "Wren's Bow Mastery should add two damage to her hunting bow attack")
