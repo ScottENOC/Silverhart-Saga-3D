@@ -506,7 +506,11 @@ static func _make_phi(theta: float) -> Array[float]:
 
 
 static func _radial_outward(point: Vector3, origin_z: float) -> Vector3:
-	var radial := Vector3(point.x, 0.0, point.z - origin_z)
+	# origin_z is the pattern's legacy radial reference (torso_z - 0.5),
+	# not the body's centreline. Recover torso_z before choosing the outward
+	# direction so rear points (negative Z) project toward negative Z.
+	var body_centre_z: float = origin_z + 0.5
+	var radial := Vector3(point.x, 0.0, point.z - body_centre_z)
 	return radial.normalized() if radial.length_squared() > 1.0e-12 else Vector3.FORWARD
 
 
