@@ -313,8 +313,10 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 	var state: CharacterState = simulation.get_character(character_id) if simulation != null else null
 	if simulation != null and state == null:
 		push_error(
-			"World character %s reached settlement presentation without a pre-registered CharacterState. " +
-			"Chunk presentation must never create logical population." % character_id
+			(
+				"World character %s reached settlement presentation without a pre-registered CharacterState. " +
+				"Chunk presentation must never create logical population."
+			) % character_id
 		)
 		return
 
