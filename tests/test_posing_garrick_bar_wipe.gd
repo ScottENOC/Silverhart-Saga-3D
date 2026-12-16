@@ -70,7 +70,7 @@ func _start() -> void:
 
 	var skeleton: Skeleton3D = controller.pose_director.skeleton
 	var reach_modifier: SkeletonModifier3D = controller.pose_director.reach_layer.chain_nodes()[0]
-	var retargeter: SkeletonModifier3D = ara.skeleton_retargeter
+	var retargeter: Node = ara.skeleton_retargeter
 	_check(retargeter != null, "Garrick uses the shared Ara animation retargeter")
 	if retargeter != null:
 		_check(skeleton.get_index(retargeter) < skeleton.get_index(reach_modifier), "animation retargeter runs before procedural arm reach")
@@ -187,7 +187,7 @@ func _start() -> void:
 	_check(_max_final_vs_reach_position_delta < 0.005, "no later modifier overwrites the reach pose position (max %.4f m)" % _max_final_vs_reach_position_delta)
 	_check(_max_final_vs_reach_rotation_delta < deg_to_rad(1.0), "no later modifier overwrites the reach pose rotation (max %.4f rad)" % _max_final_vs_reach_rotation_delta)
 	if retargeter != null:
-		_check(retargeter.process_call_count > 0, "Ara animation retargeter is executing")
+		_check(int(retargeter.get("process_call_count")) > 0, "Ara animation retargeter is executing")
 		_check(skeleton.get_index(retargeter) < skeleton.get_index(reach_modifier), "modifier order remains stable after the complete wipe loop")
 	_check(loop_boundary_position_delta >= 0.0 and loop_boundary_position_delta < 0.12, "last-to-first loop position transition is bounded (%.3f m)" % loop_boundary_position_delta)
 	_check(loop_boundary_rotation_delta >= 0.0 and loop_boundary_rotation_delta < deg_to_rad(15.0), "last-to-first loop rotation transition is bounded (%.3f rad)" % loop_boundary_rotation_delta)
@@ -246,7 +246,7 @@ func _start() -> void:
 		"max_forearm_frame_rotation_delta_rad": _max_pose_frame_rotation_delta,
 		"max_final_vs_reach_position_delta_m": _max_final_vs_reach_position_delta,
 		"max_final_vs_reach_rotation_delta_rad": _max_final_vs_reach_rotation_delta,
-		"retargeter_process_calls": retargeter.process_call_count if retargeter != null else 0,
+		"retargeter_process_calls": int(retargeter.get("process_call_count")) if retargeter != null else 0,
 		"loop_boundary_position_delta_m": loop_boundary_position_delta,
 		"loop_boundary_rotation_delta_rad": loop_boundary_rotation_delta,
 		"release_first_frame_position_delta_m": release_first_position_delta,
