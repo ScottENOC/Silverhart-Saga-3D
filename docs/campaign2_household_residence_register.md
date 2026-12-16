@@ -33,7 +33,7 @@ The register now includes **28** explicitly identified residents across four sou
 - Silverhart: 3 (Osric Fenn, Greta Aldwyn and Tomlin Reed), each explicitly titled `Resident` and placed in a distinct source-authored outlying house.
 - Hollowmere: 3 (Elder Marta Wynfield, Mira Ashbrook and Oskar Vinn), each with a source-authored house and a daily schedule that returns them home overnight.
 
-Petra Hollis remains in her source-authored `millbrook_house`. The eight Millbrook cottage residents share five additional homes: Iven and Rilla Noll share `millbrook-home-1`; Tom and Mae Ewer share `millbrook-home-3`; Elsin Ward occupies `millbrook-home-5`; Pate and Sella Durn share `millbrook-home-6`; and Nim Orrel occupies `millbrook-home-8`. These co-residence groupings do not assert family or marital relationships. Four Millbrook service/workplace residents and all ten Emberlode residents remain `todo_build_home` with their original source annotations preserved as provenance. The three Silverhart residents have one-to-one `home_id` assignments because the legacy source pairs each resident with a distinct outlying house, and the settlement layout contains matching stable house IDs. Those assignments do not create household memberships or bed assignments. Hollowmere’s three home records use stable building IDs paired to the original `setupVillageScene` carving definitions. The source identifies Marta’s House as her home and explicitly describes Mira’s and Oskar’s separate small homes; their daily schedules return each NPC to the corresponding home coordinates overnight. The layout records are integration-only identities (`render_shell: false`) so they do not create duplicate building shells over the existing Hollowmere regional presentation. No bed assignment is inferred. This is a resident classification and authored home mapping, not a claim that all 29 currently spawn in the world.
+Petra Hollis remains in her source-authored `millbrook_house`. The eight Millbrook cottage residents share five additional homes: Iven and Rilla Noll share `millbrook_home_1`; Tom and Mae Ewer share `millbrook_home_3`; Elsin Ward occupies `millbrook_home_5`; Pate and Sella Durn share `millbrook_home_6`; and Nim Orrel occupies `millbrook_home_8`. These co-residence groupings do not assert family or marital relationships. Four Millbrook service/workplace residents and all ten Emberlode residents remain `todo_build_home` with their original source annotations preserved as provenance. The three Silverhart residents have one-to-one `home_id` assignments because the legacy source pairs each resident with a distinct outlying house, and the settlement layout contains matching stable house IDs. Those assignments do not create household memberships or bed assignments. Hollowmere’s three home records use stable building IDs paired to the original `setupVillageScene` carving definitions. The source identifies Marta’s House as her home and explicitly describes Mira’s and Oskar’s separate small homes; their daily schedules return each NPC to the corresponding home coordinates overnight. The layout records are integration-only identities (`render_shell: false`) so they do not create duplicate building shells over the existing Hollowmere regional presentation. No bed assignment is inferred. This is a resident classification and authored home mapping, not a claim that all 29 currently spawn in the world.
 
 Millbrook’s five occupied legacy cottage IDs are now represented as stable building records in `data/world/campaign2_settlement_layouts.json`. The existing `millbrook_house` is preserved for Petra Hollis; five new cottages are added at the source-requested centres for the Noll, Ewer, Ward, Durn and Orrel households. The geometry is authored directly in settlement data; the legacy JavaScript `findSite`/timer logic is not ported.
 
@@ -49,11 +49,11 @@ The five occupied legacy cottage IDs are now authored in the Silverhart settleme
 
 | Building ID | Centre (q,r) | Residents |
 |---|---:|---|
-| `millbrook-home-1` | (-9,-374) | Iven Noll, Rilla Noll |
-| `millbrook-home-3` | (7,-375) | Tom Ewer, Mae Ewer |
-| `millbrook-home-5` | (14,-360) | Elsin Ward |
-| `millbrook-home-6` | (9,-353) | Pate Durn, Sella Durn |
-| `millbrook-home-8` | (-10,-356) | Nim Orrel |
+| `millbrook_home_1` | (-9,-374) | Iven Noll, Rilla Noll |
+| `millbrook_home_3` | (7,-375) | Tom Ewer, Mae Ewer |
+| `millbrook_home_5` | (14,-360) | Elsin Ward |
+| `millbrook_home_6` | (9,-353) | Pate Durn, Sella Durn |
+| `millbrook_home_8` | (-10,-356) | Nim Orrel |
 
 The five records use the original Millbrook cottage style, a 5-by-5 axial footprint, a source-positioned door, fireplace and single-room timber interior metadata. Their positions are taken from `millbrookExpansion.js` relative to the original Millbrook centre `{q:1,r:-366}`; no runtime site search or random relocation is used.
 
