@@ -1,5 +1,5 @@
 {
-  "source": "Hex-crpg/campaign2Content.js Hollowmere NPC equipment and campaign2Hunter; Wren's sword follows the Hollowmere Ara profile weapon field.",
+  "source": "Hex-crpg/campaign2Content.js Hollowmere NPC equipment and campaign2Hunter; Wren's hunting bow follows the Hollowmere Ara profile weapon field; her sword is retained as reserve inventory.",
   "characters": {
     "companion_wren_talbot": [
       "hunting_bow",
