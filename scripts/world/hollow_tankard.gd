@@ -263,7 +263,10 @@ func _ready() -> void:
 	_restore_toll_ogre_actor()
 	_restore_active_lich_hunt_wave()
 	if restored_from_save:
-		_restore_dynamic_campaign_actor_presentations(restored_campaign_data)
+		var actor_restore_result := _restore_dynamic_campaign_actor_presentations(restored_campaign_data)
+		if not bool(actor_restore_result.get("ok", false)):
+			_show_restore_failure({"reason": "dynamic_actor_presentation_restore_failed", "details": actor_restore_result})
+			return
 	_initialise_companion_relationship_context()
 	var initial_player_state := simulation.get_character("player")
 	var player_race := initial_player_state.race if initial_player_state != null else "human"
@@ -1840,18 +1843,17 @@ func _show_restore_failure(result: Dictionary) -> void:
 	notice.title = "Save could not be loaded"
 	notice.dialog_text = "This save could not be restored completely. No playable session has been started.\n\nReason: %s" % String(result.get("reason", "unknown error"))
 	add_child(notice)
-	notice.confirmed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
-	notice.canceled.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
-	notice.popup_centered()
-
-
-func _restore_dynamic_campaign_actor_presentations(data: Dictionary) -> void:
+	notice.confirmfunc _restore_dynamic_campaign_actor_presentations(data: Dictionary) -> Dictionary:
 	var character_diffs: Variant = data.get("character_diffs", {})
 	var dynamic_records: Variant = data.get("dynamic_campaign_characters", {})
+	var appearance_diffs: Variant = data.get("appearance_diffs", {})
 	if not character_diffs is Dictionary:
-		character_diffs = {}
+		return {"ok": false, "reason": "invalid_character_diffs"}
 	if not dynamic_records is Dictionary:
-		dynamic_records = {}
+		return {"ok": false, "reason": "invalid_dynamic_campaign_characters"}
+	if not appearance_diffs is Dictionary:
+		return {"ok": false, "reason": "invalid_appearance_diffs"}
+
 	var result: Dictionary = CAMPAIGN_DYNAMIC_ACTOR_RESTORER.restore(
 		simulation,
 		self,
@@ -1863,17 +1865,30 @@ func _restore_dynamic_campaign_actor_presentations(data: Dictionary) -> void:
 		Callable(self, "_hex_world_position")
 	)
 	if not bool(result.get("ok", false)):
-		push_warning("Some dynamic campaign actor presentations could not be restored: %s" % result.get("errors", []))
-	var appearance_diffs: Variant = data.get("appearance_diffs", {})
-	if appearance_diffs is Dictionary:
-		for actor_id_variant in appearance_diffs.keys():
-			var actor_id := String(actor_id_variant)
-			var actor := actor_by_id.get(actor_id) as Node3D
-			if actor == null or not appearance_diffs[actor_id_variant] is Dictionary:
-				continue
-			var base: Dictionary = actor.get_meta("base_appearance_profile", {})
-			var merged_appearance := base.duplicate(true)
-			merged_appearance.merge(appearance_diffs[actor_id_variant], true)
+		return {"ok": false, "reason": "dynamic_actor_creation_failed", "details": result}
+
+	# Validate every appearance target before applying any appearance mutation.
+	var appearance_targets: Dictionary = {}
+	for actor_id_variant in appearance_diffs.keys():
+		var actor_id := String(actor_id_variant)
+		var appearance_diff: Variant = appearance_diffs[actor_id_variant]
+		var actor := actor_by_id.get(actor_id) as Node3D
+		if actor_id.is_empty() or not appearance_diff is Dictionary:
+			return {"ok": false, "reason": "invalid_appearance_record", "character_id": actor_id}
+		if actor == null or not is_instance_valid(actor):
+			return {"ok": false, "reason": "appearance_actor_missing", "character_id": actor_id}
+		appearance_targets[actor_id] = {"actor": actor, "diff": appearance_diff}
+
+	for actor_id in appearance_targets:
+		var target: Dictionary = appearance_targets[actor_id]
+		var actor := target["actor"] as Node3D
+		var base: Dictionary = actor.get_meta("base_appearance_profile", {})
+		var merged_appearance := base.duplicate(true)
+		merged_appearance.merge(target["diff"], true)
+		CampaignCharacterActorFactory.apply_npc_parameters(actor, merged_appearance)
+		if actor_id == "missing_child_tessa":
+			actor.scale = Vector3.ONE * 0.72
+	return {"ok": true, "created": result.get("created", [])}.merge(appearance_diffs[actor_id_variant], true)
 			CampaignCharacterActorFactory.apply_npc_parameters(actor, merged_appearance)
 			if actor_id == "missing_child_tessa":
 				actor.scale = Vector3.ONE * 0.72
