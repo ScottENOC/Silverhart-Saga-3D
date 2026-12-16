@@ -324,7 +324,6 @@ func _create_character_state(
 	var body_variant := String(appearance.get("body_variant", ""))
 	if body_variant.is_empty():
 		body_variant = "female" if gender_code == 0 else "male"
-	state.gender = gender_code
 	state.gender_presentation = body_variant
 	state.side = String(profile.get("side", "neutral"))
 	state.combat_dormant = state.side == "neutral"
