@@ -526,20 +526,22 @@ static func _compress_underlayer_parts(
 			continue
 		var part: Dictionary = raw_parts[part_index]
 		var skin_at: PackedFloat32Array = part.get("skin_at", PackedFloat32Array())
+		var has_skin_correspondence := skin_at.size() == positions.size()
 		var mesh: Dictionary = part.get("mesh", {})
 		var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array()).duplicate()
-		if skin_at.is_empty() or skin_at.size() != positions.size():
-			continue
 		var changed := false
 		for offset in range(0, positions.size(), 3):
-			var skin_point := Vector3(skin_at[offset], skin_at[offset + 1], skin_at[offset + 2])
-			var nearest := AraRuntimeBodySurfaceAssembler._nearest_vertex(body.coords, tree, skin_point)
+			var garment_point := Vector3(positions[offset], positions[offset + 1], positions[offset + 2])
+			var query_point := garment_point
+			if has_skin_correspondence:
+				query_point = Vector3(skin_at[offset], skin_at[offset + 1], skin_at[offset + 2])
+			var nearest := AraRuntimeBodySurfaceAssembler._nearest_vertex(body.coords, tree, query_point)
 			if nearest < 0 or nearest >= body.info.size():
 				continue
-			if not AraRuntimeLeatherArmourBuilder.covers_anatomical_point(body.info[nearest], skin_point, body, armour_params):
+			var anatomical_point := body.p(nearest)
+			if not AraRuntimeLeatherArmourBuilder.covers_anatomical_point(body.info[nearest], anatomical_point, body, armour_params):
 				continue
-			var garment_point := Vector3(positions[offset], positions[offset + 1], positions[offset + 2])
-			var compressed_point := skin_point + (garment_point - skin_point) * compression
+			var compressed_point := anatomical_point + (garment_point - anatomical_point) * compression
 			if not compressed_point.is_equal_approx(garment_point):
 				positions[offset] = compressed_point.x
 				positions[offset + 1] = compressed_point.y
