@@ -73,7 +73,7 @@ func _start() -> void:
 	var retargeter: Node = ara.skeleton_retargeter
 	_check(retargeter != null, "Garrick uses the shared Ara animation retargeter")
 	if retargeter != null:
-		_check(skeleton.get_index(retargeter) < skeleton.get_index(reach_modifier), "animation retargeter runs before procedural arm reach")
+		_check(retargeter.get_index() < reach_modifier.get_index(), "animation retargeter runs before procedural arm reach")
 	var forearm_bone := int(controller.pose_director.reach_layer.result(&"right").get("forearm_bone", -1))
 	if forearm_bone < 0:
 		var bones: Dictionary = ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
@@ -188,7 +188,7 @@ func _start() -> void:
 	_check(_max_final_vs_reach_rotation_delta < deg_to_rad(1.0), "no later modifier overwrites the reach pose rotation (max %.4f rad)" % _max_final_vs_reach_rotation_delta)
 	if retargeter != null:
 		_check(int(retargeter.get("process_call_count")) > 0, "Ara animation retargeter is executing")
-		_check(skeleton.get_index(retargeter) < skeleton.get_index(reach_modifier), "modifier order remains stable after the complete wipe loop")
+		_check(retargeter.get_index() < reach_modifier.get_index(), "modifier order remains stable after the complete wipe loop")
 	_check(loop_boundary_position_delta >= 0.0 and loop_boundary_position_delta < 0.12, "last-to-first loop position transition is bounded (%.3f m)" % loop_boundary_position_delta)
 	_check(loop_boundary_rotation_delta >= 0.0 and loop_boundary_rotation_delta < deg_to_rad(15.0), "last-to-first loop rotation transition is bounded (%.3f rad)" % loop_boundary_rotation_delta)
 	_check(actor.global_position.distance_to(STATION) < 0.001, "the choreography never moves Garrick away from his simulation position")
