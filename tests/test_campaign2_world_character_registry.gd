@@ -1,0 +1,74 @@
+extends SceneTree
+
+const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
+const WORLD_SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
+
+var failures: int = 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var simulation: WorldSimulation = WORLD_SIMULATION.new()
+	var registry: Campaign2WorldCharacterRegistry = WORLD_CHARACTER_REGISTRY.new()
+	var result: Dictionary = registry.populate_simulation(simulation)
+
+	_check(bool(result.get("ok", false)), "world character registry should populate without validation errors: %s" % str(result.get("errors", [])))
+	_check(int(result.get("placement_count", 0)) == 80, "expected 80 unique named world-character placements, got %d" % int(result.get("placement_count", 0)))
+	_check(int(result.get("registered_count", 0)) == 80, "fresh simulation should register all 80 world characters, got %d" % int(result.get("registered_count", 0)))
+	_check(simulation.characters.size() == 80, "simulation should own all 80 world CharacterState records")
+	_check(registry.get_character_ids().size() == 80, "registry should expose all 80 stable world-character IDs")
+	_check(int(result.get("resolved_conflicts", []).size()) == 3, "campaign-owned placements should resolve the three known legacy placement conflicts")
+	_check(simulation.world_cell_loader.loaded_chunk_count() == 0, "registering logical world population must not load presentation chunks")
+
+	var old_mac: CharacterState = simulation.get_character("old_mac")
+	_check(old_mac != null, "Old Mac must exist in the world simulation before his farmstead chunk loads")
+	if old_mac != null:
+		_check(old_mac.axial == Vector2i(1, 194), "Old Mac must use the canonical Old Mac Farmstead placement")
+
+	var reyna: CharacterState = simulation.get_character("reyna_fletcher")
+	_check(reyna != null, "Reyna must exist in the world simulation before her farmstead chunk loads")
+	if reyna != null:
+		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
+
+	var mirabel: CharacterState = simulation.get_character("mirabel_quill")
+	var mirabel_placement: Dictionary = registry.get_placement("mirabel_quill")
+	_check(mirabel != null, "Mirabel must exist in the world simulation at her authored recruitment location")
+	if mirabel != null:
+		_check(mirabel.axial == mirabel_placement.get("position", Vector2i.ZERO), "Mirabel's state must match her authored world placement")
+
+	for character_id in [
+		"guildmaster_petra_voss_human_female",
+		"baron_corwin_aldervale_human_male",
+		"high_cleric_adelram_human_male"
+	]:
+		var placement: Dictionary = registry.get_placement(character_id)
+		_check(String(placement.get("primary_source", "")).begins_with("campaign:"), "%s should use its campaign-owned placement as the authoritative location" % character_id)
+
+	var occupied_hexes: Dictionary = {}
+	for character_id_variant in simulation.characters:
+		var character_id := String(character_id_variant)
+		var state: CharacterState = simulation.get_character(character_id)
+		if state == null:
+			_check(false, "registered character %s must resolve from WorldSimulation" % character_id)
+			continue
+		var key := "%d,%d" % [state.axial.x, state.axial.y]
+		_check(not occupied_hexes.has(key), "world character starting positions must be unique; %s and %s share %s" % [String(occupied_hexes.get(key, "")), character_id, key])
+		occupied_hexes[key] = character_id
+
+	simulation.free()
+	if failures > 0:
+		push_error("Campaign2 world character registry tests failed: %d" % failures)
+		quit(1)
+	else:
+		print("Campaign2 world character registry tests passed.")
+		quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	failures += 1
+	push_error(message)
