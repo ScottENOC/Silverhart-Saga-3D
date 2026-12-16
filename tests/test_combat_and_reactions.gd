@@ -893,6 +893,12 @@ func _test_character_skill_progression_and_wren_build() -> void:
 		_check(not sword_instance_id.is_empty() and wren.equip_inventory_item(sword_instance_id), "Wren should be able to equip her reserve one-handed sword")
 		_check(wren.equip_inventory_item(shield_instance_id), "Wren should be able to equip her wooden shield with the one-handed sword")
 		_check(String(wren.equipment.get("offhand", "")) == "wooden_shield", "The wooden shield should occupy the off-hand alongside the sword")
+		var bow_while_shielded_id := ""
+		for item in wren.inventory:
+			if String(item.get("id", "")) == "hunting_bow":
+				bow_while_shielded_id = String(item.get("instance_id", ""))
+		_check(not bow_while_shielded_id.is_empty() and not wren.equip_inventory_item(bow_while_shielded_id), "A two-handed bow should not equip while the shield occupies the off-hand")
+		_check(String(wren.equipment.get("offhand", "")) == "wooden_shield", "Rejecting the bow should leave the shield equipped")
 		_check(wren.unequip_equipment_slot("offhand"), "Wren should be able to unequip the shield")
 		_check(wren.unequip_equipment_slot("weapon"), "Wren should be able to put away her reserve sword")
 		var bow_instance_id := ""
