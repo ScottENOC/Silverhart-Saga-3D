@@ -38,6 +38,121 @@
             "kind": "single_room",
             "floor": "wood"
           }
+        },
+        {
+          "id": "millbrook-home-1",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": -9,
+            "r": -374
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": -7,
+            "r": -373
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js:expand home-1"
+        },
+        {
+          "id": "millbrook-home-3",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": 7,
+            "r": -375
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": 6,
+            "r": -372
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js:expand home-3"
+        },
+        {
+          "id": "millbrook-home-5",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": 14,
+            "r": -360
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": 12,
+            "r": -360
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js:expand home-5"
+        },
+        {
+          "id": "millbrook-home-6",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": 9,
+            "r": -353
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": 7,
+            "r": -354
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js:expand home-6"
+        },
+        {
+          "id": "millbrook-home-8",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": -10,
+            "r": -356
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": -8,
+            "r": -357
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js:expand home-8"
         }
       ],
       "paths": [
