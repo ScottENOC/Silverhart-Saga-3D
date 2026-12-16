@@ -85,8 +85,12 @@ func _run() -> void:
 		assert(result.front_waistband_grid[2][column].y > result.front_waistband_grid[0][column].y, "front elastic waistband must rise above the brief panel")
 		assert(result.back_waistband_grid[2][column].y > result.back_waistband_grid[0][column].y, "back elastic waistband must rise above the brief panel")
 		assert(result.front_waistband_grid[2][column].distance_to(result.front_waistband_grid[0][column]) < 0.13, "front waistband must follow the body rather than extrude vertically away from it")
-		var back_waistband_distance: float = result.back_waistband_grid[2][column].distance_to(result.back_waistband_grid[0][column])
-		assert(back_waistband_distance < 0.13, "back waistband projection failed at column %d: distance=%.5f lower=%s upper=%s" % [column, back_waistband_distance, str(result.back_waistband_grid[0][column]), str(result.back_waistband_grid[2][column])])
+		var back_lower: Vector3 = result.back_waistband_grid[0][column]
+		var back_upper: Vector3 = result.back_waistband_grid[2][column]
+		var back_waistband_distance: float = back_upper.distance_to(back_lower)
+		assert(back_waistband_distance < 0.13, "back waistband projection failed at column %d: distance=%.5f lower=%s upper=%s" % [column, back_waistband_distance, str(back_lower), str(back_upper)])
+		var back_outward := Vector3(back_lower.x, 0.0, back_lower.z).normalized()
+		assert((back_upper - back_lower).dot(back_outward) >= -0.001, "back waistband must project outward on the same rear-facing side at column %d" % column)
 	for row in range(result.front_waistband_grid.size()):
 		for column in [0, result.front_waistband_grid[row].size() - 1]:
 			assert(result.front_waistband_grid[row][column].is_equal_approx(result.back_waistband_grid[row][column]), "front and back waistband strips must meet continuously at both side seams")
