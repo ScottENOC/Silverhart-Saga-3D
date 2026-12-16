@@ -88,10 +88,12 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	var attributes: Dictionary = {}
 	for key in _data().get("base_attributes", []):
 		attributes[String(key)] = 0
-	for definition in [race, profession]:
-		var bonuses: Dictionary = definition.get("bonus", {})
-		for key in bonuses:
-			attributes[key] = int(attributes.get(key, 0)) + int(bonuses[key])
+	var race_bonuses := race_bonus(race_id)
+	for key in race_bonuses:
+		attributes[key] = int(attributes.get(key, 0)) + int(race_bonuses[key])
+	var class_bonuses: Dictionary = profession.get("bonus", {})
+	for key in class_bonuses:
+		attributes[key] = int(attributes.get(key, 0)) + int(class_bonuses[key])
 	state.attributes = attributes
 	if state.difficulty_mode == "easy":
 		state.gold = roundi(float(state.gold) * 1.5)
