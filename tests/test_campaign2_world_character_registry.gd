@@ -22,6 +22,9 @@ func _run() -> void:
 	_check(registry.get_character_ids().size() == 80, "registry should expose all 80 stable world-character IDs")
 	_check(int(result.get("resolved_conflicts", []).size()) == 3, "campaign-owned placements should resolve the three known legacy placement conflicts")
 	_check(simulation.world_cell_loader.loaded_chunk_count() == 0, "registering logical world population must not load presentation chunks")
+	_check(simulation.get_character("marta_wynfield") == null, "legacy Hollowmere opening cast remains outside this first global population pass")
+	_check(simulation.get_character("elder_marta") == null, "Ara model IDs must not leak into the runtime CharacterState registry")
+	_check(simulation.get_character("player") == null, "the Hollowmere player-start marker must not be registered as an NPC")
 
 	var old_mac: CharacterState = simulation.get_character("old_mac")
 	_check(old_mac != null, "Old Mac must exist in the world simulation before his farmstead chunk loads")
