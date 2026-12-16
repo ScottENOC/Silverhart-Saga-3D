@@ -10,6 +10,7 @@ const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_mu
 const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const DEV_COMPANION_TELEPORT = preload("res://scripts/world/dev_companion_teleport_service.gd")
+const WORLD_CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_world_character_registry.gd")
 const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
@@ -18,6 +19,7 @@ var simulation: WorldSimulation
 var campaign_hud: CampaignHUD
 var campaign_coordinator: CampaignCoordinator
 var multistory_runtime_host: Campaign2MultiStoryRuntimeHost
+var world_character_registry: Campaign2WorldCharacterRegistry
 var world_interaction_controller: Campaign2WorldInteractionController
 var settlement_presentation: Node3D
 var tavern: Node3D
@@ -292,6 +294,29 @@ func _on_character_created(profile: Dictionary) -> void:
 	multistory_runtime_host.name = "Campaign2MultiStoryRuntimeHost"
 	multistory_runtime_host.configure(simulation)
 	add_child(multistory_runtime_host)
+
+	_profile_startup_stage("world_character_population")
+	world_character_registry = WORLD_CHARACTER_REGISTRY_SCRIPT.new() as Campaign2WorldCharacterRegistry
+	var population_result: Dictionary = world_character_registry.populate_simulation(simulation)
+	if not bool(population_result.get("ok", false)):
+		for population_error in population_result.get("errors", []):
+			push_error("World character population failed: %s" % String(population_error))
+		_set_loading_stage("World population error", "The authored world character registry could not be loaded. Check the game log for details.", 100.0)
+		return
+	for mismatch in population_result.get("position_mismatches", []):
+		push_warning(
+			"Preserving saved position for %s (%s); authored start is %s." %
+			[String(mismatch.get("character_id", "")), mismatch.get("saved_position"), mismatch.get("authored_position")]
+		)
+	print(
+		"World character population: %d registered, %d already present, %d authored placements, %d source conflicts resolved." %
+		[
+			int(population_result.get("registered_count", 0)),
+			(population_result.get("already_present_ids", []) as Array).size(),
+			int(population_result.get("placement_count", 0)),
+			(population_result.get("resolved_conflicts", []) as Array).size()
+		]
+	)
 
 	_profile_startup_stage("location_and_settlement_load")
 	var location_result: Dictionary = LOCATION_LOADER.load_location(
