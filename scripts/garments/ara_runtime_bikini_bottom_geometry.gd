@@ -206,16 +206,20 @@ static func _build_waistband_grid(radial_caster: AraRuntimeRadialCaster, lower_e
 			var target_y: float = point.y + 0.10 * float(fraction)
 			# Cast from the torso centre plane, not origin_z (the pattern's
 			# legacy radial reference is offset half a decimetre toward the back).
-			# Starting at origin_z makes a back-facing ray begin on the rear
-			# surface and the farthest-hit caster can select the opposite side.
+			# Measure the existing panel's clearance at its lower edge, then carry
+			# that clearance up the body. Re-snapping the upper row to a fixed 3 mm
+			# offset collapses any drape allowance at the waist and creates a
+			# triangular rear wedge between the two rows.
 			var body_centre_z: float = origin_z + 0.5
-			var hit := radial_caster.hit(Vector3(0.0, target_y, body_centre_z), outward)
-			if hit.is_empty():
+			var lower_hit := radial_caster.hit(Vector3(0.0, point.y, body_centre_z), outward)
+			var target_hit := radial_caster.hit(Vector3(0.0, target_y, body_centre_z), outward)
+			if lower_hit.is_empty() or target_hit.is_empty():
 				# Retain a finite continuous strip if an unusual body has a missing
 				# ray sample. Normal production bodies should resolve every sample.
 				row.append(point + Vector3.UP * (0.10 * fraction))
 			else:
-				row.append(hit.p + outward * 0.03)
+				var panel_clearance := maxf(0.03, (point - lower_hit.p).dot(outward))
+				row.append(target_hit.p + outward * panel_clearance)
 		grid.append(row)
 	return grid
 
