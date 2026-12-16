@@ -20,11 +20,6 @@ var _previous_pose_position := Vector3.ZERO
 var _previous_pose_rotation := Quaternion.IDENTITY
 var _first_pose_position_delta := 0.0
 var _first_pose_rotation_delta := 0.0
-var _last_reach_callback_pose := Transform3D.IDENTITY
-var _has_reach_callback_pose := false
-var _reach_callback_count := 0
-var _max_final_vs_reach_position_delta := 0.0
-var _max_final_vs_reach_rotation_delta := 0.0
 var _max_pose_frame_position_delta := 0.0
 var _max_pose_frame_rotation_delta := 0.0
 
@@ -83,11 +78,14 @@ func _start() -> void:
 		_finish()
 		return
 
-	reach_modifier.modification_processed.connect(_capture_modified_pose.bind(skeleton, forearm_bone, controller))
-	# Let the real idle animation establish a current baseline before the first reach.
-	# Otherwise the first modifier callback can arrive after ownership has already begun.
+	controller.pose_director.anchor_recorder.track(forearm_bone)
+	# Read the recorder's post-modifier snapshot. A global-pose query outside the
+	# modifier pass returns the pre-modifier pose in Godot.
 	for _baseline_frame in range(30):
 		await process_frame
+		var baseline_pose := _final_forearm_pose(controller, skeleton, forearm_bone)
+		_neutral_pose_position = baseline_pose.origin
+		_neutral_pose_rotation = baseline_pose.basis.get_rotation_quaternion()
 	_interrupted = false
 
 	for _frame in range(180):
@@ -105,7 +103,7 @@ func _start() -> void:
 	var max_target_x := min_target_x
 	var max_target_frame_delta := first_target_delta
 	var previous_target := controller.wipe_target.global_position
-	var previous_pose := skeleton.get_bone_global_pose(forearm_bone)
+	var previous_pose := _final_forearm_pose(controller, skeleton, forearm_bone)
 	var previous_cycle := int(floor(controller._wipe_elapsed_s / WIPE_CONTROLLER.WIPE_PERIOD_S))
 	var cycle_start_elapsed := controller._wipe_elapsed_s
 	var loop_boundary_position_delta := -1.0
@@ -122,7 +120,6 @@ func _start() -> void:
 	var saw_valid_reach := false
 	var sample_count := 0
 	while controller._wipe_elapsed_s < cycle_start_elapsed + WIPE_CONTROLLER.WIPE_PERIOD_S and sample_count < 1200:
-		var callback_count_before := _reach_callback_count
 		await process_frame
 		sample_count += 1
 		var target_position := controller.wipe_target.global_position
@@ -162,10 +159,19 @@ func _start() -> void:
 			any_clamped = any_clamped or bool(result.get("clamped", false))
 		else:
 			invalid_reach_frames += 1
-		var current_pose := skeleton.get_bone_global_pose(forearm_bone)
-		if _reach_callback_count > callback_count_before and _has_reach_callback_pose:
-			_max_final_vs_reach_position_delta = maxf(_max_final_vs_reach_position_delta, _last_reach_callback_pose.origin.distance_to(current_pose.origin))
-			_max_final_vs_reach_rotation_delta = maxf(_max_final_vs_reach_rotation_delta, _last_reach_callback_pose.basis.get_rotation_quaternion().angle_to(current_pose.basis.get_rotation_quaternion()))
+		var current_pose := _final_forearm_pose(controller, skeleton, forearm_bone)
+		var current_rotation := current_pose.basis.get_rotation_quaternion()
+		if not _has_pose_sample:
+			_first_pose_position_delta = _neutral_pose_position.distance_to(current_pose.origin)
+			_first_pose_rotation_delta = _neutral_pose_rotation.angle_to(current_rotation)
+			_first_pose_rotation = current_rotation
+			_has_pose_sample = true
+		else:
+			_max_pose_rotation_change = maxf(_max_pose_rotation_change, _first_pose_rotation.angle_to(current_rotation))
+			_max_pose_frame_position_delta = maxf(_max_pose_frame_position_delta, _previous_pose_position.distance_to(current_pose.origin))
+			_max_pose_frame_rotation_delta = maxf(_max_pose_frame_rotation_delta, _previous_pose_rotation.angle_to(current_rotation))
+		_previous_pose_position = current_pose.origin
+		_previous_pose_rotation = current_rotation
 		var current_cycle := int(floor(controller._wipe_elapsed_s / WIPE_CONTROLLER.WIPE_PERIOD_S))
 		if current_cycle > previous_cycle:
 			loop_boundary_position_delta = previous_pose.origin.distance_to(current_pose.origin)
@@ -184,8 +190,6 @@ func _start() -> void:
 	_check(_first_pose_rotation_delta < deg_to_rad(15.0), "neutral-to-first-frame forearm rotation is bounded (%.3f rad)" % _first_pose_rotation_delta)
 	_check(_max_pose_frame_position_delta < 0.12, "forearm movement between sampled frames is bounded (max %.3f m)" % _max_pose_frame_position_delta)
 	_check(_max_pose_frame_rotation_delta < deg_to_rad(15.0), "forearm rotation between sampled frames is bounded (max %.3f rad)" % _max_pose_frame_rotation_delta)
-	_check(_max_final_vs_reach_position_delta < 0.005, "no later modifier overwrites the reach pose position (max %.4f m)" % _max_final_vs_reach_position_delta)
-	_check(_max_final_vs_reach_rotation_delta < deg_to_rad(1.0), "no later modifier overwrites the reach pose rotation (max %.4f rad)" % _max_final_vs_reach_rotation_delta)
 	if retargeter != null:
 		_check(int(retargeter.get("process_call_count")) > 0, "Ara animation retargeter is executing")
 		_check(retargeter.get_index() < reach_modifier.get_index(), "modifier order remains stable after the complete wipe loop")
@@ -193,10 +197,10 @@ func _start() -> void:
 	_check(loop_boundary_rotation_delta >= 0.0 and loop_boundary_rotation_delta < deg_to_rad(15.0), "last-to-first loop rotation transition is bounded (%.3f rad)" % loop_boundary_rotation_delta)
 	_check(actor.global_position.distance_to(STATION) < 0.001, "the choreography never moves Garrick away from his simulation position")
 
-	var pose_before_release := skeleton.get_bone_global_pose(forearm_bone)
+	var pose_before_release := _final_forearm_pose(controller, skeleton, forearm_bone)
 	_interrupted = true
 	await process_frame
-	var pose_after_release := skeleton.get_bone_global_pose(forearm_bone)
+	var pose_after_release := _final_forearm_pose(controller, skeleton, forearm_bone)
 	var release_first_position_delta := pose_before_release.origin.distance_to(pose_after_release.origin)
 	var release_first_rotation_delta := pose_before_release.basis.get_rotation_quaternion().angle_to(pose_after_release.basis.get_rotation_quaternion())
 	var release_max_position_delta := release_first_position_delta
@@ -204,7 +208,7 @@ func _start() -> void:
 	var previous_release_pose := pose_after_release
 	for _release_frame in range(30):
 		await process_frame
-		var release_pose := skeleton.get_bone_global_pose(forearm_bone)
+		var release_pose := _final_forearm_pose(controller, skeleton, forearm_bone)
 		release_max_position_delta = maxf(release_max_position_delta, previous_release_pose.origin.distance_to(release_pose.origin))
 		release_max_rotation_delta = maxf(release_max_rotation_delta, previous_release_pose.basis.get_rotation_quaternion().angle_to(release_pose.basis.get_rotation_quaternion()))
 		previous_release_pose = release_pose
@@ -244,8 +248,6 @@ func _start() -> void:
 		"neutral_to_first_pose_rotation_rad": _first_pose_rotation_delta,
 		"max_forearm_frame_position_delta_m": _max_pose_frame_position_delta,
 		"max_forearm_frame_rotation_delta_rad": _max_pose_frame_rotation_delta,
-		"max_final_vs_reach_position_delta_m": _max_final_vs_reach_position_delta,
-		"max_final_vs_reach_rotation_delta_rad": _max_final_vs_reach_rotation_delta,
 		"retargeter_process_calls": int(retargeter.get("process_call_count")) if retargeter != null else 0,
 		"loop_boundary_position_delta_m": loop_boundary_position_delta,
 		"loop_boundary_rotation_delta_rad": loop_boundary_rotation_delta,
@@ -257,37 +259,10 @@ func _start() -> void:
 	_finish()
 
 
-func _capture_modified_pose(skeleton: Skeleton3D, bone_index: int, controller: GarrickBarWipeController) -> void:
-	if controller.pose_director == null:
-		return
-	_reach_callback_count += 1
-	var sampled_pose := skeleton.get_bone_global_pose(bone_index)
-	_last_reach_callback_pose = sampled_pose
-	_has_reach_callback_pose = true
-	var sampled_position := sampled_pose.origin
-	var sampled_rotation := sampled_pose.basis.get_rotation_quaternion()
-	if not controller.pose_director.reach_layer.is_reaching(&"right"):
-		# Track the immediately preceding animation-only pose, not a stale snapshot
-		# from setup: the idle animation is still advancing while the wipe starts.
-		_neutral_pose_position = sampled_position
-		_neutral_pose_rotation = sampled_rotation
-		_previous_pose_position = sampled_position
-		_previous_pose_rotation = sampled_rotation
-		_has_pose_sample = false
-		return
-	if not _has_pose_sample:
-		_first_pose_rotation = sampled_rotation
-		_first_pose_position_delta = _neutral_pose_position.distance_to(sampled_position)
-		_first_pose_rotation_delta = _neutral_pose_rotation.angle_to(sampled_rotation)
-		_previous_pose_position = sampled_position
-		_previous_pose_rotation = sampled_rotation
-		_has_pose_sample = true
-		return
-	_max_pose_rotation_change = maxf(_max_pose_rotation_change, _first_pose_rotation.angle_to(sampled_rotation))
-	_max_pose_frame_position_delta = maxf(_max_pose_frame_position_delta, _previous_pose_position.distance_to(sampled_position))
-	_max_pose_frame_rotation_delta = maxf(_max_pose_frame_rotation_delta, _previous_pose_rotation.angle_to(sampled_rotation))
-	_previous_pose_position = sampled_position
-	_previous_pose_rotation = sampled_rotation
+func _final_forearm_pose(controller: GarrickBarWipeController, skeleton: Skeleton3D, bone_index: int) -> Transform3D:
+	var recorder := controller.pose_director.anchor_recorder
+	var poses: Dictionary = recorder.get("poses")
+	return poses.get(bone_index, skeleton.get_bone_global_pose(bone_index))
 
 
 func _is_interrupted() -> bool:
