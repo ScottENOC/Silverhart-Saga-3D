@@ -169,6 +169,9 @@ static func grant_level(character: CharacterState, class_id: String, grant_id: S
 		character.attributes[pool] = int(character.attributes.get(pool, 0)) + amount
 		character.skill_budget_by_pool[pool] = int(character.skill_budget_by_pool.get(pool, 0)) + amount
 		class_pools[pool] = amount
+	var combined_pools := race_pools.duplicate(true)
+	for pool in class_pools:
+		combined_pools[pool] = int(combined_pools.get(pool, 0)) + int(class_pools[pool])
 	character.class_levels[class_id] = int(character.class_levels.get(class_id, 0)) + 1
 	character.class_level_sequence.append(class_id)
 	character.level += 1
@@ -183,10 +186,11 @@ static func grant_level(character: CharacterState, class_id: String, grant_id: S
 	character.skill_point_grants[grant_key] = {
 		"type": "class_level",
 		"class_id": class_id,
+		"pools": combined_pools.duplicate(true),
 		"race_pools": race_pools.duplicate(true),
 		"class_pools": class_pools.duplicate(true)
 	}
-	return {"ok": true, "reason": "level_granted", "level": character.level, "class_id": class_id, "race_pools": race_pools, "class_pools": class_pools}
+	return {"ok": true, "reason": "level_granted", "level": character.level, "class_id": class_id, "pools": combined_pools, "race_pools": race_pools, "class_pools": class_pools}
 
 static func respec(character: CharacterState) -> Dictionary:
 	if character == null:
