@@ -298,7 +298,15 @@ func _create_character_state(
 	var params_value: Variant = profile.get("params", {})
 	if params_value is Dictionary:
 		params = params_value.duplicate(true)
-	var gender_code := _gender_code(profile.get("gender", 0))
+	var appearance: Dictionary = {}
+	var appearance_value: Variant = profile.get("appearance", {})
+	if appearance_value is Dictionary:
+		appearance = appearance_value
+	var gender_value: Variant = profile.get(
+		"gender",
+		params.get("gender", appearance.get("gender_presentation", appearance.get("body_variant", 1)))
+	)
+	var gender_code := _gender_code(gender_value)
 	params["gender"] = gender_code
 	npc_profile["params"] = params
 
@@ -332,7 +340,9 @@ func _gender_code(value: Variant) -> int:
 	var normalized := String(value).strip_edges().to_lower()
 	if normalized in ["male", "masculine", "man", "he/him"]:
 		return 1
-	return 0
+	if normalized in ["female", "feminine", "woman", "she/her"]:
+		return 0
+	return 1
 
 
 func _duplicate_collection(value: Variant) -> Variant:
