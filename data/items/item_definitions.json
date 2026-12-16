@@ -772,7 +772,8 @@
       "equipment_slot": "weapon",
       "weight": 2,
       "icon_key": "hunting_bow",
-      "icon_index": 48
+      "icon_index": 48,
+      "weapon_skill_family": "bow"
     },
     "reinforced_leather_armor": {
       "id": "reinforced_leather_armor",
