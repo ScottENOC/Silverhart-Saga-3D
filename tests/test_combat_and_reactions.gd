@@ -829,10 +829,14 @@ func _test_shared_ranged_combat_rules() -> void:
 
 func _test_character_skill_progression_and_wren_build() -> void:
 	var character := CharacterState.new("skill_health_test", "Skill Health Test")
-	character.skills["health"] = 2
-	character.skills["health_regen"] = 1
-	character.sync_skill_effects()
-	_check(character.max_health == 120 and character.health == 120, "Health skill ranks should increase current and maximum HP by ten per rank")
+	character.attributes = {"endurance": 3}
+	SkillProgression.initialise(character)
+	var first_health := SkillProgression.purchase(character, "health")
+	var second_health := SkillProgression.purchase(character, "health")
+	var regeneration := SkillProgression.purchase(character, "health_regen")
+	_check(bool(first_health.get("ok", false)) and bool(second_health.get("ok", false)), "Health ranks should be purchased through the endurance skill-point pool")
+	_check(bool(regeneration.get("ok", false)), "Health regeneration should be purchased through the endurance skill-point pool")
+	_check(character.max_health == 120 and character.health == 120, "Purchased Health skill ranks should increase current and maximum HP by ten per rank")
 	_check(is_equal_approx(character.health_regeneration_per_time_point(), 0.2), "Health regeneration should add 0.1 HP per time point per rank")
 	character.sync_skill_effects()
 	_check(character.max_health == 120 and character.health == 120, "Reapplying skill effects must not stack Health ranks twice")
