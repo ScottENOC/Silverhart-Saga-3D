@@ -13,16 +13,22 @@ const MONSTER_FACTORY = preload("res://scripts/simulation/campaign_monster_chara
 const SETTLEMENT_PRIORITY := 1
 const MULTISTORY_PRIORITY := 2
 const CAMPAIGN_PRIORITY := 3
+# Exact obsolete opening-world spawn used by HollowTankard before Old Mac's
+# canonical Farmstead placement was streamed. Only this known stale position
+# is migrated; all other saved character positions are preserved.
+const LEGACY_OLD_MAC_OPENING_HEX := Vector2i(12, 58)
 
 var placements_by_id: Dictionary = {}
 var validation_errors: Array[String] = []
 var resolved_conflicts: Array[Dictionary] = []
+var applied_legacy_migrations: Array[Dictionary] = []
 
 
 func populate_simulation(simulation: WorldSimulation) -> Dictionary:
 	placements_by_id.clear()
 	validation_errors.clear()
 	resolved_conflicts.clear()
+	applied_legacy_migrations.clear()
 	if simulation == null:
 		return _result(false, 0, [], [], [])
 
@@ -32,6 +38,10 @@ func populate_simulation(simulation: WorldSimulation) -> Dictionary:
 
 	for error in character_definitions.validation_errors:
 		validation_errors.append(String(error))
+	if not validation_errors.is_empty():
+		return _result(false, placements_by_id.size(), [], [], [])
+
+	_migrate_known_legacy_positions(simulation)
 	if not validation_errors.is_empty():
 		return _result(false, placements_by_id.size(), [], [], [])
 
@@ -101,6 +111,31 @@ func get_character_ids() -> Array[String]:
 func get_placement(character_id: String) -> Dictionary:
 	var canonical_id := CHARACTER_DEFINITION_REGISTRY_SCRIPT.canonical_character_id(character_id)
 	return (placements_by_id.get(canonical_id, {}) as Dictionary).duplicate(true)
+
+
+func _migrate_known_legacy_positions(simulation: WorldSimulation) -> void:
+	var old_mac: CharacterState = simulation.get_character("old_mac")
+	var placement: Dictionary = placements_by_id.get("old_mac", {})
+	if old_mac == null or placement.is_empty():
+		return
+	if old_mac.axial != LEGACY_OLD_MAC_OPENING_HEX:
+		return
+	var previous_position := old_mac.axial
+	var canonical_position: Vector2i = placement.get("position", Vector2i.ZERO)
+	old_mac.axial = canonical_position
+	var replacement_states: Array[CharacterState] = [old_mac]
+	if not simulation.restore_character_states(replacement_states):
+		old_mac.axial = previous_position
+		validation_errors.append(
+			"Could not migrate Old Mac from obsolete Hollowmere coordinate %s to Farmstead coordinate %s." %
+			[previous_position, canonical_position]
+		)
+		return
+	applied_legacy_migrations.append({
+		"character_id": "old_mac",
+		"from": previous_position,
+		"to": canonical_position
+	})
 
 
 func _collect_placements(terrain_data: Campaign2WorldTerrainData) -> void:
@@ -383,5 +418,6 @@ func _result(
 		"already_present_ids": already_present_ids.duplicate(),
 		"position_mismatches": position_mismatches.duplicate(true),
 		"resolved_conflicts": resolved_conflicts.duplicate(true),
+		"legacy_migrations": applied_legacy_migrations.duplicate(true),
 		"errors": validation_errors.duplicate()
 	}
