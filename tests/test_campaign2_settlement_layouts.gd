@@ -32,11 +32,11 @@ func _initialize() -> void:
 		_check(house.get("features", []).has("fireplace"), "Millbrook house must retain its fireplace")
 
 	var expected_homes := {
-		"millbrook-home-1": {"center": Vector2i(-9, -374), "door": Vector2i(-7, -373)},
-		"millbrook-home-3": {"center": Vector2i(7, -375), "door": Vector2i(6, -372)},
-		"millbrook-home-5": {"center": Vector2i(14, -360), "door": Vector2i(12, -360)},
-		"millbrook-home-6": {"center": Vector2i(9, -353), "door": Vector2i(7, -354)},
-		"millbrook-home-8": {"center": Vector2i(-10, -356), "door": Vector2i(-8, -357)}
+		"millbrook_home_1": {"center": Vector2i(-9, -374), "door": Vector2i(-7, -373)},
+		"millbrook_home_3": {"center": Vector2i(7, -375), "door": Vector2i(6, -372)},
+		"millbrook_home_5": {"center": Vector2i(14, -360), "door": Vector2i(12, -360)},
+		"millbrook_home_6": {"center": Vector2i(9, -353), "door": Vector2i(7, -354)},
+		"millbrook_home_8": {"center": Vector2i(-10, -356), "door": Vector2i(-8, -357)}
 	}
 	for home_id in expected_homes:
 		var home := _find_record(buildings, home_id)
