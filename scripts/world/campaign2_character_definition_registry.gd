@@ -30,6 +30,7 @@ func _init() -> void:
 	else:
 		_load_legacy_character_profiles()
 	_load_supplemental_npc_profiles()
+	_load_hollowmere_character_profiles()
 
 static func canonical_character_id(character_id: String) -> String:
 	return String(CHARACTER_ID_ALIASES.get(character_id, character_id))
@@ -108,6 +109,59 @@ func _load_supplemental_npc_profiles() -> void:
 		return
 	for character in parsed.get("characters", []):
 		_merge_supplemental_character_profile(character)
+
+
+func _load_hollowmere_character_profiles() -> void:
+	const path := "res://data/characters/hollowmere_npcs.json"
+	if not FileAccess.file_exists(path):
+		validation_errors.append("Hollowmere character manifest is missing.")
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary or not parsed.get("characters", []) is Array:
+		validation_errors.append("Hollowmere character manifest is invalid.")
+		return
+	var model_ids: Dictionary = {}
+	for value in parsed.get("characters", []):
+		if not value is Dictionary:
+			validation_errors.append("Hollowmere character profile entries must be objects.")
+			continue
+		var profile: Dictionary = value
+		if String(profile.get("role", "")) == "player avatar":
+			continue
+		var model_id := String(profile.get("id", "")).strip_edges()
+		var character_id := String(profile.get("game_id", model_id)).strip_edges()
+		if model_id.is_empty() or character_id.is_empty():
+			validation_errors.append("Hollowmere character profile is missing its model ID or stable game_id.")
+			continue
+		if model_ids.has(model_id):
+			validation_errors.append("Duplicate Hollowmere Ara model ID: %s" % model_id)
+			continue
+		model_ids[model_id] = character_id
+		var canonical_id := canonical_character_id(character_id)
+		var normalized: Dictionary = profile.duplicate(true)
+		normalized["id"] = canonical_id
+		normalized["game_id"] = canonical_id
+		normalized["model_id"] = model_id
+		if not _characters.has(canonical_id):
+			_register_character(normalized)
+			continue
+		# The canonical NPC profile remains authoritative for campaign identity,
+		# dialogue and progression. The Hollowmere manifest contributes its Ara
+		# model crosswalk and any missing appearance/party/loadout fields.
+		var merged: Dictionary = (_characters[canonical_id] as Dictionary).duplicate(true)
+		merged["model_id"] = model_id
+		merged["game_id"] = canonical_id
+		for field in ["params", "party", "extra_inventory", "role"]:
+			if merged.has(field) or not normalized.has(field):
+				continue
+			var field_value: Variant = normalized[field]
+			if field_value is Array or field_value is Dictionary:
+				merged[field] = field_value.duplicate(true)
+			else:
+				merged[field] = field_value
+		if not merged.has("name") and normalized.has("name"):
+			merged["name"] = normalized["name"]
+		_characters[canonical_id] = merged
 
 
 func _merge_supplemental_character_profile(value: Variant) -> void:

@@ -23,13 +23,36 @@ func _initialize() -> void:
 	_assert_axial(definition.get("origin", {}), Vector2i.ZERO, "Millbrook origin")
 
 	var buildings: Array = layout.get("buildings", [])
-	_check(buildings.size() == 1, "Millbrook should retain its single source-authored house")
+	_check(buildings.size() == 6, "Millbrook should retain Petra’s house and add five source-authored resident cottages")
 	if not buildings.is_empty():
 		var house: Dictionary = buildings[0]
 		_assert_axial(house.get("center", {}), Vector2i(1, -366), "Millbrook house centre")
 		_check(int(house.get("half_q", 0)) == 3 and int(house.get("half_r", 0)) == 3, "House footprint must remain 7x7 axial cells")
 		_assert_axial(house.get("door", {}), Vector2i(4, -366), "Millbrook house door")
 		_check(house.get("features", []).has("fireplace"), "Millbrook house must retain its fireplace")
+
+	var expected_homes := {
+		"millbrook_home_1": {"center": Vector2i(-9, -374), "door": Vector2i(-7, -373)},
+		"millbrook_home_3": {"center": Vector2i(7, -375), "door": Vector2i(6, -372)},
+		"millbrook_home_5": {"center": Vector2i(14, -360), "door": Vector2i(12, -360)},
+		"millbrook_home_6": {"center": Vector2i(9, -353), "door": Vector2i(7, -354)},
+		"millbrook_home_8": {"center": Vector2i(-10, -356), "door": Vector2i(-8, -357)}
+	}
+	for home_id in expected_homes:
+		var home := _find_record(buildings, home_id)
+		_check(not home.is_empty(), "Millbrook resident cottage must exist: " + home_id)
+		if home.is_empty():
+			continue
+		_assert_axial(home.get("center", {}), expected_homes[home_id]["center"], home_id + " centre")
+		_assert_axial(home.get("door", {}), expected_homes[home_id]["door"], home_id + " door")
+		_check(String(home.get("kind", "")) == "house", home_id + " must be a house")
+		_check(int(home.get("half_q", 0)) == 2 and int(home.get("half_r", 0)) == 2, home_id + " must use the authored cottage footprint")
+		_check(home.get("features", []).has("fireplace"), home_id + " must have its authored fireplace")
+		_check(BUILDING_FACTORY.supports_definition(home), home_id + " must use a supported building archetype")
+		var centre_hex: Vector2i = expected_homes[home_id]["center"]
+		_check(terrain.terrain_for_hex(centre_hex) == "authored", home_id + " must suppress procedural terrain")
+		_check(terrain.gameplay_terrain_for_hex(centre_hex) == "building", home_id + " must block movement as a building")
+		_check(terrain.settlement_building_cells.has("%d,%d" % [centre_hex.x, centre_hex.y]), home_id + " occupancy must be indexed")
 
 	var paths: Array = layout.get("paths", [])
 	_check(paths.size() == 1, "Millbrook should retain its authored house spur")

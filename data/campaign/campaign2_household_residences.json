@@ -12,15 +12,133 @@
       "current_spawn_location"
     ],
     "children_supported": true,
-    "children_currently_authored": false
+    "children_currently_authored": false,
+    "housing_status_semantics": "housed means an authored home_id assignment exists; it does not imply a live CharacterState, current physical occupancy, schedule or bed assignment."
   },
-  "households": [],
+  "households": [
+    {
+      "id": "millbrook_noll_household",
+      "home_id": "millbrook_home_1",
+      "resident_ids": [
+        "millbrook_iven_noll",
+        "millbrook_rilla_noll"
+      ],
+      "provenance": "Silverhart-authored co-residence grouping for Iven Noll and Rilla Noll.",
+      "note": "Shared home; exact relationship unspecified. Iven refers to a wife but does not name her, so Rilla is not automatically recorded as his spouse."
+    },
+    {
+      "id": "millbrook_ewer_household",
+      "home_id": "millbrook_home_3",
+      "resident_ids": [
+        "millbrook_tom_ewer",
+        "millbrook_mae_ewer"
+      ],
+      "provenance": "Silverhart-authored co-residence grouping for Tom Ewer and Mae Ewer.",
+      "note": "Shared home; exact relationship unspecified. Shared surname and complementary occupations are not proof of kinship or marriage."
+    },
+    {
+      "id": "millbrook_durn_household",
+      "home_id": "millbrook_home_6",
+      "resident_ids": [
+        "millbrook_pate_durn",
+        "millbrook_sella_durn"
+      ],
+      "provenance": "Silverhart-authored co-residence grouping for Pate Durn and Sella Durn.",
+      "note": "Shared home; exact relationship unspecified. Shared surname and complementary occupations are not proof of kinship or marriage."
+    },
+    {
+      "id": "millbrook_elsin_ward_household",
+      "home_id": "millbrook_home_5",
+      "resident_ids": [
+        "millbrook_elsin_ward"
+      ],
+      "provenance": "Silverhart-authored individual household for Elsin Ward.",
+      "note": "Individual household; no family links or bed assignment inferred."
+    },
+    {
+      "id": "millbrook_nim_orrel_household",
+      "home_id": "millbrook_home_8",
+      "resident_ids": [
+        "millbrook_nim_orrel"
+      ],
+      "provenance": "Silverhart-authored individual household for Nim Orrel.",
+      "note": "Individual household; no family links or bed assignment inferred."
+    }
+  ],
   "residents": [
     {
-      "character_id": "millbrook_edda_crowl",
+      "character_id": "marta_wynfield",
+      "housing_status": "housed",
+      "home_id": "hollowmere_elder_marta_house",
+      "provenance": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:setupVillageScene houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
+      "note": "The legacy source explicitly identifies the House as Elder Marta's home and her daily schedule returns her there overnight. No household membership or bed is inferred."
+    },
+    {
+      "character_id": "emberlode_cal_wren",
       "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-inn resident (dialogue ID: millbrook_innkeeper)",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:home-5 resident (dialogue ID: emberlode_cal)",
       "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "emberlode_dorrin_slate",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:store resident (dialogue ID: emberlode_supply_keeper)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "emberlode_elka_marrow",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:home-2 resident (dialogue ID: emberlode_elka)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "emberlode_hobb_fen",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:smithy resident (dialogue ID: emberlode_toolsmith)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "emberlode_jory_kest",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:home-1 resident (dialogue ID: emberlode_jory)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "emberlode_mara_quill",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:assay resident (dialogue ID: emberlode_assayer)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "emberlode_nessa_vane",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:home-4 resident (dialogue ID: emberlode_nessa)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "emberlode_perrin_doss",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:home-3 resident (dialogue ID: emberlode_perrin)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "emberlode_sister_anwen",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:shrine resident (dialogue ID: emberlode_shrine_keeper)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "emberlode_tansy_pike",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/emberlodeExpansion.js:alehouse resident (dialogue ID: emberlode_alewife)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "greta_aldwyn_human_female",
+      "housing_status": "housed",
+      "home_id": "silverhart_outlying_house_2",
+      "provenance": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident2 (title: Resident; buildSilverhartPalace outlyingSpecs[1])",
+      "note": "The legacy source places this explicitly titled Resident inside the second source-authored outlying house. No household membership or bed is inferred."
     },
     {
       "character_id": "millbrook_bran_tallow",
@@ -35,118 +153,94 @@
       "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
     },
     {
+      "character_id": "millbrook_edda_crowl",
+      "housing_status": "todo_build_home",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook-inn resident (dialogue ID: millbrook_innkeeper)",
+      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+    },
+    {
+      "character_id": "millbrook_elsin_ward",
+      "housing_status": "housed",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_5 resident (dialogue ID: millbrook_elsin)",
+      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "home_id": "millbrook_home_5",
+      "household_id": "millbrook_elsin_ward_household"
+    },
+    {
+      "character_id": "millbrook_iven_noll",
+      "housing_status": "housed",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_1 resident (dialogue ID: millbrook_iven)",
+      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "home_id": "millbrook_home_1",
+      "household_id": "millbrook_noll_household"
+    },
+    {
+      "character_id": "millbrook_mae_ewer",
+      "housing_status": "housed",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-4 resident (dialogue ID: millbrook_mae)",
+      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "home_id": "millbrook_home_3",
+      "household_id": "millbrook_ewer_household"
+    },
+    {
       "character_id": "millbrook_marda_pell",
       "housing_status": "todo_build_home",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-barn resident (dialogue ID: millbrook_storehouse)",
       "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
     },
     {
-      "character_id": "millbrook_iven_noll",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-1 resident (dialogue ID: millbrook_iven)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "millbrook_rilla_noll",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-2 resident (dialogue ID: millbrook_rilla)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "millbrook_tom_ewer",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-3 resident (dialogue ID: millbrook_tom)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "millbrook_mae_ewer",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-4 resident (dialogue ID: millbrook_mae)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "millbrook_elsin_ward",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-5 resident (dialogue ID: millbrook_elsin)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "character_id": "millbrook_nim_orrel",
+      "housing_status": "housed",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_8 resident (dialogue ID: millbrook_nim)",
+      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "home_id": "millbrook_home_8",
+      "household_id": "millbrook_nim_orrel_household"
     },
     {
       "character_id": "millbrook_pate_durn",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-6 resident (dialogue ID: millbrook_pate)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "housing_status": "housed",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_6 resident (dialogue ID: millbrook_pate)",
+      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "home_id": "millbrook_home_6",
+      "household_id": "millbrook_durn_household"
+    },
+    {
+      "character_id": "millbrook_rilla_noll",
+      "housing_status": "housed",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-2 resident (dialogue ID: millbrook_rilla)",
+      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "home_id": "millbrook_home_1",
+      "household_id": "millbrook_noll_household"
     },
     {
       "character_id": "millbrook_sella_durn",
-      "housing_status": "todo_build_home",
+      "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-7 resident (dialogue ID: millbrook_sella)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "home_id": "millbrook_home_6",
+      "household_id": "millbrook_durn_household"
     },
     {
-      "character_id": "millbrook_nim_orrel",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-8 resident (dialogue ID: millbrook_nim)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "character_id": "millbrook_tom_ewer",
+      "housing_status": "housed",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_3 resident (dialogue ID: millbrook_tom)",
+      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "home_id": "millbrook_home_3",
+      "household_id": "millbrook_ewer_household"
     },
     {
-      "character_id": "emberlode_mara_quill",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:assay resident (dialogue ID: emberlode_assayer)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "character_id": "mira_ashbrook",
+      "housing_status": "housed",
+      "home_id": "hollowmere_mira_ashbrook_house",
+      "provenance": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
+      "note": "The legacy source explicitly describes Mira's separate small home and her daily schedule returns her there overnight. No household membership or bed is inferred."
     },
     {
-      "character_id": "emberlode_hobb_fen",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:smithy resident (dialogue ID: emberlode_toolsmith)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "emberlode_dorrin_slate",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:store resident (dialogue ID: emberlode_supply_keeper)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "emberlode_tansy_pike",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:alehouse resident (dialogue ID: emberlode_alewife)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "emberlode_sister_anwen",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:shrine resident (dialogue ID: emberlode_shrine_keeper)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "emberlode_jory_kest",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:home-1 resident (dialogue ID: emberlode_jory)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "emberlode_elka_marrow",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:home-2 resident (dialogue ID: emberlode_elka)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "emberlode_perrin_doss",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:home-3 resident (dialogue ID: emberlode_perrin)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "emberlode_nessa_vane",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:home-4 resident (dialogue ID: emberlode_nessa)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
-    },
-    {
-      "character_id": "emberlode_cal_wren",
-      "housing_status": "todo_build_home",
-      "provenance": "Hex-crpg/emberlodeExpansion.js:home-5 resident (dialogue ID: emberlode_cal)",
-      "note": "Explicitly identified as a resident in the legacy source; no suitable current authored home has been verified."
+      "character_id": "oskar_vinn",
+      "housing_status": "housed",
+      "home_id": "hollowmere_oskar_vinn_house",
+      "provenance": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; gameEngine.js:getNpcSchedules (home at {q:-6,r:9} overnight)",
+      "note": "The legacy source explicitly describes Oskar's separate small home and his daily schedule returns him there overnight. No household membership or bed is inferred."
     },
     {
       "character_id": "osric_fenn_human_male",
@@ -156,11 +250,11 @@
       "note": "The legacy source places this explicitly titled Resident inside the first source-authored outlying house. No household membership or bed is inferred."
     },
     {
-      "character_id": "greta_aldwyn_human_female",
+      "character_id": "petra_hollis",
       "housing_status": "housed",
-      "home_id": "silverhart_outlying_house_2",
-      "provenance": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident2 (title: Resident; buildSilverhartPalace outlyingSpecs[1])",
-      "note": "The legacy source places this explicitly titled Resident inside the second source-authored outlying house. No household membership or bed is inferred."
+      "home_id": "millbrook_house",
+      "provenance": "Hex-crpg/millbrookExpansion.js:explicitly preserves Petra Hollis's existing house; Hex-crpg/campaign2World.js:buildMillbrook",
+      "note": "Petra's existing Millbrook house is preserved as a separate dwelling from the five added resident cottages. No household or bed assignment is inferred."
     },
     {
       "character_id": "tomlin_reed_human_male",
@@ -168,28 +262,9 @@
       "home_id": "silverhart_outlying_house_3",
       "provenance": "Hex-crpg/campaign2Content.js:campaign2SilverhartOutlyingResident3 (title: Resident; buildSilverhartPalace outlyingSpecs[2])",
       "note": "The legacy source places this explicitly titled Resident inside the third source-authored outlying house. No household membership or bed is inferred."
-    },
-    {
-      "character_id": "elder_marta_wynfield_human_female",
-      "housing_status": "housed",
-      "home_id": "hollowmere_elder_marta_house",
-      "provenance": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:setupVillageScene houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
-      "note": "The legacy source explicitly identifies the House as Elder Marta's home and her daily schedule returns her there overnight. No household membership or bed is inferred."
-    },
-    {
-      "character_id": "mira_ashbrook_human_female",
-      "housing_status": "housed",
-      "home_id": "hollowmere_mira_ashbrook_house",
-      "provenance": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
-      "note": "The legacy source explicitly describes Mira's separate small home and her daily schedule returns her there overnight. No household membership or bed is inferred."
-    },
-    {
-      "character_id": "oskar_vinn_human_male",
-      "housing_status": "housed",
-      "home_id": "hollowmere_oskar_vinn_house",
-      "provenance": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; gameEngine.js:getNpcSchedules (home at {q:-6,r:9} overnight)",
-      "note": "The legacy source explicitly describes Oskar's separate small home and his daily schedule returns him there overnight. No household membership or bed is inferred."
     }
   ],
-  "relationships": []
+  "relationships": [],
+  "vacant_dwellings": [],
+  "millbrook_dwelling_note": "The current Silverhart map retains Petra Hollis's source-authored millbrook_house and adds five source-positioned cottages (millbrook_home_1, _3, _5, _6 and _8) for the eight named cottage residents. The three unoccupied legacy cottage sites are not created because the current map had only one house and the approved target is five additional resident cottages. These are residence assignments only: the eight residents do not yet have world actor placements or live occupancy. Co-residence does not assert family relationships; no bed assignments are inferred."
 }
