@@ -1149,8 +1149,8 @@ func _create_characters() -> void:
 		var spawn: Vector2i = HOLLOWMERE_PLACEMENTS.CHARACTER_STARTS[model_id]
 		_spawn_character(actor_id, display_name, spawn, false, model_id, profile)
 
-	# Old Mac lives at his farmstead on the same continuous axial world grid.
-	_spawn_character("old_mac", "Old Mac", HOLLOWMERE_PLACEMENTS.OLD_MAC_START_HEX, false, "", {"params": {"gender": 1}})
+	# Old Mac is registered from the canonical farmstead placement by
+	# Campaign2WorldCharacterRegistry and presented only when that world chunk loads.
 	var wolf_result := FARMSTEAD_DIRE_WOLF_SCRIPT.create_dire_wolf(simulation, HOLLOWMERE_PLACEMENTS.FARMSTEAD_DIRE_WOLF_HEX)
 	if bool(wolf_result.get("ok", false)):
 		_spawn_farmstead_dire_wolf()
