@@ -303,11 +303,9 @@ func _on_character_created(profile: Dictionary) -> void:
 			push_error("World character population failed: %s" % String(population_error))
 		_set_loading_stage("World population error", "The authored world character registry could not be loaded. Check the game log for details.", 100.0)
 		return
-	for mismatch in population_result.get("position_mismatches", []):
-		push_warning(
-			"Preserving saved position for %s (%s); authored start is %s." %
-			[String(mismatch.get("character_id", "")), mismatch.get("saved_position"), mismatch.get("authored_position")]
-		)
+	var preserved_saved_positions := (population_result.get("position_mismatches", []) as Array).size()
+	if preserved_saved_positions > 0:
+		print("World character population preserved %d existing saved character positions." % preserved_saved_positions)
 	print(
 		"World character population: %d registered, %d already present, %d authored placements, %d source conflicts resolved." %
 		[
