@@ -1,0 +1,111 @@
+extends SceneTree
+
+const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
+const WORLD_SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
+
+var failures: int = 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var simulation: WorldSimulation = WORLD_SIMULATION.new()
+	var registry: Campaign2WorldCharacterRegistry = WORLD_CHARACTER_REGISTRY.new()
+	var result: Dictionary = registry.populate_simulation(simulation)
+
+	_check(bool(result.get("ok", false)), "world character registry should populate without validation errors: %s" % str(result.get("errors", [])))
+	_check(int(result.get("placement_count", 0)) == 80, "expected 80 unique named world-character placements, got %d" % int(result.get("placement_count", 0)))
+	_check(int(result.get("registered_count", 0)) == 80, "fresh simulation should register all 80 world characters, got %d" % int(result.get("registered_count", 0)))
+	_check(simulation.characters.size() == 80, "simulation should own all 80 world CharacterState records")
+	_check(registry.get_character_ids().size() == 80, "registry should expose all 80 stable world-character IDs")
+	_check(int(result.get("resolved_conflicts", []).size()) == 3, "campaign-owned placements should resolve the three known legacy placement conflicts")
+	_check(simulation.world_cell_loader.loaded_chunk_count() == 0, "registering logical world population must not load presentation chunks")
+	_check(simulation.get_character("marta_wynfield") == null, "legacy Hollowmere opening cast remains outside this first global population pass")
+	_check(simulation.get_character("elder_marta") == null, "Ara model IDs must not leak into the runtime CharacterState registry")
+	_check(simulation.get_character("player") == null, "the Hollowmere player-start marker must not be registered as an NPC")
+
+	var old_mac: CharacterState = simulation.get_character("old_mac")
+	_check(old_mac != null, "Old Mac must exist in the world simulation before his farmstead chunk loads")
+	if old_mac != null:
+		_check(old_mac.axial == Vector2i(1, 194), "Old Mac must use the canonical Old Mac Farmstead placement")
+		_check(old_mac.gender_presentation == "Masculine", "String-authored male gender must normalize to the male character-state code")
+
+	var reyna: CharacterState = simulation.get_character("reyna_fletcher")
+	_check(reyna != null, "Reyna must exist in the world simulation before her farmstead chunk loads")
+	if reyna != null:
+		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
+		_check(reyna.gender_presentation == "Feminine", "String-authored female gender must normalize to the female character-state code")
+
+	var mirabel: CharacterState = simulation.get_character("mirabel_quill")
+	var mirabel_placement: Dictionary = registry.get_placement("mirabel_quill")
+	_check(mirabel != null, "Mirabel must exist in the world simulation at her authored recruitment location")
+	if mirabel != null:
+		_check(mirabel.axial == mirabel_placement.get("position", Vector2i.ZERO), "Mirabel's state must match her authored world placement")
+
+	for character_id in [
+		"guildmaster_petra_voss_human_female",
+		"baron_corwin_aldervale_human_male",
+		"high_cleric_adelram_human_male"
+	]:
+		var placement: Dictionary = registry.get_placement(character_id)
+		_check(String(placement.get("primary_source", "")).begins_with("campaign:"), "%s should use its campaign-owned placement as the authoritative location" % character_id)
+
+	var occupied_hexes: Dictionary = {}
+	for character_id_variant in simulation.characters:
+		var character_id := String(character_id_variant)
+		var state: CharacterState = simulation.get_character(character_id)
+		if state == null:
+			_check(false, "registered character %s must resolve from WorldSimulation" % character_id)
+			continue
+		var key := "%d,%d" % [state.axial.x, state.axial.y]
+		_check(not occupied_hexes.has(key), "world character starting positions must be unique; %s and %s share %s" % [String(occupied_hexes.get(key, "")), character_id, key])
+		occupied_hexes[key] = character_id
+
+	simulation.free()
+
+	# Migrate only the exact obsolete Old Mac spawn coordinate from legacy saves.
+	var legacy_simulation: WorldSimulation = WORLD_SIMULATION.new()
+	var legacy_old_mac := CharacterState.new()
+	legacy_old_mac.id = "old_mac"
+	legacy_old_mac.axial = Vector2i(12, 58)
+	var legacy_states: Array[CharacterState] = [legacy_old_mac]
+	_check(legacy_simulation.restore_character_states(legacy_states), "test fixture should restore the legacy Old Mac state")
+	var legacy_registry: Campaign2WorldCharacterRegistry = WORLD_CHARACTER_REGISTRY.new()
+	var legacy_result: Dictionary = legacy_registry.populate_simulation(legacy_simulation)
+	_check(bool(legacy_result.get("ok", false)), "legacy Old Mac save should migrate without blocking world population")
+	_check(legacy_result.get("legacy_migrations", []).size() == 1, "exact obsolete Old Mac start should produce one targeted migration")
+	_check(legacy_simulation.get_character("old_mac").axial == Vector2i(1, 194), "legacy Old Mac state should move to his canonical Farmstead placement")
+	legacy_simulation.free()
+
+	# A restored character may have moved since its authored starting placement.
+	# Population must add missing people without resetting that saved position.
+	var saved_simulation: WorldSimulation = WORLD_SIMULATION.new()
+	var saved_old_mac := CharacterState.new()
+	saved_old_mac.id = "old_mac"
+	saved_old_mac.axial = Vector2i(500, 500)
+	var saved_states: Array[CharacterState] = [saved_old_mac]
+	_check(saved_simulation.restore_character_states(saved_states), "test fixture should restore the existing saved Old Mac state")
+	var saved_registry: Campaign2WorldCharacterRegistry = WORLD_CHARACTER_REGISTRY.new()
+	var saved_result: Dictionary = saved_registry.populate_simulation(saved_simulation)
+	_check(bool(saved_result.get("ok", false)), "world population should add missing states around existing save data")
+	_check(saved_result.get("already_present_ids", []).has("old_mac"), "existing Old Mac state should be recognised")
+	_check(saved_result.get("position_mismatches", []).size() == 1, "existing moved Old Mac should be reported as a preserved saved position")
+	_check(saved_simulation.get_character("old_mac").axial == Vector2i(500, 500), "world population must not reset a saved character to the authored start")
+	_check(int(saved_result.get("registered_count", 0)) == 79, "only the 79 missing world characters should be added to this save")
+	saved_simulation.free()
+
+	if failures > 0:
+		push_error("Campaign2 world character registry tests failed: %d" % failures)
+		quit(1)
+	else:
+		print("Campaign2 world character registry tests passed.")
+		quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	failures += 1
+	push_error(message)

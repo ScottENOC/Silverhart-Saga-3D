@@ -34,14 +34,17 @@ const DEFERRED_COMPANIONS := {
 	"snik_fangtooth": "awaiting_recruitment_region",
 	"reyna_fletcher": "placed_at_old_mac_farmstead"
 }
-const OLD_MAC_START_HEX := Vector2i(12, 58)
-const MISSING_CHILD_START_HEX := Vector2i(27, 62)
+## Farmstead quest coordinates use the canonical global world frame.
+## Offsets preserve the original authored relationship to Old Mac: rescue +1q,
+## dire wolf +18q, Reyna's shelter +15q/+4r, and the clue +10q/+3r.
+const OLD_MAC_START_HEX := Vector2i(1, 194)
+const MISSING_CHILD_START_HEX := Vector2i(16, 198)
 ## Original Hex-crpg world data places Elder Marta’s locket inside the chapel.
 const ELDER_LOCKET_PICKUP_HEX := Vector2i(-14, 0)
-const REYNA_SHELTER_HEX := Vector2i(27, 62)
-const REYNA_CLUE_HEX := Vector2i(22, 61)
-const FARMSTEAD_DIRE_WOLF_HEX := Vector2i(30, 58)
-const OLD_MAC_RESCUE_DESTINATION_HEX := Vector2i(13, 58)
+const REYNA_SHELTER_HEX := Vector2i(16, 198)
+const REYNA_CLUE_HEX := Vector2i(11, 197)
+const FARMSTEAD_DIRE_WOLF_HEX := Vector2i(19, 194)
+const OLD_MAC_RESCUE_DESTINATION_HEX := Vector2i(2, 194)
 
 ## Authored movement destinations for the opening shakedown encounter.
 ## Array order matches HollowmereEncounter.ENEMY_IDS.
