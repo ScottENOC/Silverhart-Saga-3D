@@ -1,6 +1,7 @@
 extends SceneTree
 
 const WORLD_OBJECT_STATE := preload("res://scripts/simulation/campaign_world_object_state.gd")
+const PHYSICAL_OBJECT_PRESENTER := preload("res://scripts/world/campaign2_physical_object_presenter.gd")
 
 var failures := 0
 
@@ -46,6 +47,19 @@ func _run() -> void:
 	invalid["objects"]["silverhart_thieves_guild"]["guild_vault_chest"]["container_items"] = [{"id": "game_meat", "instance_id": "", "quantity": 1}]
 	_check(not restored.from_dict(invalid), "Invalid container item instances should reject the complete state payload.")
 	_check(bool(restored.get_object("silverhart_thieves_guild", "guild_vault_chest").get("opened", false)), "A rejected payload must not partially overwrite current state.")
+
+	var chest_visual_parent := Node3D.new()
+	root.add_child(chest_visual_parent)
+	var chest_visual := PHYSICAL_OBJECT_PRESENTER.present(chest_visual_parent, {
+		"id": "clickable_test_chest",
+		"type": "storage_chest",
+		"name": "Test Chest",
+		"position": {"q": 0, "r": 0}
+	}, Vector2i.ZERO, HexGrid.DEFAULT_RADIUS_M)
+	var chest_interaction_area := chest_visual.get_node_or_null("InteractionArea") as Area3D if chest_visual != null else null
+	_check(chest_interaction_area != null, "A presented storage chest must expose a ray-pickable interaction area.")
+	_check(chest_interaction_area != null and String(chest_interaction_area.get_meta("campaign2_tile_object_id", "")) == "clickable_test_chest", "The chest interaction target must carry its stable authored object ID.")
+	chest_visual_parent.free()
 
 	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/campaign2_multistory_locations.json"))
 	_check(manifest is Dictionary, "Authored multi-story location manifest should load.")
