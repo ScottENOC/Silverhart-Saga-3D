@@ -66,7 +66,7 @@
   ],
   "residents": [
     {
-      "character_id": "elder_marta_wynfield_human_female",
+      "character_id": "marta_wynfield",
       "housing_status": "housed",
       "home_id": "hollowmere_elder_marta_house",
       "provenance": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:setupVillageScene houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
@@ -228,14 +228,14 @@
       "household_id": "millbrook_ewer_household"
     },
     {
-      "character_id": "mira_ashbrook_human_female",
+      "character_id": "mira_ashbrook",
       "housing_status": "housed",
       "home_id": "hollowmere_mira_ashbrook_house",
       "provenance": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
       "note": "The legacy source explicitly describes Mira's separate small home and her daily schedule returns her there overnight. No household membership or bed is inferred."
     },
     {
-      "character_id": "oskar_vinn_human_male",
+      "character_id": "oskar_vinn",
       "housing_status": "housed",
       "home_id": "hollowmere_oskar_vinn_house",
       "provenance": "Hex-crpg/campaign2World.js:setupVillageScene oskarHouseRegion; gameEngine.js:getNpcSchedules (home at {q:-6,r:9} overnight)",
