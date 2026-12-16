@@ -317,6 +317,19 @@ func _on_character_created(profile: Dictionary) -> void:
 		]
 	)
 
+	# Materialise only the player's nearby logical cells before location-owned
+	# interiors register their authored floors and doors. This uses the one
+	# WorldSimulation-owned loader; the later renderer reuses these same cells.
+	var starting_player: CharacterState = simulation.get_character(simulation.player_character_id)
+	if starting_player == null:
+		push_error("Campaign world has no registered player before location presentation.")
+		return
+	simulation.world_cell_loader.load_around(
+		simulation.map_data,
+		starting_player.axial,
+		Campaign2WorldCellLoader.DEFAULT_LOAD_RADIUS
+	)
+
 	_profile_startup_stage("location_and_settlement_load")
 	var location_result: Dictionary = LOCATION_LOADER.load_location(
 		self,
