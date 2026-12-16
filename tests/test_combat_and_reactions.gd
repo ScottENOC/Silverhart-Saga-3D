@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_simulation_ownership_snapshots_and_restore()
 	_test_combat_ai_decisions()
 	_test_shared_ranged_combat_rules()
+	_test_character_skill_progression_and_wren_build()
 	_test_combat_resolution()
 	_test_status_effects_and_combat_debuffs()
 	_test_downed_and_death_lifecycle()
@@ -826,4 +827,55 @@ func _test_shared_ranged_combat_rules() -> void:
 	_check(is_equal_approx(shooter.time_points, 30.0), "Rejected ranged attacks do not spend TP")
 	authoritative.free()
 
+func _test_character_skill_progression_and_wren_build() -> void:
+	var character := CharacterState.new("skill_health_test", "Skill Health Test")
+	character.skills["health"] = 2
+	character.skills["health_regen"] = 1
+	character.sync_skill_effects()
+	_check(character.max_health == 120 and character.health == 120, "Health skill ranks should increase current and maximum HP by ten per rank")
+	_check(is_equal_approx(character.health_regeneration_per_time_point(), 0.2), "Health regeneration should add 0.1 HP per time point per rank")
+	character.sync_skill_effects()
+	_check(character.max_health == 120 and character.health == 120, "Reapplying skill effects must not stack Health ranks twice")
+	var restored := CharacterState.from_dict(character.to_dict())
+	restored.sync_skill_effects()
+	_check(restored.max_health == 120 and restored.health == 120, "Save/load must preserve applied Health ranks without applying them twice")
+	_check(is_equal_approx(restored.health_regeneration_per_time_point(), 0.2), "Save/load must preserve health regeneration ranks")
 
+	var profile_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
+	_check(profile_file != null, "Hollowmere NPC profiles must be available for the authored Wren build")
+	if profile_file == null:
+		return
+	var parsed: Variant = JSON.parse_string(profile_file.get_as_text())
+	profile_file.close()
+	_check(parsed is Dictionary, "Hollowmere NPC profile data must be valid JSON")
+	if not parsed is Dictionary:
+		return
+	var wren_profile: Dictionary = {}
+	for candidate in parsed.get("characters", []):
+		if String(candidate.get("id", "")) == "wren_talbot":
+			wren_profile = candidate
+			break
+	_check(not wren_profile.is_empty(), "Wren's authored character profile must exist")
+	if wren_profile.is_empty():
+		return
+	var wren := CampaignCharacterFactory.create_npc_state(
+		"companion_wren_talbot",
+		"Wren Talbot",
+		Vector2i.ZERO,
+		wren_profile,
+		CampaignCharacterFactory.load_starting_loadouts()
+	)
+	_check(wren.character_class == "rogue" and wren.level == 1, "Wren should be built as a level-one Rogue")
+	_check(int(wren.skills.get("health", 0)) >= 1, "Wren's authored build should purchase Health")
+	_check(int(wren.skills.get("bow_hit", 0)) == 1, "Wren's authored build should purchase Bow Proficiency")
+	_check(int(wren.skills.get("bow_dmg", 0)) == 1, "Wren's authored build should purchase Bow Mastery")
+	_check(wren.max_health >= 110, "Wren's Health skill should raise her maximum HP above the baseline")
+	_check(String(wren.equipment.get("weapon", "")) == "hunting_bow", "Wren should start with her hunting bow equipped")
+	var has_reserve_sword := false
+	for item in wren.inventory:
+		if String(item.get("id", "")) == "sword":
+			has_reserve_sword = true
+	_check(has_reserve_sword, "Wren should retain her sword in inventory as a reserve weapon")
+	var bow_options := CombatRules.options_with_skill_ranks(wren, null, {})
+	_check(int(bow_options.get("weapon_skill_hit_rank", 0)) == 1, "Wren's equipped bow should use her Bow Proficiency rank")
+	_check(int(bow_options.get("weapon_skill_damage", 0)) == 1, "Wren's equipped bow should use her Bow Mastery rank")
