@@ -333,7 +333,11 @@ static func _drape(grid: Array, origin_z: float, tension: float) -> Array:
 		var arc_row: Array[float] = [0.0]
 		for j in range(columns):
 			var point: Vector3 = grid[i][j]
-			var radial := Vector2(point.x, point.z - origin_z)
+			# Match _radial_outward(): origin_z is the legacy pattern reference,
+			# offset 0.5 dm behind the actual torso centreline. Measuring drape
+			# around that legacy point skews rear/side radii and creates a wedge.
+			var body_centre_z: float = origin_z + 0.5
+			var radial := Vector2(point.x, point.z - body_centre_z)
 			depth_row.append(radial.length())
 			unit_row.append(radial.normalized() if radial.length_squared() > 1.0e-12 else Vector2(0, 1))
 			if j > 0:
@@ -374,7 +378,8 @@ static func _drape(grid: Array, origin_z: float, tension: float) -> Array:
 			var weight := _smoothstep(clampf(float(edge) / 3.0, 0.0, 1.0))
 			var radius: float = float(depth[i][j]) + (maxf(float(depth[i][j]), float(closed[i][j])) - float(depth[i][j])) * weight
 			var direction: Vector2 = unit[i][j]
-			row.append(Vector3(direction.x * radius, grid[i][j].y, origin_z + direction.y * radius))
+			var body_centre_z: float = origin_z + 0.5
+			row.append(Vector3(direction.x * radius, grid[i][j].y, body_centre_z + direction.y * radius))
 		output.append(row)
 	return output
 
