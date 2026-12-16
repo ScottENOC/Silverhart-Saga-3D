@@ -85,7 +85,7 @@ func populate_simulation(simulation: WorldSimulation) -> Dictionary:
 
 	var registered_ids: Array[String] = []
 	for state in states_to_register:
-		registered_ids.append(state.character_id)
+		registered_ids.append(state.id)
 	registered_ids.sort()
 	return _result(true, placements_by_id.size(), registered_ids, already_present_ids, position_mismatches)
 
