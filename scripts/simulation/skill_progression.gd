@@ -2,7 +2,8 @@ class_name SkillProgression
 extends RefCounted
 ## Shared point accounting and legal skill purchases, based on Hex-crpg's
 ## learnSkill() rules. Every level grants one race package plus its chosen class
-## package; Human wildcard points can fund general trees, never race/class trees.
+## package; Human wildcard points fund general trees, never race/class trees.
+## Misc skills retain Hex-crpg's separate any-pool funding exception.
 
 const STANDARD_TREES := [
 	"arcane", "divine", "nature", "strength", "endurance", "agility", "weapons", "misc",
