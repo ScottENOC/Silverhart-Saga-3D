@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_simulation_ownership_snapshots_and_restore()
 	_test_combat_ai_decisions()
 	_test_shared_ranged_combat_rules()
+	_test_race_and_wildcard_progression()
 	_test_character_skill_progression_and_wren_build()
 	_test_combat_resolution()
 	_test_status_effects_and_combat_debuffs()
@@ -827,6 +828,55 @@ func _test_shared_ranged_combat_rules() -> void:
 	_check(is_equal_approx(shooter.time_points, 30.0), "Rejected ranged attacks do not spend TP")
 	authoritative.free()
 
+func _test_race_and_wildcard_progression() -> void:
+	var level_one := NPCSkillSpending._build_attributes("human", ["rogue"])
+	_check(int(level_one.get("agility", 0)) == 4, "Level-one Human Rogue should combine Human and Rogue Agility points")
+	_check(int(level_one.get("endurance", 0)) == 3, "Level-one Human Rogue should combine Human and Rogue Endurance points")
+	_check(int(level_one.get("weapons", 0)) == 1, "Level-one Human Rogue should receive the Rogue Weapons point")
+	_check(int(level_one.get("rogue", 0)) == 1, "Level-one Human Rogue should receive one Rogue-tree point")
+	_check(int(level_one.get("wildcard", 0)) == 1, "Human wildcard must remain a wildcard rather than being converted into a class-tree point")
+	_check(NPCSkillSpending._total_points(level_one) == 11, "Level-one Human Rogue should receive the full race-plus-class allocation")
+
+	var level_two := NPCSkillSpending._build_attributes("human", ["rogue", "fighter"])
+	_check(int(level_two.get("agility", 0)) == 5, "Human race Agility should be granted again at level two")
+	_check(int(level_two.get("endurance", 0)) == 6, "Human and both class Endurance allocations should accumulate across two levels")
+	_check(int(level_two.get("weapons", 0)) == 3, "Each selected class level should contribute its own Weapons allocation")
+	_check(int(level_two.get("wildcard", 0)) == 2, "Human wildcard should be granted at every level")
+	_check(int(level_two.get("rogue", 0)) == 1 and int(level_two.get("fighter", 0)) == 1, "Each class level should grant its own class-tree point")
+	_check(NPCSkillSpending._total_points(level_two) == 22, "Level-two Human Rogue/Fighter should receive two complete race-plus-class allocations")
+
+	var wildcard_only := CharacterState.new("wildcard_rules_test", "Wildcard Rules Test")
+	wildcard_only.attributes = {"wildcard": 1}
+	SkillProgression.initialise(wildcard_only)
+	var bow_skill := SkillCatalog.get_skill("bow_hit")
+	var rogue_skill := SkillCatalog.get_skill("stealth_rogue")
+	var elf_skill := SkillCatalog.get_skill("elf_vision")
+	_check(SkillProgression._pool_options(wildcard_only, bow_skill).has("wildcard"), "Human wildcard should fund a general Weapons-tree skill")
+	_check(SkillProgression._pool_options(wildcard_only, rogue_skill).is_empty(), "Human wildcard must not fund a class-tree skill")
+	_check(SkillProgression._pool_options(wildcard_only, elf_skill).is_empty(), "Human wildcard must not fund a racial-tree skill")
+	var wildcard_purchase := SkillProgression.purchase(wildcard_only, "bow_hit", "wildcard")
+	_check(bool(wildcard_purchase.get("ok", false)), "Human wildcard should legally purchase Bow Proficiency")
+	_check(int(wildcard_only.attributes.get("wildcard", 0)) == 0, "A successful general-tree purchase should consume the wildcard point")
+
+	var level_state := CharacterState.new("race_level_grant_test", "Race Level Grant Test")
+	level_state.race = "human"
+	level_state.character_class = "rogue"
+	level_state.class_levels = {"rogue": 1}
+	level_state.class_level_sequence = ["rogue"]
+	level_state.level = 1
+	level_state.attributes = level_one.duplicate(true)
+	SkillProgression.initialise(level_state)
+	var level_grant := SkillProgression.grant_level(level_state, "fighter", "human-race-level-two")
+	_check(bool(level_grant.get("ok", false)), "Level-up should grant both race and selected-class points")
+	_check(int(level_grant.get("race_pools", {}).get("wildcard", 0)) == 1, "Level-up grant ledger should record the recurring Human wildcard")
+	_check(int(level_grant.get("class_pools", {}).get("fighter", 0)) == 1, "Level-up grant ledger should record the selected Fighter class point")
+	_check(int(level_state.attributes.get("wildcard", 0)) == 2, "Level-up should add a second Human wildcard without consuming or converting the first")
+	_check(int(level_state.attributes.get("agility", 0)) == 5 and int(level_state.attributes.get("endurance", 0)) == 6, "Level-up should add Human race points alongside Fighter's class points")
+	_check(SkillProgression.accounting_report(level_state).pools.get("wildcard", {}).get("balanced", false), "Wildcard grant ledger should balance after a race-based level-up")
+	wildcard_only.free()
+	level_state.free()
+
+
 func _test_character_skill_progression_and_wren_build() -> void:
 	var character := CharacterState.new("skill_health_test", "Skill Health Test")
 	character.attributes = {"endurance": 3}
@@ -873,6 +923,12 @@ func _test_character_skill_progression_and_wren_build() -> void:
 	_check(int(wren.skills.get("health", 0)) >= 1, "Wren's authored build should purchase Health")
 	_check(int(wren.skills.get("bow_hit", 0)) == 1, "Wren's authored build should purchase Bow Proficiency")
 	_check(int(wren.skills.get("bow_dmg", 0)) == 1, "Wren's authored build should purchase Bow Mastery")
+	_check(int(wren.npc_skill_point_budget) == 11, "Wren should receive the complete level-one Human-plus-Rogue skill-point budget")
+	_check(int(wren.skill_spent_by_pool.get("endurance", 0)) >= 2, "Wren should spend multiple Endurance points on Health and/or Health Regeneration")
+	_check(int(wren.skill_spent_by_pool.get("weapons", 0)) >= 1, "Wren's Bow Proficiency should be funded from the Rogue Weapons point")
+	_check(int(wren.skill_spent_by_pool.get("wildcard", 0)) >= 1, "Wren's Bow Mastery should be funded from the Human wildcard after Bow Proficiency")
+	_check(int(wren.skills.get("health", 0)) >= 2, "Wren's three Endurance points should support more than one Health rank")
+	_check(int(wren.skills.get("health_regen", 0)) >= 1, "Wren should consider Health Regeneration when allocating her Endurance points")
 	_check(String(wren.equipment.get("armor", "")) == "light_armor", "Wren should start in light armour so her Rogue skill budget can fund her authored bow build")
 	_check(int(wren.skills.get("medium_armor_training", 0)) == 0, "Wren should not spend her wildcard point on medium armour training")
 	_check(wren.max_health >= 110, "Wren's Health skill should raise her maximum HP above the baseline")
