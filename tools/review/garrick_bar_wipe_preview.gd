@@ -8,9 +8,9 @@ const FRAME_DIR := OUTPUT_DIR + "/frames"
 const STATION := Vector3(1.875, 0.0, -3.248)
 const WIPE_START := Vector3(1.95, 1.50, -3.55)
 const WIPE_END := Vector3(2.35, 1.50, -3.55)
-const NEUTRAL_FRAME_COUNT := 15
-const LOOP_FRAME_COUNT := 384
-const NEUTRAL_OUTRO_FRAME_COUNT := 36
+const CAPTURE_FPS := 60\nconst NEUTRAL_FRAME_COUNT := 30
+const LOOP_FRAME_COUNT := 768
+const NEUTRAL_OUTRO_FRAME_COUNT := 72
 
 var stage: Node3D
 var actor: Node3D
@@ -24,7 +24,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	Engine.max_fps = 30
+	Engine.max_fps = CAPTURE_FPS
 	root.size = Vector2i(960, 720)
 	stage = Node3D.new()
 	stage.name = "GarrickBarWipeReview"
@@ -109,13 +109,13 @@ func _run() -> void:
 		"wearer": "Garrick Holt",
 		"period_s": WIPE_CONTROLLER.WIPE_PERIOD_S,
 		"frames": frame_index,
-		"capture_fps": 30,
+		"capture_fps": CAPTURE_FPS,
 		"neutral_intro_frames": NEUTRAL_FRAME_COUNT,
 		"transition_frames": transition_frames,
 		"loop_frames": LOOP_FRAME_COUNT,
 		"loop_count": 2,
 		"neutral_outro_frames": NEUTRAL_OUTRO_FRAME_COUNT,
-		"gif_duration_s": float(frame_index) / 30.0,
+		"gif_duration_s": float(frame_index) / float(CAPTURE_FPS),
 		"first_target_delta_m": first_target_delta,
 		"max_target_frame_delta_m": max_target_frame_delta,
 		"target_span_m": max_target_x - min_target_x,
