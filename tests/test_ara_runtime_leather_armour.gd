@@ -5,6 +5,7 @@ const ARMOUR = preload("res://scripts/garments/ara_runtime_leather_armour_builde
 const CAP = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
 const PARAMS = preload("res://scripts/garments/ara_runtime_leather_armour_params.gd")
 const CATALOG = preload("res://scripts/characters/garment_catalog.gd")
+const GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 
 
 func _initialize() -> void:
@@ -61,6 +62,38 @@ func _synthetic_body() -> AraRuntimeBody:
 
 func _run() -> void:
 	var body := _synthetic_body()
+	# Clothing beneath armour must compress towards anatomy; it must not become
+	# the fitting surface that pushes the armour outwards.
+	var covered_vertex := -1
+	var uncovered_vertex := -1
+	for vertex in range(body.info.size()):
+		if covered_vertex < 0 and int(body.info[vertex].get("region", -1)) == BODY.REGION_TORSO and float(body.info[vertex].get("tt", 0.0)) >= 0.12 and float(body.info[vertex].get("tt", 0.0)) <= 0.90:
+			covered_vertex = vertex
+		if uncovered_vertex < 0 and int(body.info[vertex].get("region", -1)) == BODY.REGION_HEAD:
+			uncovered_vertex = vertex
+	if not _check(covered_vertex >= 0 and uncovered_vertex >= 0, "synthetic body must provide covered torso and uncovered head points"):
+		return
+	var covered_skin := body.p(covered_vertex)
+	var uncovered_skin := body.p(uncovered_vertex)
+	var garment_positions := PackedFloat32Array([
+		covered_skin.x, covered_skin.y, covered_skin.z + 0.2,
+		uncovered_skin.x, uncovered_skin.y, uncovered_skin.z + 0.2
+	])
+	var underlayers: Array[Dictionary] = [{
+		"skin_at": PackedFloat32Array([
+			covered_skin.x, covered_skin.y, covered_skin.z,
+			uncovered_skin.x, uncovered_skin.y, uncovered_skin.z
+		]),
+		"mesh": {"positions": garment_positions}
+	}]
+	var compression := GENERATOR._compress_underlayer_parts(underlayers, ["skirt"], body, PARAMS.for_appearance({}))
+	if not _check(bool(compression.get("ok", false)), "general underlayer compression must complete"):
+		return
+	var compressed_positions: PackedFloat32Array = underlayers[0].mesh.positions
+	if not _check(is_equal_approx(compressed_positions[2] - covered_skin.z, 0.07), "cloth beneath cuirass must be compressed towards anatomy by the shared fit ratio"):
+		return
+	if not _check(is_equal_approx(compressed_positions[5] - uncovered_skin.z, 0.2), "cloth outside armour coverage must retain its original volume"):
+		return
 	var armour := ARMOUR.build(body, {})
 	if not _check(bool(armour.get("ok", false)), String(armour.get("error", "leather armour build failed"))):
 		return
