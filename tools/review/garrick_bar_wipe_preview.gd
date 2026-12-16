@@ -8,7 +8,8 @@ const FRAME_DIR := OUTPUT_DIR + "/frames"
 const STATION := Vector3(1.875, 0.0, -3.248)
 const WIPE_START := Vector3(1.95, 1.50, -3.55)
 const WIPE_END := Vector3(2.35, 1.50, -3.55)
-const CAPTURE_FPS := 60\nconst NEUTRAL_FRAME_COUNT := 30
+const CAPTURE_FPS := 60
+const NEUTRAL_FRAME_COUNT := 30
 const LOOP_FRAME_COUNT := 768
 const NEUTRAL_OUTRO_FRAME_COUNT := 72
 
