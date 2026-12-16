@@ -237,7 +237,8 @@ func _run() -> void:
 	# Companion overrides are applied by the ordinary NPC registration path.
 	simulation.register_character(wren)
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bra", "Wren should have her black standard bra equipped")
-	_check(String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Wren should have her black skirt equipped")
+	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "fatigue_pants", "Wren should have her tight fatigue trousers equipped")
+	_check(not wren.equipped_item_data.has("skirt"), "Wren should no longer have a skirt equipped")
 	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#29292d", "Wren standard bra should use its authored black colour")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren standard bra should use a plain, standard fabric")
 	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 1.0), "Wren's standard bra should be fully opaque")
@@ -245,12 +246,20 @@ func _run() -> void:
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		_check(is_equal_approx(float(wren_fit.get(slider_name, -1.0)), 0.4), "Wren's %s brief slider should be authored to 0.4" % slider_name)
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
-	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt" and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren should wear her matched fatigue shirt over the canonical skirt/swimwear outfit")
+	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt" and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "fatigue_pants" and not wren.equipped_item_data.has("skirt") and not wren.equipped_item_data.has("armour"), "Wren should wear her fatigue shirt over the canonical tight-trouser/swimwear outfit")
 	var wren_shirt_appearance: Dictionary = wren.equipped_item_data.get("shirt", {}).get("garment_appearance", {})
+	var wren_pants_appearance: Dictionary = wren.equipped_item_data.get("pants", {}).get("garment_appearance", {})
+	_check(String(wren_pants_appearance.get("material_id", "")) == String(wren_shirt_appearance.get("material_id", "")), "Wren trousers should share the shirt material")
+	_check(String(wren_pants_appearance.get("colour", "")) == String(wren_shirt_appearance.get("colour", "")), "Wren trousers should share the shirt colour")
+	_check(is_equal_approx(float(wren_pants_appearance.get("opacity", 0.0)), float(wren_shirt_appearance.get("opacity", -1.0))), "Wren trousers should share the shirt opacity")
+	var wren_pants_fit: Dictionary = wren_pants_appearance.get("fit_sliders", {})
+	for slider_name in ["seat_fit", "thigh_fit", "calf_fit", "hem_fit"]:
+		_check(is_equal_approx(float(wren_pants_fit.get(slider_name, -1.0)), 1.0), "Wren trousers should be tightly fitted at %s" % slider_name)
+	_check(is_equal_approx(float(wren_pants_appearance.get("elasticity", 0.0)), 1.0), "Wren trousers should use maximum elasticity for a close fit")
 	_check(String(wren_shirt_appearance.get("material_id", "")) == "solid" and String(wren_shirt_appearance.get("colour", "")) == "#29292d" and is_equal_approx(float(wren_shirt_appearance.get("opacity", 0.0)), 1.0), "Wren's shirt should match her fatigue-pants solid material, colour and opacity")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored outfit should be protected from bulk NPC allocation")
 	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive fitted bikini briefs during registration")
-	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt" and String(wren.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Registering Wren should retain her matched fatigue shirt and skirt")
+	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt" and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "fatigue_pants" and not wren.equipped_item_data.has("skirt"), "Registering Wren should retain her matched fatigue shirt and tight trousers")
 
 	var companion_overrides := [
 		{"id": "companion_mirabel_quill", "name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1},
