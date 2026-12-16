@@ -113,11 +113,6 @@ static func attach_equipped_garments(
 	for garment_id in ordered_garments:
 		var built_parts: Array[Dictionary] = []
 		var appearance: Dictionary = garment_appearances[garment_id].duplicate(true)
-		if garment_id == "skirt" and garment_appearances.has("leather_armor"):
-			var armour_appearance: Dictionary = garment_appearances["leather_armor"]
-			var armour_params: Dictionary = armour_appearance.get("armour_params", {})
-			if bool(armour_params.get("experimental_outer_layer", false)):
-				appearance["armour_underlayer_deformation"] = {"strength": 0.075, "depth": 0.16}
 		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
 		var garment_started := Time.get_ticks_usec()
 		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts)
