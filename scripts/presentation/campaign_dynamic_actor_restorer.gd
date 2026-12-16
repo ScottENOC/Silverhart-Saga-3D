@@ -111,9 +111,9 @@ static func restore(
 
 	for character_id in existing_actors:
 		var existing := existing_actors[character_id] as Node3D
-		var state := simulation.get_character(character_id)
-		existing.position = position_for_hex.call(state.axial)
-		existing.rotation.y = deg_to_rad(float(state.facing_direction - 2) * 60.0)
+		var existing_state := simulation.get_character(character_id)
+		existing.position = position_for_hex.call(existing_state.axial)
+		existing.rotation.y = deg_to_rad(float(existing_state.facing_direction - 2) * 60.0)
 	for character_id in staged_actors:
 		var actor := staged_actors[character_id] as Node3D
 		parent.add_child(actor)
