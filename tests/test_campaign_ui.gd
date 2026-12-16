@@ -81,8 +81,17 @@ func _test_combat_hud_presentation_and_actions() -> void:
 func _test_campaign_hud_composition_and_actions() -> void:
 	var simulation := WorldSimulation.new()
 	var camera_rig := OrbitCameraRig.new()
+	# OrbitCameraRig's onready references require the same child hierarchy as
+	# the runtime rig. Construct it explicitly rather than testing a bare script.
+	var pitch_pivot := Node3D.new()
+	pitch_pivot.name = "PitchPivot"
+	var camera := Camera3D.new()
+	camera.name = "Camera3D"
+	pitch_pivot.add_child(camera)
+	camera_rig.add_child(pitch_pivot)
 	root.add_child(simulation)
 	root.add_child(camera_rig)
+	assert(camera_rig.get_node_or_null("PitchPivot/Camera3D") == camera)
 	var hud := CampaignHUD.new()
 	root.add_child(hud)
 	var configured := hud.configure(simulation, camera_rig, "player")
