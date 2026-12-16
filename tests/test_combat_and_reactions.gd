@@ -829,7 +829,8 @@ func _test_shared_ranged_combat_rules() -> void:
 	authoritative.free()
 
 func _test_race_and_wildcard_progression() -> void:
-	var level_one := NPCSkillSpending._build_attributes("human", ["rogue"])
+	var rogue_levels: Array[String] = ["rogue"]
+	var level_one := NPCSkillSpending._build_attributes("human", rogue_levels)
 	_check(int(level_one.get("agility", 0)) == 4, "Level-one Human Rogue should combine Human and Rogue Agility points")
 	_check(int(level_one.get("endurance", 0)) == 3, "Level-one Human Rogue should combine Human and Rogue Endurance points")
 	_check(int(level_one.get("weapons", 0)) == 1, "Level-one Human Rogue should receive the Rogue Weapons point")
@@ -837,7 +838,8 @@ func _test_race_and_wildcard_progression() -> void:
 	_check(int(level_one.get("wildcard", 0)) == 1, "Human wildcard must remain a wildcard rather than being converted into a class-tree point")
 	_check(NPCSkillSpending._total_points(level_one) == 11, "Level-one Human Rogue should receive the full race-plus-class allocation")
 
-	var level_two := NPCSkillSpending._build_attributes("human", ["rogue", "fighter"])
+	var rogue_fighter_levels: Array[String] = ["rogue", "fighter"]
+	var level_two := NPCSkillSpending._build_attributes("human", rogue_fighter_levels)
 	_check(int(level_two.get("agility", 0)) == 5, "Human race Agility should be granted again at level two")
 	_check(int(level_two.get("endurance", 0)) == 6, "Human and both class Endurance allocations should accumulate across two levels")
 	_check(int(level_two.get("weapons", 0)) == 3, "Each selected class level should contribute its own Weapons allocation")
@@ -872,7 +874,8 @@ func _test_race_and_wildcard_progression() -> void:
 	_check(int(level_grant.get("class_pools", {}).get("fighter", 0)) == 1, "Level-up grant ledger should record the selected Fighter class point")
 	_check(int(level_state.attributes.get("wildcard", 0)) == 2, "Level-up should add a second Human wildcard without consuming or converting the first")
 	_check(int(level_state.attributes.get("agility", 0)) == 5 and int(level_state.attributes.get("endurance", 0)) == 6, "Level-up should add Human race points alongside Fighter's class points")
-	_check(SkillProgression.accounting_report(level_state).pools.get("wildcard", {}).get("balanced", false), "Wildcard grant ledger should balance after a race-based level-up")
+	var accounting := SkillProgression.accounting_report(level_state)
+	_check(bool(accounting.get("pools", {}).get("wildcard", {}).get("balanced", false)), "Wildcard grant ledger should balance after a race-based level-up")
 	wildcard_only.free()
 	level_state.free()
 
