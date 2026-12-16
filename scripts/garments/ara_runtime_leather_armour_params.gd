@@ -16,6 +16,7 @@ static func for_appearance(appearance: Dictionary) -> Dictionary:
 		"cuirass_bottom": 0.12, "cuirass_top": 0.12 + cuirass_length,
 		"belt_bottom": 0.035, "belt_top": 0.12,
 		"pteruges_bottom": -pteruges_length, "pteruges_top": -0.035,
+		"underlayer_compression": clampf(float(fit.get("underlayer_compression", 0.35)), 0.0, 0.8),
 		"spaulder_length": clampf(float(fit.get("spaulder_length", 0.24)), 0.12, 0.42),
 		"bracer_start": 1.0 - bracer_length, "bracer_end": 0.96,
 		"greave_start": 0.04, "greave_end": greave_length,
