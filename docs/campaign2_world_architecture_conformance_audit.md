@@ -104,6 +104,8 @@ The current residence register contains 29 evidence-backed residents:
 
 The Millbrook map update in this branch preserves Petra's original house and adds the five source-positioned cottage homes for the eight named residents. The three other legacy cottage sites are not added because the agreed target is five additional homes, not an eight-cottage restoration.
 
+A cross-check against the actual character and placement sources finds only four matching world placements among the 29 resident IDs: Petra Hollis and the three Hollowmere locals. The 22 Millbrook/Emberlode residents have runtime profile definitions but no world placements; Osric Fenn, Greta Aldwyn and Tomlin Reed are present only in the legacy named-NPC roster, not in the current runtime profile catalogue or placement sources. The three Hollowmere resident IDs in the register now use the manifest's actual `game_id` values. The five new Millbrook cottages and the three Silverhart home assignments therefore describe intended residences, not currently inhabited 3D houses.
+
 The register is not yet consumed by a generic NPC residence service. `CampaignDwellingState.residents` is part of the player-owned dwelling system; it is not a world-wide resident registry. `CampaignHouseholdWorldService` is hard-coded around Halvard Greer and the Silverhart Manor. It must not become the new global housing god object.
 
 The next housing layer should be a shared residence/household service keyed by stable character and building IDs. It should read authored residence assignments, own NPC residence/schedule state, and integrate with the existing save owner. It must not duplicate `CampaignDwellingState` or infer family relationships, bed assignments or occupancy from names.
