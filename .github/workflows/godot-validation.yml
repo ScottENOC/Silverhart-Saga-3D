@@ -56,6 +56,10 @@ jobs:
           godot --headless --editor --path . --quit
       - name: Run simulation encounter service tests
         run: godot --headless --path . --script res://tests/test_combat_encounter_service.gd
+      # Run presentation/camera regression before unrelated suites can stop the job.
+      - name: Run campaign UI tests
+        run: godot --headless --path . --script res://tests/test_campaign_ui.gd
+      # Run presentation/camera regression before unrelated suites can stop the job.
       - name: Test Ara modular garment morph-target mapping
         run: python tests/test_assemble_modular_glb.py
       - name: Test shared barbell piercing geometry
