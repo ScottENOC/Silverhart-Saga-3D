@@ -339,7 +339,7 @@ func _test_alden_uncounted_source_data_and_resolution() -> void:
 	_check(not chains.can_resolve_prerequisite("alden_uncounted", journal), "The missing burial receipt is still required")
 	chains.add_prerequisite_clue("alden_uncounted", "cathedral_receipt", "High Cleric Adelram", journal, 1300.0)
 	_check(chains.can_resolve_prerequisite("alden_uncounted", journal), "The three required records unlock the four-way resolution")
-	var optional_clue := chains.add_prerequisite_clue("alden_uncounted", "necromancy_parallel", "Vessel-Seeker investigation", journal, 1350.0)
+	var optional_clue: Dictionary = chains.add_prerequisite_clue("alden_uncounted", "necromancy_parallel", "Vessel-Seeker investigation", journal, 1350.0)
 	_check(bool(optional_clue.get("ok", false)), "The necromancy link can be recorded without becoming a required clue")
 
 	var player := CharacterState.new("player", "Player")
@@ -351,7 +351,7 @@ func _test_alden_uncounted_source_data_and_resolution() -> void:
 		var branch_relationships := CompanionRelationshipState.new()
 		branch_relationships.ensure("brother_alden", "masculine")
 		var branch_party: Array[String] = ["brother_alden"]
-		var branch_started := branch_chain.start_prerequisite("alden_uncounted", branch_journal, branch_party, branch_relationships, 10.0)
+		var branch_started: Dictionary = branch_chain.start_prerequisite("alden_uncounted", branch_journal, branch_party, branch_relationships, 10.0)
 		_check(bool(branch_started.get("ok", false)))
 		for clue_id in ["garrison_roll", "quartermaster_names", "cathedral_receipt"]:
 			branch_chain.add_prerequisite_clue("alden_uncounted", clue_id, "source test", branch_journal, 20.0)
@@ -534,7 +534,7 @@ func _test_fenn_all_resolution_branches() -> void:
 		_add_fenn_required_clues(chains, journal)
 		var player := CharacterState.new("player", "Player")
 		player.gold = 100
-		var result := chains.resolve_prerequisite(QUEST_ID_FENN, resolution_id, journal, relationships, 2000.0, player)
+		var result: Dictionary = chains.resolve_prerequisite(QUEST_ID_FENN, resolution_id, journal, relationships, 2000.0, player)
 		_check(bool(result.get("ok", false)), "The %s Fenn resolution is accepted." % resolution_id)
 		_check(String(journal.quest_state("fenn_living_boundary").get("status", "")) == "completed", "The %s Fenn resolution completes the quest." % resolution_id)
 
