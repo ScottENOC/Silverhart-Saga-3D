@@ -326,7 +326,7 @@ func _create_character_state(
 		"race": String(profile.get("race", "human")),
 		"class_levels": _duplicate_collection(profile.get("class_levels", [])),
 		"skill_picks": _duplicate_collection(profile.get("skill_picks", [])),
-		"seed": profile.get("seed", "world-character:%s" % character_id)
+		"seed": profile.get("seed", 0)
 	}
 	npc_profile["progression"] = progression
 	var params: Dictionary = {}
