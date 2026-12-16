@@ -504,10 +504,10 @@ def audit_data(
 
 def read_hollowmere_start_models(root: Path) -> set[str]:
     source = (root / HOLLOWMERE_PLACEMENTS_PATH).read_text(encoding="utf-8")
-    match = re.search(r"const\\s+CHARACTER_STARTS\\s*:=\\s*\\{([\\s\\S]*?)\\n\\}", source)
+    match = re.search(r"const\s+CHARACTER_STARTS\s*:=\s*\{([\s\S]*?)\n\}", source)
     if match is None:
         raise ValueError(f"Could not find CHARACTER_STARTS in {HOLLOWMERE_PLACEMENTS_PATH}")
-    return set(re.findall(r'"([^"]+)"\\s*:\\s*Vector2i\\(', match.group(1)))
+    return set(re.findall(r'"([^"]+)"\s*:\s*Vector2i\(', match.group(1)))
 
 
 def build_report(root: Path) -> dict[str, Any]:
