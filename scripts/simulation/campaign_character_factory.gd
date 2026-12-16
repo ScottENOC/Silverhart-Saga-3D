@@ -127,7 +127,13 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 			push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
 			continue
 		if not state.equip_inventory_item(instance_id):
-			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
+			var slot := String(item.get("equipment_slot", ""))
+			var weapon: Dictionary = state.equipped_item_data.get("weapon", {})
+			var blocked_by_two_handed_weapon := slot == "offhand" and String(weapon.get("type", "")) == "weapon" and int(weapon.get("hands", 1)) >= 2
+			if blocked_by_two_handed_weapon:
+				push_warning("Starting off-hand item '%s' remains in %s's inventory while the two-handed weapon is equipped." % [item_id, state.id])
+			else:
+				push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
 
 
 static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
