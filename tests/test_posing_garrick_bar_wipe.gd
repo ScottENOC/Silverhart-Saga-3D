@@ -19,7 +19,11 @@ var _neutral_pose_rotation := Quaternion.IDENTITY
 var _previous_pose_position := Vector3.ZERO
 var _previous_pose_rotation := Quaternion.IDENTITY
 var _first_pose_position_delta := 0.0
-var _first_pose_rotation_delta := 0.0\nvar _last_reach_callback_pose := Transform3D.IDENTITY\nvar _has_reach_callback_pose := false\nvar _max_final_vs_reach_position_delta := 0.0\nvar _max_final_vs_reach_rotation_delta := 0.0
+var _first_pose_rotation_delta := 0.0
+var _last_reach_callback_pose := Transform3D.IDENTITY
+var _has_reach_callback_pose := false
+var _max_final_vs_reach_position_delta := 0.0
+var _max_final_vs_reach_rotation_delta := 0.0
 var _max_pose_frame_position_delta := 0.0
 var _max_pose_frame_rotation_delta := 0.0
 
@@ -170,7 +174,12 @@ func _start() -> void:
 	_check(_first_pose_position_delta < 0.12, "neutral-to-first-frame forearm movement is bounded (%.3f m)" % _first_pose_position_delta)
 	_check(_first_pose_rotation_delta < deg_to_rad(15.0), "neutral-to-first-frame forearm rotation is bounded (%.3f rad)" % _first_pose_rotation_delta)
 	_check(_max_pose_frame_position_delta < 0.12, "forearm movement between sampled frames is bounded (max %.3f m)" % _max_pose_frame_position_delta)
-	_check(_max_pose_frame_rotation_delta < deg_to_rad(15.0), "forearm rotation between sampled frames is bounded (max %.3f rad)" % _max_pose_frame_rotation_delta)\n\t_check(_max_final_vs_reach_position_delta < 0.005, "no later modifier overwrites the reach pose position (max %.4f m)" % _max_final_vs_reach_position_delta)\n\t_check(_max_final_vs_reach_rotation_delta < deg_to_rad(1.0), "no later modifier overwrites the reach pose rotation (max %.4f rad)" % _max_final_vs_reach_rotation_delta)\n\tif retargeter != null:\n\t\t_check(retargeter.process_call_count > 0, "Ara animation retargeter is executing")\n\t\t_check(skeleton.get_index(retargeter) < skeleton.get_index(reach_modifier), "modifier order remains stable after the complete wipe loop")
+	_check(_max_pose_frame_rotation_delta < deg_to_rad(15.0), "forearm rotation between sampled frames is bounded (max %.3f rad)" % _max_pose_frame_rotation_delta)
+	_check(_max_final_vs_reach_position_delta < 0.005, "no later modifier overwrites the reach pose position (max %.4f m)" % _max_final_vs_reach_position_delta)
+	_check(_max_final_vs_reach_rotation_delta < deg_to_rad(1.0), "no later modifier overwrites the reach pose rotation (max %.4f rad)" % _max_final_vs_reach_rotation_delta)
+	if retargeter != null:
+		_check(retargeter.process_call_count > 0, "Ara animation retargeter is executing")
+		_check(skeleton.get_index(retargeter) < skeleton.get_index(reach_modifier), "modifier order remains stable after the complete wipe loop")
 	_check(loop_boundary_position_delta >= 0.0 and loop_boundary_position_delta < 0.12, "last-to-first loop position transition is bounded (%.3f m)" % loop_boundary_position_delta)
 	_check(loop_boundary_rotation_delta >= 0.0 and loop_boundary_rotation_delta < deg_to_rad(15.0), "last-to-first loop rotation transition is bounded (%.3f rad)" % loop_boundary_rotation_delta)
 	_check(actor.global_position.distance_to(STATION) < 0.001, "the choreography never moves Garrick away from his simulation position")
@@ -225,7 +234,10 @@ func _start() -> void:
 		"neutral_to_first_pose_position_m": _first_pose_position_delta,
 		"neutral_to_first_pose_rotation_rad": _first_pose_rotation_delta,
 		"max_forearm_frame_position_delta_m": _max_pose_frame_position_delta,
-		"max_forearm_frame_rotation_delta_rad": _max_pose_frame_rotation_delta,\n\t\t"max_final_vs_reach_position_delta_m": _max_final_vs_reach_position_delta,\n\t\t"max_final_vs_reach_rotation_delta_rad": _max_final_vs_reach_rotation_delta,\n\t\t"retargeter_process_calls": retargeter.process_call_count if retargeter != null else 0,
+		"max_forearm_frame_rotation_delta_rad": _max_pose_frame_rotation_delta,
+		"max_final_vs_reach_position_delta_m": _max_final_vs_reach_position_delta,
+		"max_final_vs_reach_rotation_delta_rad": _max_final_vs_reach_rotation_delta,
+		"retargeter_process_calls": retargeter.process_call_count if retargeter != null else 0,
 		"loop_boundary_position_delta_m": loop_boundary_position_delta,
 		"loop_boundary_rotation_delta_rad": loop_boundary_rotation_delta,
 		"release_first_frame_position_delta_m": release_first_position_delta,
@@ -239,7 +251,9 @@ func _start() -> void:
 func _capture_modified_pose(skeleton: Skeleton3D, bone_index: int, controller: GarrickBarWipeController) -> void:
 	if controller.pose_director == null:
 		return
-	var sampled_pose := skeleton.get_bone_global_pose(bone_index)\n\t_last_reach_callback_pose = sampled_pose\n\t_has_reach_callback_pose = true
+	var sampled_pose := skeleton.get_bone_global_pose(bone_index)
+	_last_reach_callback_pose = sampled_pose
+	_has_reach_callback_pose = true
 	var sampled_position := sampled_pose.origin
 	var sampled_rotation := sampled_pose.basis.get_rotation_quaternion()
 	if not controller.pose_director.reach_layer.is_reaching(&"right"):
