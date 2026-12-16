@@ -268,9 +268,7 @@
       "equipment": [
         "sword",
         "wooden_shield",
-        "bow",
-        "heavy_armor",
-        "potion_health"
+        "heavy_armor"
       ],
       "side": "neutral",
       "faction_id": "silverhart_kingdom",
@@ -281,7 +279,11 @@
         "gender_presentation": "Feminine",
         "pronouns": "she/her"
       },
-      "source": "Hex-crpg/campaign2Content.js:campaign2NorthwatchCommander"
+      "source": "Hex-crpg/campaign2Content.js:campaign2NorthwatchCommander",
+      "extra_inventory": [
+        "bow",
+        "potion_health"
+      ]
     },
     {
       "id": "elder_nessa_wren",
