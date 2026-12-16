@@ -350,9 +350,9 @@ func _read_axial(value: Variant) -> Vector2i:
 func _result(
 	ok: bool,
 	placement_count: int,
-	registered_ids: Array[String],
-	already_present_ids: Array[String],
-	position_mismatches: Array[Dictionary]
+	registered_ids: Array,
+	already_present_ids: Array,
+	position_mismatches: Array
 ) -> Dictionary:
 	return {
 		"ok": ok and validation_errors.is_empty(),
