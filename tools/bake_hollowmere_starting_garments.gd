@@ -16,7 +16,7 @@ const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
 const RUNTIME_GARMENTS := [
 	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
 	"shorts", "shirt", "tunic", "long_tunic", "uniform_shirt",
-	"fatigue_shirt", "tattered_shirt", "dress"
+	"fatigue_shirt", "tattered_shirt", "fatigue_pants", "dress"
 ]
 
 var _baked_characters := 0
