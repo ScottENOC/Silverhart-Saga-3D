@@ -64,6 +64,22 @@ func _run() -> void:
 	var armour := ARMOUR.build(body, {})
 	if not _check(bool(armour.get("ok", false)), String(armour.get("error", "leather armour build failed"))):
 		return
+	# Legacy experimental fit flags must not alter the shared armour geometry.
+	# This guards against reintroducing a wearer-specific prebake exception.
+	var legacy_flag_armour := ARMOUR.build(body, {"armour_params": {"experimental_outer_layer": true, "spaulder_length": 0.38}})
+	if not _check(bool(legacy_flag_armour.get("ok", false)), "legacy armour appearance fields must be safely ignored"):
+		return
+	var baseline_parts: Array = armour.get("parts", [])
+	var legacy_parts: Array = legacy_flag_armour.get("parts", [])
+	if not _check(baseline_parts.size() == legacy_parts.size(), "legacy experimental fit flags must not add or remove armour components"):
+		return
+	for part_index in range(baseline_parts.size()):
+		var baseline_mesh: Dictionary = baseline_parts[part_index].get("mesh", {})
+		var legacy_mesh: Dictionary = legacy_parts[part_index].get("mesh", {})
+		if not _check(baseline_mesh.get("positions", PackedFloat32Array()) == legacy_mesh.get("positions", PackedFloat32Array()), "legacy experimental fit flags must not change generated armour vertices"):
+			return
+		if not _check(baseline_mesh.get("face_verts", PackedInt32Array()) == legacy_mesh.get("face_verts", PackedInt32Array()), "legacy experimental fit flags must not change generated armour topology"):
+			return
 	var armour_regions: Array[String] = []
 	for part in armour.get("parts", []):
 		armour_regions.append(String(part.get("region", "")))
