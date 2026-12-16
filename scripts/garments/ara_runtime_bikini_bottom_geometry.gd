@@ -204,7 +204,12 @@ static func _build_waistband_grid(radial_caster: AraRuntimeRadialCaster, lower_e
 				continue
 			var outward := _radial_outward(point, origin_z)
 			var target_y: float = point.y + 0.10 * float(fraction)
-			var hit := radial_caster.hit(Vector3(0.0, target_y, origin_z), outward)
+			# Cast from the torso centre plane, not origin_z (the pattern's
+			# legacy radial reference is offset half a decimetre toward the back).
+			# Starting at origin_z makes a back-facing ray begin on the rear
+			# surface and the farthest-hit caster can select the opposite side.
+			var body_centre_z: float = origin_z + 0.5
+			var hit := radial_caster.hit(Vector3(0.0, target_y, body_centre_z), outward)
 			if hit.is_empty():
 				# Retain a finite continuous strip if an unusual body has a missing
 				# ray sample. Normal production bodies should resolve every sample.
