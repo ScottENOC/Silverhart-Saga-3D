@@ -27,13 +27,13 @@ func _run() -> void:
 	_check(old_mac != null, "Old Mac must exist in the world simulation before his farmstead chunk loads")
 	if old_mac != null:
 		_check(old_mac.axial == Vector2i(1, 194), "Old Mac must use the canonical Old Mac Farmstead placement")
-		_check(old_mac.gender == 1, "String-authored male gender must normalize to the male character-state code")
+		_check(old_mac.gender_presentation == "male", "String-authored male gender must normalize to the male character-state code")
 
 	var reyna: CharacterState = simulation.get_character("reyna_fletcher")
 	_check(reyna != null, "Reyna must exist in the world simulation before her farmstead chunk loads")
 	if reyna != null:
 		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
-		_check(reyna.gender == 0, "String-authored female gender must normalize to the female character-state code")
+		_check(reyna.gender_presentation == "female", "String-authored female gender must normalize to the female character-state code")
 
 	var mirabel: CharacterState = simulation.get_character("mirabel_quill")
 	var mirabel_placement: Dictionary = registry.get_placement("mirabel_quill")
