@@ -52,7 +52,12 @@ func _process(delta: float) -> void:
 		if choreography == null or pose_director == null or wipe_target == null:
 			return
 
-	# Keep the posing modifiers after the animation retargeter. Other presentation\n	# systems can add SkeletonModifier3D children after setup; without reasserting\n	# the chain, one of those modifiers can overwrite the reach pose on alternating frames.\n	if pose_director != null and is_instance_valid(pose_director):\n		pose_director.ensure_chain()\n\tvar should_wipe := _is_at_station() and not _is_interrupted()
+	# Keep the posing modifiers after the animation retargeter. Other presentation
+	# systems can add SkeletonModifier3D children after setup; without reasserting
+	# the chain, one of those modifiers can overwrite the reach pose on alternating frames.
+	if pose_director != null and is_instance_valid(pose_director):
+		pose_director.ensure_chain()
+	var should_wipe := _is_at_station() and not _is_interrupted()
 	if should_wipe:
 		if not _was_active:
 			_was_active = _start_wipe()
@@ -100,7 +105,11 @@ func _try_setup_choreography() -> void:
 	choreography = CHOREOGRAPHY_DIRECTOR_SCRIPT.new()
 	choreography.name = "GarrickChoreographyDirector"
 	add_child(choreography)
-	# Registration may add presentation helpers. Reassert the modifier chain after\n	# all actor setup so animation retargeting always precedes procedural reach.\n\tpose_director.ensure_chain()\n\tvar registered: Dictionary = choreography.register_actor("garrick_holt", _actor_root, pose_director, _ara_actor)\n\tpose_director.ensure_chain()
+	# Registration may add presentation helpers. Reassert the modifier chain after
+	# all actor setup so animation retargeting always precedes procedural reach.
+	pose_director.ensure_chain()
+	var registered: Dictionary = choreography.register_actor("garrick_holt", _actor_root, pose_director, _ara_actor)
+	pose_director.ensure_chain()
 	choreography.action_failed.connect(_on_choreography_action_failed)
 	if not bool(registered.get("ok", false)):
 		push_warning("Garrick bar wipe: could not register the actor: %s" % String(registered.get("reason", "unknown error")))
