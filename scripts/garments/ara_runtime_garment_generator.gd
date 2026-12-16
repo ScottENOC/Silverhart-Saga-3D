@@ -526,9 +526,9 @@ static func _compress_underlayer_parts(
 			continue
 		var part: Dictionary = raw_parts[part_index]
 		var skin_at: PackedFloat32Array = part.get("skin_at", PackedFloat32Array())
-		var has_skin_correspondence := skin_at.size() == positions.size()
 		var mesh: Dictionary = part.get("mesh", {})
 		var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array()).duplicate()
+		var has_skin_correspondence := skin_at.size() == positions.size()
 		var changed := false
 		for offset in range(0, positions.size(), 3):
 			var garment_point := Vector3(positions[offset], positions[offset + 1], positions[offset + 2])
