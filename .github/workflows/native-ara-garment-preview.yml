@@ -38,7 +38,7 @@ jobs:
           use-dotnet: false
       - name: Install virtual display and software OpenGL
         run: |
-          sudo apt-get update
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y xvfb libgl1-mesa-dri
       - name: Import production male Ara player GLB
         run: godot --headless --editor --path . --quit
@@ -70,7 +70,7 @@ jobs:
           use-dotnet: false
       - name: Install virtual display and software OpenGL
         run: |
-          sudo apt-get update
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y xvfb libgl1-mesa-dri
       - name: Import Wren and garment resources
         run: godot --headless --editor --path . --quit
@@ -100,7 +100,7 @@ jobs:
           use-dotnet: false
       - name: Install virtual display and software OpenGL
         run: |
-          sudo apt-get update
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y xvfb libgl1-mesa-dri
       - name: Import Wren and corset resources
         run: godot --headless --editor --path . --quit
@@ -132,7 +132,7 @@ jobs:
           use-dotnet: false
       - name: Install virtual display and software OpenGL
         run: |
-          sudo apt-get update
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y xvfb libgl1-mesa-dri
       - name: Import production Ara player GLB
         run: godot --headless --editor --path . --quit

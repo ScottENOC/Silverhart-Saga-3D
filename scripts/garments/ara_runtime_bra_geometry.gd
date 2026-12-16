@@ -11,6 +11,9 @@ const NORMAL_OFFSET := 0.025
 
 
 static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictionary) -> Dictionary:
+	var total_started := Time.get_ticks_usec()
+	var timings_ms := {"caster_build": 0.0, "caster_chest_filter": 0.0, "caster_front_projection": 0.0, "caster_radial_bvh": 0.0, "cup_sampling_and_surface": 0.0, "mesh_components": 0.0, "mesh_cup_surfaces": 0.0, "mesh_gore": 0.0, "mesh_band": 0.0, "mesh_clasp": 0.0, "mesh_straps": 0.0}
+	var stage_started := total_started
 	if body == null or body.face_sizes.is_empty():
 		return _failure("Bra requires a fitted Ara body surface.")
 	var fit_value: Variant = appearance.get("fit_sliders", {})
@@ -22,18 +25,26 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 	var strap_cm := clampf(float(fit.get("shoulder_strap_cm", appearance.get("shoulder_strap_cm", 1.2))), 0.3, 4.0)
 	var strapless := bool(fit.get("strapless", appearance.get("strapless", false)))
 
+	var caster_stage_started := Time.get_ticks_usec()
 	var chest_faces := AraRuntimeBikiniTopGeometry._chest_faces(body)
+	timings_ms["caster_chest_filter"] = float(Time.get_ticks_usec() - caster_stage_started) / 1000.0
 	if chest_faces.is_empty():
 		return _failure("Bra chest filter selected no body faces.")
 	var surface := {"coords": body.coords, "face_sizes": body.face_sizes, "face_verts": body.face_verts}
+	caster_stage_started = Time.get_ticks_usec()
 	var front_result := AraRuntimeProjection.build_caster(surface, "front", chest_faces)
+	timings_ms["caster_front_projection"] = float(Time.get_ticks_usec() - caster_stage_started) / 1000.0
 	if not front_result.get("ok", false):
 		return _failure(String(front_result.get("error", "Could not build the front chest caster.")))
 	var front_caster: Dictionary = front_result.caster
+	caster_stage_started = Time.get_ticks_usec()
 	var radial_result := AraRuntimeRadialCaster.build(body, func(face: int) -> bool: return chest_faces.has(face))
+	timings_ms["caster_radial_bvh"] = float(Time.get_ticks_usec() - caster_stage_started) / 1000.0
 	if not radial_result.get("ok", false):
 		return _failure(String(radial_result.get("error", "Could not build the radial chest caster.")))
 	var radial: AraRuntimeRadialCaster = radial_result.caster
+	timings_ms["caster_build"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	var skin := AraRuntimeBikiniTopGeometry._upper_skin(body)
 	var skin_points: Array[Vector3] = skin.get("points", [])
 	var skin_normals: Array[Vector3] = skin.get("normals", [])
@@ -151,6 +162,8 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 
 	if builds.size() != 2:
 		return _failure("Bra requires two fitted cups.")
+	timings_ms["cup_sampling_and_surface"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	var parts: Array[Dictionary] = []
 	for cup_build in builds:
 		var outer_result := AraRuntimeProjection.grid_mesh(cup_build.outer, 0.12)
@@ -169,6 +182,8 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 			if not rim_result.get("ok", false):
 				return _failure(String(rim_result.get("error", "Could not build the padded cup rim.")))
 			parts.append({"mesh": rim_result.mesh, "region": "cups"})
+	timings_ms["mesh_cup_surfaces"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 
 	var left_build: Dictionary = builds[0] if int(builds[0].side) > 0 else builds[1]
 	var right_build: Dictionary = builds[1] if int(builds[0].side) > 0 else builds[0]
@@ -176,23 +191,34 @@ static func build(body: AraRuntimeBody, body_variant: String, appearance: Dictio
 	if not gore.get("ok", false):
 		return gore
 	parts.append({"mesh": gore.mesh, "region": "gore"})
+	timings_ms["mesh_gore"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	var band := _build_band(body, radial, left_build, band_cm)
 	if not band.get("ok", false):
 		return band
 	parts.append({"mesh": band.mesh, "region": "band"})
+	timings_ms["mesh_band"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	var clasp := _build_clasp(body, radial, left_build, band_cm)
 	if not clasp.get("ok", false):
 		return clasp
 	parts.append({"mesh": clasp.mesh, "region": "clip"})
+	timings_ms["mesh_clasp"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	if not strapless:
 		var straps := _build_shoulder_straps(body, radial, builds, skin_points, skin_normals, strap_cm)
 		if not straps.get("ok", false):
 			return straps
 		parts.append({"mesh": straps.mesh, "region": "straps"})
+	timings_ms["mesh_straps"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	timings_ms["mesh_components"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	timings_ms["total"] = float(Time.get_ticks_usec() - total_started) / 1000.0
+	print("[AraBraGeometry] ", JSON.stringify(timings_ms))
 	return {
 		"ok": true,
 		"parts": parts,
 		"diagnostics": {
+			"timings_ms": timings_ms,
 			"coverage": coverage,
 			"padding_cm": padding_cm,
 			"support": support,
@@ -356,6 +382,7 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 	if builds.size() < 2:
 		return _failure("Bra shoulder straps require two cups.")
 	var meshes: Array = []
+	var strap_timings := {"shoulder_search_ms": 0.0, "spline_and_lay_on_ms": 0.0, "normal_sampling_ms": 0.0, "ribbon_mesh_ms": 0.0}
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
 	var left_shoulder := body.joint("upperarm01.L____head")
 	var right_shoulder := body.joint("upperarm01.R____head")
@@ -369,6 +396,7 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 		var top: Vector3 = top_row[roundi(0.6 * float(top_row.size() - 1))]
 		var shoulder_x_target := float(side) * shoulder_x * 0.55
 		var shoulder := Vector3(shoulder_x_target, float(body.landmarks.get("neck_y", top.y)) - 4.0 * CM, torso_z)
+		var stage_started := Time.get_ticks_usec()
 		var shoulder_found := false
 		for point in skin_points:
 			if signf(point.x) != float(side) or absf(point.x - shoulder_x_target) > 1.5 * CM or absf(point.z - torso_z) > 5.0 * CM:
@@ -376,6 +404,7 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 			if not shoulder_found or point.y > shoulder.y:
 				shoulder = point
 				shoulder_found = true
+		strap_timings["shoulder_search_ms"] += float(Time.get_ticks_usec() - stage_started) / 1000.0
 		var theta_back := PI - 0.4 if side > 0 else -(PI - 0.4)
 		var direction := Vector3(sin(theta_back), 0.0, cos(theta_back))
 		var band_y := _band_top_at(theta_back, float(left_build.centre_y) - 0.55 * float(left_build.depth), float(left_build.depth), theta_outer) + 0.2 * CM
@@ -384,16 +413,23 @@ static func _build_shoulder_straps(body: AraRuntimeBody, radial: AraRuntimeRadia
 		var mid_a := top.lerp(shoulder, 0.5)
 		var mid_b := shoulder.lerp(back_anchor, 0.5)
 		var keys: Array[Vector3] = [top, mid_a, shoulder, mid_b, back_anchor]
+		stage_started = Time.get_ticks_usec()
 		var line := AraRuntimeBikiniTopGeometry._spline(keys, 12)
 		line = AraRuntimeBikiniTopGeometry._lay_on(skin_points, skin_normals, line, 0.3 * CM, 8)
+		strap_timings["spline_and_lay_on_ms"] += float(Time.get_ticks_usec() - stage_started) / 1000.0
+		stage_started = Time.get_ticks_usec()
 		var strap_normals: Array[Vector3] = []
 		for point in line:
 			var nearest_index := AraRuntimeBikiniTopGeometry._nearest_skin(skin_points, skin_normals, point, 0)
 			strap_normals.append(skin_normals[nearest_index].normalized() if nearest_index >= 0 else Vector3.BACK)
+		strap_timings["normal_sampling_ms"] += float(Time.get_ticks_usec() - stage_started) / 1000.0
+		stage_started = Time.get_ticks_usec()
 		var strap := _build_ribbon(line, strap_normals, width_cm * CM, 0.12 * CM)
 		if not strap.get("ok", false):
 			return _failure(String(strap.get("error", "Could not build a bra shoulder strap.")))
 		meshes.append(strap.mesh)
+		strap_timings["ribbon_mesh_ms"] += float(Time.get_ticks_usec() - stage_started) / 1000.0
+	print("[AraBraStrapProfile] ", JSON.stringify(strap_timings))
 	return {"ok": true, "mesh": _merge_meshes(meshes)}
 
 
