@@ -83,9 +83,11 @@ static func _build_attributes(race: String, class_sequence: Array[String]) -> Di
 	for pool in ["strength", "endurance", "agility", "weapons", "divine", "nature", "arcane", "wildcard", "fighter", "rogue", "cleric", "wizard", "druid", "monk", "Way of the open palm", "dwarf", "elf", "goblin", "orc"]:
 		attributes[pool] = 0
 	var race_bonus := _race_bonus(race)
-	for pool in race_bonus:
-		attributes[pool] = int(attributes.get(pool, 0)) + int(race_bonus[pool])
 	for class_id in class_sequence:
+		# Race allocation is constant and is granted at every character level.
+		for pool in race_bonus:
+			attributes[pool] = int(attributes.get(pool, 0)) + int(race_bonus[pool])
+		# The class allocation is determined by the class chosen for this level.
 		var class_bonus: Dictionary = CharacterCreationRules.class_definition(class_id).get("bonus", {})
 		for pool in class_bonus:
 			attributes[pool] = int(attributes.get(pool, 0)) + int(class_bonus[pool])
