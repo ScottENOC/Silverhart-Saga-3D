@@ -24,11 +24,17 @@ class Campaign2NpcHousingAuditTests(unittest.TestCase):
         self.assertEqual(summary["bed_object_count"], 12)
         self.assertEqual(summary["nominal_sleeping_places"], 16)
         self.assertEqual(summary["emberlode_bunkhouse_sleeping_places"], 8)
-        self.assertEqual(summary["authored_home_assignment_rows"], 0)
-        self.assertEqual(summary["authored_household_assignment_rows"], 0)
+        self.assertEqual(summary["authored_home_assignment_rows"], 15)
+        self.assertEqual(summary["authored_household_assignment_rows"], 8)
         self.assertEqual(summary["authored_family_relationship_record_rows"], 0)
         self.assertEqual(summary["authored_placement_schedule_record_rows"], 0)
         self.assertEqual(summary["authored_bed_assignment_rows"], 0)
+        self.assertEqual(summary["residence_register_resident_rows"], 29)
+        self.assertEqual(summary["resident_home_assignment_rows"], 15)
+        self.assertEqual(summary["resident_household_assignment_rows"], 8)
+        self.assertEqual(summary["resident_todo_home_rows"], 14)
+        self.assertEqual(summary["household_definition_rows"], 5)
+        self.assertEqual(summary["vacant_dwellings_rows"], 0)
         persistence = report["persistence_boundary"]
         self.assertEqual(persistence["save_schema_version"], 2)
         self.assertFalse(persistence["save_schema_changed"])
@@ -76,6 +82,43 @@ class Campaign2NpcHousingAuditTests(unittest.TestCase):
             },
             {"placements": []},
         )
+
+
+    def test_residence_register_rejects_unknown_home_building(self):
+        data = self._fixture()
+        residence = {
+            "residents": [{
+                "character_id": "npc_one",
+                "housing_status": "housed",
+                "home_id": "missing_house",
+            }],
+            "households": [],
+            "vacant_dwellings": [],
+        }
+        report = audit_data(*data, residence)
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("unknown home_id missing_house" in error for error in report["errors"]))
+
+    def test_residence_household_membership_must_match_home(self):
+        data = self._fixture()
+        data[0]["settlements"][0]["buildings"].append({"id": "test_other_house"})
+        residence = {
+            "residents": [{
+                "character_id": "npc_one",
+                "housing_status": "housed",
+                "home_id": "test_house",
+                "household_id": "household_one",
+            }],
+            "households": [{
+                "id": "household_one",
+                "home_id": "test_other_house",
+                "resident_ids": ["npc_one"],
+            }],
+            "vacant_dwellings": [],
+        }
+        report = audit_data(*data, residence)
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("different home_ids" in error for error in report["errors"]))
 
     def test_duplicate_actor_id_within_one_placement_source_fails(self):
         npc = {"id": "npc_one", "name": "NPC One"}
