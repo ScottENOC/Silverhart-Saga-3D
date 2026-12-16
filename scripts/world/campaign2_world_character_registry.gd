@@ -114,10 +114,10 @@ func _collect_placements(terrain_data: Campaign2WorldTerrainData) -> void:
 			continue
 		var entry: Dictionary = entry_variant
 		var definition: Dictionary = entry.get("definition", {})
-		var layout: Dictionary = definition.get("layout", {})
 		var settlement_id := String(entry.get("id", definition.get("id", "unknown")))
 		var origin := _read_axial(entry.get("origin", Vector2i.ZERO))
-		var actors_value: Variant = layout.get("npcs", [])
+		var authored_placements: Dictionary = definition.get("placements", {})
+		var actors_value: Variant = authored_placements.get("characters", [])
 		if not actors_value is Array:
 			validation_errors.append("Settlement %s has a non-array NPC placement list." % settlement_id)
 			continue
