@@ -399,4 +399,3 @@ func _unhandled_input(event: InputEvent) -> void:
 			target -= right.normalized() * motion.relative.x * camera_distance * 0.0017
 			target += forward.normalized() * motion.relative.y * camera_distance * 0.0017
 			_update_camera()
-

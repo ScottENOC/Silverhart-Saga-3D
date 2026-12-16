@@ -57,6 +57,7 @@ const INTERIOR_LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_la
 const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
 const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
+const COMBAT_ANIMATION_PRESENTER_SCRIPT = preload("res://scripts/combat_anim/combat_animation_presenter.gd")
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const NORTHWATCH_SALLY_CONTENT = preload("res://scripts/simulation/northwatch_sally_encounter_content.gd")
 const CAMPAIGN_MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
@@ -180,6 +181,7 @@ var world_interaction_controller: Campaign2WorldInteractionController
 var conversation_controller: CampaignConversationController
 var combat_hud: CampaignCombatHud
 var combat_controller: CombatEncounterController
+var combat_animation_presenter: Node
 var resource_status_label: Label
 var resource_visuals_by_hex: Dictionary = {}
 var encounter_active: bool = false
@@ -1638,6 +1640,9 @@ func _create_hud() -> void:
 	combat_controller = COMBAT_ENCOUNTER_CONTROLLER_SCRIPT.new() as CombatEncounterController
 	combat_controller.configure(simulation, combat_hud)
 	combat_controller.resolution_check_requested.connect(_check_encounter_resolution)
+	combat_animation_presenter = COMBAT_ANIMATION_PRESENTER_SCRIPT.new()
+	combat_animation_presenter.name = "CombatAnimationPresenter"
+	add_child(combat_animation_presenter)
 	combat_hud.parley_requested.connect(_on_corvin_parley_requested)
 	_create_dialogue_panel()
 	_refresh_tavern_floor_presentation()
@@ -3914,9 +3919,21 @@ func _check_denning_troll_proximity(player_hex: Vector2i) -> void:
 	)
 
 
+## Plays the swing for a resolved attack. The result is already final; this only shows it,
+## and holds the next action until the exchange has finished.
+func _present_combat_animation(result: Dictionary) -> void:
+	if combat_animation_presenter == null or combat_controller == null:
+		return
+	var seconds: float = combat_animation_presenter.present(result, actor_by_id, simulation)
+	if seconds > 0.0:
+		combat_controller.ai_action_pause_until_msec = maxi(
+			combat_controller.ai_action_pause_until_msec, Time.get_ticks_msec() + int(seconds * 1000.0) + 200)
+
+
 func _on_combat_action_resolved(result: Dictionary) -> void:
 	if combat_hud == null or result.is_empty():
 		return
+	_present_combat_animation(result)
 	var action_type := String(result.get("action_type", result.get("type", "")))
 	var actor_id := String(result.get("actor_id", ""))
 	var target_id := String(result.get("target_id", ""))
