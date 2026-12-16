@@ -3,15 +3,6 @@ extends RefCounted
 ## Source-derived NPC build policy. Uses the same SkillProgression purchase path
 ## as the player; only the choice of who spends points differs.
 
-const NON_PLAYER_RACE_BONUSES := {
-	"ogre": {"strength": 4, "endurance": 4, "weapons": 1},
-	"troll": {"strength": 3, "endurance": 4},
-	"minotaur": {"strength": 3, "endurance": 2, "weapons": 1},
-	"harpy": {"agility": 3, "endurance": 1},
-	"revenant": {"strength": 2, "endurance": 3},
-	"skeleton": {"strength": 1, "endurance": 2, "weapons": 1},
-	"zombie": {"strength": 2, "endurance": 4}
-}
 const RACIAL_TREES := {"dwarf": "dwarf", "elf": "elf", "goblin": "goblin", "orc": "orc"}
 const RACE_PACKAGES := {
 	"human": [["fighter", 18.0], ["rogue", 16.0], ["cleric", 12.0], ["wizard", 12.0], ["druid", 10.0], ["monk", 8.0], ["fighter/rogue", 8.0], ["fighter/cleric", 6.0], ["rogue/wizard", 5.0], ["fighter/wizard", 3.0], ["rogue/druid", 2.0]],
@@ -69,10 +60,7 @@ static func _racial_tree(race: String) -> String:
 	return String(RACIAL_TREES.get(race, ""))
 
 static func _race_bonus(race: String) -> Dictionary:
-	var definition := CharacterCreationRules.race_definition(race)
-	if not definition.is_empty():
-		return definition.get("bonus", {}).duplicate(true)
-	return NON_PLAYER_RACE_BONUSES.get(race, {}).duplicate(true)
+	return CharacterCreationRules.race_bonus(race)
 
 static func _ordered_sequence(character: CharacterState, options: Dictionary) -> Array[String]:
 	var sequence: Array[String] = []
@@ -101,11 +89,6 @@ static func _build_attributes(race: String, class_sequence: Array[String]) -> Di
 		var class_bonus: Dictionary = CharacterCreationRules.class_definition(class_id).get("bonus", {})
 		for pool in class_bonus:
 			attributes[pool] = int(attributes.get(pool, 0)) + int(class_bonus[pool])
-	if _racial_tree(race).is_empty():
-		if int(attributes.get("wildcard", 0)) > 0:
-			attributes["wildcard"] = int(attributes["wildcard"]) - 1
-		var primary := class_sequence[0] if not class_sequence.is_empty() else "fighter"
-		attributes[primary] = int(attributes.get(primary, 0)) + 1
 	return attributes
 
 static func _counts(sequence: Array[String]) -> Dictionary:
