@@ -233,6 +233,8 @@ func interact_with_tile_object(character_id: String, object_id: String) -> Dicti
 		return {"ok": false, "reason": "object_not_nearby"}
 	if String(target.get("type", "")) == "rune_forge":
 		return LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_world_object(simulation, object_id)
+	if String(target.get("type", "")) == "storage_chest":
+		return _container_dialogue(character_id, object_id, target)
 	var read_id := String(target.get("read_id", "")).strip_edges()
 	match read_id:
 		"wizard_corruption_ledger":
@@ -245,6 +247,74 @@ func interact_with_tile_object(character_id: String, object_id: String) -> Dicti
 			return LOCAL_QUEST_DIALOGUE_SERVICE.read_spy_evidence(simulation, "spy_on_guild")
 		_:
 			return {"ok": false, "reason": "unsupported_read_id", "read_id": read_id}
+
+
+func _container_dialogue(character_id: String, object_id: String, target: Dictionary) -> Dictionary:
+	var location_id := String(definition.get("id", ""))
+	var object_state := simulation.world_objects.get_object(location_id, object_id)
+	if object_state.is_empty():
+		return {"ok": false, "reason": "container_state_missing", "object_id": object_id}
+	if bool(object_state.get("destroyed", false)):
+		return {"ok": false, "reason": "container_destroyed", "object_id": object_id}
+	if not simulation.world_objects.set_container_opened(location_id, object_id, true):
+		return {"ok": false, "reason": "container_open_failed", "object_id": object_id}
+	var items: Array = object_state.get("container_items", [])
+	var choices: Array = []
+	for item_variant in items:
+		if not item_variant is Dictionary:
+			continue
+		var item: Dictionary = item_variant
+		var instance_id := String(item.get("instance_id", ""))
+		if instance_id.is_empty():
+			continue
+		var item_name := String(item.get("name", item.get("id", "Item")))
+		choices.append({
+			"id": "container_take:%s:%s" % [object_id, instance_id],
+			"label": "Take %s" % item_name,
+			"text": "",
+			"container_object_id": object_id,
+			"container_item_instance_id": instance_id
+		})
+	choices.append({"id": "conversation_end", "label": "Close", "text": "", "ends_conversation": true})
+	var chest_name := String(target.get("name", "Storage chest"))
+	var body := "The chest is empty." if items.is_empty() else "Inside the %s you find:" % chest_name.to_lower()
+	return {"ok": true, "speaker": chest_name, "text": body, "choices": choices, "container_opened": true}
+
+
+func take_container_item(character_id: String, object_id: String, instance_id: String) -> Dictionary:
+	if simulation == null or location_state == null:
+		return {"ok": false, "reason": "runtime_not_ready"}
+	var character := simulation.get_character(character_id)
+	if character == null:
+		return {"ok": false, "reason": "unknown_character"}
+	var location_id := String(definition.get("id", ""))
+	var state := simulation.world_objects.get_object(location_id, object_id)
+	if state.is_empty() or bool(state.get("destroyed", false)):
+		return {"ok": false, "reason": "container_unavailable"}
+	var target_hex := Vector2i.ZERO
+	var found := false
+	for floor_variant in definition.get("floors", []):
+		if not floor_variant is Dictionary or int(floor_variant.get("floor", 999999)) != location_state.current_floor:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if object_variant is Dictionary and String(object_variant.get("id", "")) == object_id and String(object_variant.get("type", "")) == "storage_chest":
+				var position: Dictionary = object_variant.get("position", {})
+				target_hex = Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
+				found = true
+				break
+		if found:
+			break
+	if not found or HexGrid.distance(character.axial, target_hex) > 1:
+		return {"ok": false, "reason": "container_not_nearby"}
+	var transfer := simulation.world_objects.take_container_item(location_id, object_id, instance_id, character)
+	if not bool(transfer.get("ok", false)):
+		return transfer
+	return {
+		"ok": true,
+		"item": transfer.get("item", {}),
+		"remaining": int(transfer.get("remaining", 0)),
+		"dialogue": _container_dialogue(character_id, object_id, {"name": "Storage chest"})
+	}
 
 
 func has_floor_object(floor_number: int, object_id: String) -> bool:

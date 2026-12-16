@@ -1,6 +1,7 @@
 extends SceneTree
 
 const WORLD_OBJECT_STATE := preload("res://scripts/simulation/campaign_world_object_state.gd")
+const PHYSICAL_OBJECT_PRESENTER := preload("res://scripts/world/campaign2_physical_object_presenter.gd")
 
 var failures := 0
 
@@ -47,6 +48,19 @@ func _run() -> void:
 	_check(not restored.from_dict(invalid), "Invalid container item instances should reject the complete state payload.")
 	_check(bool(restored.get_object("silverhart_thieves_guild", "guild_vault_chest").get("opened", false)), "A rejected payload must not partially overwrite current state.")
 
+	var chest_visual_parent := Node3D.new()
+	root.add_child(chest_visual_parent)
+	var chest_visual := PHYSICAL_OBJECT_PRESENTER.present(chest_visual_parent, {
+		"id": "clickable_test_chest",
+		"type": "storage_chest",
+		"name": "Test Chest",
+		"position": {"q": 0, "r": 0}
+	}, Vector2i.ZERO, HexGrid.DEFAULT_RADIUS_M)
+	var chest_interaction_area := chest_visual.get_node_or_null("InteractionArea") as Area3D if chest_visual != null else null
+	_check(chest_interaction_area != null, "A presented storage chest must expose a ray-pickable interaction area.")
+	_check(chest_interaction_area != null and String(chest_interaction_area.get_meta("campaign2_tile_object_id", "")) == "clickable_test_chest", "The chest interaction target must carry its stable authored object ID.")
+	chest_visual_parent.free()
+
 	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/campaign2_multistory_locations.json"))
 	_check(manifest is Dictionary, "Authored multi-story location manifest should load.")
 	if manifest is Dictionary:
@@ -60,6 +74,20 @@ func _run() -> void:
 			var authored_chest: Dictionary = runtime.simulation.world_objects.get_object("silverhart_thieves_guild", "guild_vault_chest")
 			_check(authored_chest.get("container_items", []).size() == 3, "Authored thieves-guild chest contents should be seeded as item instances.")
 			_check(String(authored_chest.get("container_items", [])[0].get("instance_id", "")).begins_with("world_object_silverhart_thieves_guild_guild_vault_chest_"), "Authored chest item instance IDs should be deterministic and stable.")
+			runtime.location_state = runtime.simulation.register_multistory_location_state(location_variant)
+			var chest_player := CharacterState.new("player", "Chest Tester", Vector2i(22, -426))
+			runtime.simulation.register_character(chest_player)
+			var chest_dialogue: Dictionary = runtime.interact_with_tile_object("player", "guild_vault_chest")
+			_check(bool(chest_dialogue.get("ok", false)) and chest_dialogue.get("choices", []).size() == 4, "Clicking the authored vault chest should open a loot dialogue with one choice per item plus Close.")
+			var first_chest_item: Dictionary = chest_dialogue.get("choices", [])[0] if not chest_dialogue.get("choices", []).is_empty() else {}
+			var chest_transfer: Dictionary = runtime.take_container_item("player", "guild_vault_chest", String(first_chest_item.get("container_item_instance_id", "")))
+			_check(bool(chest_transfer.get("ok", false)), "A player should be able to take an authored chest item through the location runtime.")
+			_check(chest_player.inventory.size() == 1, "Taking a chest item should add it to the recipient inventory.")
+			_check(runtime.simulation.world_objects.get_object("silverhart_thieves_guild", "guild_vault_chest").get("container_items", []).size() == 2, "Taking a chest item should remove it from authoritative container contents.")
+			var saved_chest_state: Dictionary = runtime.simulation.world_objects.to_dict()
+			var restored_chest_state = WORLD_OBJECT_STATE.new()
+			_check(restored_chest_state.from_dict(saved_chest_state), "Looted chest state should remain serialisable.")
+			_check(restored_chest_state.get_object("silverhart_thieves_guild", "guild_vault_chest").get("container_items", []).size() == 2, "Looted chest contents should survive a save/load round trip.")
 			runtime.free()
 			break
 	if failures > 0:
