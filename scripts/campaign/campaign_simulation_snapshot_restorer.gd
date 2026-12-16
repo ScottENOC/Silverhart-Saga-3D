@@ -13,6 +13,12 @@ const QUEST_REGISTRY := preload("res://scripts/quests/campaign_quest_registry.gd
 static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "reason": "missing_simulation"}
+	# Journal validation depends on the authored quest catalogue. A newly-created
+	# simulation may not have had its campaign coordinator run yet, so ensure the
+	# canonical definitions exist before validating or applying saved quest state.
+	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(simulation)
+	if not bool(quest_registration.get("ok", false)):
+		return {"ok": false, "reason": "quest_catalogue_registration_failed", "details": quest_registration}
 	var schema_result: Dictionary = SAVE_SCHEMA.validate_snapshot(data)
 	if not bool(schema_result.get("ok", false)):
 		return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
@@ -47,8 +53,7 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 			else:
 				var existing := simulation.get_character(character_id)
 				if existing == null:
-					push_warning("Save references unknown base character '%s'; skipped." % character_id)
-					continue
+					return {"ok": false, "reason": "unknown_base_character", "character_id": character_id}
 				var merged := existing.to_dict()
 				merged.merge(diff, true)
 				restored = CharacterState.from_dict(merged)
@@ -108,31 +113,27 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var weather_data: Variant = data.get("world_weather", {})
 	if weather_data is Dictionary and not weather_data.is_empty():
 		if not simulation.weather_state.load_dict(weather_data):
-			push_warning("Saved world weather seed was invalid; a new weather sequence was generated.")
+			return {"ok": false, "reason": "restore_failed", "section": "world_weather"}
 	simulation.weather_state.update_to(simulation.clock.world_seconds)
 
 	simulation.world_loot = WorldLootSystem.new()
 	var saved_loot: Variant = data.get("world_loot", {})
 	if saved_loot is Dictionary and not saved_loot.is_empty():
 		if not simulation.world_loot.from_dict(saved_loot):
-			push_warning("Saved ground loot was invalid and has been reset.")
-			simulation.world_loot = WorldLootSystem.new()
+			return {"ok": false, "reason": "restore_failed", "section": "world_loot"}
 
 	var saved_camp: Variant = data.get("camp_simulation", {})
 	if saved_camp is Dictionary and not saved_camp.is_empty():
 		if not simulation.camp_simulation.from_dict(saved_camp):
-			push_warning("Saved camp state was invalid and has been reset.")
-			simulation.camp_simulation = CampSimulation.new()
+			return {"ok": false, "reason": "restore_failed", "section": "camp_simulation"}
 	var saved_dwellings: Variant = data.get("campaign_dwellings", {})
 	if saved_dwellings is Dictionary and not saved_dwellings.is_empty():
 		if not simulation.campaign_dwellings.from_dict(saved_dwellings):
-			push_warning("Saved player dwelling ownership was invalid and has been reset.")
-			simulation.campaign_dwellings = CampaignDwellingState.new()
+			return {"ok": false, "reason": "restore_failed", "section": "campaign_dwellings"}
 	var saved_bonds: Variant = data.get("companion_bonds", {})
 	if saved_bonds is Dictionary and not saved_bonds.is_empty():
 		if not simulation.companion_bonds.from_dict(saved_bonds):
-			push_warning("Saved companion-to-companion relationships were invalid and have been reset.")
-			simulation.companion_bonds = CompanionBondState.new()
+			return {"ok": false, "reason": "restore_failed", "section": "companion_bonds"}
 
 	var sold_clothing_stock: Variant = data.get("clothing_sold_stock", {})
 	if sold_clothing_stock is Dictionary:
@@ -151,26 +152,25 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var persistent_relationship_data: Variant = data.get("persistent_character_relationships", {})
 	if persistent_relationship_data is Dictionary:
 		if not PERSISTENT_RELATIONSHIP_STORE.restore(simulation, persistent_relationship_data):
-			push_warning("Persistent NPC relationship state could not be fully synchronised with the campaign journal.")
+			return {"ok": false, "reason": "restore_failed", "section": "persistent_character_relationships"}
 	var companion_runtime_data: Variant = data.get("companion_campaign_runtime", {})
 	if companion_runtime_data is Dictionary and not COMPANION_RUNTIME_STORE.restore(simulation, companion_runtime_data):
-		push_warning("Companion relationship and personal quest state could not be fully restored.")
+		return {"ok": false, "reason": "restore_failed", "section": "companion_campaign_runtime"}
 
 	var multistory_data: Variant = data.get("multistory_locations", {})
 	if multistory_data is Dictionary and not simulation.restore_multistory_location_states(multistory_data):
-		push_warning("Some multi-story location state could not be restored; affected locations will use their validated defaults.")
+		return {"ok": false, "reason": "restore_failed", "section": "multistory_locations"}
 	var resource_data: Variant = data.get("wilderness_resources", {})
-	if resource_data is Dictionary:
-		simulation.wilderness_resources.load_dict(resource_data)
+	if resource_data is Dictionary and not simulation.wilderness_resources.load_dict(resource_data):
+		return {"ok": false, "reason": "restore_failed", "section": "wilderness_resources"}
 	var building_data: Variant = data.get("buildings", {})
-	if building_data is Dictionary:
-		simulation.building_registry.load_dict(building_data)
+	if building_data is Dictionary and not simulation.building_registry.load_dict(building_data):
+		return {"ok": false, "reason": "restore_failed", "section": "buildings"}
 	simulation.world_objects = CampaignWorldObjectState.new()
 	var world_object_data: Variant = data.get("world_objects", {})
 	if world_object_data is Dictionary and not world_object_data.is_empty():
 		if not simulation.world_objects.from_dict(world_object_data):
-			push_warning("Saved mutable world-object state was invalid and has been reset.")
-			simulation.world_objects = CampaignWorldObjectState.new()
+			return {"ok": false, "reason": "restore_failed", "section": "world_objects"}
 
 	return {"ok": true}
 
@@ -251,6 +251,12 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 	var map_cell_candidate := HexMapData.new()
 	if not map_cell_candidate.restore_persistent_cell_overrides(data["mutable_map_cells"]):
 		return {"ok": false, "reason": "invalid_section", "section": "mutable_map_cells"}
+	var resource_candidate := WildernessResourceSystem.new()
+	if not resource_candidate.load_dict(data["wilderness_resources"]):
+		return {"ok": false, "reason": "invalid_section", "section": "wilderness_resources"}
+	var building_candidate := BuildingRegistry.new()
+	if not building_candidate.load_dict(data["buildings"]):
+		return {"ok": false, "reason": "invalid_section", "section": "buildings"}
 	var object_candidate := CampaignWorldObjectState.new()
 	if not data["world_objects"].is_empty() and not object_candidate.from_dict(data["world_objects"]):
 		return {"ok": false, "reason": "invalid_section", "section": "world_objects"}

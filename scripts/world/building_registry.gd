@@ -83,14 +83,47 @@ func to_dict() -> Dictionary:
 		saved_doors[door_id] = (doors[door_id] as BuildingDoorState).to_dict()
 	return {"doors": saved_doors}
 
-func load_dict(data: Dictionary) -> void:
-	pending_door_states.clear()
-	var saved_doors: Dictionary = data.get("doors", {})
+func load_dict(data: Dictionary) -> bool:
+	var saved_doors: Variant = data.get("doors", {})
+	if not saved_doors is Dictionary:
+		return false
+	var validated: Dictionary = {}
 	for door_id_variant in saved_doors:
-		var door_id := String(door_id_variant)
+		var door_id := String(door_id_variant).strip_edges()
 		var saved_state: Variant = saved_doors[door_id_variant]
-		if not saved_state is Dictionary:
-			continue
+		if door_id.is_empty() or not saved_state is Dictionary:
+			return false
+		var saved_id := String(saved_state.get("id", "")).strip_edges()
+		var building_id := String(saved_state.get("building_id", "")).strip_edges()
+		var coordinates: Variant = saved_state.get("hex", null)
+		var condition_name := String(saved_state.get("condition", ""))
+		var health: Variant = saved_state.get("health", null)
+		var max_health: Variant = saved_state.get("max_health", null)
+		var access_threshold: Variant = saved_state.get("access_threshold", 0.0)
+		if saved_id != door_id or building_id.is_empty():
+			return false
+		if not coordinates is Array or coordinates.size() != 2 or not coordinates[0] is int or not coordinates[1] is int:
+			return false
+		if not ["open", "closed", "broken"].has(condition_name):
+			return false
+		if not health is int or not max_health is int or int(max_health) < 1 or int(health) < 0 or int(health) > int(max_health):
+			return false
+		if condition_name == "broken" and int(health) != 0:
+			return false
+		if condition_name != "broken" and int(health) == 0:
+			return false
+		if not saved_state.get("locked", null) is bool:
+			return false
+		if not (access_threshold is int or access_threshold is float):
+			return false
+		var existing := get_door(door_id)
+		if existing != null and existing.building_id != building_id:
+			return false
+		validated[door_id] = saved_state.duplicate(true)
+
+	pending_door_states.clear()
+	for door_id in validated:
+		var saved_state: Dictionary = validated[door_id]
 		var door := get_door(door_id)
 		if door != null:
 			var authored_hex := door.hex
@@ -98,4 +131,5 @@ func load_dict(data: Dictionary) -> void:
 			door.hex = authored_hex
 			door_state_changed.emit(door_id)
 		else:
-			pending_door_states[door_id] = saved_state.duplicate(true)
+			pending_door_states[door_id] = saved_state
+	return true

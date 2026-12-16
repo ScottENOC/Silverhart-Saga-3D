@@ -65,8 +65,8 @@ static func present(
 			_present_fence(root, object_type)
 		_:
 			_present_fallback(root, object_type)
-	if object_type in ["journal", "evidence"]:
-		_add_interaction_area(root, object_id, String(object_data.get("name", object_id)))
+	if object_type in ["journal", "evidence", "storage_chest"]:
+		_add_interaction_area(root, object_id, String(object_data.get("name", "Storage chest" if object_type == "storage_chest" else object_id)))
 	return root
 
 
