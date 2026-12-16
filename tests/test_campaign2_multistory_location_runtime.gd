@@ -4,6 +4,7 @@ const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const MULTISTORY_RUNTIME_HOST = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
+const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
 
 var failures: int = 0
 
@@ -15,6 +16,7 @@ func _run() -> void:
 	# controlled player actor as the regional surface movement simulation.
 	var tree_simulation = SIMULATION.new()
 	root.add_child(tree_simulation)
+	_populate_world_characters(tree_simulation)
 	var tree_player := CharacterState.new("tree_test_player", "Tree Test Player", Vector2i(-252, 933))
 	tree_simulation.register_character(tree_player)
 	tree_simulation.map_data.add_cell(Vector2i(-252, 933), 0.0, true, "grass")
@@ -40,6 +42,7 @@ func _run() -> void:
 
 	var simulation = SIMULATION.new()
 	root.add_child(simulation)
+	_populate_world_characters(simulation)
 	var player_state := CharacterState.new("test_player", "Test Player", Vector2i(908, -609))
 	player_state.side = "player"
 	simulation.register_character(player_state)
@@ -136,6 +139,7 @@ func _run() -> void:
 	restored_simulation.campaign_journal.complete_quest("deepholds_infestation")
 	_check(restored_simulation.restore_multistory_location_states(saved_locations), "Campaign save adapter must accept multi-story location snapshots")
 	root.add_child(restored_simulation)
+	_populate_world_characters(restored_simulation)
 	var restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "kragmoor", restored_simulation, {"multistory_locations": saved_locations}, {"skip_expensive_character_meshes": true})
 	_check(bool(restored_load.get("ok", false)), "Shared location loader must restore saved multi-story site state")
 	var restored_runtime = restored_load.get("runtime")
@@ -180,6 +184,7 @@ func _run() -> void:
 		var palace_restored_simulation = SIMULATION.new()
 		_check(palace_restored_simulation.restore_multistory_location_states(palace_saved_locations), "Palace floor state must be accepted by campaign save restoration")
 		root.add_child(palace_restored_simulation)
+		_populate_world_characters(palace_restored_simulation)
 		var palace_restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", palace_restored_simulation, {"multistory_locations": palace_saved_locations}, {"skip_expensive_character_meshes": true})
 		_check(bool(palace_restored_load.get("ok", false)), "Palace floor state must restore through the shared location loader")
 		var palace_restored_runtime = palace_restored_load.get("runtime")
@@ -241,6 +246,7 @@ func _run() -> void:
 			"entrance_hex": Vector2i(21, -426)
 		}), "Restored Guild vault building definition must register before restoring its secret door")
 		root.add_child(guild_restored_simulation)
+		_populate_world_characters(guild_restored_simulation)
 		var guild_restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", guild_restored_simulation, {"multistory_locations": guild_save_bundle}, {"skip_expensive_character_meshes": true})
 		_check(bool(guild_restored_load.get("ok", false)), "Shared location loader must restore the discovered Guild vault")
 		var guild_restored_runtime = guild_restored_load.get("runtime")
@@ -275,6 +281,7 @@ func _run() -> void:
 # Emberlode uses the same multi-story runtime for its surface mine, Working Vein and Old Seam.
 	var mine_simulation = SIMULATION.new()
 	root.add_child(mine_simulation)
+	_populate_world_characters(mine_simulation)
 	var mine_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "emberlode_mine", mine_simulation, {}, {"skip_expensive_character_meshes": true})
 	_check(bool(mine_load.get("ok", false)), "Shared location loader must instantiate the source-authored Emberlode Mine")
 	var mine_runtime = mine_load.get("runtime")
@@ -300,6 +307,11 @@ func _run() -> void:
 		return
 	print("Kragmoor floor presentation, quest-gated traversal and campaign persistence validated.")
 	quit(0)
+
+func _populate_world_characters(simulation: WorldSimulation) -> void:
+	var result: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(simulation)
+	_check(bool(result.get("ok", false)), "World population must exist before any location floor is presented: %s" % result)
+
 
 func _check(condition: bool, message: String) -> void:
 	if condition:
