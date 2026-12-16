@@ -312,7 +312,8 @@ func _on_character_created(profile: Dictionary) -> void:
 			int(population_result.get("registered_count", 0)),
 			(population_result.get("already_present_ids", []) as Array).size(),
 			int(population_result.get("placement_count", 0)),
-			(population_result.get("resolved_conflicts", []) as Array).size()
+			(population_result.get("resolved_conflicts", []) as Array).size(),
+			(population_result.get("legacy_migrations", []) as Array).size()
 		]
 	)
 
