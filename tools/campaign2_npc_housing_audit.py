@@ -264,6 +264,10 @@ def audit_data(
                 errors.append(f"Resident {character_id} has invalid bed_id {bed_id!r}.")
             elif bed_id not in bed_records:
                 errors.append(f"Resident {character_id} references unknown bed id {bed_id}.")
+            elif character_id in actor_bed_assignments and actor_bed_assignments[character_id] != bed_id:
+                errors.append(f"Resident {character_id} has conflicting bed assignments.")
+            else:
+                actor_bed_assignments[character_id] = bed_id
         relationships = resident.get("relationships")
         if relationships not in (None, [], {}):
             resident_family_relationship_count += 1
@@ -317,10 +321,10 @@ def audit_data(
         vacant_dwellings = []
     assigned_home_ids = {
         resident.get("home_id") for resident in residents_by_id.values()
-        if resident.get("home_id") is not None
+        if isinstance(resident.get("home_id"), str)
     } | {
         household.get("home_id") for household in households
-        if household.get("home_id") is not None
+        if isinstance(household.get("home_id"), str)
     }
     for vacant_home_id in vacant_dwellings:
         if not _stable_id(vacant_home_id):
@@ -408,7 +412,7 @@ def audit_data(
             "vacant_dwellings_rows": len(vacant_dwellings),
             "authored_family_relationship_record_rows": family_relationship_record_count,
             "authored_placement_schedule_record_rows": schedule_record_count,
-            "authored_bed_assignment_rows": len(actor_bed_assignments) + resident_bed_assignment_count,
+            "authored_bed_assignment_rows": len(actor_bed_assignments),
         },
         "cross_source_actor_overlaps": overlaps,
         "bed_capacity_by_location": dict(sorted(bed_capacity_by_location.items())),
