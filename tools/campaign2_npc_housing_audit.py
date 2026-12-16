@@ -19,6 +19,7 @@ from typing import Any
 SETTLEMENTS_PATH = Path("data/world/campaign2_settlement_layouts.json")
 MULTISTORY_PATH = Path("data/world/campaign2_multistory_locations.json")
 CAMPAIGN_PLACEMENTS_PATH = Path("data/campaign/campaign2_named_npc_placements.json")
+RESIDENCE_REGISTER_PATH = Path("data/campaign/campaign2_household_residences.json")
 BED_CAPACITY = {"single": 1, "double": 2, "bunk": 2}
 STABLE_ID = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -52,6 +53,7 @@ def audit_data(
     settlements_data: dict[str, Any],
     multistory_data: dict[str, Any],
     campaign_placements_data: dict[str, Any],
+    residence_data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a deterministic report; only structural defects are errors."""
     errors: list[str] = []
@@ -208,6 +210,121 @@ def audit_data(
                 f"campaign placements[{placement_index}].actors[{actor_index}]",
             )
 
+    # Residence assignments are authored separately from scene placement.
+    # Validate them against the same canonical building IDs without copying
+    # housing data into settlement or multi-story presentation records.
+    residence_data = residence_data or {"residents": [], "households": [], "vacant_dwellings": []}
+    residents = _array(residence_data.get("residents", []), "residence register residents", errors)
+    households = _array(residence_data.get("households", []), "residence register households", errors)
+    residents_by_id: dict[str, dict[str, Any]] = {}
+    resident_home_assignment_count = 0
+    resident_household_assignment_count = 0
+    resident_todo_home_count = 0
+    resident_bed_assignment_count = 0
+    resident_family_relationship_count = 0
+    resident_schedule_count = 0
+
+    for resident_index, resident in enumerate(residents):
+        label = f"residence register residents[{resident_index}]"
+        character_id = resident.get("character_id")
+        if not _stable_id(character_id):
+            errors.append(f"{label} requires a stable character_id.")
+            continue
+        if character_id in residents_by_id:
+            errors.append(f"Residence register duplicates resident {character_id}.")
+            continue
+        residents_by_id[character_id] = resident
+        status = resident.get("housing_status")
+        home_id = resident.get("home_id")
+        if status == "housed" and home_id is None:
+            errors.append(f"Resident {character_id} is housed but has no home_id.")
+        if status == "todo_build_home" and home_id is not None:
+            errors.append(f"Resident {character_id} is todo_build_home but already has home_id {home_id}.")
+        if home_id is not None:
+            if not _stable_id(home_id):
+                errors.append(f"Resident {character_id} has invalid home_id {home_id!r}.")
+            elif home_id not in building_ids:
+                errors.append(f"Resident {character_id} references unknown home_id {home_id}.")
+            else:
+                resident_home_assignment_count += 1
+        household_id = resident.get("household_id")
+        if household_id is not None:
+            if not _stable_id(household_id):
+                errors.append(f"Resident {character_id} has invalid household_id {household_id!r}.")
+            else:
+                resident_household_assignment_count += 1
+        if status == "todo_build_home":
+            resident_todo_home_count += 1
+        bed_id = resident.get("bed_id")
+        if bed_id is not None:
+            resident_bed_assignment_count += 1
+            if not _stable_id(bed_id):
+                errors.append(f"Resident {character_id} has invalid bed_id {bed_id!r}.")
+            elif bed_id not in bed_records:
+                errors.append(f"Resident {character_id} references unknown bed id {bed_id}.")
+        relationships = resident.get("relationships")
+        if relationships not in (None, [], {}):
+            resident_family_relationship_count += 1
+        schedule = resident.get("schedule")
+        if resident.get("schedule_id") is not None or schedule not in (None, [], {}):
+            resident_schedule_count += 1
+
+    household_ids: set[str] = set()
+    for household_index, household in enumerate(households):
+        label = f"residence register households[{household_index}]"
+        household_id = household.get("id")
+        if not _stable_id(household_id):
+            errors.append(f"{label} requires a stable id.")
+            continue
+        if household_id in household_ids:
+            errors.append(f"Residence register duplicates household {household_id}.")
+            continue
+        household_ids.add(household_id)
+        home_id = household.get("home_id")
+        if not _stable_id(home_id):
+            errors.append(f"Household {household_id} requires a stable home_id.")
+        elif home_id not in building_ids:
+            errors.append(f"Household {household_id} references unknown home_id {home_id}.")
+        member_ids = household.get("resident_ids", [])
+        if not isinstance(member_ids, list):
+            errors.append(f"Household {household_id} resident_ids must be an array.")
+            continue
+        if len(member_ids) != len(set(member_ids)):
+            errors.append(f"Household {household_id} has duplicate resident_ids.")
+        for resident_id in member_ids:
+            resident = residents_by_id.get(resident_id)
+            if resident is None:
+                errors.append(f"Household {household_id} references unknown resident {resident_id}.")
+                continue
+            if resident.get("household_id") != household_id:
+                errors.append(f"Resident {resident_id} does not point back to household {household_id}.")
+            if resident.get("home_id") != home_id:
+                errors.append(f"Resident {resident_id} and household {household_id} have different home_ids.")
+
+    for resident_id, resident in residents_by_id.items():
+        household_id = resident.get("household_id")
+        if household_id is not None and household_id not in household_ids:
+            errors.append(f"Resident {resident_id} references unknown household_id {household_id}.")
+
+    vacant_dwellings = residence_data.get("vacant_dwellings", [])
+    if not isinstance(vacant_dwellings, list):
+        errors.append("Residence register vacant_dwellings must be an array.")
+        vacant_dwellings = []
+    assigned_home_ids = {
+        resident.get("home_id") for resident in residents_by_id.values()
+        if resident.get("home_id") is not None
+    } | {
+        household.get("home_id") for household in households
+        if household.get("home_id") is not None
+    }
+    for vacant_home_id in vacant_dwellings:
+        if not _stable_id(vacant_home_id):
+            errors.append(f"Vacant dwelling has invalid building id {vacant_home_id!r}.")
+        elif vacant_home_id not in building_ids:
+            errors.append(f"Vacant dwelling references unknown home_id {vacant_home_id}.")
+        elif vacant_home_id in assigned_home_ids:
+            errors.append(f"Vacant dwelling {vacant_home_id} is also assigned to a resident.")
+
     for actor_id, bed_id in actor_bed_assignments.items():
         if bed_id not in bed_records:
             errors.append(f"Actor {actor_id} references unknown bed id {bed_id}.")
@@ -240,24 +357,26 @@ def audit_data(
         if len(sources) > 1
     }
 
-    home_assignment_count = sum(
+    placement_home_assignment_count = sum(
         1 for records in actor_sources.values()
         for actor in records.values() if actor.get("home_id") is not None
     )
-    household_assignment_count = sum(
+    placement_household_assignment_count = sum(
         1 for records in actor_sources.values()
         for actor in records.values() if actor.get("household_id") is not None
     )
+    home_assignment_count = placement_home_assignment_count + resident_home_assignment_count
+    household_assignment_count = placement_household_assignment_count + resident_household_assignment_count
     family_relationship_record_count = sum(
         1 for records in actor_sources.values()
         for actor in records.values()
-        if any(key in actor for key in ("relationships", "family", "parent_id", "child_id", "spouse_id"))
-    )
+        if any(actor.get(key) not in (None, [], {}) for key in ("relationships", "family", "parent_id", "child_id", "spouse_id"))
+    ) + resident_family_relationship_count
     schedule_record_count = sum(
         1 for records in actor_sources.values()
         for actor in records.values()
-        if actor.get("schedule_id") is not None or actor.get("schedule") is not None
-    )
+        if actor.get("schedule_id") is not None or actor.get("schedule") not in (None, [], {})
+    ) + resident_schedule_count
 
     emberlode_capacity = bed_capacity_by_location.get("emberlode_bunkhouse", 0)
     report = {
@@ -276,6 +395,12 @@ def audit_data(
             "emberlode_bunkhouse_sleeping_places": emberlode_capacity,
             "authored_home_assignment_rows": home_assignment_count,
             "authored_household_assignment_rows": household_assignment_count,
+            "residence_register_resident_rows": len(residents_by_id),
+            "resident_home_assignment_rows": resident_home_assignment_count,
+            "resident_household_assignment_rows": resident_household_assignment_count,
+            "resident_todo_home_rows": resident_todo_home_count,
+            "household_definition_rows": len(household_ids),
+            "vacant_dwellings_rows": len(vacant_dwellings),
             "authored_family_relationship_record_rows": family_relationship_record_count,
             "authored_placement_schedule_record_rows": schedule_record_count,
             "authored_bed_assignment_rows": len(actor_bed_assignments),
@@ -317,6 +442,7 @@ def build_report(root: Path) -> dict[str, Any]:
         read_object(root / SETTLEMENTS_PATH),
         read_object(root / MULTISTORY_PATH),
         read_object(root / CAMPAIGN_PLACEMENTS_PATH),
+        read_object(root / RESIDENCE_REGISTER_PATH),
     )
 
 
