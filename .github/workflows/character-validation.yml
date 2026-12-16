@@ -94,10 +94,12 @@ jobs:
       - name: Measure Garrick bar-wipe rig and pose transitions
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_posing_garrick_bar_wipe.gd
       - name: Install virtual display and GIF encoder
+        if: always()
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb ffmpeg libgl1-mesa-dri
       - name: Capture and encode the full Garrick bar-wipe loop
+        if: always()
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
