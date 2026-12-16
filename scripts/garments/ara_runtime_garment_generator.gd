@@ -99,7 +99,9 @@ static func attach_equipped_garments(
 	var geometry_started := Time.get_ticks_usec()
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
+	var garment_timings_ms: Dictionary = {}
 	var fitting_surface: Dictionary = assembled.surface.duplicate(true)
+	var anatomical_body: AraRuntimeBody = body
 	var anatomy_tree: Dictionary = cache.get("anatomy_fitting_tree", {})
 	var ordered_garments: Array[String] = []
 	for garment_variant in garment_appearances.keys():
@@ -113,18 +115,52 @@ static func attach_equipped_garments(
 		var built_parts: Array[Dictionary] = []
 		var appearance: Dictionary = garment_appearances[garment_id].duplicate(true)
 		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
-		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts)
+		var garment_started := Time.get_ticks_usec()
+		var build_body: AraRuntimeBody = anatomical_body if garment_id == "leather_armor" else body
+		var build_result := _build_garment_parts(build_body, body_variant, garment_id, appearance, built_parts)
+		var build_ms := float(Time.get_ticks_usec() - garment_started) / 1000.0
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
+			garment_timings_ms[garment_id] = {"geometry_build": build_ms, "failed": true}
 			continue
+		if garment_id == "leather_armor":
+			# Armour is fitted to the anatomical body, never to the accumulated outer
+			# silhouette of loose garments. Compress any underlying garment geometry
+			# towards its anatomical skin correspondence where armour panels cover it.
+			garment_started = Time.get_ticks_usec()
+			var armour_params := AraRuntimeLeatherArmourParams.for_appearance(appearance)
+			var compressed := _compress_underlayer_parts(raw_parts, part_garments, anatomical_body, armour_params)
+			var compression_ms := float(Time.get_ticks_usec() - garment_started) / 1000.0
+			if not compressed.get("ok", false):
+				errors[garment_id] = String(compressed.get("error", "Could not compress clothing beneath leather armour."))
+				garment_timings_ms[garment_id] = {"geometry_build": build_ms, "underlayer_compression": compression_ms, "failed": true}
+				continue
+			garment_timings_ms[garment_id] = {
+				"geometry_build": build_ms,
+				"underlayer_compression": compression_ms,
+				"compressed_vertices": int(compressed.get("compressed_vertices", 0)),
+				"parts": built_parts.size(),
+				"geometry_diagnostics": build_result.get("diagnostics", {})
+			}
+			for part in built_parts:
+				raw_parts.append(part)
+				part_garments.append(garment_id)
+			continue
+		garment_started = Time.get_ticks_usec()
 		var layered := AraRuntimeBodySurfaceAssembler.append_runtime_fitting_parts(fitting_surface, built_parts, int(assembled.get("anatomy_vertex_count", 0)), anatomy_tree)
+		var layer_append_ms := float(Time.get_ticks_usec() - garment_started) / 1000.0
 		if not layered.get("ok", false):
 			errors[garment_id] = String(layered.get("error", "Could not add garment to cumulative fitting surface."))
+			garment_timings_ms[garment_id] = {"geometry_build": build_ms, "layer_append": layer_append_ms, "failed": true}
 			continue
+		garment_started = Time.get_ticks_usec()
 		var layered_body_result := AraRuntimeBody.create(layered.surface)
+		var body_rebuild_ms := float(Time.get_ticks_usec() - garment_started) / 1000.0
 		if not layered_body_result.get("ok", false):
 			errors[garment_id] = String(layered_body_result.get("error", "Could not create cumulative garment fitting model."))
+			garment_timings_ms[garment_id] = {"geometry_build": build_ms, "layer_append": layer_append_ms, "body_rebuild": body_rebuild_ms, "failed": true}
 			continue
+		garment_timings_ms[garment_id] = {"geometry_build": build_ms, "layer_append": layer_append_ms, "body_rebuild": body_rebuild_ms, "parts": built_parts.size(), "geometry_diagnostics": build_result.get("diagnostics", {})}
 		fitting_surface = layered.surface
 		anatomy_tree = layered.get("anatomy_tree", anatomy_tree)
 		body = layered_body_result.body as AraRuntimeBody
@@ -141,6 +177,7 @@ static func attach_equipped_garments(
 	stage_started = Time.get_ticks_usec()
 	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source, spatial_cache)
 	skin_transfer_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	cache["skinning_spatial"] = spatial_cache
 	if not transferred.get("ok", false):
 		return _failure(String(transferred.get("error", "Could not transfer garment skin weights to the wearer.")))
@@ -217,6 +254,7 @@ static func attach_equipped_garments(
 			"body_cache_hit": cache_matches,
 			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
 			"timings_ms": {
+				"per_garment": garment_timings_ms,
 				"body_extraction": extraction_ms,
 				"body_assembly": assembly_ms,
 				"body_model": body_model_ms,
@@ -459,6 +497,66 @@ static func _find_skeleton(node: Node) -> Skeleton3D:
 		if found != null:
 			return found
 	return null
+
+
+## Compresses previously generated clothing into the anatomical body envelope beneath
+## the actual armour coverage. Geometry is pulled towards its skin correspondence,
+## rather than using the clothing's outer folds as the armour fitting surface.
+static func _compress_underlayer_parts(
+	raw_parts: Array[Dictionary],
+	part_garments: Array[String],
+	body: AraRuntimeBody,
+	armour_params: Dictionary
+) -> Dictionary:
+	if body == null or body.regions.is_empty():
+		return {"ok": false, "error": "Underlayer compression requires the anatomical body."}
+	var indices: Array[int] = []
+	indices.resize(body.regions.size())
+	for index in range(body.regions.size()):
+		indices[index] = index
+	var tree := AraRuntimeBodySurfaceAssembler._build_kd_tree(body.coords, indices)
+	if tree.is_empty():
+		return {"ok": false, "error": "Could not build anatomical lookup for underlayer compression."}
+	var compression := clampf(float(armour_params.get("underlayer_compression", 0.35)), 0.0, 0.8)
+	var compressed_vertices := 0
+	for part_index in range(raw_parts.size()):
+		if part_index >= part_garments.size():
+			continue
+		if part_garments[part_index] in ["leather_armor", "leather_cap"]:
+			continue
+		var part: Dictionary = raw_parts[part_index]
+		var skin_at: PackedFloat32Array = part.get("skin_at", PackedFloat32Array())
+		var mesh: Dictionary = part.get("mesh", {})
+		var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array()).duplicate()
+		var has_skin_correspondence := skin_at.size() == positions.size()
+		var changed := false
+		for offset in range(0, positions.size(), 3):
+			var garment_point := Vector3(positions[offset], positions[offset + 1], positions[offset + 2])
+			var query_point := garment_point
+			if has_skin_correspondence:
+				query_point = Vector3(skin_at[offset], skin_at[offset + 1], skin_at[offset + 2])
+			var nearest := AraRuntimeBodySurfaceAssembler._nearest_vertex(body.coords, tree, query_point)
+			if nearest < 0 or nearest >= body.info.size():
+				continue
+			var anatomical_point := body.p(nearest)
+			if not AraRuntimeLeatherArmourBuilder.covers_anatomical_point(body.info[nearest], anatomical_point, body, armour_params):
+				continue
+			var compressed_point := anatomical_point + (garment_point - anatomical_point) * compression
+			if not compressed_point.is_equal_approx(garment_point):
+				positions[offset] = compressed_point.x
+				positions[offset + 1] = compressed_point.y
+				positions[offset + 2] = compressed_point.z
+				changed = true
+				compressed_vertices += 1
+		if changed:
+			mesh["positions"] = positions
+			var face_sizes: PackedByteArray = mesh.get("face_sizes", PackedByteArray())
+			var face_verts: PackedInt32Array = mesh.get("face_verts", PackedInt32Array())
+			if not face_sizes.is_empty() and not face_verts.is_empty():
+				mesh["normals"] = AraRuntimeMeshAssembler._vertex_normals(positions, face_sizes, face_verts)
+			part["mesh"] = mesh
+			raw_parts[part_index] = part
+	return {"ok": true, "compressed_vertices": compressed_vertices}
 
 
 static func _default_fit_priority(garment_id: String) -> int:

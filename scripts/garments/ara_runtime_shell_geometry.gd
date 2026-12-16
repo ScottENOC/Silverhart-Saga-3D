@@ -45,6 +45,9 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 		cursor += int(face_size)
 	if cursor != body.face_verts.size():
 		return _failure("Ara body face sizes do not cover its polygon index buffer.")
+	var timings_ms: Dictionary = {}
+	var shell_started := Time.get_ticks_usec()
+	var stage_started := shell_started
 	var vertex_count := body.regions.size()
 	var vertex_covered := PackedByteArray()
 	vertex_covered.resize(vertex_count)
@@ -54,7 +57,10 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 		if bool(covers.call(body.info[vertex], body.p(vertex))):
 			vertex_covered[vertex] = 1
 
+	timings_ms["coverage_scan"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	var selected := _select_faces(body.face_sizes, body.face_verts, face_starts, vertex_covered, vertex_count)
+	timings_ms["face_selection"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
 	var selected_starts: Array[int] = []
 	for face in range(selected.size()):
 		if selected[face] > 0:
@@ -62,6 +68,7 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 	if selected_starts.is_empty():
 		return _failure("Fitted shell coverage selected no body faces.")
 
+	stage_started = Time.get_ticks_usec()
 	var remap: Dictionary = {}
 	var positions := PackedFloat32Array()
 	var references := PackedInt32Array()
@@ -101,8 +108,12 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 			var edge := _edge_key(vertex, polygon[(corner + 1) % polygon_size], vertex_count)
 			edge_counts[edge] = int(edge_counts.get(edge, 0)) + 1
 
+	timings_ms["surface_build"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	if int(spec.get("relax", 0)) > 0:
 		positions = _relax_interior(selected_starts, body, positions, remap, edge_counts, vertex_count, int(spec.get("relax", 0)))
+	timings_ms["interior_relax"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 
 	var boundary_neighbors: Dictionary = {}
 	for face in range(selected.size()):
@@ -145,6 +156,8 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 		positions[index + 1] = point.y
 		positions[index + 2] = point.z
 
+	timings_ms["boundary_smoothing"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	stage_started = Time.get_ticks_usec()
 	if not bool(spec.get("no_rim", false)):
 		var inner_remap: Dictionary = {}
 		for face in range(selected.size()):
@@ -169,11 +182,13 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 				face_uvs.append(_uv_index(uvs, uv_lookup, uv_a + Vector2(0.0, 0.02)))
 				face_uvs.append(_uv_index(uvs, uv_lookup, uv_b + Vector2(0.0, 0.02)))
 
+	timings_ms["rim_build"] = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	timings_ms["total"] = float(Time.get_ticks_usec() - shell_started) / 1000.0
 	var mesh := {
 		"positions": positions, "face_sizes": face_sizes, "face_verts": face_verts,
 		"face_uvs": face_uvs, "uvs": uvs, "ref": references
 	}
-	return {"ok": true, "mesh": mesh, "covered": selected}
+	return {"ok": true, "mesh": mesh, "covered": selected, "timings_ms": timings_ms}
 
 
 static func _select_faces(body_face_sizes: PackedByteArray, face_verts: PackedInt32Array, face_starts: Array[int], vertex_covered: PackedByteArray, vertex_count: int) -> PackedByteArray:

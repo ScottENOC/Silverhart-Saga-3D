@@ -5,6 +5,7 @@ const ARMOUR = preload("res://scripts/garments/ara_runtime_leather_armour_builde
 const CAP = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
 const PARAMS = preload("res://scripts/garments/ara_runtime_leather_armour_params.gd")
 const CATALOG = preload("res://scripts/characters/garment_catalog.gd")
+const GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 
 
 func _initialize() -> void:
@@ -61,9 +62,66 @@ func _synthetic_body() -> AraRuntimeBody:
 
 func _run() -> void:
 	var body := _synthetic_body()
+	# Clothing beneath armour must compress towards anatomy; it must not become
+	# the fitting surface that pushes the armour outwards.
+	var covered_vertex := -1
+	var uncovered_vertex := -1
+	for vertex in range(body.info.size()):
+		if covered_vertex < 0 and int(body.info[vertex].get("region", -1)) == BODY.REGION_TORSO and float(body.info[vertex].get("tt", 0.0)) >= 0.12 and float(body.info[vertex].get("tt", 0.0)) <= 0.90:
+			covered_vertex = vertex
+		if uncovered_vertex < 0 and int(body.info[vertex].get("region", -1)) == BODY.REGION_HEAD:
+			uncovered_vertex = vertex
+	if not _check(covered_vertex >= 0 and uncovered_vertex >= 0, "synthetic body must provide covered torso and uncovered head points"):
+		return
+	var covered_skin := body.p(covered_vertex)
+	var uncovered_skin := body.p(uncovered_vertex)
+	var garment_positions := PackedFloat32Array([
+		covered_skin.x, covered_skin.y, covered_skin.z + 0.2,
+		uncovered_skin.x, uncovered_skin.y, uncovered_skin.z + 0.2
+	])
+	var underlayers: Array[Dictionary] = [{
+		"skin_at": PackedFloat32Array([
+			covered_skin.x, covered_skin.y, covered_skin.z,
+			uncovered_skin.x, uncovered_skin.y, uncovered_skin.z
+		]),
+		"mesh": {"positions": garment_positions}
+	}, {
+		# Flowing garments without explicit skin_at data must still be projected
+		# to anatomy and compressed under armour.
+		"mesh": {"positions": PackedFloat32Array([
+			covered_skin.x, covered_skin.y, covered_skin.z + 0.2
+		])}
+	}]
+	var compression := GENERATOR._compress_underlayer_parts(underlayers, ["skirt", "dress"], body, PARAMS.for_appearance({}))
+	if not _check(bool(compression.get("ok", false)), "general underlayer compression must complete"):
+		return
+	var compressed_positions: PackedFloat32Array = underlayers[0].mesh.positions
+	if not _check(is_equal_approx(compressed_positions[2] - covered_skin.z, 0.07), "cloth beneath cuirass must be compressed towards anatomy by the shared fit ratio"):
+		return
+	if not _check(is_equal_approx(compressed_positions[5] - uncovered_skin.z, 0.2), "cloth outside armour coverage must retain its original volume"):
+		return
+	var projected_positions: PackedFloat32Array = underlayers[1].mesh.positions
+	if not _check(is_equal_approx(projected_positions[2] - covered_skin.z, 0.07), "flowing clothing without explicit skin correspondence must also compress towards anatomy"):
+		return
 	var armour := ARMOUR.build(body, {})
 	if not _check(bool(armour.get("ok", false)), String(armour.get("error", "leather armour build failed"))):
 		return
+	# Legacy experimental fit flags must not alter the shared armour geometry.
+	# This guards against reintroducing a wearer-specific prebake exception.
+	var legacy_flag_armour := ARMOUR.build(body, {"armour_params": {"experimental_outer_layer": true, "spaulder_length": 0.38}})
+	if not _check(bool(legacy_flag_armour.get("ok", false)), "legacy armour appearance fields must be safely ignored"):
+		return
+	var baseline_parts: Array = armour.get("parts", [])
+	var legacy_parts: Array = legacy_flag_armour.get("parts", [])
+	if not _check(baseline_parts.size() == legacy_parts.size(), "legacy experimental fit flags must not add or remove armour components"):
+		return
+	for part_index in range(baseline_parts.size()):
+		var baseline_mesh: Dictionary = baseline_parts[part_index].get("mesh", {})
+		var legacy_mesh: Dictionary = legacy_parts[part_index].get("mesh", {})
+		if not _check(baseline_mesh.get("positions", PackedFloat32Array()) == legacy_mesh.get("positions", PackedFloat32Array()), "legacy experimental fit flags must not change generated armour vertices"):
+			return
+		if not _check(baseline_mesh.get("face_verts", PackedInt32Array()) == legacy_mesh.get("face_verts", PackedInt32Array()), "legacy experimental fit flags must not change generated armour topology"):
+			return
 	var armour_regions: Array[String] = []
 	for part in armour.get("parts", []):
 		armour_regions.append(String(part.get("region", "")))
