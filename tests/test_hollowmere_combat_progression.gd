@@ -32,6 +32,24 @@ func _initialize() -> void:
 		"hask_greel"
 	]
 	var before: Dictionary = {}
+	var expected_weapon_skills := {
+		"companion_wren_talbot":"bow_hit",
+		"garrick_holt":"club_hit",
+		"mira_ashbrook":"dagger_hit",
+		"oskar_vinn":"sword_hit",
+		"dray_coltayne":"sword_hit",
+		"tomlin_brask":"spear_hit",
+		"hask_greel":"axe_hit"
+	}
+	var expected_weapons := {
+		"companion_wren_talbot":"hunting_bow",
+		"garrick_holt":"club",
+		"mira_ashbrook":"dagger",
+		"oskar_vinn":"sword",
+		"dray_coltayne":"sword",
+		"tomlin_brask":"spear",
+		"hask_greel":"axe"
+	}
 	for character_id in combatant_ids:
 		var profile: Dictionary = profiles.get(character_id, {})
 		if profile.is_empty():
@@ -44,6 +62,19 @@ func _initialize() -> void:
 			quit(1)
 			return
 		var health_rank := int(state.skills.get("health", 0))
+		if health_rank < 1:
+			push_error("%s did not purchase its authored Health rank." % character_id)
+			quit(1)
+			return
+		var expected_weapon_skill := String(expected_weapon_skills[character_id])
+		if int(state.skills.get(expected_weapon_skill, 0)) < 1:
+			push_error("%s did not purchase its equipment-matched skill %s." % [character_id, expected_weapon_skill])
+			quit(1)
+			return
+		if String(state.equipment.get("weapon", "")) != String(expected_weapons[character_id]):
+			push_error("%s has the wrong weapon for its authored build." % character_id)
+			quit(1)
+			return
 		var expected_hp := 10 + health_rank * 10
 		if state.max_health != expected_hp or state.health != expected_hp:
 			push_error("%s has non-progression health %d/%d; expected %d." % [character_id, state.health, state.max_health, expected_hp])
