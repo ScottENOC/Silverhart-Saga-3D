@@ -1,4 +1,4 @@
-extends RefCounted
+extends Variant
 ## Two-person kiss choreography. Samples a deterministic approach, contact, release and return.
 const WALK_SPEED := 1.1
 const TURN_S := 0.35
@@ -83,13 +83,13 @@ func _standing(who: String, at: Vector3, yaw: float, posture: Dictionary) -> Dic
 		"foot_l_yaw": yaw, "foot_r_yaw": yaw
 	}
 
-func _xform(body: RefCounted, at: Vector3, yaw: float) -> Transform3D:
+func _xform(body: Variant, at: Vector3, yaw: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * body.root_size), at)
 
 func _rehearse(who: String) -> Vector3:
 	var side: Dictionary = _sides[who]
 	var frame := _standing(who, side.centre, side.face, _posture(who, 1.0))
-	var body: RefCounted = side.body
+	var body: Variant = side.body
 	var saved := body.save_pose()
 	var transform := _xform(body, side.centre, side.face)
 	body.solve(frame, transform)
