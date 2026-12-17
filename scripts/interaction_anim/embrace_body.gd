@@ -1,7 +1,6 @@
 extends "res://scripts/combat_anim/duel_body.gd"
 ## Body solver for paired contact. Contact anchors are measured from the visible character
 ## meshes at runtime, so clothing and body proportions are included.
-const TwoBoneIK := preload("res://scripts/posing/ik_two_bone.gd")
 const SKIP_SURFACES := ["hair", "eye", "teeth", "tongue", "mouth", "lash", "brow", "piercing"]
 var anchors: Dictionary = {}
 var palms: Dictionary = {}
