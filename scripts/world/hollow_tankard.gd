@@ -19,6 +19,7 @@ const DRUID_GROVE_ENCOUNTER_SERVICE = preload("res://scripts/simulation/druid_gr
 const CAMPAIGN_MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
 const CAMPAIGN_CLOTHING_INTERACTION_SERVICE = preload("res://scripts/simulation/campaign_clothing_interaction_service.gd")
 const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const COMPANION_AFFECTION = preload("res://scripts/simulation/companion_affection_service.gd")
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const TOLL_TAKER_CONTENT_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const TOLL_TAKER_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_encounter.gd")
@@ -177,6 +178,7 @@ var active_merchant_id: String = ""
 var dialogue_panel: CampaignDialoguePanel
 var world_interaction_controller: Campaign2WorldInteractionController
 var conversation_controller: CampaignConversationController
+var interaction_player: Node
 var combat_hud: CampaignCombatHud
 var combat_controller: CombatEncounterController
 var resource_status_label: Label
@@ -2001,6 +2003,9 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 				chest_dialogue.get("choices", [])
 			)
 		return
+	if choice_id.begins_with(COMPANION_AFFECTION.PREFIX):
+		await _perform_affection(choice)
+		return
 	if CAMPAIGN_CLOTHING_INTERACTION_SERVICE.handles_choice(choice_id):
 		if campaign_hud != null:
 			campaign_hud.tailor_open_requested.emit()
@@ -2561,11 +2566,46 @@ func _show_companion_dialogue(character_id: String) -> void:
 	if conversation.is_empty():
 		return
 	await _present_party_reactions(conversation.get("party_reaction_presentation", {}))
+	var choices: Array = conversation.get("choices", []).duplicate()
+	for affection in COMPANION_AFFECTION.choices_for(simulation, character_id, active_character_id):
+		choices.insert(0, affection)
 	_show_dialogue(
 		String(conversation.get("speaker", character_id)),
 		String(conversation.get("text", "")),
-		conversation.get("choices", [])
+		choices
 	)
+
+
+func configure_interaction_player(player: Node) -> void:
+	interaction_player = player
+
+
+## The companion answers, then both characters perform the paired interaction.
+func _perform_affection(choice: Dictionary) -> void:
+	var option := COMPANION_AFFECTION.option(String(choice.get("id", "")))
+	var companion_id := String(choice.get("companion_id", ""))
+	var player_actor := actor_by_id.get(active_character_id) as Node3D
+	if not actor_by_id.has(companion_id):
+		companion_id = "companion_" + companion_id
+	var partner := actor_by_id.get(companion_id) as Node3D
+	if option.is_empty() or player_actor == null or partner == null or interaction_player == null:
+		push_warning("Affection interaction could not start: missing option, actor, or world interaction player.")
+		return
+	if simulation == null or simulation.is_in_combat:
+		return
+	dialogue_open = true
+	if movement_controller != null:
+		movement_controller.clear_path()
+	_show_speech_bubble(companion_id, String(option.reply))
+	await get_tree().create_timer(1.6).timeout
+	if is_instance_valid(interaction_player) and not simulation.is_in_combat:
+		if interaction_player.play(String(option.interaction), player_actor, partner):
+			while interaction_player.is_busy():
+				if simulation.is_in_combat:
+					interaction_player.cancel()
+					break
+				await get_tree().process_frame
+	dialogue_open = false
 
 
 func _recruit_staged_companion(character_id: String) -> void:
