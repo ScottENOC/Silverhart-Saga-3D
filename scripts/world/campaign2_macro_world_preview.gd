@@ -33,7 +33,8 @@ func configure_campaign_map(source_simulation: WorldSimulation) -> void:
 	campaign_simulation = source_simulation
 
 func get_location_entries() -> Array:
-	return (manifest.get("locations", []) as Array).duplicate(true)
+	var locations: Array = manifest.get("locations", [])
+	return locations.duplicate(true)
 
 func set_player_hex(hex: Vector2i, focus: bool = true) -> void:
 	var map_position := _local_hex_to_map_position(hex.x, hex.y)
