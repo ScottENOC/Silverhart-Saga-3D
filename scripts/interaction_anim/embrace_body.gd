@@ -155,7 +155,7 @@ func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> float:
 	var normal: Vector3 = (base.turn * (hand.get("normal", Vector3.UP) as Vector3)).normalized()
 	var finger: Vector3 = (base.turn * (hand.get("finger", Vector3.UP) as Vector3)).normalized()
 	var local_frame := _frame(palm.normal, palm.finger)
-	var pole := -base.up * 0.7 + base.right * (-1.0 if side == "Left" else 1.0) - base.fwd * 0.1
+	var pole: Vector3 = -base.up * 0.7 + base.right * (-1.0 if side == "Left" else 1.0) - base.fwd * 0.1
 	var wanted := Basis.IDENTITY
 	var ik := {}
 	for _i in 12:
