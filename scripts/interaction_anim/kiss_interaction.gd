@@ -70,7 +70,7 @@ func _posture(who: String, amount: float) -> Dictionary:
 	}
 
 func _standing(who: String, at: Vector3, yaw: float, posture: Dictionary) -> Dictionary:
-	var body: RefCounted = _sides[who].body
+	var body: Variant = _sides[who].body
 	var right := Basis(Vector3.UP, yaw) * Vector3.RIGHT
 	var width := 0.1 * body.scale
 	return {
