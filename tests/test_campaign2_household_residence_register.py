@@ -41,10 +41,12 @@ MILLBROOK_HOUSEHOLDS = {
     "millbrook_nim_orrel_household": {"home_id": "millbrook-home-8", "resident_ids": {"millbrook_nim_orrel"}},
 }
 
-MILLBROOK_VACANT_DWELLINGS = {
-    "millbrook-home-2": {"q": -2, "r": -376},
-    "millbrook-home-4": {"q": 13, "r": -370},
-    "millbrook-home-7": {"q": -1, "r": -352},
+MILLBROOK_HOME_CENTRES = {
+    "millbrook-home-1": ({"q": -9, "r": -374}, {"q": -7, "r": -374}),
+    "millbrook-home-3": ({"q": 7, "r": -375}, {"q": 5, "r": -375}),
+    "millbrook-home-5": ({"q": 14, "r": -360}, {"q": 12, "r": -360}),
+    "millbrook-home-6": ({"q": 9, "r": -353}, {"q": 7, "r": -353}),
+    "millbrook-home-8": ({"q": -10, "r": -356}, {"q": -8, "r": -356}),
 }
 
 MILLBROOK_RESIDENT_SOURCES = {
@@ -156,11 +158,22 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         for character_id, (home_id, _source_name) in HOLLOWMERE_HOME_ASSIGNMENTS.items():
             self.assertEqual(buildings[home_id]["source"], expected_sources[character_id])
 
-    def test_millbrook_existing_dwellings_are_allocated_without_map_changes(self):
+    def test_millbrook_home_assignments_resolve_to_six_authored_houses(self):
         register = json.loads(REGISTER_PATH.read_text(encoding="utf-8"))
+        layouts = json.loads(SETTLEMENT_LAYOUTS_PATH.read_text(encoding="utf-8"))
+        millbrook = next(row for row in layouts["settlements"] if row["id"] == "millbrook")
+        buildings = {row["id"]: row for row in millbrook["buildings"]}
         residents = {row["character_id"]: row for row in register["residents"]}
         households = {row["id"]: row for row in register["households"]}
-        self.assertEqual(set(households), set(MILLBROOK_HOUSEHOLDS))
+        self.assertEqual(len(buildings), 6)
+        self.assertIn("millbrook_house", buildings)
+        self.assertEqual(buildings["millbrook_house"]["center"], {"q": 1, "r": -366})
+        for home_id, (centre, door) in MILLBROOK_HOME_CENTRES.items():
+            self.assertIn(home_id, buildings)
+            building = buildings[home_id]
+            self.assertEqual(building["kind"], "house")
+            self.assertEqual(building["center"], centre)
+            self.assertEqual(building["door"], door)
         for household_id, expected in MILLBROOK_HOUSEHOLDS.items():
             self.assertEqual(households[household_id]["home_id"], expected["home_id"])
             self.assertEqual(set(households[household_id]["resident_ids"]), expected["resident_ids"])
@@ -168,14 +181,10 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             self.assertEqual(residents[character_id]["housing_status"], "housed")
             self.assertEqual(residents[character_id]["home_id"], home_id)
             self.assertEqual(residents[character_id]["household_id"], household_id)
-        vacant = {row["id"]: row for row in register["vacant_dwellings"]}
-        self.assertEqual(set(vacant), set(MILLBROOK_VACANT_DWELLINGS))
-        for dwelling_id, centre in MILLBROOK_VACANT_DWELLINGS.items():
-            self.assertEqual(vacant[dwelling_id]["status"], "vacant")
-            self.assertEqual(vacant[dwelling_id]["requested_center"], centre)
+        self.assertNotIn("vacant_dwellings", register)
         self.assertEqual(len(MILLBROOK_HOME_ASSIGNMENTS), 8)
         self.assertEqual(len(MILLBROOK_HOUSEHOLDS), 5)
-        self.assertIn("not created, moved, resized", register["millbrook_dwelling_note"])
+        self.assertIn("Petra Hollis's original millbrook_house is preserved", register["millbrook_dwelling_note"])
 
     def test_contract_documents_future_child_and_no_fabricated_assignments(self):
         document = (ROOT / "docs/campaign2_household_residence_register.md").read_text(encoding="utf-8")
@@ -185,7 +194,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertIn("child", document)
         self.assertIn("provenance", document)
         self.assertIn("28", document)
-        self.assertIn("eight existing cottages", document)
+        self.assertIn("five newly authored cottages", document)
         self.assertIn("currently has no authored child NPCs", document)
         self.assertIn("- No child NPCs are added.", document)
 
