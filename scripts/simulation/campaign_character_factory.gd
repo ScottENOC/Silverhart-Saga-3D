@@ -148,7 +148,7 @@ static func ensure_wren_tight_pants_loadout(state: CharacterState) -> bool:
 		changed = true
 	# Wren wears her fatigue shirt with close-fitting fatigue trousers, standard
 	# bra and fitted briefs. Replaced garments remain in inventory.
-	for slot in ["armour", "helmet", "shirt", "pants", "skirt", "shoes"]:
+	for slot in ["helmet", "shirt", "pants", "skirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
