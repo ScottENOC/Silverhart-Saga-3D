@@ -140,7 +140,9 @@ static func _surface_triangles(body) -> Array[Dictionary]:
 		var wearer_normal := _nearest_body_normal(centre, body_bins)
 		if wearer_normal.length_squared() > 0.5:
 			if normal.dot(wearer_normal) < 0.0:
+				normal = -normal
 		elif normal.dot(centre - body_centre) < 0.0:
+			normal = -normal
 		output.append({"a": a, "b": b, "c": c, "normal": normal})
 	return output
 
