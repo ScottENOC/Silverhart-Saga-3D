@@ -130,13 +130,15 @@ func _build_characters() -> void:
 	var aldric_garments := _garment_keys(aldric_model)
 	var wren_has_armour := wren_model.garment_attachments.has("leather_armor")
 	var aldric_has_armour := aldric_model.garment_attachments.has("leather_armor")
+	var wren_mesh_diagnostics := _armour_mesh_diagnostics(wren_model)
+	var aldric_mesh_diagnostics := _armour_mesh_diagnostics(aldric_model)
 	_report["characters"]["Wren Talbot"] = {
 		"state_id": wren_state.id,
 		"model": wren_model.loaded_asset_path,
 		"equipped_slots": wren_state.equipped_item_data.keys(),
 		"rendered_garments": wren_garments,
 		"leather_armour_attached": wren_has_armour,
-		"leather_armour_meshes": _armour_mesh_diagnostics(wren_model)
+		"leather_armour_meshes": wren_mesh_diagnostics
 	}
 	_report["characters"]["Ser Aldric Thorne"] = {
 		"state_id": aldric_state.id,
@@ -144,10 +146,13 @@ func _build_characters() -> void:
 		"equipped_slots": aldric_state.equipped_item_data.keys(),
 		"rendered_garments": aldric_garments,
 		"leather_armour_attached": aldric_has_armour,
-		"leather_armour_meshes": _armour_mesh_diagnostics(aldric_model)
+		"leather_armour_meshes": aldric_mesh_diagnostics
 	}
 	if not wren_has_armour or not aldric_has_armour:
 		_fail("Leather armour did not attach to both live companion actors. See report.")
+		return
+	if not _has_valid_armour_meshes(wren_mesh_diagnostics) or not _has_valid_armour_meshes(aldric_mesh_diagnostics):
+		_fail("Leather armour attachments contain no valid rendered vertex geometry. See report.")
 		return
 	if armour_only:
 		if wren_garments != ["leather_armor"] or aldric_garments != ["leather_armor"]:
@@ -302,6 +307,15 @@ func _armour_mesh_diagnostics(actor: AraCharacterActor) -> Array:
 			"material_colour": material.albedo_color.to_html(true) if material != null else "missing"
 		})
 	return output
+
+
+func _has_valid_armour_meshes(diagnostics: Array) -> bool:
+	if diagnostics.is_empty():
+		return false
+	for mesh_data in diagnostics:
+		if not mesh_data is Dictionary or int(mesh_data.get("vertex_count", 0)) <= 0:
+			return false
+	return true
 
 
 func _mesh_vertex_count(mesh: Mesh) -> int:
