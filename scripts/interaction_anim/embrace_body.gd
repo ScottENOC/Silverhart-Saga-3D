@@ -20,7 +20,8 @@ func setup_embrace(actor_root: Node3D, p_skeleton: Skeleton3D) -> bool:
 		if normal.dot(_rest(side + "HandThumb4") - wrist) < 0.0:
 			normal = -normal
 		var to_hand := p_skeleton.get_bone_global_rest(hand).affine_inverse()
-		palms[side] = {"point": to_hand * (wrist + index_base + pinky_base) / 3.0, "normal": (to_hand.basis * normal).normalized()}
+		var finger := (_rest(side + "HandMiddle1") - wrist).normalized()
+		palms[side] = {"point": to_hand * ((wrist + index_base + pinky_base) / 3.0), "normal": (to_hand.basis * normal).normalized(), "finger": (to_hand.basis * finger).normalized()}
 	return _measure_anchors(actor_root)
 
 func _rest(bone_name: String) -> Vector3:
@@ -148,12 +149,19 @@ func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> float:
 	var shoulder := skeleton.get_bone_global_pose(upper).origin
 	var upper_len := _rest(side + "Arm").distance_to(_rest(side + "ForeArm"))
 	var fore_len := _rest(side + "ForeArm").distance_to(_rest(side + "Hand"))
+	var normal: Vector3 = (base.turn * (hand.get("normal", Vector3.UP) as Vector3)).normalized()
+	var finger: Vector3 = (base.turn * (hand.get("finger", Vector3.UP) as Vector3)).normalized()
+	var local_frame := _frame(palm.normal, palm.finger)
 	var pole := -base.up * 0.7 + base.right * (-1.0 if side == "Left" else 1.0) - base.fwd * 0.1
-	var ik := TwoBoneIK.solve(shoulder, target, upper_len, fore_len, pole)
+	var wanted := Basis.IDENTITY
+	var ik := {}
+	var fore_dir := (target - shoulder).normalized()
+	for _i in 12:
+		wanted = _frame(normal, finger) * local_frame.inverse()
+		ik = TwoBoneIK.solve(shoulder, target - wanted * (palm.point as Vector3), upper_len, fore_len, pole)
+		var solved := ((ik.end as Vector3) - (ik.mid as Vector3)).normalized()
+		fore_dir = fore_dir.slerp(solved, 0.6).normalized()
 	_aim(upper, fore, ik.mid)
 	_aim(fore, wrist, ik.end)
-	var normal: Vector3 = (base.turn * (hand.get("normal", Vector3.UP) as Vector3)).normalized()
-	var current := skeleton.get_bone_global_pose(wrist).basis
-	var wanted := _frame(normal, (base.turn * (hand.get("finger", Vector3.UP) as Vector3)).normalized())
-	_set_global_rotation(wrist, wanted)
+	_set_global_rotation(wrist, wanted.orthonormalized())
 	return (skeleton.get_bone_global_pose(wrist) * (palm.point as Vector3)).distance_to(goal) * scale if weight > 0.999 else 0.0
