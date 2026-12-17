@@ -370,7 +370,7 @@ func _test_alden_uncounted_dialogue_integration() -> void:
 	var alden := CharacterState.new("brother_alden", "Brother Alden", Vector2i(1, 0))
 	alden.side = "player"
 	simulation.register_character(alden)
-	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(2, 0))
 	reyna.side = "player"
 	simulation.register_character(reyna)
 	for companion_id in ["brother_alden", "reyna_fletcher"]:
