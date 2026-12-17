@@ -359,6 +359,13 @@ func _initialize() -> void:
 	# The production builder must merge the guild and hidden vault into the
 	# same continuous map while leaving the concealed door discovery-controlled.
 	var guild_simulation := WorldSimulation.new()
+	guild_simulation.world_cell_loader.terrain_data = terrain
+	root.add_child(guild_simulation)
+	var guild_population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(guild_simulation)
+	if not bool(guild_population.get("ok", false)):
+		push_error("Guild simulation must use the canonical world population registry before presentation: %s" % guild_population)
+		quit(1)
+		return
 	var guild_simulation_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, guild_simulation)
 	var guild_runtime_chunk := Node3D.new()
 	root.add_child(guild_runtime_chunk)
