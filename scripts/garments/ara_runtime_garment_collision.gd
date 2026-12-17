@@ -46,7 +46,7 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 							normal = (triangle_data["na"] * bary.x + triangle_data["nb"] * bary.y + triangle_data["nc"] * bary.z).normalized()
 						else:
 							normal = triangle_data["normal"]
-						if normal.length_squared() < 0.5
+						if normal.length_squared() < 0.5:
 							continue
 						best_distance_squared = distance_squared
 						best_point = closest
@@ -163,7 +163,7 @@ static func _nearest_body_normal(point: Vector3, bins: Dictionary) -> Vector3:
 						continue
 					var bary := _barycentric(closest, a, b, c)
 					var normal: Vector3 = (triangle_data["na"] * bary.x + triangle_data["nb"] * bary.y + triangle_data["nc"] * bary.z).normalized()
-					if normal.length_squared() < 0.5
+					if normal.length_squared() < 0.5:
 						continue
 					best_distance_squared = distance_squared
 					best_normal = normal
