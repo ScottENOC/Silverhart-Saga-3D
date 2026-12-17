@@ -98,7 +98,7 @@ func anchor_world(anchor: String, actor_xform: Transform3D) -> Vector3:
 
 func anchors_for(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
 	var saved := save_pose()
-	var result := solve(frame, actor_xform)
+	solve(frame, actor_xform)
 	var out := {}
 	for anchor in anchors:
 		out[anchor] = anchor_world(anchor, actor_xform)
@@ -117,7 +117,6 @@ func solve(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
 	var base := pose_base(frame, actor_xform)
 	for index in saved_arms:
 		skeleton.set_bone_pose_rotation(index, saved_arms[index])
-	var up: Vector3 = base.up
 	var forward: Vector3 = base.fwd
 	var right: Vector3 = base.right
 	for name in ["Neck", "Head"]:
@@ -156,12 +155,9 @@ func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> float:
 	var pole := -base.up * 0.7 + base.right * (-1.0 if side == "Left" else 1.0) - base.fwd * 0.1
 	var wanted := Basis.IDENTITY
 	var ik := {}
-	var fore_dir := (target - shoulder).normalized()
 	for _i in 12:
 		wanted = _frame(normal, finger) * local_frame.inverse()
 		ik = TwoBoneIK.solve(shoulder, target - wanted * (palm.point as Vector3), upper_len, fore_len, pole)
-		var solved := ((ik.end as Vector3) - (ik.mid as Vector3)).normalized()
-		fore_dir = fore_dir.slerp(solved, 0.6).normalized()
 	_aim(upper, fore, ik.mid)
 	_aim(fore, wrist, ik.end)
 	_set_global_rotation(wrist, wanted.orthonormalized())
