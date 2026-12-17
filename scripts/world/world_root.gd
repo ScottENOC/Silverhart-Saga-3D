@@ -14,6 +14,7 @@ const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progres
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const COMBAT_ANIMATION_WORLD_SERVICE_SCRIPT = preload("res://scripts/presentation/combat_animation_world_service.gd")
+const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
 
 var simulation: WorldSimulation
 var campaign_hud: CampaignHUD
@@ -23,6 +24,7 @@ var world_interaction_controller: Campaign2WorldInteractionController
 var settlement_presentation: Node3D
 var tavern: Node3D
 var combat_animation_world_service: Node
+var combat_encounter_controller: CombatEncounterController
 var loading_layer: CanvasLayer
 var loading_label: Label
 var loading_bar: ProgressBar
@@ -316,10 +318,21 @@ func _on_character_created(profile: Dictionary) -> void:
 		push_error("Campaign 2 location %s did not provide its settlement and interior controller." % starting_location_id)
 		return
 
+	# WorldRoot owns the shared combat loop and its visual presentation. The
+	# location receives the controller as a dependency; it does not construct it.
+	var shared_combat_hud := tavern.get("combat_hud") as CampaignCombatHud
+	if shared_combat_hud == null or not tavern.has_method("configure_combat_controller"):
+		push_error("Campaign location did not expose the combat HUD/controller injection contract.")
+		return
+	combat_encounter_controller = COMBAT_ENCOUNTER_CONTROLLER_SCRIPT.new() as CombatEncounterController
+	combat_encounter_controller.configure(simulation, shared_combat_hud)
+	combat_encounter_controller.resolution_check_requested.connect(Callable(tavern, "_check_encounter_resolution"))
+	tavern.call("configure_combat_controller", combat_encounter_controller)
+
 	# Combat animation is a world-level presentation service. The location
 	# publishes resolved simulation events; it does not own the animation player.
 	var actor_provider := Callable(tavern, "get_combat_animation_actor_registry")
-	var pause_handler := Callable(tavern, "hold_combat_action_pause")
+	var pause_handler := Callable(combat_encounter_controller, "extend_action_pause")
 	if actor_provider.is_valid() and pause_handler.is_valid():
 		combat_animation_world_service = COMBAT_ANIMATION_WORLD_SERVICE_SCRIPT.new()
 		combat_animation_world_service.name = "CombatAnimationWorldService"
