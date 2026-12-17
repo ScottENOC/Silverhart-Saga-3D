@@ -127,7 +127,13 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 			push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
 			continue
 		if not state.equip_inventory_item(instance_id):
-			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
+			var slot := String(item.get("equipment_slot", ""))
+			var weapon: Dictionary = state.equipped_item_data.get("weapon", {})
+			var blocked_by_two_handed_weapon := slot == "offhand" and String(weapon.get("type", "")) == "weapon" and int(weapon.get("hands", 1)) >= 2
+			if blocked_by_two_handed_weapon:
+				push_warning("Starting off-hand item '%s' remains in %s's inventory while the two-handed weapon is equipped." % [item_id, state.id])
+			else:
+				push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
 
 
 static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
@@ -140,9 +146,10 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
 		changed = true
-	# Wren's requested swimwear is her visible outfit. Keep replaced garments
-	# and armour in inventory rather than rendering them over the bikini.
-	for slot in ["armour", "helmet", "shirt", "pants", "skirt", "shoes"]:
+	# Wren's authored garments and equipped armour are both part of her
+	# starting outfit. Replace conflicting clothing layers, but never silently
+	# unequip her defensive equipment to preserve the visible garments.
+	for slot in ["helmet", "shirt", "pants", "skirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted

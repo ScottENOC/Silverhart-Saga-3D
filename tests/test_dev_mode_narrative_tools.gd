@@ -89,7 +89,9 @@ func _test_real_class_level_grant() -> void:
 	_check(character.level == 2, "A granted class level should increment character level.")
 	_check(int(character.class_levels.get("fighter", 0)) == 1, "The selected class should be recorded in class history.")
 	_check(character.class_level_sequence.has("fighter"), "The class-level sequence should record the selected class.")
-	_check(int(character.attributes.get("strength", 0)) == 2, "The real class bonus should be granted.")
+	_check(int(result.get("race_pools", {}).get("strength", 0)) == 1, "The level-up should grant the Human race Strength allocation.")
+	_check(int(result.get("class_pools", {}).get("strength", 0)) == 2, "The level-up should grant the Fighter class Strength allocation.")
+	_check(int(character.attributes.get("strength", 0)) == 3, "The real race and class Strength bonuses should both be granted.")
 
 class MockCompanionSimulation extends RefCounted:
 	var characters: Dictionary = {}
