@@ -21,7 +21,7 @@ func _run() -> void:
 	_check(simulation.register_multistory_location_state(multistory_definition) != null, "A loaded multi-story location should register for restore preflight tests.")
 	var second_multistory_definition := {"id": "restore_multistory_late_test", "floors": [{"floor": 0}, {"floor": 1}], "transitions": []}
 	_check(simulation.register_multistory_location_state(second_multistory_definition) != null, "A second loaded multi-story location should register for atomic restore tests.")
-	var initial_first_floor := simulation.multistory_location_states["restore_multistory_test"].current_floor
+	var initial_first_floor: int = int(simulation.multistory_location_states["restore_multistory_test"].current_floor)
 	var partial_multistory_result := simulation.restore_multistory_location_states({
 		"restore_multistory_test": {"schema_version": 1, "location_id": "restore_multistory_test", "current_floor": 1, "unlocked_transitions": [], "discovered_secrets": []},
 		"restore_multistory_late_test": {"schema_version": 1, "location_id": "restore_multistory_late_test", "current_floor": 9, "unlocked_transitions": [], "discovered_secrets": []}
