@@ -27,7 +27,7 @@ func _make(model: String, at: Vector3, size: float) -> Node3D:
 	return actor
 
 func _run() -> void:
-	var player: Node = Player.new()
+	var player: Variant = Player.new()
 	root.add_child(player)
 	var cases := [
 		["aldric", 1.0, "wren", 1.0, 2.1],
@@ -45,7 +45,7 @@ func _run() -> void:
 		_check(player.play("kiss", a, b), label + ": play refused")
 		_check(not player.play("kiss", a, b), label + ": concurrent play was accepted")
 		player.set_process(false)
-		var planner: RefCounted = player.planner
+		var planner: Variant = player.planner
 		var previous := {}
 		var time := 0.0
 		while time <= planner.duration:
