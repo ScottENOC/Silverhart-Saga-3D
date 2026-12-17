@@ -100,8 +100,8 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	var front_mesh := AraRuntimeProjection.grid_mesh(front_lifted, 0.12)
 	var back_mesh := AraRuntimeProjection.grid_mesh(back_lifted, 0.12)
 	var gusset_mesh := AraRuntimeProjection.grid_mesh(gusset_result.grid, 0.12)
-	var front_waistband_grid := _build_waistband_grid(radial, front_lifted[ROWS - 1], origin_z)
-	var back_waistband_grid := _build_waistband_grid(radial, back_lifted[ROWS - 1], origin_z)
+	var front_waistband_grid := _build_waistband_grid(radial, front_lifted[ROWS - 1], origin_z, false)
+	var back_waistband_grid := _build_waistband_grid(radial, back_lifted[ROWS - 1], origin_z, true)
 	# The two panel builders meet at the side edges. Reconcile the complete
 	# waistband strips as well as the briefs so the elastic remains continuous.
 	_stitch_side_edges(front_waistband_grid, back_waistband_grid)
@@ -188,7 +188,7 @@ static func _side_join_error(front: Array, back: Array) -> float:
 	return maximum
 
 
-static func _build_waistband_grid(radial_caster: AraRuntimeRadialCaster, lower_edge: Array, origin_z: float) -> Array:
+static func _build_waistband_grid(radial_caster: AraRuntimeRadialCaster, lower_edge: Array, origin_z: float, rear_facing: bool) -> Array:
 	# Extend the brief by 10 mm while staying on the wearer's waist/hip surface.
 	# A vertical extrusion is incorrect here: it cuts across the changing body
 	# profile and creates a projecting wedge over the rear. Re-cast each upper
@@ -203,6 +203,15 @@ static func _build_waistband_grid(radial_caster: AraRuntimeRadialCaster, lower_e
 				row.append(point)
 				continue
 			var outward := _radial_outward(point, origin_z)
+			# The source radial origin sits 0.5 dm behind the torso centreline.
+			# Near the rear silhouette, tiny coordinate offsets can therefore
+			# reverse the inferred Z direction and send the ray through the body.
+			# The panel side is known here, so keep the projection on that side.
+			if rear_facing and outward.z > 0.0:
+				outward.z = -outward.z
+			elif not rear_facing and outward.z < 0.0:
+				outward.z = -outward.z
+			outward = outward.normalized()
 			var target_y: float = point.y + 0.10 * float(fraction)
 			# Use the same offset radial origin as the source pattern and drape
 			# solver. The lower-edge clearance is carried upward along the body.
