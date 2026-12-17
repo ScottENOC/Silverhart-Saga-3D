@@ -90,7 +90,7 @@ func _rehearse(who: String) -> Vector3:
 	var side: Dictionary = _sides[who]
 	var frame := _standing(who, side.centre, side.face, _posture(who, 1.0))
 	var body: Variant = side.body
-	var saved := body.save_pose()
+	var saved: Array = body.save_pose()
 	var transform := _xform(body, side.centre, side.face)
 	body.solve(frame, transform)
 	var lips: Vector3 = body.anchor_world("lips", transform) - side.centre
