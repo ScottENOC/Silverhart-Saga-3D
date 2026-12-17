@@ -56,7 +56,6 @@ const INTERIOR_LAYOUT_REGISTRAR = preload("res://scripts/world/world_interior_la
 const INTERIOR_LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_layout_presenter.gd")
 const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
-const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const NORTHWATCH_SALLY_CONTENT = preload("res://scripts/simulation/northwatch_sally_encounter_content.gd")
 const CAMPAIGN_MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
@@ -1638,9 +1637,6 @@ func _create_hud() -> void:
 	campaign_hud.nearby_location_selected.connect(_on_nearby_dwelling_site_pressed)
 	campaign_hud.reaction_choice_selected.connect(_on_reaction_choice_selected)
 
-	combat_controller = COMBAT_ENCOUNTER_CONTROLLER_SCRIPT.new() as CombatEncounterController
-	combat_controller.configure(simulation, combat_hud)
-	combat_controller.resolution_check_requested.connect(_check_encounter_resolution)
 	combat_hud.parley_requested.connect(_on_corvin_parley_requested)
 	_create_dialogue_panel()
 	_refresh_tavern_floor_presentation()
@@ -3952,19 +3948,14 @@ func _check_denning_troll_proximity(player_hex: Vector2i) -> void:
 	)
 
 
+## WorldRoot injects the shared encounter controller; this location only consumes it.
+func configure_combat_controller(controller: CombatEncounterController) -> void:
+	combat_controller = controller
+
+
 ## Read-only bridge for the world-owned combat animation service.
 func get_combat_animation_actor_registry() -> Dictionary:
 	return actor_by_id
-
-
-## Keep turn pacing in the existing encounter controller; animation itself is world-owned.
-func hold_combat_action_pause(seconds: float) -> void:
-	if combat_controller == null or seconds <= 0.0:
-		return
-	combat_controller.ai_action_pause_until_msec = maxi(
-		combat_controller.ai_action_pause_until_msec,
-		Time.get_ticks_msec() + int(seconds * 1000.0) + 200
-	)
 
 
 func _on_combat_action_resolved(result: Dictionary) -> void:
