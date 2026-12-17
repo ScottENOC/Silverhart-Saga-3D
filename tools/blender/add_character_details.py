@@ -431,11 +431,15 @@ def find_ear_lobe_surface(skin, side):
     if min(head_size.x, head_size.y, head_size.z) <= 1e-5:
         raise RuntimeError(f"Invalid Mirabel upper-head bounds: {tuple(head_size)}")
 
-    # Ear lobes sit in the lower portion of the upper-head region. Sample
-    # several depths/heights because Ara head proportions vary between builds.
-    target_z = body_lo.z + body_height * 0.855
+    # Blender's glTF importer converts Ara's Y-up GLB into a Z-up scene:
+    # world Z is vertical, X is lateral, and Y is front/back depth. The GLB
+    # exporter converts the fitted world point back to Y-up on export.
+    # Ear lobes are around 89% of total body height in this imported scene.
+    # The previous 85.5% target selected the lower head/neck boundary; the
+    # exported socket landed at GLB Y=1.623m, below the ear skin (1.666-1.790m).
+    target_z = body_lo.z + body_height * 0.89
     y_fractions = (0.30, 0.42, 0.54, 0.66, 0.78)
-    z_fractions = (0.80, 0.83, 0.855, 0.88, 0.91)
+    z_fractions = (0.875, 0.89, 0.905, 0.92)
     ray_start_x = head_lo.x - 0.08 if side < 0 else head_hi.x + 0.08
     direction = Vector((1.0, 0.0, 0.0)) if side < 0 else Vector((-1.0, 0.0, 0.0))
     candidates = []
