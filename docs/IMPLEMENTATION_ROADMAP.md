@@ -74,6 +74,7 @@ Architecture contract: `WorldRoot` owns the shared `WorldSimulation`; campaign i
 - [ ] Verify the main character, companions and named NPCs all resolve the correct stable character IDs and appearance assets through the existing actor factory/presentation pipeline.
 - [ ] Verify modular anatomy and clothing assets are used consistently in live campaign scenes, not only in the workshop.
 - [ ] Fix remaining appearance/equipment issues, including body visibility under transparent garments and correct clothing-slot asset selection.
+- [ ] Investigate flowing-skirt motion and leg interaction: skirts should behave as gravity-driven cloth with their own drape and inertia, rather than rigidly following the leg at a fixed offset. In a held stance or during a step, lifting a leg partway toward the skirt's natural resting position should produce only a small skirt displacement, not movement matching the full leg displacement. The fabric should hang and spread naturally around the body, including forward, backward and downward, and respond plausibly to leg movement.
 - [ ] Continue the Ara-based reusable character workflow for NPCs, companions and player customisation.
 - [ ] Develop/validate the male presentation option and its compatible base assets.
 - [ ] Ensure character appearance survives save/load and actor/chunk recreation.
