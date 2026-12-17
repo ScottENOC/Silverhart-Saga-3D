@@ -1,4 +1,4 @@
-extends Variant
+extends RefCounted
 ## Two-person kiss choreography. Samples a deterministic approach, contact, release and return.
 const WALK_SPEED := 1.1
 const TURN_S := 0.35
