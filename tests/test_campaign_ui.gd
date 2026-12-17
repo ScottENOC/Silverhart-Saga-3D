@@ -314,7 +314,7 @@ func _test_campaign_conversation_controller() -> void:
 	assert(not controller.session.active)
 	assert(not panel.visible)
 	assert(finished.size() == 1)
-	assert(String(finished[0]["conversation_id"]) == "elder_marta_greeting")
+	assert(String(finished[0]["conversation_id"]) == "world_dialogue_000001")
 
 	var npc_prompt := {
 		"speaker_id": "garrick_holt",
