@@ -62,7 +62,7 @@ func _run() -> void:
 			printerr("Clothing validation failed; refusing interaction capture.")
 			quit(1)
 			return
-	var player := Player.new()
+	var player: Variant = Player.new()
 	root.add_child(player)
 	if not player.play("kiss", a, b):
 		printerr("Paired interaction refused.")
