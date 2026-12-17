@@ -2622,11 +2622,20 @@ func _run_opening_sequence() -> void:
 	)
 
 
+func _opening_wren_actor() -> Node3D:
+	# Wren's live actor uses the same stable ID as the companion registry.
+	# Keep the older scene ID as a fallback for legacy actor maps.
+	var actor := actor_by_id.get("companion_wren_talbot") as Node3D
+	if actor == null:
+		actor = actor_by_id.get("wren_talbot") as Node3D
+	return actor
+
+
 func _prepare_opening_tavern_scene() -> void:
 	# Use the two benches on the left-hand taproom table. The characters face
 	# across the tabletop; their simulation hexes remain authoritative.
 	var player_actor := actor_by_id.get("player") as Node3D
-	var wren_actor := actor_by_id.get("wren_talbot") as Node3D
+	var wren_actor := _opening_wren_actor()
 	if player_actor == null or wren_actor == null:
 		push_warning("Hollow Tankard opening could not stage the player and Wren at the table.")
 		return
@@ -2673,7 +2682,7 @@ func _finish_opening_tavern_scene() -> void:
 	dialogue_open = true
 	var transition_duration := 0.0
 	for character_id in ["player", "wren_talbot"]:
-		var actor := actor_by_id.get(character_id) as Node3D
+		var actor := _opening_wren_actor() if character_id == "wren_talbot" else actor_by_id.get(character_id) as Node3D
 		if actor == null:
 			continue
 		var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
@@ -2688,7 +2697,7 @@ func _finish_opening_tavern_scene() -> void:
 	if transition_duration > 0.0:
 		await get_tree().create_timer(transition_duration).timeout
 	for character_id in ["player", "wren_talbot"]:
-		var actor := actor_by_id.get(character_id) as Node3D
+		var actor := _opening_wren_actor() if character_id == "wren_talbot" else actor_by_id.get(character_id) as Node3D
 		if actor == null or not opening_tavern_saved_transforms.has(character_id):
 			continue
 		var saved: Transform3D = opening_tavern_saved_transforms[character_id]
@@ -2699,7 +2708,7 @@ func _finish_opening_tavern_scene() -> void:
 			tween.tween_property(actor, "global_transform", saved, 0.5)
 	await get_tree().create_timer(0.55).timeout
 	for character_id in ["player", "wren_talbot"]:
-		var actor := actor_by_id.get(character_id) as Node3D
+		var actor := _opening_wren_actor() if character_id == "wren_talbot" else actor_by_id.get(character_id) as Node3D
 		if actor is HexActorPresentation:
 			(actor as HexActorPresentation).stop_moving()
 		var model: AraCharacterActor = null
