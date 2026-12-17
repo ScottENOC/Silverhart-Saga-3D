@@ -31,6 +31,8 @@ func _test_character_round_trip() -> void:
 	_check(fresh.health == 20 and fresh.max_health == 20, "Each Health rank should add 10 current and maximum health")
 	var legacy_save := CharacterState.from_dict({"id": "legacy_health", "display_name": "Legacy Character"})
 	_check(legacy_save.health == 10 and legacy_save.max_health == 10, "Saves without health fields should use the 10-point base")
+	var ranked_legacy_save := CharacterState.from_dict({"id": "ranked_legacy", "display_name": "Ranked Legacy", "skills": {"health": 2}})
+	_check(ranked_legacy_save.health == 30 and ranked_legacy_save.max_health == 30, "Legacy saves without HP fields should retain the Health ranks above the new base")
 	var original := CharacterState.new("npc_garrick_holt", "Garrick Holt", Vector2i(2, -1))
 	original.health = 73
 	original.time_points = 87.5

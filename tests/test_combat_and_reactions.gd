@@ -272,6 +272,8 @@ func _test_combat_resolution() -> void:
 	var sim := WorldSimulation.new()
 	var sim_attacker := CharacterState.new("sim_hero", "Hero", Vector2i.ZERO)
 	var sim_target := CharacterState.new("sim_guard", "Guard", Vector2i(1, 0))
+	sim_target.health = 100
+	sim_target.max_health = 100
 	sim_attacker.to_hit_melee = 100.0
 	sim_attacker.base_damage = 12
 	sim_attacker.time_points = 50.0
@@ -433,6 +435,8 @@ func _test_attack_waits_for_parry_resolution() -> void:
 	sim.map_data.add_cell(Vector2i(1, 0))
 	var attacker := CharacterState.new("attacker", "Attacker", Vector2i.ZERO)
 	var defender := CharacterState.new("defender", "Defender", Vector2i(1, 0))
+	attacker.health = 100
+	attacker.max_health = 100
 	attacker.to_hit_melee = 100.0
 	attacker.base_damage = 20
 	attacker.time_points = 30.0
@@ -468,6 +472,10 @@ func _test_feint_uses_parry_reaction_without_attacking() -> void:
 	sim.map_data.add_cell(Vector2i(1, 0))
 	var attacker := CharacterState.new("feinter", "Feinter", Vector2i.ZERO)
 	var defender := CharacterState.new("feint_defender", "Feint Defender", Vector2i(1, 0))
+	attacker.health = 100
+	attacker.max_health = 100
+	defender.health = 100
+	defender.max_health = 100
 	attacker.side = "player"
 	attacker.time_points = 10.0
 	attacker.equipment["weapon"] = "sword"
@@ -501,6 +509,8 @@ func _test_protector_ally_parry() -> void:
 	var attacker := CharacterState.new("attacker", "Attacker", Vector2i.ZERO)
 	var target := CharacterState.new("target", "Target", Vector2i(1, 0))
 	var protector := CharacterState.new("protector", "Protector", Vector2i(0, 1))
+	target.health = 100
+	target.max_health = 100
 	attacker.to_hit_melee = 100.0
 	attacker.base_damage = 20
 	attacker.time_points = 30.0
@@ -538,6 +548,8 @@ func _test_shield_other_reduces_one_attack() -> void:
 	var attacker := CharacterState.new("attacker", "Attacker", Vector2i.ZERO)
 	var target := CharacterState.new("target", "Target", Vector2i(1, 0))
 	var protector := CharacterState.new("shield_ally", "Shield Ally", Vector2i(0, 1))
+	target.health = 100
+	target.max_health = 100
 	attacker.to_hit_melee = 100.0
 	attacker.base_damage = 20
 	attacker.time_points = 30.0
@@ -892,13 +904,13 @@ func _test_character_skill_progression_and_wren_build() -> void:
 	var regeneration := SkillProgression.purchase(character, "health_regen")
 	_check(bool(first_health.get("ok", false)) and bool(second_health.get("ok", false)), "Health ranks should be purchased through the endurance skill-point pool")
 	_check(bool(regeneration.get("ok", false)), "Health regeneration should be purchased through the endurance skill-point pool")
-	_check(character.max_health == 120 and character.health == 120, "Purchased Health skill ranks should increase current and maximum HP by ten per rank")
+	_check(character.max_health == 30 and character.health == 30, "Two purchased Health ranks should raise the 10 HP base to 30")
 	_check(is_equal_approx(character.health_regeneration_per_time_point(), 0.2), "Health regeneration should add 0.1 HP per time point per rank")
 	character.sync_skill_effects()
-	_check(character.max_health == 120 and character.health == 120, "Reapplying skill effects must not stack Health ranks twice")
+	_check(character.max_health == 30 and character.health == 30, "Reapplying skill effects must not stack Health ranks twice")
 	var restored := CharacterState.from_dict(character.to_dict())
 	restored.sync_skill_effects()
-	_check(restored.max_health == 120 and restored.health == 120, "Save/load must preserve applied Health ranks without applying them twice")
+	_check(restored.max_health == 30 and restored.health == 30, "Save/load must preserve applied Health ranks without applying them twice")
 	_check(is_equal_approx(restored.health_regeneration_per_time_point(), 0.2), "Save/load must preserve health regeneration ranks")
 
 	var profile_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
@@ -943,7 +955,7 @@ func _test_character_skill_progression_and_wren_build() -> void:
 	_check(String(wren.equipment.get("armour", "")) == "light_armor", "Wren should start in light armour so her Rogue skill budget can fund her authored bow build")
 	_check(int(wren.skills.get("light_armor_training", 0)) == 1, "Wren should purchase the training required for her equipped light armour")
 	_check(int(wren.skills.get("medium_armor_training", 0)) == 0, "Wren should not spend her wildcard point on medium armour training")
-	_check(wren.max_health >= 110, "Wren's Health skill should raise her maximum HP above the baseline")
+	_check(wren.max_health >= 30, "Wren's Health ranks should raise her maximum HP above the 10 HP baseline")
 	_check(String(wren.equipment.get("weapon", "")) == "hunting_bow", "Wren should start with her hunting bow equipped")
 	var has_reserve_sword := false
 	var shield_instance_id := ""

@@ -606,6 +606,7 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	assert(not bool(SkillCatalog.get_skill("lich_grave_chill").get("requires_runtime_port", true)))
 	assert(not bool(SkillCatalog.get_skill("lich_withering_touch").get("requires_runtime_port", true)))
 	player.health = 80
+	player.max_health = 100
 	var target := CharacterState.new("lich_skill_target", "Target", Vector2i(3, 0))
 	target.max_health = 100
 	target.health = 100
@@ -774,6 +775,7 @@ func _test_lich_companion_fallout() -> void:
 		"The source departure lines and Wren's vampire transformation are emitted as campaign events.")
 
 	wren.health = 50
+	wren.max_health = 100
 	var target := CharacterState.new("vampire_drain_target", "Target", Vector2i(4, 0))
 	var events := StatusEffectRules.apply_on_hit(
 		wren, target, {"is_ranged": false, "has_weapon": true}, 5, RandomNumberGenerator.new()
@@ -1007,6 +1009,8 @@ func _test_oskar_wager_and_tavern_brawl_source_flow() -> void:
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
 	var oskar := CharacterState.new("oskar_vinn", "Oskar Vinn", Vector2i(1, 0))
+	oskar.health = 100
+	oskar.max_health = 100
 	simulation.register_character(oskar)
 	var garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(11, 10))
 	simulation.register_character(garrick)

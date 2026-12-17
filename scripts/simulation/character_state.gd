@@ -555,8 +555,11 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	state.ironman_mode = bool(data.get("ironman_mode", false))
 	state.gender_presentation = String(data.get("gender_presentation", "Masculine"))
 	state.pronouns = String(data.get("pronouns", "they/them"))
-	state.health = int(data.get("health", 10))
-	state.max_health = int(data.get("max_health", 10))
+	var saved_skills: Dictionary = data.get("skills", {}).duplicate(true)
+	var health_rank_for_default := maxi(0, int(saved_skills.get("health", 0)))
+	var default_health := 10 + health_rank_for_default * 10
+	state.health = int(data.get("health", default_health))
+	state.max_health = int(data.get("max_health", default_health))
 	state.side = String(data.get("side", "neutral"))
 	state.base_damage = int(data.get("base_damage", 1))
 	state.to_hit_melee = float(data.get("to_hit_melee", 0.0))
