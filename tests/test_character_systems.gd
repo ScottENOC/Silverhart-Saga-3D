@@ -377,6 +377,11 @@ func _test_campaign_character_factory() -> void:
 	_check(aldric.level == 2 and aldric.class_levels.size() > 0, "Factory should preserve authored companion class progression")
 	_check(aldric.npc_authored_progression and aldric.skill_progression_initialized, "Factory should initialise authored companion skill progression")
 
+	var civilian_profile := {"race":"human","role":"villager"}
+	var civilian := CampaignCharacterFactory.create_npc_state("test_level_zero_villager", "Test Villager", Vector2i.ZERO, civilian_profile, loadouts)
+	_check(civilian.race == "human" and civilian.level == 0, "Ordinary civilian NPCs should retain their race and use level zero")
+	_check(civilian.max_health == 10 and civilian.health == 10 and civilian.skill_progression_initialized, "Level-zero civilians should use the shared 10 HP baseline without class skill points")
+
 
 func _test_race_class_character_creation() -> void:
 	var profile := {"name":"Aldara","race":"human","character_class":"fighter","game_mode":"campaign","campaign_id":"2","difficulty_mode":"normal","gender_presentation":"Feminine","pronouns":"she/her"}

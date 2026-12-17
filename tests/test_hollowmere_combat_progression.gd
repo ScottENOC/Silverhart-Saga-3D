@@ -16,6 +16,7 @@ func _initialize() -> void:
 		profiles[String(profile.get("game_id", ""))] = profile
 	var loadouts := FACTORY.load_starting_loadouts()
 	var simulation := SIMULATION.new()
+	root.add_child(simulation)
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	simulation.player_character_id = "player"
@@ -59,7 +60,7 @@ func _initialize() -> void:
 	for character_id in combatant_ids:
 		var state := simulation.get_character(character_id)
 		var snapshot: Dictionary = before[character_id]
-		if state.health != int(snapshot.health) or state.max_health != int(snapshot.max_health) or state.skills != snapshot.skills:
+		if state.health != int(snapshot["health"]) or state.max_health != int(snapshot["max_health"]) or state.skills != snapshot["skills"]:
 			push_error("Encounter start overwrote %s's progression-derived health or skills." % character_id)
 			quit(1)
 			return
