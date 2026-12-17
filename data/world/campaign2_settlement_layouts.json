@@ -40,7 +40,7 @@
           }
         },
         {
-          "id": "millbrook-home-1",
+          "id": "millbrook_home_1",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
@@ -63,7 +63,7 @@
           "source": "Hex-crpg/millbrookExpansion.js: requested cottage centre offset (-10,-8); Silverhart-authored static dwelling"
         },
         {
-          "id": "millbrook-home-3",
+          "id": "millbrook_home_3",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
@@ -86,7 +86,7 @@
           "source": "Hex-crpg/millbrookExpansion.js: requested cottage centre offset (6,-9); Silverhart-authored static dwelling"
         },
         {
-          "id": "millbrook-home-5",
+          "id": "millbrook_home_5",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
@@ -109,7 +109,7 @@
           "source": "Hex-crpg/millbrookExpansion.js: requested cottage centre offset (13,6); Silverhart-authored static dwelling"
         },
         {
-          "id": "millbrook-home-6",
+          "id": "millbrook_home_6",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
@@ -132,7 +132,7 @@
           "source": "Hex-crpg/millbrookExpansion.js: requested cottage centre offset (8,13); Silverhart-authored static dwelling"
         },
         {
-          "id": "millbrook-home-8",
+          "id": "millbrook_home_8",
           "kind": "house",
           "style": "timber_cottage",
           "center": {
