@@ -6,7 +6,7 @@ const EmbraceBody := preload("res://scripts/interaction_anim/embrace_body.gd")
 const Modifier := preload("res://scripts/combat_anim/duel_modifier.gd")
 const INTERACTIONS := {"kiss": preload("res://scripts/interaction_anim/kiss_interaction.gd")}
 const OWNER := &"paired_interaction"
-var planner: RefCounted
+var planner: Variant
 var elapsed := 0.0
 var playing := false
 var _sides: Dictionary = {}
@@ -61,10 +61,10 @@ func _prepare(actor: Node3D) -> Dictionary:
 	var skeletons: Array = (ara.get("model_root") as Node).find_children("*", "Skeleton3D", true, false)
 	if skeletons.is_empty():
 		return {}
-	var body: RefCounted = EmbraceBody.new()
+	var body: Variant = EmbraceBody.new()
 	if not body.setup_embrace(actor, skeletons[0]):
 		return {}
-	var modifier: SkeletonModifier3D = skeletons[0].get_node_or_null("InteractionModifier")
+	var modifier: Variant = skeletons[0].get_node_or_null("InteractionModifier")
 	if modifier == null:
 		modifier = Modifier.new()
 		modifier.name = "InteractionModifier"
