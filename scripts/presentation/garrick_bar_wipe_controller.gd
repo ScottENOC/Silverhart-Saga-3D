@@ -6,7 +6,7 @@ extends Node
 
 const STATION_TOLERANCE_M := 0.24
 const BAR_STATION_FACING_Y := 0.0
-const WIPE_PERIOD_S := 3.2
+const WIPE_PERIOD_S := 6.4
 const POSE_DIRECTOR_SCRIPT := preload("res://scripts/posing/pose_director.gd")
 const CHOREOGRAPHY_DIRECTOR_SCRIPT := preload("res://scripts/posing/choreography_director.gd")
 
@@ -52,6 +52,11 @@ func _process(delta: float) -> void:
 		if choreography == null or pose_director == null or wipe_target == null:
 			return
 
+	# Keep the posing modifiers after the animation retargeter. Other presentation
+	# systems can add SkeletonModifier3D children after setup; without reasserting
+	# the chain, one of those modifiers can overwrite the reach pose on alternating frames.
+	if pose_director != null and is_instance_valid(pose_director):
+		pose_director.ensure_chain()
 	var should_wipe := _is_at_station() and not _is_interrupted()
 	if should_wipe:
 		if not _was_active:
@@ -79,7 +84,18 @@ func _try_setup_choreography() -> void:
 	pose_director = POSE_DIRECTOR_SCRIPT.new()
 	pose_director.name = "GarrickPoseDirector"
 	_ara_actor.add_child(pose_director)
-	var capabilities: Dictionary = pose_director.setup(skeleton, {"id": "garrick_holt"})
+	var capabilities: Dictionary = pose_director.setup(skeleton, {
+		"id": "garrick_holt",
+		"reach": {
+			"goal_speed_m_s": 0.6,
+			"blend_seconds": 0.8,
+			"planner": {
+				"max_bone_turn_deg": 12.0,
+				"track_deg": 20.0,
+				"max_dir_turn_deg": 12.0
+			}
+		}
+	})
 	if not bool(capabilities.get("reach_right", false)):
 		push_warning("Garrick bar wipe: the shared PoseDirector has no usable right-arm reach.")
 		pose_director.queue_free()
@@ -89,7 +105,11 @@ func _try_setup_choreography() -> void:
 	choreography = CHOREOGRAPHY_DIRECTOR_SCRIPT.new()
 	choreography.name = "GarrickChoreographyDirector"
 	add_child(choreography)
+	# Registration may add presentation helpers. Reassert the modifier chain after
+	# all actor setup so animation retargeting always precedes procedural reach.
+	pose_director.ensure_chain()
 	var registered: Dictionary = choreography.register_actor("garrick_holt", _actor_root, pose_director, _ara_actor)
+	pose_director.ensure_chain()
 	choreography.action_failed.connect(_on_choreography_action_failed)
 	if not bool(registered.get("ok", false)):
 		push_warning("Garrick bar wipe: could not register the actor: %s" % String(registered.get("reason", "unknown error")))
@@ -119,8 +139,7 @@ func _start_wipe() -> bool:
 				"at": 0.0,
 				"do": "reach",
 				"side": "right",
-				"target": wipe_target,
-				"hand_dir": Vector3.DOWN
+				"target": wipe_target
 			}
 		]
 	}
@@ -146,9 +165,16 @@ func _start_wipe() -> bool:
 	return true
 
 
+static func wipe_phase(elapsed_s: float) -> float:
+	# A complete out-and-back cycle starts and ends at the same bar edge.
+	# Zero velocity at both ends avoids a target snap when the choreography repeats.
+	var cycle_time := fposmod(maxf(0.0, elapsed_s), WIPE_PERIOD_S)
+	return 0.5 - 0.5 * cos(TAU * cycle_time / WIPE_PERIOD_S)
+
+
 func _update_wipe_target(delta: float) -> void:
 	_wipe_elapsed_s += maxf(0.0, delta)
-	var phase := 0.5 + 0.5 * sin(TAU * _wipe_elapsed_s / WIPE_PERIOD_S)
+	var phase := wipe_phase(_wipe_elapsed_s)
 	wipe_target.global_position = _wipe_start_world.lerp(_wipe_end_world, phase)
 
 

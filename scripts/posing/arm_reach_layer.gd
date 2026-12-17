@@ -229,6 +229,7 @@ func _drive_arm(side: StringName, goal: Dictionary, blend: float, delta: float) 
 	var solved: Dictionary = _planner.plan(rig, tip_model, goal["plan_state"], goal["touch"], options, fixed_dir)
 	goal["plan_state"] = solved["plan_state"]
 	var info := solved.duplicate(true)
+	info["geometric_clamped"] = clamped
 	info["planner_clamped"] = bool(solved.get("clamped", false))
 	info["clamped"] = clamped or bool(solved.get("clamped", false))
 	info["shortfall_m"] = requested_model.distance_to(solved["tip"]) if bool(solved["valid"]) else requested_model.distance_to(tip_model)
