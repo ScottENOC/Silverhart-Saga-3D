@@ -57,7 +57,7 @@ func _run() -> void:
 			var tip: Vector3 = skx.get_bone_global_pose(skx.find_bone("RightHandIndex4")).origin
 			var hl: Vector3 = skx.get_bone_global_pose(skx.find_bone("LeftHand")).origin
 			var tl: Vector3 = skx.get_bone_global_pose(skx.find_bone("LeftHandIndex4")).origin
-			rec[pair[0]] = [h.distance_to(tip), hl.distance_to(tl)])
+			rec[pair[0]] = [h.distance_to(tip), hl.distance_to(tl)]
 	for pair in [["RightHand", Color.RED], ["RightHandIndex4", Color.GREEN], ["RightHandThumb4", Color.YELLOW], ["LeftHand", Color.BLUE]]:
 		var skm: Skeleton3D = a.get_node("CharacterModel")._find_skeleton(a.get_node("CharacterModel").model_root)
 		var at := BoneAttachment3D.new()
