@@ -153,13 +153,6 @@ func _collect_placements(terrain_data: Campaign2WorldTerrainData) -> void:
 		var origin := _read_axial(entry.get("origin", Vector2i.ZERO))
 		var authored_placements: Dictionary = definition.get("placements", {})
 		var actors_value: Variant = authored_placements.get("characters", [])
-		# Older authored settlement layouts store named actors in `npcs` rather
-		# than `placements.characters`. Treat that as a source adapter fallback so
-		# the same logical residents are registered before their chunk is shown.
-		if actors_value is Array and (actors_value as Array).is_empty():
-			var legacy_actors: Variant = definition.get("npcs", [])
-			if legacy_actors is Array:
-				actors_value = legacy_actors
 		if not actors_value is Array:
 			validation_errors.append("Settlement %s has a non-array NPC placement list." % settlement_id)
 			continue
