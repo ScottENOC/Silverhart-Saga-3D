@@ -135,6 +135,14 @@ func _run() -> void:
 	malformed_buildings_snapshot["buildings"] = {"doors": {"restore_test_door": "invalid"}}
 	var malformed_buildings_result: Dictionary = RESTORER.restore(simulation, malformed_buildings_snapshot)
 	_check(not bool(malformed_buildings_result.get("ok", false)), "Malformed building door state must be rejected before it can replace live door state.")
+	var overlapping_dynamic_snapshot := snapshot.duplicate(true)
+	var overlapping_dynamic := CharacterState.new("overlapping_dynamic_npc", "Overlapping Traveller", Vector2i(0, 1))
+	overlapping_dynamic.side = "neutral"
+	overlapping_dynamic_snapshot["dynamic_campaign_characters"]["overlapping_dynamic_npc"] = overlapping_dynamic.to_dict()
+	var overlapping_dynamic_result: Dictionary = RESTORER.restore(simulation, overlapping_dynamic_snapshot)
+	_check(not bool(overlapping_dynamic_result.get("ok", false)), "Dynamic character placement that overlaps an existing character must be rejected during preflight.")
+	_check(simulation.get_character("player").display_name == "Original Hero" and simulation.clock.world_seconds == 0.0, "Rejected dynamic character placement must not mutate live character or clock state.")
+
 	var malformed_stock_snapshot := snapshot.duplicate(true)
 	malformed_stock_snapshot["clothing_sold_stock"] = {"merchant:refresh:garment:0": false}
 	var malformed_stock_result: Dictionary = RESTORER.restore(simulation, malformed_stock_snapshot)
