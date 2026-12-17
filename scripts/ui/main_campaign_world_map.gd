@@ -156,7 +156,7 @@ func _on_map_location_selected(location_id: String) -> void:
 	for location in strategic_map.call("get_location_entries"):
 		if not location is Dictionary or String(location.get("id", "")) != location_id:
 			continue
-		location_details.text = "%s\\n\\nRegion: %s\\nType: %s\\nStatus: %s\\n\\nThis is a map reference only. Travel happens through the continuous playable world." % [
+		location_details.text = "%s\n\nRegion: %s\nType: %s\nStatus: %s\n\nThis is a map reference only. Travel happens through the continuous playable world." % [
 			String(location.get("name", location_id)),
 			String(location.get("region", "Uncharted")).replace("_", " ").capitalize(),
 			String(location.get("kind", "place")).replace("_", " ").capitalize(),
@@ -197,9 +197,11 @@ func _focus_player_location() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not event is InputEventKey:
+	if not event is InputEventKey:
 		return
 	var key_event := event as InputEventKey
-	if key_event.pressed and not key_event.echo and key_event.keycode in [KEY_ESCAPE, KEY_M]:
+	if not key_event.pressed or key_event.echo:
+		return
+	if (visible and key_event.keycode in [KEY_ESCAPE, KEY_M]) or (not visible and key_event.keycode == KEY_M):
 		toggle_panel()
 		get_viewport().set_input_as_handled()
