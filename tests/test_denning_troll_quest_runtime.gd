@@ -6,6 +6,7 @@ const MAIN_CAMPAIGN_WORLD_HOST = preload("res://scripts/world/campaign2_regional
 const TROLL_RUNTIME = preload("res://scripts/world/campaign2_denning_troll_runtime.gd")
 const TROLL_QUEST = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
 const LOCAL_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_tests")
@@ -24,9 +25,12 @@ func _test_main_campaign_host_owns_troll_runtime() -> void:
 	var terrain := TERRAIN_DATA.new() as Campaign2WorldTerrainData
 	var simulation := WorldSimulation.new()
 	simulation.player_character_id = "player"
+	simulation.world_cell_loader.terrain_data = terrain
 	var player := CharacterState.new("player", "Player", Vector2i(437, 21))
 	player.side = "player"
 	simulation.register_character(player)
+	var population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(simulation)
+	assert(bool(population.get("ok", false)), "The main-campaign host fixture must use canonical world population before chunk presentation: %s" % population)
 	var host := MAIN_CAMPAIGN_WORLD_HOST.new() as Campaign2RegionalWorldRuntimeHost
 	var configured: Dictionary = host.configure(simulation, terrain, "player")
 	assert(bool(configured.get("ok", false)), "The actual main-campaign regional host must configure.")
@@ -56,6 +60,8 @@ func _make_runtime() -> Dictionary:
 	player.gold = 0
 	player.experience = 0
 	simulation.register_character(player)
+	var population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(simulation)
+	assert(bool(population.get("ok", false)), "The Denning Troll runtime fixture must use canonical world population before chunk presentation: %s" % population)
 	var stream := WORLD_STREAM.new() as Campaign2RegionalWorldStream
 	stream.terrain_data = terrain
 	stream.ecology_simulation = simulation
