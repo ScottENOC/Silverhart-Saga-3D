@@ -10,6 +10,10 @@ func setup_embrace(actor_root: Node3D, p_skeleton: Skeleton3D) -> bool:
 	if not setup(actor_root, p_skeleton):
 		return false
 	for side in ["Left", "Right"]:
+		for required_bone in [side + "HandIndex1", side + "HandMiddle1", side + "HandPinky1", side + "HandThumb4"]:
+			if p_skeleton.find_bone(required_bone) < 0:
+				push_warning("EmbraceBody: rig is missing contact bone " + required_bone)
+				return false
 		var hand := p_skeleton.find_bone(side + "Hand")
 		if hand < 0:
 			return false
