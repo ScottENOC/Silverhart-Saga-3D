@@ -29,7 +29,7 @@ func play(kind: String, initiator: Node3D, partner: Node3D) -> bool:
 	var acquired: Array = []
 	for who in ["a", "b"]:
 		var actor: Node3D = specs[who].node
-		var lease: Dictionary = actor.acquire_choreography_motion(OWNER)
+		var lease: Dictionary = actor.call("acquire_choreography_motion", OWNER)
 		if not bool(lease.get("ok", false)):
 			for held in acquired:
 				specs[held].node.release_choreography_motion(OWNER)
@@ -110,7 +110,7 @@ func apply(time: float) -> void:
 		var frame: Dictionary = planner.sample(who, time)
 		var actor: Node3D = _sides[who].node
 		var scale := actor.global_transform.basis.get_scale()
-		actor.set_choreography_root_transform(OWNER, Transform3D(Basis(Vector3.UP, frame.root_yaw).scaled(scale), frame.root_pos))
+		actor.call("set_choreography_root_transform", OWNER, Transform3D(Basis(Vector3.UP, frame.root_yaw).scaled(scale), frame.root_pos))
 		frames[who] = frame
 	var anchors := {}
 	for who in ["a", "b"]:
