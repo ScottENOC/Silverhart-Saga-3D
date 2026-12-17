@@ -3952,6 +3952,21 @@ func _check_denning_troll_proximity(player_hex: Vector2i) -> void:
 	)
 
 
+## Read-only bridge for the world-owned combat animation service.
+func get_combat_animation_actor_registry() -> Dictionary:
+	return actor_by_id
+
+
+## Keep turn pacing in the existing encounter controller; animation itself is world-owned.
+func hold_combat_action_pause(seconds: float) -> void:
+	if combat_controller == null or seconds <= 0.0:
+		return
+	combat_controller.ai_action_pause_until_msec = maxi(
+		combat_controller.ai_action_pause_until_msec,
+		Time.get_ticks_msec() + int(seconds * 1000.0) + 200
+	)
+
+
 func _on_combat_action_resolved(result: Dictionary) -> void:
 	if combat_hud == null or result.is_empty():
 		return
