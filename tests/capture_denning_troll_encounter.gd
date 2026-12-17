@@ -68,7 +68,8 @@ func _run_capture() -> void:
 		"player_profile": profile,
 		"world_flags": {
 			"ambient_security": 50,
-			"shakedown_started": true,
+			"shakedown_started": false,
+			# The capture represents a campaign after the opening shakedown is resolved.
 			"shakedown_resolved": true,
 			"abandoned_house_journal_read": false,
 			"elder_locket_collected": false,
