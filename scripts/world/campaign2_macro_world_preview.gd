@@ -343,16 +343,12 @@ func _build_locations() -> void:
 		_add_location_marker(location, map_position, index)
 
 func _local_hex_to_map_position(local_q: int, local_r: int) -> Vector3:
-	var origin_cell := MAP_DATA.hollowmere_origin_cell()
-	var origin_hex := MAP_DATA.hollowmere_local_reference()
-	var scale := float(MAP_DATA.local_hexes_per_strategic_cell())
-	var map_column := float(origin_cell.x) + float(local_q - origin_hex.x) / scale
-	var map_row := float(origin_cell.y) + float(local_r - origin_hex.y) / scale
-	var nearest_column := roundi(map_column)
-	var nearest_row := roundi(map_row)
+	var strategic_position := MAP_DATA.strategic_position_from_local_hex(Vector2i(local_q, local_r))
+	var nearest_column := roundi(strategic_position.x)
+	var nearest_row := roundi(strategic_position.y)
 	var base := _cell_position(nearest_column, nearest_row)
-	var column_offset := map_column - float(nearest_column)
-	var row_offset := map_row - float(nearest_row)
+	var column_offset := strategic_position.x - float(nearest_column)
+	var row_offset := strategic_position.y - float(nearest_row)
 	return Vector3(
 		base.x + column_offset * HEX_X_STEP,
 		0.0,
@@ -435,7 +431,7 @@ func _build_interface() -> void:
 	title.add_theme_color_override("font_color", Color("#f0dfbd"))
 	title_stack.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "STRATEGIC WORLD MAP  •  YOUR LOCATION  •  DISCOVERED PLACES" if campaign_map_panel_mode else "CAMPAIGN 2  •  3D STRATEGIC WORLD  •  SOURCE-DERIVED PLACEMENT"
+	subtitle.text = "STRATEGIC WORLD MAP  •  YOUR LOCATION  •  PLACES" if campaign_map_panel_mode else "CAMPAIGN 2  •  3D STRATEGIC WORLD  •  SOURCE-DERIVED PLACEMENT"
 	subtitle.add_theme_font_size_override("font_size", 12)
 	subtitle.add_theme_color_override("font_color", Color("#b7c4c9"))
 	title_stack.add_child(subtitle)
