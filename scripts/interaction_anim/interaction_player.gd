@@ -41,7 +41,8 @@ func play(kind: String, initiator: Node3D, partner: Node3D) -> bool:
 	for who in ["a", "b"]:
 		var spec: Dictionary = _sides[who]
 		var actor: Node3D = spec.node
-		spec.ara.start_interaction_animation(["idle"], 0.15)
+		var idle_tokens: Array[String] = ["idle"]
+		spec.ara.start_interaction_animation(idle_tokens, 0.15)
 		spec.home = actor.global_transform
 		spec.stowed = _stow_held_items(spec.body.skeleton)
 		var forward := -actor.global_transform.basis.orthonormalized().z
