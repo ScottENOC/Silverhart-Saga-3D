@@ -22,8 +22,8 @@ func plan(a: Dictionary, b: Dictionary) -> void:
 	for who in ["a", "b"]:
 		var side: Dictionary = _sides[who]
 		side.face = atan2(-side.dir.x, -side.dir.z)
-	var height_a: float = a.body.anchors.lips.rest.y
-	var height_b: float = b.body.anchors.lips.rest.y
+	var height_a: float = a.body.anchors.lips.rest.y * a.body.root_size
+	var height_b: float = b.body.anchors.lips.rest.y * b.body.root_size
 	shorter = "a" if height_a <= height_b else "b"
 	var taller := "b" if shorter == "a" else "a"
 	for who in ["a", "b"]:
