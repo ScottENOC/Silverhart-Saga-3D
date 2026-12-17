@@ -4,7 +4,7 @@ extends RefCounted
 ## Ara coordinates are decimetres. Corrections are local and bounded.
 
 const CELL_SIZE := 0.18
-const MAX_CORRECTION := 0.06
+const MAX_CORRECTION := 0.4
 const MAX_NEIGHBOUR_CELLS := 1
 
 
