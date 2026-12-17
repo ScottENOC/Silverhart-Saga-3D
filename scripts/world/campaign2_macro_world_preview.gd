@@ -26,6 +26,7 @@ var campaign_simulation: WorldSimulation
 var player_marker: Node3D
 
 signal close_requested
+signal location_selected(location_id: String)
 
 func configure_campaign_map(source_simulation: WorldSimulation) -> void:
 	campaign_map_panel_mode = true
@@ -512,6 +513,25 @@ func _reset_camera() -> void:
 	camera_distance = 37.0
 	_update_camera()
 
+func _select_location_at_screen_position(screen_position: Vector2) -> bool:
+	if camera == null:
+		return false
+	var nearest_id := ""
+	var nearest_distance := 28.0
+	for location_id in location_positions:
+		var world_position: Vector3 = location_positions[location_id] + Vector3(0.0, 1.8, 0.0)
+		if camera.is_position_behind(world_position):
+			continue
+		var screen_point := camera.unproject_position(world_position)
+		var distance := screen_point.distance_to(screen_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_id = String(location_id)
+	if nearest_id.is_empty():
+		return false
+	location_selected.emit(nearest_id)
+	return true
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key := event as InputEventKey
@@ -532,7 +552,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
-			rotating = button.pressed
+			if button.pressed and campaign_map_panel_mode and _select_location_at_screen_position(button.position):
+				get_viewport().set_input_as_handled()
+			else:
+				rotating = button.pressed
 		elif button.button_index == MOUSE_BUTTON_RIGHT:
 			panning = button.pressed
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
