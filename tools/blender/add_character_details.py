@@ -396,11 +396,13 @@ def add_nipple_barbell(socket, material):
     print(f"BAKED_PIERCING {socket.name} horizontal barbell embedded_80_percent")
 
 def find_ear_lobe_surface(skin, side):
-    """Find the lateral ear surface from the evaluated body mesh.
+    """Find the lateral ear surface from the evaluated head skin.
 
-    Ara's exported earring socket nodes are not reliable for this profile.
-    Cast inward from outside the head at the ear-lobe height, using the actual
-    evaluated skin surface rather than guessed body-bounds offsets.
+    Whole-body bounds include the arms, so they are unsuitable for choosing
+    an ear ray origin. Restrict the search bounds to the upper head region and
+    sample a small grid of lateral rays. The best outward-facing hit nearest
+    the expected lower-ear height is used; no guessed world-space earring
+    displacement is applied.
     """
     depsgraph = bpy.context.evaluated_depsgraph_get()
     evaluated = skin.evaluated_get(depsgraph)
@@ -412,26 +414,55 @@ def find_ear_lobe_surface(skin, side):
     if not faces:
         raise RuntimeError("Cannot locate Mirabel earrings: evaluated skin has no faces")
     tree = BVHTree.FromPolygons(vertices, faces, all_triangles=False)
-    lo, hi = world_bounds(skin)
-    size = hi - lo
-    centre = (lo + hi) * 0.5
-    # Imported Ara scenes are Z-up. The ear lobe sits near the lower ear,
-    # lateral to the head, slightly toward the face from the head midline.
-    origin = Vector((
-        lo.x - 0.25 if side < 0 else hi.x + 0.25,
-        centre.y - size.y * 0.045,
-        lo.z + size.z * 0.855,
-    ))
+
+    body_lo, body_hi = world_bounds(skin)
+    body_height = body_hi.z - body_lo.z
+    # Use only upper-head vertices. Full-body lateral bounds are dominated by
+    # the arms and previously placed the ray origin well outside the head.
+    head_vertices = [
+        vertex for vertex in vertices
+        if body_lo.z + body_height * 0.76 <= vertex.z <= body_lo.z + body_height * 0.96
+    ]
+    if len(head_vertices) < 100:
+        raise RuntimeError("Cannot locate Mirabel earrings: too few upper-head skin vertices")
+    head_lo = Vector(tuple(min(v[i] for v in head_vertices) for i in range(3)))
+    head_hi = Vector(tuple(max(v[i] for v in head_vertices) for i in range(3)))
+    head_size = head_hi - head_lo
+    if min(head_size.x, head_size.y, head_size.z) <= 1e-5:
+        raise RuntimeError(f"Invalid Mirabel upper-head bounds: {tuple(head_size)}")
+
+    # Ear lobes sit in the lower portion of the upper-head region. Sample
+    # several depths/heights because Ara head proportions vary between builds.
+    target_z = body_lo.z + body_height * 0.855
+    y_fractions = (0.30, 0.42, 0.54, 0.66, 0.78)
+    z_fractions = (0.80, 0.83, 0.855, 0.88, 0.91)
+    ray_start_x = head_lo.x - 0.08 if side < 0 else head_hi.x + 0.08
     direction = Vector((1.0, 0.0, 0.0)) if side < 0 else Vector((-1.0, 0.0, 0.0))
-    location, normal, face_index, distance = tree.ray_cast(origin, direction, 5.0)
-    if location is None or normal is None or face_index is None:
+    candidates = []
+    for y_fraction in y_fractions:
+        y = head_lo.y + head_size.y * y_fraction
+        for z_fraction in z_fractions:
+            z = body_lo.z + body_height * z_fraction
+            origin = Vector((ray_start_x, y, z))
+            location, normal, face_index, distance = tree.ray_cast(origin, direction, 5.0)
+            if location is None or normal is None or face_index is None:
+                continue
+            normal = normal.normalized()
+            # Discard front/back-facing hits: an earring must attach to the
+            # lateral skin surface, not a cheek or rear-facing triangle.
+            if normal.x * side < 0.20:
+                continue
+            score = abs(location.z - target_z) * 2.0 + abs(location.y - (head_lo.y + head_hi.y) * 0.5) * 0.35
+            candidates.append((score, location, normal, origin, distance))
+
+    if not candidates:
         raise RuntimeError(
             f"Cannot locate {'left' if side < 0 else 'right'} ear-lobe surface "
-            f"from ray origin={tuple(round(v, 4) for v in origin)}"
+            f"within upper-head bounds x=({head_lo.x:.4f},{head_hi.x:.4f}) "
+            f"y=({head_lo.y:.4f},{head_hi.y:.4f})"
         )
-    normal = normal.normalized()
-    if normal.x * side < 0:
-        normal.negate()
+    _, location, normal, origin, distance = min(candidates, key=lambda item: item[0])
+
     # Build a stable socket frame: local Z faces outward from the ear and
     # local Y points down, so the hoop hangs vertically instead of inheriting
     # the malformed exported socket's rotation.
