@@ -127,6 +127,7 @@ func _create_strategic_map() -> void:
 	strategic_map.call("configure_campaign_map", campaign_simulation)
 	map_viewport.add_child(strategic_map)
 	strategic_map.close_requested.connect(toggle_panel)
+	strategic_map.location_selected.connect(_on_map_location_selected)
 	for location in strategic_map.call("get_location_entries"):
 		if not location is Dictionary:
 			continue
@@ -140,13 +141,22 @@ func _create_strategic_map() -> void:
 
 
 func _on_location_selected(index: int) -> void:
-	if strategic_map == null or location_selector == null or index < 0 or index >= location_selector.item_count:
+	if location_selector == null or index < 0 or index >= location_selector.item_count:
 		return
-	var location_id := String(location_selector.get_item_metadata(index))
+	_on_map_location_selected(String(location_selector.get_item_metadata(index)))
+
+
+func _on_map_location_selected(location_id: String) -> void:
+	if strategic_map == null or location_selector == null:
+		return
+	for index in range(location_selector.item_count):
+		if String(location_selector.get_item_metadata(index)) == location_id:
+			location_selector.select(index)
+			break
 	for location in strategic_map.call("get_location_entries"):
 		if not location is Dictionary or String(location.get("id", "")) != location_id:
 			continue
-		location_details.text = "%s\n\nRegion: %s\nType: %s\nStatus: %s\n\nThis is a map reference only. Travel happens through the continuous playable world." % [
+		location_details.text = "%s\\n\\nRegion: %s\\nType: %s\\nStatus: %s\\n\\nThis is a map reference only. Travel happens through the continuous playable world." % [
 			String(location.get("name", location_id)),
 			String(location.get("region", "Uncharted")).replace("_", " ").capitalize(),
 			String(location.get("kind", "place")).replace("_", " ").capitalize(),
