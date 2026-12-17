@@ -24,6 +24,13 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 		_failures += 1
 		push_error(message)
 func _test_character_round_trip() -> void:
+	var fresh := CharacterState.new("fresh_health", "Fresh Character")
+	_check(fresh.health == 10 and fresh.max_health == 10, "New characters should start with 10 base health")
+	fresh.skills["health"] = 1
+	fresh.sync_skill_effects()
+	_check(fresh.health == 20 and fresh.max_health == 20, "Each Health rank should add 10 current and maximum health")
+	var legacy_save := CharacterState.from_dict({"id": "legacy_health", "display_name": "Legacy Character"})
+	_check(legacy_save.health == 10 and legacy_save.max_health == 10, "Saves without health fields should use the 10-point base")
 	var original := CharacterState.new("npc_garrick_holt", "Garrick Holt", Vector2i(2, -1))
 	original.health = 73
 	original.time_points = 87.5

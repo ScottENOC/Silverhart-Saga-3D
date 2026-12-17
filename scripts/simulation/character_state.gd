@@ -58,8 +58,8 @@ var ironman_mode: bool = false
 var gender_presentation: String = "Masculine"
 var pronouns: String = "they/them"
 var facing_direction: int = 2 # HexGrid direction index; 2 initially faces the W key direction.
-var health: int = 100
-var max_health: int = 100
+var health: int = 10
+var max_health: int = 10
 ## Runtime-only portrait supplied by the 3D presentation layer when available.
 var portrait_texture: Texture2D
 var side: String = "neutral"
@@ -555,8 +555,8 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	state.ironman_mode = bool(data.get("ironman_mode", false))
 	state.gender_presentation = String(data.get("gender_presentation", "Masculine"))
 	state.pronouns = String(data.get("pronouns", "they/them"))
-	state.health = int(data.get("health", 100))
-	state.max_health = int(data.get("max_health", 100))
+	state.health = int(data.get("health", 10))
+	state.max_health = int(data.get("max_health", 10))
 	state.side = String(data.get("side", "neutral"))
 	state.base_damage = int(data.get("base_damage", 1))
 	state.to_hit_melee = float(data.get("to_hit_melee", 0.0))
