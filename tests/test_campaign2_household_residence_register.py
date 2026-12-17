@@ -22,6 +22,44 @@ HOLLOWMERE_HOME_ASSIGNMENTS = {
     "oskar_vinn_human_male": ("hollowmere_oskar_vinn_house", "oskarHouseRegion"),
 }
 
+MILLBROOK_HOME_ASSIGNMENTS = {
+    "millbrook_iven_noll": ("millbrook_home_1", "millbrook_noll_household"),
+    "millbrook_rilla_noll": ("millbrook_home_1", "millbrook_noll_household"),
+    "millbrook_tom_ewer": ("millbrook_home_3", "millbrook_ewer_household"),
+    "millbrook_mae_ewer": ("millbrook_home_3", "millbrook_ewer_household"),
+    "millbrook_elsin_ward": ("millbrook_home_5", "millbrook_elsin_ward_household"),
+    "millbrook_pate_durn": ("millbrook_home_6", "millbrook_durn_household"),
+    "millbrook_sella_durn": ("millbrook_home_6", "millbrook_durn_household"),
+    "millbrook_nim_orrel": ("millbrook_home_8", "millbrook_nim_orrel_household"),
+}
+
+MILLBROOK_HOUSEHOLDS = {
+    "millbrook_noll_household": {"home_id": "millbrook_home_1", "resident_ids": {"millbrook_iven_noll", "millbrook_rilla_noll"}},
+    "millbrook_ewer_household": {"home_id": "millbrook_home_3", "resident_ids": {"millbrook_tom_ewer", "millbrook_mae_ewer"}},
+    "millbrook_durn_household": {"home_id": "millbrook_home_6", "resident_ids": {"millbrook_pate_durn", "millbrook_sella_durn"}},
+    "millbrook_elsin_ward_household": {"home_id": "millbrook_home_5", "resident_ids": {"millbrook_elsin_ward"}},
+    "millbrook_nim_orrel_household": {"home_id": "millbrook_home_8", "resident_ids": {"millbrook_nim_orrel"}},
+}
+
+MILLBROOK_HOME_CENTRES = {
+    "millbrook_home_1": ({"q": -9, "r": -374}, {"q": -7, "r": -374}),
+    "millbrook_home_3": ({"q": 7, "r": -375}, {"q": 5, "r": -375}),
+    "millbrook_home_5": ({"q": 14, "r": -360}, {"q": 12, "r": -360}),
+    "millbrook_home_6": ({"q": 9, "r": -353}, {"q": 7, "r": -353}),
+    "millbrook_home_8": ({"q": -10, "r": -356}, {"q": -8, "r": -356}),
+}
+
+MILLBROOK_RESIDENT_SOURCES = {
+    "millbrook_iven_noll": "Hex-crpg/millbrookContent.js:millbrook_home_1 resident (dialogue ID: millbrook_iven)",
+    "millbrook_rilla_noll": "Hex-crpg/millbrookContent.js:millbrook_home_2 resident (dialogue ID: millbrook_rilla)",
+    "millbrook_tom_ewer": "Hex-crpg/millbrookContent.js:millbrook_home_3 resident (dialogue ID: millbrook_tom)",
+    "millbrook_mae_ewer": "Hex-crpg/millbrookContent.js:millbrook_home_4 resident (dialogue ID: millbrook_mae)",
+    "millbrook_elsin_ward": "Hex-crpg/millbrookContent.js:millbrook_home_5 resident (dialogue ID: millbrook_elsin)",
+    "millbrook_pate_durn": "Hex-crpg/millbrookContent.js:millbrook_home_6 resident (dialogue ID: millbrook_pate)",
+    "millbrook_sella_durn": "Hex-crpg/millbrookContent.js:millbrook_home_7 resident (dialogue ID: millbrook_sella)",
+    "millbrook_nim_orrel": "Hex-crpg/millbrookContent.js:millbrook_home_8 resident (dialogue ID: millbrook_nim)",
+}
+
 HOLLOWMERE_RESIDENT_SOURCES = {
     "elder_marta_wynfield_human_female": "Hex-crpg/campaign2Content.js:campaign2Elder; campaign2World.js:setupVillageScene houseRegion; gameEngine.js:getNpcSchedules (home at {q:0,r:-12} overnight)",
     "mira_ashbrook_human_female": "Hex-crpg/campaign2World.js:setupVillageScene miraHouseRegion; gameEngine.js:getNpcSchedules (home at {q:12,r:9} overnight)",
@@ -45,12 +83,13 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
             if npc.get("residence_evidence")
         })
         resident_sources.update(HOLLOWMERE_RESIDENT_SOURCES)
+        resident_sources.update(MILLBROOK_RESIDENT_SOURCES)
         self.assertEqual(data["schema_version"], 1)
         self.assertEqual(data["scope"], "campaign2")
         self.assertEqual(data["policy"]["no_plausible_home_status"], "todo_build_home")
         self.assertTrue(data["policy"]["children_supported"])
         self.assertFalse(data["policy"]["children_currently_authored"])
-        self.assertEqual(data["households"], [])
+        self.assertEqual({row["id"] for row in data["households"]}, set(MILLBROOK_HOUSEHOLDS))
         self.assertEqual(data["relationships"], [])
         self.assertEqual(len(data["residents"]), 28)
         resident_ids = [row["character_id"] for row in data["residents"]]
@@ -59,13 +98,18 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         for resident in data["residents"]:
             character_id = resident["character_id"]
             self.assertEqual(resident["provenance"], resident_sources[character_id])
-            if character_id in SILVERHART_HOME_ASSIGNMENTS or character_id in HOLLOWMERE_HOME_ASSIGNMENTS:
-                assignments = SILVERHART_HOME_ASSIGNMENTS if character_id in SILVERHART_HOME_ASSIGNMENTS else HOLLOWMERE_HOME_ASSIGNMENTS
+            if character_id in SILVERHART_HOME_ASSIGNMENTS or character_id in HOLLOWMERE_HOME_ASSIGNMENTS or character_id in MILLBROOK_HOME_ASSIGNMENTS:
+                assignments = SILVERHART_HOME_ASSIGNMENTS if character_id in SILVERHART_HOME_ASSIGNMENTS else (HOLLOWMERE_HOME_ASSIGNMENTS if character_id in HOLLOWMERE_HOME_ASSIGNMENTS else MILLBROOK_HOME_ASSIGNMENTS)
                 self.assertEqual(resident["housing_status"], "housed")
                 self.assertEqual(resident["home_id"], assignments[character_id][0])
-                self.assertNotIn("household_id", resident)
-                self.assertNotIn("bed_id", resident)
-                self.assertIn("No household membership or bed is inferred", resident["note"])
+                if character_id in MILLBROOK_HOME_ASSIGNMENTS:
+                    self.assertEqual(resident["household_id"], MILLBROOK_HOME_ASSIGNMENTS[character_id][1])
+                    self.assertNotIn("bed_id", resident)
+                    self.assertIn("Co-residence does not assert a family", resident["note"])
+                else:
+                    self.assertNotIn("household_id", resident)
+                    self.assertNotIn("bed_id", resident)
+                    self.assertIn("No household membership or bed is inferred", resident["note"])
             else:
                 self.assertEqual(resident["housing_status"], "todo_build_home")
                 self.assertNotIn("home_id", resident)
@@ -114,6 +158,34 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         for character_id, (home_id, _source_name) in HOLLOWMERE_HOME_ASSIGNMENTS.items():
             self.assertEqual(buildings[home_id]["source"], expected_sources[character_id])
 
+    def test_millbrook_home_assignments_resolve_to_six_authored_houses(self):
+        register = json.loads(REGISTER_PATH.read_text(encoding="utf-8"))
+        layouts = json.loads(SETTLEMENT_LAYOUTS_PATH.read_text(encoding="utf-8"))
+        millbrook = next(row for row in layouts["settlements"] if row["id"] == "millbrook")
+        buildings = {row["id"]: row for row in millbrook["buildings"]}
+        residents = {row["character_id"]: row for row in register["residents"]}
+        households = {row["id"]: row for row in register["households"]}
+        self.assertEqual(len(buildings), 6)
+        self.assertIn("millbrook_house", buildings)
+        self.assertEqual(buildings["millbrook_house"]["center"], {"q": 1, "r": -366})
+        for home_id, (centre, door) in MILLBROOK_HOME_CENTRES.items():
+            self.assertIn(home_id, buildings)
+            building = buildings[home_id]
+            self.assertEqual(building["kind"], "house")
+            self.assertEqual(building["center"], centre)
+            self.assertEqual(building["door"], door)
+        for household_id, expected in MILLBROOK_HOUSEHOLDS.items():
+            self.assertEqual(households[household_id]["home_id"], expected["home_id"])
+            self.assertEqual(set(households[household_id]["resident_ids"]), expected["resident_ids"])
+        for character_id, (home_id, household_id) in MILLBROOK_HOME_ASSIGNMENTS.items():
+            self.assertEqual(residents[character_id]["housing_status"], "housed")
+            self.assertEqual(residents[character_id]["home_id"], home_id)
+            self.assertEqual(residents[character_id]["household_id"], household_id)
+        self.assertNotIn("vacant_dwellings", register)
+        self.assertEqual(len(MILLBROOK_HOME_ASSIGNMENTS), 8)
+        self.assertEqual(len(MILLBROOK_HOUSEHOLDS), 5)
+        self.assertIn("Petra Hollis's original millbrook_house is preserved", register["millbrook_dwelling_note"])
+
     def test_contract_documents_future_child_and_no_fabricated_assignments(self):
         document = (ROOT / "docs/campaign2_household_residence_register.md").read_text(encoding="utf-8")
         self.assertIn('housing_status: "todo_build_home"', document)
@@ -122,6 +194,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertIn("child", document)
         self.assertIn("provenance", document)
         self.assertIn("28", document)
+        self.assertIn("five newly authored cottages", document)
         self.assertIn("currently has no authored child NPCs", document)
         self.assertIn("- No child NPCs are added.", document)
 

@@ -1,6 +1,6 @@
 # Campaign 2 Household and Residence Register
 
-**Status:** evidence-backed resident register; 28 explicit residents are classified, with six residents assigned to source-authored homes and 22 residents still needing homes. No home, household, bed or family relationship has been invented.
+**Status:** evidence-backed resident register; 28 explicit residents are classified, with 14 residents housed and 14 still needing homes. Millbrook now has Petra Hollis’s preserved original house plus five newly authored cottages; eight named residents share the five new cottages. No family relationship, marriage or bed assignment is inferred.
 
 ## Design rule
 
@@ -14,9 +14,10 @@ Do not infer family, household membership or parentage from surnames, titles, ro
 
 The source of truth is `data/campaign/campaign2_household_residences.json`.
 
-- `households` define a stable household identity and its actual home building.
+- `households` define a stable co-residence group and its existing home building; they do not imply that members are related or married.
+- Unoccupied legacy source sites are not automatically instantiated as buildings.
 - `residents` map canonical character IDs to a housing status and, where appropriate, a household/home/bed.
-- `housing_status: "housed"` means a source-backed `home_id` is assigned; it does not imply known household membership or a verified bed.
+- `housing_status: "housed"` means an authored `home_id` is assigned. Household membership may be authored independently of family relationships; neither implies a verified bed.
 - `relationships` are explicit typed links between canonical character IDs and carry a source/provenance note.
 - All IDs are stable lowercase identifiers. Never use display names, scene names or hex coordinates as identity.
 - A home reference must resolve to a real authored building. A bed reference must resolve to a real sleeping object and remain within its authored capacity.
@@ -27,16 +28,26 @@ The source of truth is `data/campaign/campaign2_household_residences.json`.
 
 The register now includes **28** explicitly identified residents across four source groups:
 
-- Millbrook: 12 (four named service/workplace residents and eight `home-1` through `home-8` residents).
+- Millbrook: 12 (eight named cottage residents share five newly authored cottages; Petra Hollis’s original house is preserved; four named service/workplace residents remain `todo_build_home`).
 - Emberlode: 10 (five named service/workplace residents and five `home-1` through `home-5` residents).
 - Silverhart: 3 (Osric Fenn, Greta Aldwyn and Tomlin Reed), each explicitly titled `Resident` and placed in a distinct source-authored outlying house.
 - Hollowmere: 3 (Elder Marta Wynfield, Mira Ashbrook and Oskar Vinn), each with a source-authored house and a daily schedule that returns them home overnight.
 
-The 22 Millbrook and Emberlode residents are recorded as `todo_build_home` with their original source annotations preserved as provenance. The three Silverhart residents have one-to-one `home_id` assignments because the legacy source pairs each resident with a distinct outlying house, and the settlement layout contains matching stable house IDs. These assignments do not create household memberships or bed assignments. Hollowmere’s three home records use stable building IDs paired to the original `setupVillageScene` carving definitions. The source identifies Marta’s House as her home and explicitly describes Mira’s and Oskar’s separate small homes; their daily schedules return each NPC to the corresponding home coordinates overnight. The layout records are integration-only identities (`render_shell: false`) so they do not create duplicate building shells over the existing Hollowmere regional presentation. No household membership or bed is inferred. This is a resident classification and evidence-backed home mapping, not a claim that all 28 currently spawn in the world.
+The eight Millbrook cottage residents share five newly authored cottages: Iven and Rilla Noll share `millbrook_home_1`; Tom and Mae Ewer share `millbrook_home_3`; Elsin Ward occupies `millbrook_home_5`; Pate and Sella Durn share `millbrook_home_6`; and Nim Orrel occupies `millbrook_home_8`. These co-residence groupings do not assert family or marital relationships. Four Millbrook service/workplace residents and all ten Emberlode residents remain `todo_build_home` with their original source annotations preserved as provenance. The three Silverhart residents have one-to-one `home_id` assignments because the legacy source pairs each resident with a distinct outlying house, and the settlement layout contains matching stable house IDs. Those assignments do not create household memberships or bed assignments. Hollowmere’s three home records use stable building IDs paired to the original `setupVillageScene` carving definitions. The source identifies Marta’s House as her home and explicitly describes Mira’s and Oskar’s separate small homes; their daily schedules return each NPC to the corresponding home coordinates overnight. The layout records are integration-only identities (`render_shell: false`) so they do not create duplicate building shells over the existing Hollowmere regional presentation. No bed assignment is inferred. This is a resident classification and authored home mapping, not a claim that all 28 currently spawn in the world.
 
-The current Campaign 2 geometry does not provide the individually addressable Millbrook `home-1` through `home-8` and Emberlode `home-1` through `home-5` residences described by those legacy source annotations. The current Millbrook and Emberlode building sets are not sufficient evidence to map those people into a particular dwelling. In particular, the Emberlode bunkhouse is not a default catch-all home, and service/workplace locations are not treated as residences. No `home_id` is set.
+Millbrook’s legacy expansion source defined eight requested cottage sites, but those were not eight declarative Silverhart buildings. The original Hex-crpg script attempted to carve all eight dynamically and could shift them around obstructions. Silverhart now adopts five of those source-requested centres as stable authored buildings, while preserving Petra Hollis’s original house. The unused legacy sites are not represented as vacant Silverhart buildings because they have not been built.
 
-The profiles share surnames in places, but the source annotations do not establish family relationships. The relationship and household arrays therefore remain empty. The three Silverhart home assignments are location facts only; they do not imply that those characters live alone.
+The five new homes use stable IDs and source-requested centres:
+
+| Silverhart building ID | Residents | Requested centre |
+|---|---|---|
+| `millbrook_home_1` | Iven Noll, Rilla Noll | `(-9,-374)` |
+| `millbrook_home_3` | Tom Ewer, Mae Ewer | `(7,-375)` |
+| `millbrook_home_5` | Elsin Ward | `(14,-360)` |
+| `millbrook_home_6` | Pate Durn, Sella Durn | `(9,-353)` |
+| `millbrook_home_8` | Nim Orrel | `(-10,-356)` |
+
+The coordinates are the legacy builder’s requested centres relative to Millbrook’s source centre, now explicitly adopted in Silverhart’s static layout. Silverhart owns the resulting exact geometry, doors and approach paths; it does not port the legacy JavaScript site-search/timer logic. Petra’s `millbrook_house` remains unchanged and separate, making six houses in total. The five household groupings are co-residence only; no family or marital relationships and no bed assignments are inferred.
 
 ## Identity and placement reconciliation
 
@@ -79,4 +90,4 @@ This makes future multi-generation households possible while keeping the current
 
 - No child NPCs are added.
 - No NPC home, household, family relationship or bed is invented.
-- No map, runtime, save schema or schedule behaviour is changed.
+- Millbrook’s declarative settlement layout adds five homes and their approaches; Petra’s original house is unchanged. No runtime, save schema or schedule behaviour is changed.

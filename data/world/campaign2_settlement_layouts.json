@@ -38,6 +38,121 @@
             "kind": "single_room",
             "floor": "wood"
           }
+        },
+        {
+          "id": "millbrook_home_1",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": -9,
+            "r": -374
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": -7,
+            "r": -374
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js: requested cottage centre offset (-10,-8); Silverhart-authored static dwelling"
+        },
+        {
+          "id": "millbrook_home_3",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": 7,
+            "r": -375
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": 5,
+            "r": -375
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js: requested cottage centre offset (6,-9); Silverhart-authored static dwelling"
+        },
+        {
+          "id": "millbrook_home_5",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": 14,
+            "r": -360
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": 12,
+            "r": -360
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js: requested cottage centre offset (13,6); Silverhart-authored static dwelling"
+        },
+        {
+          "id": "millbrook_home_6",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": 9,
+            "r": -353
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": 7,
+            "r": -353
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js: requested cottage centre offset (8,13); Silverhart-authored static dwelling"
+        },
+        {
+          "id": "millbrook_home_8",
+          "kind": "house",
+          "style": "timber_cottage",
+          "center": {
+            "q": -10,
+            "r": -356
+          },
+          "half_q": 2,
+          "half_r": 2,
+          "door": {
+            "q": -8,
+            "r": -356
+          },
+          "features": [
+            "fireplace"
+          ],
+          "interior": {
+            "kind": "single_room",
+            "floor": "wood"
+          },
+          "source": "Hex-crpg/millbrookExpansion.js: requested cottage centre offset (-11,10); Silverhart-authored static dwelling"
         }
       ],
       "paths": [
@@ -52,6 +167,164 @@
             "q": 6,
             "r": -366
           }
+        },
+        {
+          "id": "millbrook_noll_approach",
+          "kind": "road",
+          "points": [
+            {
+              "q": -7,
+              "r": -374
+            },
+            {
+              "q": -4,
+              "r": -374
+            },
+            {
+              "q": -1,
+              "r": -374
+            },
+            {
+              "q": 2,
+              "r": -374
+            },
+            {
+              "q": 4,
+              "r": -374
+            },
+            {
+              "q": 4,
+              "r": -371
+            },
+            {
+              "q": 5,
+              "r": -369
+            },
+            {
+              "q": 5,
+              "r": -366
+            }
+          ]
+        },
+        {
+          "id": "millbrook_ewer_approach",
+          "kind": "road",
+          "points": [
+            {
+              "q": 5,
+              "r": -375
+            },
+            {
+              "q": 4,
+              "r": -375
+            },
+            {
+              "q": 4,
+              "r": -372
+            },
+            {
+              "q": 5,
+              "r": -371
+            },
+            {
+              "q": 5,
+              "r": -368
+            },
+            {
+              "q": 5,
+              "r": -366
+            }
+          ]
+        },
+        {
+          "id": "millbrook_ward_approach",
+          "kind": "road",
+          "points": [
+            {
+              "q": 12,
+              "r": -360
+            },
+            {
+              "q": 10,
+              "r": -361
+            },
+            {
+              "q": 8,
+              "r": -362
+            },
+            {
+              "q": 7,
+              "r": -364
+            },
+            {
+              "q": 7,
+              "r": -366
+            }
+          ]
+        },
+        {
+          "id": "millbrook_durn_approach",
+          "kind": "road",
+          "points": [
+            {
+              "q": 7,
+              "r": -353
+            },
+            {
+              "q": 6,
+              "r": -356
+            },
+            {
+              "q": 6,
+              "r": -359
+            },
+            {
+              "q": 7,
+              "r": -362
+            },
+            {
+              "q": 7,
+              "r": -366
+            }
+          ]
+        },
+        {
+          "id": "millbrook_orrel_approach",
+          "kind": "road",
+          "points": [
+            {
+              "q": -8,
+              "r": -356
+            },
+            {
+              "q": -6,
+              "r": -359
+            },
+            {
+              "q": -4,
+              "r": -361
+            },
+            {
+              "q": -1,
+              "r": -361
+            },
+            {
+              "q": 2,
+              "r": -361
+            },
+            {
+              "q": 5,
+              "r": -361
+            },
+            {
+              "q": 5,
+              "r": -364
+            },
+            {
+              "q": 5,
+              "r": -366
+            }
+          ]
         }
       ],
       "npcs": [
