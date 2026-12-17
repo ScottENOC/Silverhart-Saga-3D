@@ -13,6 +13,7 @@ const DEV_COMPANION_TELEPORT = preload("res://scripts/world/dev_companion_telepo
 const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
+const COMBAT_ANIMATION_WORLD_SERVICE_SCRIPT = preload("res://scripts/presentation/combat_animation_world_service.gd")
 
 var simulation: WorldSimulation
 var campaign_hud: CampaignHUD
@@ -21,6 +22,7 @@ var multistory_runtime_host: Campaign2MultiStoryRuntimeHost
 var world_interaction_controller: Campaign2WorldInteractionController
 var settlement_presentation: Node3D
 var tavern: Node3D
+var combat_animation_world_service: Node
 var loading_layer: CanvasLayer
 var loading_label: Label
 var loading_bar: ProgressBar
@@ -313,6 +315,19 @@ func _on_character_created(profile: Dictionary) -> void:
 	if settlement_presentation == null or tavern == null:
 		push_error("Campaign 2 location %s did not provide its settlement and interior controller." % starting_location_id)
 		return
+
+	# Combat animation is a world-level presentation service. The location
+	# publishes resolved simulation events; it does not own the animation player.
+	var actor_provider := Callable(tavern, "get_combat_animation_actor_registry")
+	var pause_handler := Callable(tavern, "hold_combat_action_pause")
+	if actor_provider.is_valid() and pause_handler.is_valid():
+		combat_animation_world_service = COMBAT_ANIMATION_WORLD_SERVICE_SCRIPT.new()
+		combat_animation_world_service.name = "CombatAnimationWorldService"
+		add_child(combat_animation_world_service)
+		combat_animation_world_service.configure(simulation, actor_provider, pause_handler)
+		simulation.combat_action_resolved.connect(combat_animation_world_service.present_resolved_action)
+	else:
+		push_warning("Combat animation service could not bind the location actor registry and action-pause adapter.")
 
 	# Register the village's existing animal actors into the shared campaign
 	# simulation after both location presentations have completed setup.
