@@ -50,7 +50,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: posing-validation-${{ github.ref }}
+  group: posing-validation-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
