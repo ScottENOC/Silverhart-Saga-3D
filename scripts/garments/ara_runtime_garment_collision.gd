@@ -41,13 +41,18 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 						if distance_squared >= best_distance_squared:
 							continue
 						var bary := _barycentric(closest, a, b, c)
+						var geometric_normal := (b - a).cross(c - a).normalized()
 						var normal: Vector3
 						if triangle_data.has("na"):
 							normal = (triangle_data["na"] * bary.x + triangle_data["nb"] * bary.y + triangle_data["nc"] * bary.z).normalized()
 						else:
 							normal = triangle_data["normal"]
-						if normal.length_squared() < 0.5:
+						if normal.length_squared() < 0.5 or geometric_normal.length_squared() < 0.5:
 							continue
+						# Imported vertex normals can disagree with the actual surface winding.
+						# Keep the interpolated normal in the triangle's outward hemisphere.
+						if normal.dot(geometric_normal) < 0.0:
+							normal = -normal
 						best_distance_squared = distance_squared
 						best_point = closest
 						best_normal = normal
@@ -165,8 +170,11 @@ static func _nearest_body_normal(point: Vector3, bins: Dictionary) -> Vector3:
 						continue
 					var bary := _barycentric(closest, a, b, c)
 					var normal: Vector3 = (triangle_data["na"] * bary.x + triangle_data["nb"] * bary.y + triangle_data["nc"] * bary.z).normalized()
-					if normal.length_squared() < 0.5:
+					var geometric_normal := (b - a).cross(c - a).normalized()
+					if normal.length_squared() < 0.5 or geometric_normal.length_squared() < 0.5:
 						continue
+					if normal.dot(geometric_normal) < 0.0:
+						normal = -normal
 					best_distance_squared = distance_squared
 					best_normal = normal
 	return best_normal
