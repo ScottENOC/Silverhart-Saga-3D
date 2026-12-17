@@ -11,6 +11,8 @@ func _initialize() -> void:
 	# presentation-only path, and wait until the SceneTree has entered its first
 	# frame before the builder queries parent.get_tree().
 	var test_simulation := WorldSimulation.new()
+	# The registry reads the canonical settlement catalogue from the simulation shared terrain provider.
+	test_simulation.world_cell_loader.terrain_data = terrain
 	root.add_child(test_simulation)
 	var population_result: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(test_simulation)
 	if not bool(population_result.get("ok", false)):
@@ -384,8 +386,14 @@ func _initialize() -> void:
 	# not a companion created at the player's default origin. Exercise the same
 	# production settlement/chunk path used by Campaign2CampaignTerrainStream.
 	var mirabel_simulation := WorldSimulation.new()
+	mirabel_simulation.world_cell_loader.terrain_data = terrain
 	var distant_player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	mirabel_simulation.register_character(distant_player)
+	var mirabel_population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(mirabel_simulation)
+	if not bool(mirabel_population.get("ok", false)):
+		push_error("Mirabel simulation must register the authored world population before streaming: %s" % mirabel_population)
+		quit(1)
+		return
 	var mirabel_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, mirabel_simulation)
 	var mirabel_chunk := Node3D.new()
 	root.add_child(mirabel_chunk)
