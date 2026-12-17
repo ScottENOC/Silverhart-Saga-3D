@@ -21,6 +21,17 @@ on:
     branches: [dev, physics, "feature/**", "feat/**"]
     paths:
       - "scripts/posing/**"
+      - "scripts/combat_anim/**"
+      - "scripts/world/world_root.gd"
+      - "scripts/world/hollow_tankard.gd"
+      - "scripts/presentation/combat_encounter_controller.gd"
+      - "scripts/presentation/combat_animation_world_service.gd"
+      - "tools/anim_lab/**"
+      - "tests/test_posing_combat_exchange.gd"
+      - "tests/test_posing_combat_animation_player.gd"
+      - "docs/posing/**"
+      - ".github/workflows/posing-validation.yml"
+      - "scripts/posing/**"
       - "scripts/presentation/hex_actor_presentation.gd"
       - "tests/test_hex_actor_presentation.gd"
       - "data/posing/**"
@@ -60,6 +71,38 @@ jobs:
             bash tools/ci/run_godot_checked.sh godot --headless --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
           done
+
+      - name: Install virtual display and GIF encoder
+        if: always()
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg libgl1-mesa-dri
+      - name: Capture combat exchange diagnostics
+        if: always()
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p build/combat-exchange/render build/combat-exchange/live
+          set +e
+          xvfb-run -a -s "-screen 0 960x720x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/anim_lab/render.gd -- build/combat-exchange/render tools/anim_lab/combat_exchange_jobs.json
+          render_status=$?
+          xvfb-run -a -s "-screen 0 960x720x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/anim_lab/live.gd -- build/combat-exchange/live '{"hit":true}' '[0.0,0.4,0.8,1.15,1.4,1.8]' hit
+          live_status=$?
+          if compgen -G "build/combat-exchange/live/hit_*.png" > /dev/null; then
+            ffmpeg -y -framerate 6 -i build/combat-exchange/live/hit_%02d.png -filter_complex "[0:v]split[a][b];[a]palettegen[p];[b][p]paletteuse" -loop 0 build/combat-exchange/combat-hit.gif
+          fi
+          printf '{"render_exit":%s,"live_exit":%s}\n' "$render_status" "$live_status" > build/combat-exchange/capture-status.json
+          if [ "$render_status" -ne 0 ] || [ "$live_status" -ne 0 ]; then
+            exit 1
+          fi
+      - name: Upload combat exchange diagnostic captures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: combat-exchange-diagnostics-${{ github.run_number }}
+          path: build/combat-exchange/
+          if-no-files-found: warn
+          retention-days: 30
           for test in test_posing_arm_reach_layer test_posing_arm_reach_planner test_posing_pose_director; do
             echo "::group::$test"
             bash tools/ci/run_godot_checked.sh godot --headless --fixed-fps 60 --path . --script "res://tests/${test}.gd"
