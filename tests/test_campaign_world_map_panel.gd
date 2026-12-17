@@ -50,7 +50,8 @@ func _test_strategic_map_uses_the_authoritative_paused_world() -> void:
 		assert(not map_node is WorldSimulation, "Strategic presentation must not create a duplicate simulation.")
 
 	var original_hex := player.axial
-	var location_count := int((strategic_map.call("get_location_entries") as Array).size())
+	var location_entries: Array = strategic_map.call("get_location_entries")
+	var location_count := location_entries.size()
 	assert(location_count > 0, "Strategic map must expose authored geography locations.")
 	panel.call("_on_map_location_selected", "millbrook")
 	assert(player.axial == original_hex, "Selecting a map location must not move or teleport the player.")
