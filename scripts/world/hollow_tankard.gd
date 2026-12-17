@@ -2708,7 +2708,7 @@ func _finish_opening_tavern_scene() -> void:
 			tween.tween_property(actor, "global_transform", saved, 0.5)
 	await get_tree().create_timer(0.55).timeout
 	for character_id in ["player", "wren_talbot"]:
-		var actor := actor_by_id.get(character_id) as Node3D
+		var actor := _opening_wren_actor() if character_id == "wren_talbot" else actor_by_id.get(character_id) as Node3D
 		if actor is HexActorPresentation:
 			(actor as HexActorPresentation).stop_moving()
 		var model: AraCharacterActor = null
