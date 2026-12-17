@@ -62,6 +62,15 @@ func _test_strategic_map_uses_the_authoritative_paused_world() -> void:
 	assert(not paused, "Closing the map restores the previous scene-tree pause state.")
 	assert(not simulation.clock.paused, "Closing the map restores the previous world-clock pause state.")
 
+	paused = true
+	simulation.clock.paused = true
+	panel.call("toggle_panel")
+	assert(panel.visible and paused and simulation.clock.paused, "Opening from an already-paused state preserves that state.")
+	panel.call("toggle_panel")
+	assert(not panel.visible and paused and simulation.clock.paused, "Closing restores pre-existing tree and clock pause states.")
+	paused = false
+	simulation.clock.paused = false
+
 	panel.queue_free()
 	simulation.queue_free()
 	await process_frame
