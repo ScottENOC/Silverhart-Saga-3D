@@ -257,37 +257,5 @@
     }
   ],
   "relationships": [],
-  "vacant_dwellings": [
-    {
-      "id": "millbrook-home-2",
-      "status": "vacant",
-      "source": "Hex-crpg/millbrookExpansion.js:home-2",
-      "requested_center": {
-        "q": -2,
-        "r": -376
-      },
-      "note": "Existing second Noll-area cottage; retained at its source location and left vacant."
-    },
-    {
-      "id": "millbrook-home-4",
-      "status": "vacant",
-      "source": "Hex-crpg/millbrookExpansion.js:home-4",
-      "requested_center": {
-        "q": 13,
-        "r": -370
-      },
-      "note": "Existing second Ewer-area cottage; retained at its source location and left vacant."
-    },
-    {
-      "id": "millbrook-home-7",
-      "status": "vacant",
-      "source": "Hex-crpg/millbrookExpansion.js:home-7",
-      "requested_center": {
-        "q": -1,
-        "r": -352
-      },
-      "note": "Existing second Durn-area cottage; retained at its source location and left vacant."
-    }
-  ],
-  "millbrook_dwelling_note": "The eight existing Millbrook cottages are not created, moved, resized or otherwise changed by this residence register. Five are occupied by the eight named cottage residents; three remain vacant. requested_center records the legacy builder's intended centre relative to the Millbrook world origin; the legacy runtime may resolve a nearby site when terrain is obstructed."
+  "millbrook_dwelling_note": "Petra Hollis's original millbrook_house is preserved. Five additional source-positioned Silverhart cottage buildings (millbrook-home-1, -3, -5, -6 and -8) house the eight named cottage residents. Three unused legacy cottage IDs are not instantiated. The five new homes have stable building IDs, authored doors and connected approach paths; no family relationships or bed assignments are inferred."
 }
