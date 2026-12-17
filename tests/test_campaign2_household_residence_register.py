@@ -23,41 +23,41 @@ HOLLOWMERE_HOME_ASSIGNMENTS = {
 }
 
 MILLBROOK_HOME_ASSIGNMENTS = {
-    "millbrook_iven_noll": ("millbrook-home-1", "millbrook_noll_household"),
-    "millbrook_rilla_noll": ("millbrook-home-1", "millbrook_noll_household"),
-    "millbrook_tom_ewer": ("millbrook-home-3", "millbrook_ewer_household"),
-    "millbrook_mae_ewer": ("millbrook-home-3", "millbrook_ewer_household"),
-    "millbrook_elsin_ward": ("millbrook-home-5", "millbrook_elsin_ward_household"),
-    "millbrook_pate_durn": ("millbrook-home-6", "millbrook_durn_household"),
-    "millbrook_sella_durn": ("millbrook-home-6", "millbrook_durn_household"),
-    "millbrook_nim_orrel": ("millbrook-home-8", "millbrook_nim_orrel_household"),
+    "millbrook_iven_noll": ("millbrook_home_1", "millbrook_noll_household"),
+    "millbrook_rilla_noll": ("millbrook_home_1", "millbrook_noll_household"),
+    "millbrook_tom_ewer": ("millbrook_home_3", "millbrook_ewer_household"),
+    "millbrook_mae_ewer": ("millbrook_home_3", "millbrook_ewer_household"),
+    "millbrook_elsin_ward": ("millbrook_home_5", "millbrook_elsin_ward_household"),
+    "millbrook_pate_durn": ("millbrook_home_6", "millbrook_durn_household"),
+    "millbrook_sella_durn": ("millbrook_home_6", "millbrook_durn_household"),
+    "millbrook_nim_orrel": ("millbrook_home_8", "millbrook_nim_orrel_household"),
 }
 
 MILLBROOK_HOUSEHOLDS = {
-    "millbrook_noll_household": {"home_id": "millbrook-home-1", "resident_ids": {"millbrook_iven_noll", "millbrook_rilla_noll"}},
-    "millbrook_ewer_household": {"home_id": "millbrook-home-3", "resident_ids": {"millbrook_tom_ewer", "millbrook_mae_ewer"}},
-    "millbrook_durn_household": {"home_id": "millbrook-home-6", "resident_ids": {"millbrook_pate_durn", "millbrook_sella_durn"}},
-    "millbrook_elsin_ward_household": {"home_id": "millbrook-home-5", "resident_ids": {"millbrook_elsin_ward"}},
-    "millbrook_nim_orrel_household": {"home_id": "millbrook-home-8", "resident_ids": {"millbrook_nim_orrel"}},
+    "millbrook_noll_household": {"home_id": "millbrook_home_1", "resident_ids": {"millbrook_iven_noll", "millbrook_rilla_noll"}},
+    "millbrook_ewer_household": {"home_id": "millbrook_home_3", "resident_ids": {"millbrook_tom_ewer", "millbrook_mae_ewer"}},
+    "millbrook_durn_household": {"home_id": "millbrook_home_6", "resident_ids": {"millbrook_pate_durn", "millbrook_sella_durn"}},
+    "millbrook_elsin_ward_household": {"home_id": "millbrook_home_5", "resident_ids": {"millbrook_elsin_ward"}},
+    "millbrook_nim_orrel_household": {"home_id": "millbrook_home_8", "resident_ids": {"millbrook_nim_orrel"}},
 }
 
 MILLBROOK_HOME_CENTRES = {
-    "millbrook-home-1": ({"q": -9, "r": -374}, {"q": -7, "r": -374}),
-    "millbrook-home-3": ({"q": 7, "r": -375}, {"q": 5, "r": -375}),
-    "millbrook-home-5": ({"q": 14, "r": -360}, {"q": 12, "r": -360}),
-    "millbrook-home-6": ({"q": 9, "r": -353}, {"q": 7, "r": -353}),
-    "millbrook-home-8": ({"q": -10, "r": -356}, {"q": -8, "r": -356}),
+    "millbrook_home_1": ({"q": -9, "r": -374}, {"q": -7, "r": -374}),
+    "millbrook_home_3": ({"q": 7, "r": -375}, {"q": 5, "r": -375}),
+    "millbrook_home_5": ({"q": 14, "r": -360}, {"q": 12, "r": -360}),
+    "millbrook_home_6": ({"q": 9, "r": -353}, {"q": 7, "r": -353}),
+    "millbrook_home_8": ({"q": -10, "r": -356}, {"q": -8, "r": -356}),
 }
 
 MILLBROOK_RESIDENT_SOURCES = {
-    "millbrook_iven_noll": "Hex-crpg/millbrookContent.js:millbrook-home-1 resident (dialogue ID: millbrook_iven)",
-    "millbrook_rilla_noll": "Hex-crpg/millbrookContent.js:millbrook-home-2 resident (dialogue ID: millbrook_rilla)",
-    "millbrook_tom_ewer": "Hex-crpg/millbrookContent.js:millbrook-home-3 resident (dialogue ID: millbrook_tom)",
-    "millbrook_mae_ewer": "Hex-crpg/millbrookContent.js:millbrook-home-4 resident (dialogue ID: millbrook_mae)",
-    "millbrook_elsin_ward": "Hex-crpg/millbrookContent.js:millbrook-home-5 resident (dialogue ID: millbrook_elsin)",
-    "millbrook_pate_durn": "Hex-crpg/millbrookContent.js:millbrook-home-6 resident (dialogue ID: millbrook_pate)",
-    "millbrook_sella_durn": "Hex-crpg/millbrookContent.js:millbrook-home-7 resident (dialogue ID: millbrook_sella)",
-    "millbrook_nim_orrel": "Hex-crpg/millbrookContent.js:millbrook-home-8 resident (dialogue ID: millbrook_nim)",
+    "millbrook_iven_noll": "Hex-crpg/millbrookContent.js:millbrook_home_1 resident (dialogue ID: millbrook_iven)",
+    "millbrook_rilla_noll": "Hex-crpg/millbrookContent.js:millbrook_home_2 resident (dialogue ID: millbrook_rilla)",
+    "millbrook_tom_ewer": "Hex-crpg/millbrookContent.js:millbrook_home_3 resident (dialogue ID: millbrook_tom)",
+    "millbrook_mae_ewer": "Hex-crpg/millbrookContent.js:millbrook_home_4 resident (dialogue ID: millbrook_mae)",
+    "millbrook_elsin_ward": "Hex-crpg/millbrookContent.js:millbrook_home_5 resident (dialogue ID: millbrook_elsin)",
+    "millbrook_pate_durn": "Hex-crpg/millbrookContent.js:millbrook_home_6 resident (dialogue ID: millbrook_pate)",
+    "millbrook_sella_durn": "Hex-crpg/millbrookContent.js:millbrook_home_7 resident (dialogue ID: millbrook_sella)",
+    "millbrook_nim_orrel": "Hex-crpg/millbrookContent.js:millbrook_home_8 resident (dialogue ID: millbrook_nim)",
 }
 
 HOLLOWMERE_RESIDENT_SOURCES = {
