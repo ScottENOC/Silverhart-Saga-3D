@@ -47,7 +47,7 @@ func _run() -> void:
 			_fail("Could not create starting CharacterState for " + String(wearer_data.name))
 			return
 		if not _has_starting_garment_items(state):
-			_fail("%s did not receive equipped underwear and skirt inventory items." % String(wearer_data.name))
+			_fail("%s did not receive equipped underwear and a lower-body garment." % String(wearer_data.name))
 			return
 
 		var actor := ARA_ACTOR.new() as AraCharacterActor
@@ -72,10 +72,12 @@ func _run() -> void:
 			})
 		actor.apply_equipment_visuals(state.equipped_item_data)
 
+		var lower_body_slot := "pants" if state.equipped_item_data.has("pants") else "skirt"
+		var lower_body_visuals := ["fatigue_pants", "trousers", "shorts"] if lower_body_slot == "pants" else ["skirt"]
 		for slot_visual in [
 			{"slot": "underTop", "allowed_visuals": ["bra", "bikini_top", "halter_bra_lace", "halter_bra_fishnet"]},
 			{"slot": "underBottom", "allowed_visuals": ["briefs", "bikini_bottom", "lace_briefs", "fishnet_briefs"]},
-			{"slot": "skirt", "allowed_visuals": ["skirt"]}
+			{"slot": lower_body_slot, "allowed_visuals": lower_body_visuals}
 		]:
 			var slot := String(slot_visual.slot)
 			var item: Dictionary = state.equipped_item_data.get(slot, {})
@@ -112,6 +114,7 @@ func _run() -> void:
 		var equipped_top: Dictionary = state.equipped_item_data.get("underTop", {})
 		var equipped_bottom: Dictionary = state.equipped_item_data.get("underBottom", {})
 		var equipped_skirt: Dictionary = state.equipped_item_data.get("skirt", {})
+		var equipped_pants: Dictionary = state.equipped_item_data.get("pants", {})
 		report["wearers"].append({
 			"id": wearer_data.id,
 			"name": wearer_data.name,
@@ -120,12 +123,14 @@ func _run() -> void:
 			"equipped": {
 				"underTop": equipped_top.get("id", ""),
 				"underBottom": equipped_bottom.get("id", ""),
-				"skirt": equipped_skirt.get("id", "")
+				"skirt": equipped_skirt.get("id", ""),
+				"pants": equipped_pants.get("id", "")
 			},
 			"runtime_parts": {
 				String(equipped_top.get("garment_visual", "")): actor.garment_attachments.get(String(equipped_top.get("garment_visual", "")), []).size(),
 				String(equipped_bottom.get("garment_visual", "")): actor.garment_attachments.get(String(equipped_bottom.get("garment_visual", "")), []).size(),
-				String(equipped_skirt.get("garment_visual", "")): actor.garment_attachments.get(String(equipped_skirt.get("garment_visual", "")), []).size()
+				String(equipped_skirt.get("garment_visual", "")): actor.garment_attachments.get(String(equipped_skirt.get("garment_visual", "")), []).size(),
+				String(equipped_pants.get("garment_visual", "")): actor.garment_attachments.get(String(equipped_pants.get("garment_visual", "")), []).size()
 			}
 		})
 		_create_camera(actor.model_root)
@@ -151,7 +156,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "inventory_to_runtime_equipment_rendered_on_all_female_body_glbs"
-	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear/skirt to each existing body GLB; no per-character garment GLBs were loaded."
+	report["note"] = "Starting inventory item instances were equipped through CharacterState. AraCharacterActor generated and attached underwear and the assigned lower-body garment (skirt or trousers) to each existing body GLB; no per-character garment GLBs were loaded."
 	var report_file := FileAccess.open(output_absolute.path_join("preview-report.json"), FileAccess.WRITE)
 	if report_file == null:
 		_fail("Could not write the equipped garment preview report.")
@@ -180,11 +185,12 @@ func _create_starting_state(wearer: Dictionary) -> CharacterState:
 	return state
 
 func _has_starting_garment_items(state: CharacterState) -> bool:
-	for slot in ["underTop", "underBottom", "skirt"]:
+	for slot in ["underTop", "underBottom"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		if item.is_empty() or String(item.get("instance_id", "")).is_empty():
 			return false
-	return true
+	var lower_body: Dictionary = state.equipped_item_data.get("pants", state.equipped_item_data.get("skirt", {}))
+	return not lower_body.is_empty() and not String(lower_body.get("instance_id", "")).is_empty()
 
 func _inventory_has_matching_instance(state: CharacterState, instance_id: String, appearance: Variant) -> bool:
 	# Equipped items are removed from the loose inventory array by CharacterState;
