@@ -58,11 +58,11 @@ func _initialize() -> void:
 	_check(terrain.settlement_building_cells.has("1,-366"), "Canonical building occupancy must be indexed")
 	_check(terrain.settlement_path_cells.has("5,-366"), "Canonical path occupancy must be indexed")
 	var expected_homes := {
-		"millbrook-home-1": [Vector2i(-9, -374), Vector2i(-7, -374)],
-		"millbrook-home-3": [Vector2i(7, -375), Vector2i(5, -375)],
-		"millbrook-home-5": [Vector2i(14, -360), Vector2i(12, -360)],
-		"millbrook-home-6": [Vector2i(9, -353), Vector2i(7, -353)],
-		"millbrook-home-8": [Vector2i(-10, -356), Vector2i(-8, -356)]
+		"millbrook_home_1": [Vector2i(-9, -374), Vector2i(-7, -374)],
+		"millbrook_home_3": [Vector2i(7, -375), Vector2i(5, -375)],
+		"millbrook_home_5": [Vector2i(14, -360), Vector2i(12, -360)],
+		"millbrook_home_6": [Vector2i(9, -353), Vector2i(7, -353)],
+		"millbrook_home_8": [Vector2i(-10, -356), Vector2i(-8, -356)]
 	}
 	var building_ids: Dictionary = {}
 	for building in buildings:
