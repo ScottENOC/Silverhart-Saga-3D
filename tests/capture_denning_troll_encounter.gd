@@ -68,8 +68,8 @@ func _run_capture() -> void:
 		"player_profile": profile,
 		"world_flags": {
 			"ambient_security": 50,
-			"shakedown_started": false,
-			"shakedown_resolved": false,
+			"shakedown_started": true,
+			"shakedown_resolved": true,
 			"abandoned_house_journal_read": false,
 			"elder_locket_collected": false,
 			"farm_wolves_spawned": false,
