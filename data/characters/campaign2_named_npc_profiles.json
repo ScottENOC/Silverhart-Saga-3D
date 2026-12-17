@@ -266,8 +266,7 @@
         "heavy_armor_training"
       ],
       "equipment": [
-        "sword",
-        "wooden_shield",
+        "bow",
         "heavy_armor"
       ],
       "side": "neutral",
@@ -281,7 +280,6 @@
       },
       "source": "Hex-crpg/campaign2Content.js:campaign2NorthwatchCommander",
       "extra_inventory": [
-        "bow",
         "potion_health"
       ]
     },
