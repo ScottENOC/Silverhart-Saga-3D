@@ -318,12 +318,9 @@ def add_hoop(socket, radius, material, name, hang_down=False):
     else:
         orientation = socket_matrix.to_quaternion()
         centre += normal * 0.0012
-    # Ara long hair can cover the ear socket from the front. Place the hoop
-    # slightly forward (the imported Blender scene faces -Y) so it remains
-    # visible without moving the attachment away from the earlobe.
-    if name.startswith("Piercing_SOCKET_Earring_"):
-        side = -1.0 if name.endswith("_L") else 1.0
-        centre += Vector((side * 0.022, -0.035, -0.006))
+    # Earrings are placed from the measured ear surface below. Do not add
+    # character-space offsets here: the old fixed X/Y/Z nudge moved Mirabel's
+    # hoops away from her ears and compounded the socket fallback displacement.
     world.translation = centre
     bpy.ops.mesh.primitive_torus_add(major_segments=32, minor_segments=12,
                                      location=world.translation,
@@ -398,42 +395,80 @@ def add_nipple_barbell(socket, material):
         bead["character_detail_type"] = "piercing"
     print(f"BAKED_PIERCING {socket.name} horizontal barbell embedded_80_percent")
 
+def find_ear_lobe_surface(skin, side):
+    """Find the lateral ear surface from the evaluated body mesh.
+
+    Ara's exported earring socket nodes are not reliable for this profile.
+    Cast inward from outside the head at the ear-lobe height, using the actual
+    evaluated skin surface rather than guessed body-bounds offsets.
+    """
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated = skin.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    world = skin.matrix_world
+    vertices = [world @ vertex.co for vertex in mesh.vertices]
+    faces = [tuple(poly.vertices) for poly in mesh.polygons if len(poly.vertices) >= 3]
+    evaluated.to_mesh_clear()
+    if not faces:
+        raise RuntimeError("Cannot locate Mirabel earrings: evaluated skin has no faces")
+    tree = BVHTree.FromPolygons(vertices, faces, all_triangles=False)
+    lo, hi = world_bounds(skin)
+    size = hi - lo
+    centre = (lo + hi) * 0.5
+    # Imported Ara scenes are Z-up. The ear lobe sits near the lower ear,
+    # lateral to the head, slightly toward the face from the head midline.
+    origin = Vector((
+        lo.x - 0.25 if side < 0 else hi.x + 0.25,
+        centre.y - size.y * 0.045,
+        lo.z + size.z * 0.855,
+    ))
+    direction = Vector((1.0, 0.0, 0.0)) if side < 0 else Vector((-1.0, 0.0, 0.0))
+    location, normal, face_index, distance = tree.ray_cast(origin, direction, 5.0)
+    if location is None or normal is None or face_index is None:
+        raise RuntimeError(
+            f"Cannot locate {'left' if side < 0 else 'right'} ear-lobe surface "
+            f"from ray origin={tuple(round(v, 4) for v in origin)}"
+        )
+    normal = normal.normalized()
+    if normal.x * side < 0:
+        normal.negate()
+    # Build a stable socket frame: local Z faces outward from the ear and
+    # local Y points down, so the hoop hangs vertically instead of inheriting
+    # the malformed exported socket's rotation.
+    down = Vector((0.0, 0.0, -1.0))
+    down -= normal * down.dot(normal)
+    if down.length_squared < 1e-8:
+        raise RuntimeError("Ear-lobe surface normal cannot define a hanging earring frame")
+    down.normalize()
+    tangent = down.cross(normal).normalized()
+    basis = Matrix((tangent, down, normal)).transposed()
+    return location + normal * 0.001, basis.to_quaternion(), origin, distance
+
+
 def add_piercings(entries):
     material = make_material("Ara_Piercing_Silver", "#C6CBD0", 0.82, 0.24)
     sockets = {obj.name: obj for obj in bpy.context.scene.objects}
+    skin = find_skin()
     count = 0
     for entry in entries:
         if entry == "earrings":
             for name in ("SOCKET_Earring_L", "SOCKET_Earring_R"):
                 socket = sockets.get(name)
                 if socket:
-                    lo, hi = world_bounds(find_skin())
-                    size = hi - lo
-                    centre = (lo + hi) * 0.5
-                    pos = socket.matrix_world.translation.copy()
-                    # Ara's imported Blender scene is Z-up and faces -Y.
-                    # The old check used Y (depth) as height and consequently
-                    # classified valid ear sockets as shoulder-level.
-                    zn = (pos.z - lo.z) / max(size.z, 1e-6)
-                    xn = abs(pos.x - centre.x) / max(size.x, 1e-6)
-                    print(f"SOCKET_DIAGNOSTIC {name} world={tuple(round(v,4) for v in pos)} normalized_z={zn:.3f} normalized_x={xn:.3f}")
-                    # Ear sockets belong high on the head, lateral to the face.
-                    # The exported Ara ear sockets are misplaced at shoulder height
-                    # in this profile (the old envelope test accepted them because
-                    # their normalised height happened to look plausible). Always
-                    # anchor the hoops to the visible ear-lobe envelope instead.
                     side = -1.0 if name.endswith("_L") else 1.0
-                    fallback = Vector((centre.x + side * size.x * 0.10,
-                                       lo.y + size.y * 0.10,
-                                       lo.z + size.z * 0.88))
-                    print(f"EAR_SOCKET_REPOSITION {name} from={tuple(round(v,4) for v in pos)} to={tuple(round(v,4) for v in fallback)}")
-                    socket_world = socket.matrix_world.copy()
-                    socket_world.translation = fallback
+                    position, rotation, ray_origin, ray_distance = find_ear_lobe_surface(skin, side)
+                    socket_world = Matrix.Translation(position) @ rotation.to_matrix().to_4x4()
                     socket.matrix_world = socket_world
+                    print(
+                        f"EAR_SOCKET_SURFACE_FIT {name} "
+                        f"position={tuple(round(v,4) for v in position)} "
+                        f"ray_origin={tuple(round(v,4) for v in ray_origin)} "
+                        f"distance={ray_distance:.4f}"
+                    )
                     add_hoop(socket, 0.016, material, "Piercing_" + name, hang_down=True)
                     count += 1
                 else:
-                    print(f"WARNING: Ara socket {name} not found; piercing omitted")
+                    raise RuntimeError(f"Mirabel profile requests earrings but {name} is missing")
         elif entry in ("nipple_left", "nipple_right"):
             socket_name = "SOCKET_Nipple_L" if entry == "nipple_left" else "SOCKET_Nipple_R"
             socket = sockets.get(socket_name)
