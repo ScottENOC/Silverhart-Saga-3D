@@ -362,9 +362,11 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.time_points == wren.max_time_points, "Factory should initialise NPC action points")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
 	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Wren's unequipped outer clothing should remain in inventory")
+	_check(wren.race == "human" and wren.character_class == "rogue" and wren.level == 1, "Wren should use her authored Human Rogue build")
+	_check(int(wren.skills.get("health", 0)) >= 1 and wren.max_health == 10 + int(wren.skills.get("health", 0)) * 10, "Wren's purchased Health ranks should determine her maximum HP")
+	_check(int(wren.skills.get("bow_hit", 0)) >= 1 and int(wren.skills.get("bow_dmg", 0)) >= 1, "Wren's authored bow skills should be purchased through progression")
 
-	# Wren's manifest entry intentionally has no progression block. Use Aldric,
-	# whose entry explicitly authors class levels and skill picks, to test that path.
+	# Aldric provides a second authored progression case with multiple class levels.
 	var aldric := CampaignCharacterFactory.create_npc_state(
 		"companion_ser_aldric_thorne",
 		"Ser Aldric Thorne",
