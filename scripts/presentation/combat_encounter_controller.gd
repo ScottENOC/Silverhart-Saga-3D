@@ -25,6 +25,16 @@ func configure(world_simulation: WorldSimulation, combat_hud: CampaignCombatHud)
 	hud = combat_hud
 
 
+## Extend the next-action grace period without shortening an existing presentation pause.
+func extend_action_pause(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	ai_action_pause_until_msec = maxi(
+		ai_action_pause_until_msec,
+		Time.get_ticks_msec() + int(seconds * 1000.0) + 200
+	)
+
+
 func begin_encounter(
 	encounter_enemy_ids: Array[String],
 	encounter_party_ids: Array[String],
