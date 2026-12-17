@@ -22,7 +22,7 @@ func begin(
 	line_pause_seconds: float = 2.25,
 	prepare_opening_scene: Callable = Callable()
 ) -> void:
-	if _running or player_race in ["goblin", "orc"]:
+	if _running or player_race in ["goblin", "orc"] or _resolved(is_shakedown_resolved):
 		return
 	_running = true
 	if prepare_opening_scene.is_valid():
