@@ -178,7 +178,7 @@ var active_merchant_id: String = ""
 var dialogue_panel: CampaignDialoguePanel
 var world_interaction_controller: Campaign2WorldInteractionController
 var conversation_controller: CampaignConversationController
-var interaction_player: Node
+var interaction_player: Variant
 var combat_hud: CampaignCombatHud
 var combat_controller: CombatEncounterController
 var resource_status_label: Label
