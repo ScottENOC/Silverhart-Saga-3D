@@ -17,6 +17,8 @@ func _run() -> void:
 		for r in range(-2, 3):
 			simulation.map_data.add_cell(Vector2i(q, r), 0.0, true, "grass")
 	_check(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)), "Campaign quest definitions should register before snapshot restoration.")
+	var multistory_definition := {"id": "restore_multistory_test", "floors": [{"floor": 0}, {"floor": 1}], "transitions": []}
+	_check(simulation.register_multistory_location_state(multistory_definition) != null, "A loaded multi-story location should register for restore preflight tests.")
 	_check(bool(simulation.campaign_journal.start_quest("abandoned_house_cleared").get("ok", false)), "The test quest should start before snapshot capture.")
 	_check(bool(simulation.campaign_journal.set_objective_progress("abandoned_house_cleared", "house_guardians_defeated", 1.0).get("ok", false)), "The test quest should record objective progress.")
 	_check(bool(simulation.campaign_journal.record_decision("abandoned_house_cleared", "approach", "careful").get("ok", false)), "The test quest should record a decision.")
@@ -96,6 +98,16 @@ func _run() -> void:
 	var incomplete_result: Dictionary = RESTORER.restore(simulation, {"clock": clock})
 	_check(not bool(incomplete_result.get("ok", false)), "Incomplete campaign snapshots must be rejected.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Schema rejection must happen before mutating the live simulation.")
+	var malformed_clock_snapshot := snapshot.duplicate(true)
+	malformed_clock_snapshot["clock"]["accumulator"] = 1.0
+	var malformed_clock_result: Dictionary = RESTORER.restore(simulation, malformed_clock_snapshot)
+	_check(not bool(malformed_clock_result.get("ok", false)), "Out-of-range clock accumulator must be rejected during preflight.")
+	_check(simulation.get_character("player").display_name == "Original Hero" and simulation.clock.world_seconds == 0.0, "Invalid clock data must not mutate live campaign state.")
+	var malformed_multistory_snapshot := snapshot.duplicate(true)
+	malformed_multistory_snapshot["multistory_locations"] = {"restore_multistory_test": {"schema_version": 1, "location_id": "restore_multistory_test", "current_floor": 9, "unlocked_transitions": [], "discovered_secrets": []}}
+	var malformed_multistory_result: Dictionary = RESTORER.restore(simulation, malformed_multistory_snapshot)
+	_check(not bool(malformed_multistory_result.get("ok", false)), "Invalid saved floor for an already-loaded location must be rejected during preflight.")
+	_check(simulation.get_character("player").display_name == "Original Hero" and simulation.clock.world_seconds == 0.0, "Invalid multi-story state must not mutate live campaign state.")
 	var unknown_quest_snapshot := snapshot.duplicate(true)
 	unknown_quest_snapshot["campaign_journal"]["quests"]["removed_quest_id"] = {"status": "completed", "objectives": {}, "decisions": {}, "started_at": 0.0, "completed_at": null, "failed_at": null, "failure_reason": ""}
 	var unknown_quest_result: Dictionary = RESTORER.restore(simulation, unknown_quest_snapshot)
