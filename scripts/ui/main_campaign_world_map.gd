@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Paused strategic overview. The live WorldSimulation remains authoritative;
-## this scene only reads the player's axial position and the shared geography.
+## this scene only reads the player's axial position and the shared geography. It
+## never creates a simulation or owns character movement.
 
 const STRATEGIC_MAP_SCRIPT = preload("res://scripts/world/campaign2_macro_world_preview.gd")
 
