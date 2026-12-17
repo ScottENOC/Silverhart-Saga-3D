@@ -283,7 +283,6 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 		if existing_location != null:
 			var location_candidate := Campaign2MultiStoryLocationState.new()
 			var configured: Dictionary = location_candidate.configure(existing_location._definition, saved_location)
-			location_candidate.free()
 			if not bool(configured.get("ok", false)):
 				return {"ok": false, "reason": "invalid_multistory_location_state", "location_id": location_id, "details": configured}
 	for order in data["clothing_orders"]:
