@@ -101,12 +101,24 @@ func _walking(who: String, from: Vector3, to: Vector3, yaw: float, u: float) -> 
 	var progress := smoothstep(0.0, 1.0, u)
 	var at := from.lerp(to, progress)
 	var frame := _standing(who, at, yaw, _posture(who, 0.0))
-	var phase := progress * 4.0
-	frame.foot_l = at + Vector3.LEFT * 0.1 * sin(phase * PI)
-	frame.foot_r = at + Vector3.RIGHT * 0.1 * sin((phase + 1.0) * PI)
-	frame.foot_l_lift = maxf(0.0, sin(phase * PI)) * 0.06
-	frame.foot_r_lift = maxf(0.0, sin((phase + 1.0) * PI)) * 0.06
-	frame.pelvis = Vector3.DOWN * 0.012 * absf(sin(phase * PI))
+	var right := Basis(Vector3.UP, yaw) * Vector3.RIGHT
+	var distance := from.distance_to(to)
+	var steps := maxi(2, ceili(distance / 0.42) + 1)
+	var phase := progress * steps
+	for foot in [["foot_l", -1.0, 0], ["foot_r", 1.0, 1]]:
+		var planted := 0.0
+		var lift := 0.0
+		for step in steps:
+			if step % 2 != int(foot[2]):
+				continue
+			var next := minf(float(step + 1) / float(steps - 1), 1.0)
+			var local_phase := clampf(phase - float(step), 0.0, 1.0)
+			if local_phase > 0.0:
+				planted = lerpf(planted, next, smoothstep(0.0, 1.0, local_phase))
+				lift = maxf(lift, sin(local_phase * PI) * 0.07 if local_phase < 1.0 else 0.0)
+		frame[foot[0]] = from.lerp(to, planted) + right * float(foot[1]) * 0.1 * float(_sides[who].body.scale)
+		frame[String(foot[0]) + "_lift"] = lift
+	frame.pelvis = Vector3.DOWN * 0.015 * absf(sin(phase * PI))
 	return frame
 
 func sample(who: String, time: float) -> Dictionary:
