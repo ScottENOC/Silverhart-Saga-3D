@@ -76,7 +76,7 @@ func _prepare(actor: Node3D) -> Dictionary:
 
 func _cleanup_prepared(specs: Dictionary) -> void:
 	for who in specs:
-		var modifier: Node = specs[who].modifier
+		var modifier: Variant = specs[who].modifier
 		if is_instance_valid(modifier):
 			modifier.frame = {}
 			modifier.active = false
