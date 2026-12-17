@@ -5,6 +5,20 @@
 **Scope:** authored Campaign 2 NPC identity/placement data, settlement layouts, multi-story interiors and the existing campaign-owned placement registry.  
 **Change type:** documentation only. No runtime, NPC, map, save or schedule behaviour is changed by this audit.
 
+## Current follow-up — 2026-12-16
+
+The initial findings above describe the 2026-12-12 baseline. Subsequent reviewed data work and the Millbrook map update change the current status:
+
+- `data/campaign/campaign2_household_residences.json` now classifies 29 evidence-backed residents.
+- 15 residents have authored home assignments: eight Millbrook cottage residents across five cottages, Petra Hollis in her preserved original Millbrook house, three Silverhart residents in their source-authored houses, and three Hollowmere residents in their source-authored houses.
+- 14 residents remain `todo_build_home`: four Millbrook service/workplace residents and ten Emberlode residents. No unsuitable workplace or bunkhouse has been assigned as a home.
+- Home assignment is not live occupancy. Only four of the 29 register IDs currently have matching world placements: Petra Hollis and the three Hollowmere locals. The 22 Millbrook/Emberlode residents have profiles but no world placements; Osric Fenn, Greta Aldwyn and Tomlin Reed are legacy-roster-only and still need runtime profiles and placements.
+- Millbrook's current target map previously had only Petra Hollis's `millbrook_house`. Five additional source-positioned cottage buildings are now represented at the five occupied legacy home sites. The other three legacy cottage sites are not created as vacant buildings because the approved target was five additional homes, not a full eight-cottage restoration.
+- The Millbrook co-residence groups record who shares a dwelling, not kinship or marriage. The `relationships` collection remains empty, and no bed assignments are inferred.
+- The register remains authored data only. It is not yet wired to a generic NPC residence/schedule runtime; that requires the separate world-character population and housing-runtime migration. Existing `CampaignDwellingState` remains the authoritative owner for player-owned dwellings and its existing resident records. Do not add a parallel save section.
+
+The current authoritative allocation and map references are documented in [Campaign 2 Household and Residence Register](campaign2_household_residence_register.md). This follow-up does not claim that every resident is currently spawned as a live `CharacterState`; the current cross-check finds only four matching placements out of 29. The remaining 25 must be authored/ported into the world population before their residence assignments can represent live residents.
+
 ## Executive findings
 
 1. **There is no authored NPC-to-home assignment contract in the data examined.** Settlement NPC records describe identity, role, dialogue, equipment and position. Multi-story actor records describe identity and a position on a floor. Neither carries a home/building/room/bed assignment.

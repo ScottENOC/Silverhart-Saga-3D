@@ -2,6 +2,8 @@ extends SceneTree
 
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
+const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
 
 var failures: int = 0
 
@@ -11,7 +13,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var simulation = SIMULATION.new()
+	simulation.world_cell_loader.terrain_data = TERRAIN_DATA.new()
 	root.add_child(simulation)
+	var population_result: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(simulation)
+	_check(bool(population_result.get("ok", false)), "Authored world characters must be registered before multi-story floor presentation: %s" % population_result)
+	if not bool(population_result.get("ok", false)):
+		quit(1)
+		return
 
 	var crypt_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "vessel_seekers_crypt", simulation)
 	_check(bool(crypt_load.get("ok", false)), "Vessel-Seeker's Crypt must load through the shared multi-story runtime")

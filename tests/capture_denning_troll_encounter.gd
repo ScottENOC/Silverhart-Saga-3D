@@ -104,8 +104,9 @@ func _run_capture() -> void:
 			continue
 		tavern = game.get("tavern") as Node
 		campaign_simulation = game.get("simulation") as WorldSimulation
-		if tavern != null:
-			stream = tavern.get_node_or_null("Campaign2RegionalWorldRuntime")
+		# The campaign terrain stream is a location component owned by WorldRoot,
+		# not a child of HollowTankard. Resolve it from the scene composition root.
+		stream = game.get_node_or_null("CampaignTerrainStream")
 		if stream != null:
 			troll_runtime = stream.get("druid_grove_actor_runtime") as Campaign2DenningTrollRuntime
 		if troll_runtime != null:
