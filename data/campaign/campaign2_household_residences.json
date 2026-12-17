@@ -93,7 +93,7 @@
       "character_id": "millbrook_iven_noll",
       "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_1 resident (dialogue ID: millbrook_iven)",
-      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "note": "Assigned to an existing Millbrook dwelling; Co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
       "home_id": "millbrook_home_1",
       "household_id": "millbrook_noll_household"
     },
@@ -101,7 +101,7 @@
       "character_id": "millbrook_rilla_noll",
       "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_2 resident (dialogue ID: millbrook_rilla)",
-      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "note": "Assigned to an existing Millbrook dwelling; Co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
       "home_id": "millbrook_home_1",
       "household_id": "millbrook_noll_household"
     },
@@ -109,7 +109,7 @@
       "character_id": "millbrook_tom_ewer",
       "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_3 resident (dialogue ID: millbrook_tom)",
-      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "note": "Assigned to an existing Millbrook dwelling; Co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
       "home_id": "millbrook_home_3",
       "household_id": "millbrook_ewer_household"
     },
@@ -117,7 +117,7 @@
       "character_id": "millbrook_mae_ewer",
       "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_4 resident (dialogue ID: millbrook_mae)",
-      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "note": "Assigned to an existing Millbrook dwelling; Co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
       "home_id": "millbrook_home_3",
       "household_id": "millbrook_ewer_household"
     },
@@ -125,7 +125,7 @@
       "character_id": "millbrook_elsin_ward",
       "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_5 resident (dialogue ID: millbrook_elsin)",
-      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "note": "Assigned to an existing Millbrook dwelling; Co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
       "home_id": "millbrook_home_5",
       "household_id": "millbrook_elsin_ward_household"
     },
@@ -133,7 +133,7 @@
       "character_id": "millbrook_pate_durn",
       "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_6 resident (dialogue ID: millbrook_pate)",
-      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "note": "Assigned to an existing Millbrook dwelling; Co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
       "home_id": "millbrook_home_6",
       "household_id": "millbrook_durn_household"
     },
@@ -141,7 +141,7 @@
       "character_id": "millbrook_sella_durn",
       "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_7 resident (dialogue ID: millbrook_sella)",
-      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "note": "Assigned to an existing Millbrook dwelling; Co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
       "home_id": "millbrook_home_6",
       "household_id": "millbrook_durn_household"
     },
@@ -149,7 +149,7 @@
       "character_id": "millbrook_nim_orrel",
       "housing_status": "housed",
       "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_8 resident (dialogue ID: millbrook_nim)",
-      "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
+      "note": "Assigned to an existing Millbrook dwelling; Co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
       "home_id": "millbrook_home_8",
       "household_id": "millbrook_nim_orrel_household"
     },
