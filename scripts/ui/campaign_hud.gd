@@ -377,6 +377,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	world_map_panel.name = "MainCampaignWorldMap"
 	world_map_panel.call("configure", simulation)
 	add_child(world_map_panel)
+	world_map_toggle_requested.connect(func(): world_map_panel.call("toggle_panel"))
 
 	reaction_prompt = REACTION_PROMPT_SCRIPT.new() as CanvasLayer
 	reaction_prompt.name = "ReactionPrompt"
