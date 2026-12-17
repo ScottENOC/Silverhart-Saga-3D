@@ -53,10 +53,11 @@ func _measure_anchors(actor_root: Node3D) -> bool:
 	var points := _surface_points(actor_root)
 	if points.is_empty():
 		return false
-	var size := actor_root.global_transform.basis.get_scale().y
-	var head_y := (rel * _rest("Head")).y * size
-	var spine_y := (rel * _rest("Spine2")).y * size
-	var lower_y := (rel * _rest("Spine")).y * size + 0.08
+	# Mesh vertices are transformed into actor-local space above; keep all anchor
+	# measurements in that same space so non-unit actor scales remain correct.
+	var head_y := (rel * _rest("Head")).y
+	var spine_y := (rel * _rest("Spine2")).y
+	var lower_y := (rel * _rest("Spine")).y + 0.08
 	var teeth := _surface_points(actor_root, "teeth")
 	var mouth_y := head_y - 0.025
 	if not teeth.is_empty():
@@ -78,7 +79,7 @@ func _measure_anchors(actor_root: Node3D) -> bool:
 		var bone := skeleton.find_bone(entry[1])
 		if bone < 0:
 			return false
-		var in_skeleton := rel.affine_inverse() * ((entry[2] as Vector3) / size)
+		var in_skeleton := rel.affine_inverse() * (entry[2] as Vector3)
 		anchors[entry[0]] = {"bone": bone, "local": skeleton.get_bone_global_rest(bone).affine_inverse() * in_skeleton, "rest": entry[2]}
 	return true
 
