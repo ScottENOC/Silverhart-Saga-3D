@@ -1,6 +1,6 @@
 class_name CampaignCombatHud
 extends Control
-## Presentation-only combat controls. Combat eligibility and turn rules stay in WorldSimulation/HollowTankard.
+## Presentation-only combat controls. Combat eligibility and turn orchestration stay in WorldSimulation/CombatEncounterController.
 
 signal attack_requested
 signal end_turn_requested

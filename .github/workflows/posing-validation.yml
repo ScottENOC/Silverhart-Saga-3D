@@ -5,24 +5,42 @@ on:
     branches: [dev, physics, "feature/**", "feat/**"]
     paths:
       - "scripts/posing/**"
+      - "scripts/combat_anim/**"
+      - "scripts/world/world_root.gd"
+      - "scripts/ui/campaign_combat_hud.gd"
+      - "scripts/world/hollow_tankard.gd"
+      - "scripts/presentation/combat_encounter_controller.gd"
+      - "scripts/presentation/combat_animation_world_service.gd"
       - "scripts/presentation/garrick_bar_wipe_*.gd"
       - "scripts/presentation/hex_actor_presentation.gd"
-      - "scripts/world/hollow_tankard.gd"
       - "data/posing/**"
       - "tests/posing_*.gd"
       - "tests/test_posing_*.gd"
       - "tests/test_hex_actor_presentation.gd"
+      - "tests/test_posing_combat_exchange.gd"
+      - "tests/test_posing_combat_animation_player.gd"
       - "docs/posing/**"
+      - "tools/anim_lab/**"
       - ".github/workflows/posing-validation.yml"
   push:
     branches: [dev, physics, "feature/**", "feat/**"]
     paths:
       - "scripts/posing/**"
+      - "scripts/combat_anim/**"
+      - "scripts/world/world_root.gd"
+      - "scripts/world/hollow_tankard.gd"
+      - "scripts/presentation/combat_encounter_controller.gd"
+      - "scripts/presentation/combat_animation_world_service.gd"
+      - "scripts/presentation/garrick_bar_wipe_*.gd"
       - "scripts/presentation/hex_actor_presentation.gd"
-      - "tests/test_hex_actor_presentation.gd"
       - "data/posing/**"
       - "tests/posing_*.gd"
       - "tests/test_posing_*.gd"
+      - "tests/test_hex_actor_presentation.gd"
+      - "tests/test_posing_combat_exchange.gd"
+      - "tests/test_posing_combat_animation_player.gd"
+      - "docs/posing/**"
+      - "tools/anim_lab/**"
       - ".github/workflows/posing-validation.yml"
   workflow_dispatch:
 
@@ -41,7 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check indentation
-        run: python tools/ci/check_gdscript_indentation.py scripts/posing/*.gd scripts/presentation/garrick_bar_wipe_*.gd scripts/world/hollow_tankard.gd scripts/presentation/hex_actor_presentation.gd tests/posing_*.gd tests/test_posing_*.gd tests/test_hex_actor_presentation.gd data/posing/*.json
+        run: python tools/ci/check_gdscript_indentation.py scripts/posing/*.gd scripts/combat_anim/*.gd tools/anim_lab/*.gd scripts/presentation/garrick_bar_wipe_*.gd scripts/world/hollow_tankard.gd scripts/presentation/hex_actor_presentation.gd tests/posing_*.gd tests/test_posing_*.gd tests/test_hex_actor_presentation.gd data/posing/*.json
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
@@ -52,13 +70,45 @@ jobs:
       - name: Run posing tests
         run: |
           set -euo pipefail
-          for test in test_hex_actor_presentation test_posing_math test_posing_contact test_posing_nose_poke test_posing_arm_rig_builder test_posing_leg_rig_builder test_posing_leg_pose_solver test_posing_leg_foot_plant_layer test_posing_foot_support_patch_builder test_posing_skeleton_com_proxy test_posing_support_polygon_solver test_posing_balance_assessment test_posing_balance_correction_planner test_posing_choreography_sequence test_posing_choreography_root_trajectory test_posing_choreography_root_motion_track test_posing_choreography_director test_posing_pose_applier test_posing_garrick_bar_wipe test_posing_head_look_builder test_posing_head_look_layer test_posing_look_idle test_posing_torso test_posing_torso_arm_order test_posing_look_and_touch test_posing_finger_grip; do
+          for test in test_hex_actor_presentation test_posing_math test_posing_contact test_posing_nose_poke test_posing_arm_rig_builder test_posing_leg_rig_builder test_posing_leg_pose_solver test_posing_leg_foot_plant_layer test_posing_foot_support_patch_builder test_posing_skeleton_com_proxy test_posing_support_polygon_solver test_posing_balance_assessment test_posing_balance_correction_planner test_posing_choreography_sequence test_posing_choreography_root_trajectory test_posing_choreography_root_motion_track test_posing_choreography_director test_posing_pose_applier test_posing_garrick_bar_wipe test_posing_head_look_builder test_posing_head_look_layer test_posing_look_idle test_posing_torso test_posing_torso_arm_order test_posing_look_and_touch test_posing_finger_grip test_posing_combat_exchange test_posing_combat_animation_player; do
             echo "::group::$test"
             bash tools/ci/run_godot_checked.sh godot --headless --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
           done
+
           for test in test_posing_arm_reach_layer test_posing_arm_reach_planner test_posing_pose_director; do
             echo "::group::$test"
             bash tools/ci/run_godot_checked.sh godot --headless --fixed-fps 60 --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
           done
+      - name: Install virtual display and GIF encoder
+        if: always()
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg libgl1-mesa-dri
+      - name: Capture combat exchange diagnostics
+        if: always()
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p build/combat-exchange/render build/combat-exchange/live
+          set +e
+          xvfb-run -a -s "-screen 0 960x720x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/anim_lab/render.gd -- build/combat-exchange/render tools/anim_lab/combat_exchange_jobs.json
+          render_status=$?
+          xvfb-run -a -s "-screen 0 960x720x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/anim_lab/live.gd -- build/combat-exchange/live '{"hit":true}' '[0.0,0.4,0.8,1.15,1.4,1.8]' hit
+          live_status=$?
+          if compgen -G "build/combat-exchange/live/hit_*.png" > /dev/null; then
+            ffmpeg -y -framerate 6 -i build/combat-exchange/live/hit_%02d.png -filter_complex "[0:v]split[a][b];[a]palettegen[p];[b][p]paletteuse" -loop 0 build/combat-exchange/combat-hit.gif
+          fi
+          printf '{"render_exit":%s,"live_exit":%s}\n' "$render_status" "$live_status" > build/combat-exchange/capture-status.json
+          if [ "$render_status" -ne 0 ] || [ "$live_status" -ne 0 ]; then
+            exit 1
+          fi
+      - name: Upload combat exchange diagnostic captures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: combat-exchange-diagnostics-${{ github.run_number }}
+          path: build/combat-exchange/
+          if-no-files-found: warn
+          retention-days: 30

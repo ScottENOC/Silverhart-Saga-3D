@@ -25,6 +25,16 @@ func configure(world_simulation: WorldSimulation, combat_hud: CampaignCombatHud)
 	hud = combat_hud
 
 
+## Extend the next-action grace period without shortening an existing presentation pause.
+func extend_action_pause(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	ai_action_pause_until_msec = maxi(
+		ai_action_pause_until_msec,
+		Time.get_ticks_msec() + int(seconds * 1000.0) + 200
+	)
+
+
 func begin_encounter(
 	encounter_enemy_ids: Array[String],
 	encounter_party_ids: Array[String],
@@ -88,7 +98,8 @@ func update_combat(encounter_active: bool, selected_character_id: String) -> voi
 	# hex step over roughly 0.4s. Hold the next AI action through the walk-cycle
 	# grace period so the player can watch the movement instead of seeing turns pile up.
 	if not enemy_turn_waiting_for_reaction:
-		ai_action_pause_until_msec = Time.get_ticks_msec() + 560
+		# Preserve any longer pause requested by an attack presentation.
+		ai_action_pause_until_msec = maxi(ai_action_pause_until_msec, Time.get_ticks_msec() + 560)
 
 
 func request_player_attack(encounter_active: bool, selected_character_id: String, target_id: String = "") -> void:
