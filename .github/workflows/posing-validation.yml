@@ -72,6 +72,11 @@ jobs:
             echo "::endgroup::"
           done
 
+          for test in test_posing_arm_reach_layer test_posing_arm_reach_planner test_posing_pose_director; do
+            echo "::group::$test"
+            bash tools/ci/run_godot_checked.sh godot --headless --fixed-fps 60 --path . --script "res://tests/${test}.gd"
+            echo "::endgroup::"
+          done
       - name: Install virtual display and GIF encoder
         if: always()
         run: |
@@ -103,8 +108,3 @@ jobs:
           path: build/combat-exchange/
           if-no-files-found: warn
           retention-days: 30
-          for test in test_posing_arm_reach_layer test_posing_arm_reach_planner test_posing_pose_director; do
-            echo "::group::$test"
-            bash tools/ci/run_godot_checked.sh godot --headless --fixed-fps 60 --path . --script "res://tests/${test}.gd"
-            echo "::endgroup::"
-          done
