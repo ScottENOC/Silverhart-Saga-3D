@@ -27,6 +27,16 @@ static func race_ids() -> Array[String]:
 	result.sort()
 	return result
 
+const NON_PLAYER_RACE_BONUSES := {
+	"ogre": {"strength": 4, "endurance": 4, "weapons": 1},
+	"troll": {"strength": 3, "endurance": 4},
+	"minotaur": {"strength": 3, "endurance": 2, "weapons": 1},
+	"harpy": {"agility": 3, "endurance": 1},
+	"revenant": {"strength": 2, "endurance": 3},
+	"skeleton": {"strength": 1, "endurance": 2, "weapons": 1},
+	"zombie": {"strength": 2, "endurance": 4}
+}
+
 static func class_ids() -> Array[String]:
 	var result: Array[String] = []
 	for key in _data().get("classes", {}).keys():
@@ -37,6 +47,12 @@ static func class_ids() -> Array[String]:
 static func race_definition(id: String) -> Dictionary:
 	var value: Variant = _data().get("races", {}).get(id, {})
 	return value.duplicate(true) if value is Dictionary else {}
+
+static func race_bonus(race_id: String) -> Dictionary:
+	var definition := race_definition(race_id)
+	if not definition.is_empty():
+		return definition.get("bonus", {}).duplicate(true)
+	return NON_PLAYER_RACE_BONUSES.get(race_id, {}).duplicate(true)
 
 static func class_definition(id: String) -> Dictionary:
 	var value: Variant = _data().get("classes", {}).get(id, {})
@@ -72,10 +88,12 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	var attributes: Dictionary = {}
 	for key in _data().get("base_attributes", []):
 		attributes[String(key)] = 0
-	for definition in [race, profession]:
-		var bonuses: Dictionary = definition.get("bonus", {})
-		for key in bonuses:
-			attributes[key] = int(attributes.get(key, 0)) + int(bonuses[key])
+	var race_bonuses := race_bonus(race_id)
+	for key in race_bonuses:
+		attributes[key] = int(attributes.get(key, 0)) + int(race_bonuses[key])
+	var class_bonuses: Dictionary = profession.get("bonus", {})
+	for key in class_bonuses:
+		attributes[key] = int(attributes.get(key, 0)) + int(class_bonuses[key])
 	state.attributes = attributes
 	if state.difficulty_mode == "easy":
 		state.gold = roundi(float(state.gold) * 1.5)

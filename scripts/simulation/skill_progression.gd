@@ -1,13 +1,16 @@
 class_name SkillProgression
 extends RefCounted
 ## Shared point accounting and legal skill purchases, based on Hex-crpg's
-## learnSkill() rules. Skill effects are intentionally applied by later ports.
+## learnSkill() rules. Every level grants one race package plus its chosen class
+## package; Human wildcard points fund general trees, never race/class trees.
+## Misc skills retain Hex-crpg's separate any-pool funding exception.
 
 const STANDARD_TREES := [
 	"arcane", "divine", "nature", "strength", "endurance", "agility", "weapons", "misc",
 	"fighter", "rogue", "cleric", "wizard", "druid", "monk", "Way of the open palm",
 	"dwarf", "elf", "goblin", "orc"
 ]
+const WILDCARD_ELIGIBLE_TREES := ["arcane", "divine", "nature", "strength", "endurance", "agility", "weapons"]
 const NON_PURCHASABLE_TREES := [
 	"monster_skills", "paladin", "lich", "runesmith", "leatherworker"
 ]
@@ -44,7 +47,7 @@ static func _pool_options(character: CharacterState, skill: Dictionary) -> Array
 		return options
 	if int(character.attributes.get(tree, 0)) > 0:
 		options.append(tree)
-	elif tree != "misc" and int(character.attributes.get("wildcard", 0)) > 0:
+	elif WILDCARD_ELIGIBLE_TREES.has(tree) and int(character.attributes.get("wildcard", 0)) > 0:
 		options.append("wildcard")
 	return options
 
@@ -150,30 +153,46 @@ static func grant_level(character: CharacterState, class_id: String, grant_id: S
 	var profession := CharacterCreationRules.class_definition(class_id)
 	if profession.is_empty():
 		return {"ok": false, "reason": "unknown_class"}
+	var race_bonus := CharacterCreationRules.race_bonus(character.race)
 	var class_bonus: Dictionary = profession.get("bonus", {})
-	var pools: Dictionary = {}
+	var race_pools: Dictionary = {}
+	var class_pools: Dictionary = {}
+	for pool in race_bonus:
+		var amount := int(race_bonus.get(pool, 0))
+		if amount == 0:
+			continue
+		character.attributes[pool] = int(character.attributes.get(pool, 0)) + amount
+		character.skill_budget_by_pool[pool] = int(character.skill_budget_by_pool.get(pool, 0)) + amount
+		race_pools[pool] = amount
 	for pool in class_bonus:
 		var amount := int(class_bonus.get(pool, 0))
 		if amount == 0:
 			continue
 		character.attributes[pool] = int(character.attributes.get(pool, 0)) + amount
 		character.skill_budget_by_pool[pool] = int(character.skill_budget_by_pool.get(pool, 0)) + amount
-		pools[pool] = amount
+		class_pools[pool] = amount
+	var combined_pools := race_pools.duplicate(true)
+	for pool in class_pools:
+		combined_pools[pool] = int(combined_pools.get(pool, 0)) + int(class_pools[pool])
 	character.class_levels[class_id] = int(character.class_levels.get(class_id, 0)) + 1
 	character.class_level_sequence.append(class_id)
 	character.level += 1
 	if character.progression_mode != "player":
 		var granted_total := 0
-		for amount in pools.values():
+		for amount in race_pools.values():
+			granted_total += int(amount)
+		for amount in class_pools.values():
 			granted_total += int(amount)
 		character.npc_skill_point_budget += granted_total
 		character.npc_unspent_skill_points += granted_total
 	character.skill_point_grants[grant_key] = {
 		"type": "class_level",
 		"class_id": class_id,
-		"pools": pools.duplicate(true)
+		"pools": combined_pools.duplicate(true),
+		"race_pools": race_pools.duplicate(true),
+		"class_pools": class_pools.duplicate(true)
 	}
-	return {"ok": true, "reason": "level_granted", "level": character.level, "class_id": class_id, "pools": pools}
+	return {"ok": true, "reason": "level_granted", "level": character.level, "class_id": class_id, "pools": combined_pools, "race_pools": race_pools, "class_pools": class_pools}
 
 static func respec(character: CharacterState) -> Dictionary:
 	if character == null:
