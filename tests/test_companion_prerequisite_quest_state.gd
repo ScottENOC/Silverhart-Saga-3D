@@ -237,7 +237,7 @@ func _test_reyna_empty_blind_dialogue_integration() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
-	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(2, 0))
 	simulation.register_character(reyna)
 	simulation.set_meta("border_war_sally_active", true)
 	simulation.clock.world_seconds = 365.0 * 86400.0
@@ -367,7 +367,7 @@ func _test_alden_uncounted_dialogue_integration() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
-	var alden := CharacterState.new("brother_alden", "Brother Alden")
+	var alden := CharacterState.new("brother_alden", "Brother Alden", Vector2i(1, 0))
 	alden.side = "player"
 	simulation.register_character(alden)
 	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
@@ -410,7 +410,7 @@ func _test_alden_uncounted_dialogue_integration() -> void:
 	_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)), "The companion dialogue resolver completes the selected outcome")
 	_check(bool(resolved.get("quest_completed", false)))
 	_check(String(simulation.campaign_journal.quest_state("alden_uncounted").get("status", "")) == "completed")
-	_check(String(simulation.campaign_journal.quest_state("alden_uncounted").get("outcome_flags", {}).get("alden_necromancer_body_trail", false)) == "true" or bool(simulation.campaign_journal.quest_state("alden_uncounted").get("outcome_flags", {}).get("alden_necromancer_body_trail", false)), "The missing-body outcome is persisted in the campaign journal")
+	_check(bool(simulation.campaign_journal.quest_state("alden_uncounted").get("outcome_flags", {}).get("alden_necromancer_body_trail", false)), "The missing-body outcome is persisted in the campaign journal")
 	var saved_journal := simulation.campaign_journal.to_dict()
 	var restored := WorldSimulation.new()
 	restored.register_character(CharacterState.new("player", "Player"))
@@ -424,7 +424,7 @@ func _test_fenn_living_boundary_dialogue_integration() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
-	var fenn := CharacterState.new("fenn_oakheart", "Fenn Oakheart")
+	var fenn := CharacterState.new("fenn_oakheart", "Fenn Oakheart", Vector2i(1, 0))
 	fenn.skills["druid_knowledge_nature"] = 1
 	fenn.side = "player"
 	simulation.register_character(fenn)
