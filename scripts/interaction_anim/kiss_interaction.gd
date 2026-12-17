@@ -72,7 +72,7 @@ func _posture(who: String, amount: float) -> Dictionary:
 func _standing(who: String, at: Vector3, yaw: float, posture: Dictionary) -> Dictionary:
 	var body: Variant = _sides[who].body
 	var right := Basis(Vector3.UP, yaw) * Vector3.RIGHT
-	var width := 0.1 * body.scale
+	var width: float = 0.1 * float(body.scale)
 	return {
 		"root_pos": at, "root_yaw": yaw, "weight": 1.0,
 		"pelvis": Vector3.DOWN * posture.drop + Vector3.UP * posture.tiptoe,
