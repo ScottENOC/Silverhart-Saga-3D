@@ -19,6 +19,15 @@ func _run() -> void:
 	_check(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)), "Campaign quest definitions should register before snapshot restoration.")
 	var multistory_definition := {"id": "restore_multistory_test", "floors": [{"floor": 0}, {"floor": 1}], "transitions": []}
 	_check(simulation.register_multistory_location_state(multistory_definition) != null, "A loaded multi-story location should register for restore preflight tests.")
+	var second_multistory_definition := {"id": "restore_multistory_late_test", "floors": [{"floor": 0}, {"floor": 1}], "transitions": []}
+	_check(simulation.register_multistory_location_state(second_multistory_definition) != null, "A second loaded multi-story location should register for atomic restore tests.")
+	var initial_first_floor := simulation.multistory_location_states["restore_multistory_test"].current_floor
+	var partial_multistory_result := simulation.restore_multistory_location_states({
+		"restore_multistory_test": {"schema_version": 1, "location_id": "restore_multistory_test", "current_floor": 1, "unlocked_transitions": [], "discovered_secrets": []},
+		"restore_multistory_late_test": {"schema_version": 1, "location_id": "restore_multistory_late_test", "current_floor": 9, "unlocked_transitions": [], "discovered_secrets": []}
+	})
+	_check(not partial_multistory_result, "A later invalid loaded location must reject the complete multi-story restore batch.")
+	_check(simulation.multistory_location_states["restore_multistory_test"].current_floor == initial_first_floor, "A rejected multi-story batch must not leave an earlier location partially restored.")
 	_check(bool(simulation.campaign_journal.start_quest("abandoned_house_cleared").get("ok", false)), "The test quest should start before snapshot capture.")
 	_check(bool(simulation.campaign_journal.set_objective_progress("abandoned_house_cleared", "house_guardians_defeated", 1.0).get("ok", false)), "The test quest should record objective progress.")
 	_check(bool(simulation.campaign_journal.record_decision("abandoned_house_cleared", "approach", "careful").get("ok", false)), "The test quest should record a decision.")
