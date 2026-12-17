@@ -16,15 +16,14 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	var schema_result: Dictionary = SAVE_SCHEMA.validate_snapshot(data)
 	if not bool(schema_result.get("ok", false)):
 		return {"ok": false, "reason": "invalid_campaign_snapshot", "validation": schema_result}
-	# Quest definitions are shipped content, not saved state. A fresh WorldSimulation
-	# may not have run campaign startup yet, so register the canonical catalogue
-	# before validating or applying the saved journal.
-	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(simulation)
-	if not bool(quest_registration.get("ok", false)):
-		return {"ok": false, "reason": "quest_catalogue_registration_failed", "details": quest_registration}
+	# Validate against a separate simulation first. Do not register definitions or
+	# mutate any authoritative campaign state until the complete preflight succeeds.
 	var preflight_result := _preflight_snapshot(simulation, data)
 	if not bool(preflight_result.get("ok", false)):
 		return preflight_result
+	var quest_registration: Dictionary = QUEST_REGISTRY.register_definitions(simulation)
+	if not bool(quest_registration.get("ok", false)):
+		return {"ok": false, "reason": "quest_catalogue_registration_failed", "details": quest_registration}
 
 	simulation.reset_transient_combat_state()
 	if not simulation.map_data.restore_persistent_cell_overrides(data["mutable_map_cells"]):
@@ -241,6 +240,9 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 	if CHARACTER_REGISTRY.canonical_character_id(String(party_ids[active_index])) != active_id:
 		return {"ok": false, "reason": "active_character_party_mismatch"}
 
+	var clock_validation := _validate_clock_snapshot(data["clock"])
+	if not bool(clock_validation.get("ok", false)):
+		return clock_validation
 	var weather_candidate := WorldWeatherState.new()
 	if not data["world_weather"].is_empty() and not weather_candidate.load_dict(data["world_weather"]):
 		return {"ok": false, "reason": "invalid_section", "section": "world_weather"}
@@ -271,8 +273,19 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 	if not CampaignClothingService.validate_sold_stock(data["clothing_sold_stock"]):
 		return {"ok": false, "reason": "invalid_section", "section": "clothing_sold_stock"}
 	for location_id_value in data["multistory_locations"]:
-		if String(location_id_value).strip_edges().is_empty() or not data["multistory_locations"][location_id_value] is Dictionary:
-			return {"ok": false, "reason": "invalid_multistory_location_record", "location_id": String(location_id_value)}
+		var location_id := String(location_id_value).strip_edges()
+		var saved_location: Variant = data["multistory_locations"][location_id_value]
+		if location_id.is_empty() or not saved_location is Dictionary:
+			return {"ok": false, "reason": "invalid_multistory_location_record", "location_id": location_id}
+		# Loaded locations have authored floor/transition/secret definitions available.
+		# Validate their saved state against a disposable copy now, not during live apply.
+		var existing_location := simulation.multistory_location_states.get(location_id) as Campaign2MultiStoryLocationState
+		if existing_location != null:
+			var location_candidate := Campaign2MultiStoryLocationState.new()
+			var configured: Dictionary = location_candidate.configure(existing_location._definition, saved_location)
+			location_candidate.free()
+			if not bool(configured.get("ok", false)):
+				return {"ok": false, "reason": "invalid_multistory_location_state", "location_id": location_id, "details": configured}
 	for order in data["clothing_orders"]:
 		if not order is Dictionary:
 			return {"ok": false, "reason": "invalid_clothing_order"}
@@ -298,6 +311,29 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 		staged_simulation.free()
 		return {"ok": false, "reason": "invalid_section", "section": "companion_campaign_runtime"}
 	staged_simulation.free()
+	return {"ok": true}
+
+
+
+static func _validate_clock_snapshot(clock_data: Variant) -> Dictionary:
+	if not clock_data is Dictionary:
+		return {"ok": false, "reason": "invalid_section", "section": "clock"}
+	for key in ["world_seconds", "accumulator", "time_speed_multiplier"]:
+		if clock_data.has(key):
+			var value: Variant = clock_data[key]
+			if not (value is int or value is float) or not is_finite(float(value)):
+				return {"ok": false, "reason": "invalid_clock_value", "field": key}
+	if clock_data.has("tick_index") and not clock_data["tick_index"] is int:
+		return {"ok": false, "reason": "invalid_clock_value", "field": "tick_index"}
+	if clock_data.has("paused") and not clock_data["paused"] is bool:
+		return {"ok": false, "reason": "invalid_clock_value", "field": "paused"}
+	if float(clock_data.get("world_seconds", 0.0)) < 0.0 or int(clock_data.get("tick_index", 0)) < 0:
+		return {"ok": false, "reason": "invalid_clock_value", "field": "world_seconds_or_tick_index"}
+	var accumulator := float(clock_data.get("accumulator", 0.0))
+	if accumulator < 0.0 or accumulator >= WorldClock.SIMULATION_STEP_SECONDS:
+		return {"ok": false, "reason": "invalid_clock_value", "field": "accumulator"}
+	if float(clock_data.get("time_speed_multiplier", 1.0)) < 0.0:
+		return {"ok": false, "reason": "invalid_clock_value", "field": "time_speed_multiplier"}
 	return {"ok": true}
 
 
