@@ -39,7 +39,6 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		push_error("Monster NPC %s has no resolved source template '%s'." % [character_id, monster_type])
 		return null
 
-	var base_hp := maxi(1, int(profile.get("base_hp", template.get("base_hp", 100))))
 	var state := CharacterState.new(character_id, String(profile.get("name", character_id)), spawn_hex)
 	state.progression_mode = "npc"
 	state.race = _race_for_monster_type(monster_type)
@@ -56,26 +55,57 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 				offset = offset_value
 			if offset != Vector2i.ZERO and not state.footprint_offsets.has(offset):
 				state.footprint_offsets.append(offset)
-	state.max_health = base_hp
-	state.health = base_hp
-
 	var skills_value: Variant = template.get("skills", {}) if bool(profile.get("uses_template_skills", false)) else profile.get("custom_skills", {})
 	if not skills_value is Dictionary:
 		push_error("Monster NPC %s has invalid source combat skills." % character_id)
 		return null
-	state.skills = skills_value.duplicate(true)
-	state.sync_skill_effects()
 
-	# Source defaultEquipment:'random'/'savage' rolls an archetype and spends
-	# three ranks down its priority list. Use a stable per-identity roll so
-	# streamed/reloaded named NPCs retain the same authored build.
+	# Resolve equipment first so progression can allocate skills for the real loadout.
+	var archetype_skills: Array = []
 	if bool(profile.get("uses_template_equipment", false)):
-		_apply_template_equipment(state, template)
+		archetype_skills = _apply_template_equipment(state, template)
 	else:
 		_equip_source_items(state, profile.get("custom_equipment", []))
 
-	# Some source bosses explicitly assign hp/maxHp after createMonster. These
-	# absolute values take precedence over the template + skill-derived total.
+	# Creature-only template abilities remain innate. Ordinary skills are now
+	# preferences that must be purchased through the shared progression service.
+	var preferred_skills: Dictionary = {}
+	var innate_skills: Dictionary = {}
+	for skill_id_variant in skills_value:
+		var skill_id := String(skill_id_variant)
+		var rank := maxi(0, int(skills_value[skill_id_variant]))
+		if rank <= 0:
+			continue
+		var definition := SkillCatalog.get_skill(skill_id)
+		if definition.is_empty() or String(definition.get("tree", "")) == "monster_skills":
+			innate_skills[skill_id] = rank
+		else:
+			preferred_skills[skill_id] = rank
+
+	var class_sequence: Array[String] = []
+	var authored_classes: Variant = profile.get("class_levels", [])
+	if authored_classes is Array:
+		for class_id in authored_classes:
+			class_sequence.append(String(class_id))
+	if class_sequence.is_empty():
+		var weapon_id := String(state.equipment.get("weapon", ""))
+		var default_class := "rogue" if weapon_id in ["bow", "dagger"] else "fighter"
+		class_sequence.append(String(profile.get("class_id", default_class)))
+	var build_result := NPCSkillSpending.build_npc(state, {
+		"race": state.race,
+		"class_levels": class_sequence,
+		"preferred_skills": preferred_skills,
+		"archetype_skills": archetype_skills,
+		"innate_skills": innate_skills,
+		"seed": "monster-npc:" + character_id,
+		"mode": "authored",
+		"authored": true
+	})
+	if not bool(build_result.get("ok", false)):
+		push_error("Could not build monster NPC %s through shared progression: %s" % [character_id, build_result])
+		return null
+
+	# Explicit source boss HP remains an exception; template/base_hp is not.
 	if profile.has("max_health"):
 		state.max_health = maxi(1, int(profile.get("max_health", state.max_health)))
 	if profile.has("health"):
@@ -97,12 +127,12 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 	return state
 
 
-static func _apply_template_equipment(state: CharacterState, template: Dictionary) -> void:
+static func _apply_template_equipment(state: CharacterState, template: Dictionary) -> Array:
 	var policy := String(template.get("default_equipment_policy", ""))
 	if policy in ["random", "savage"]:
 		var pool: Array = SAVAGE_ARCHETYPES if policy == "savage" else COMBAT_ARCHETYPES
 		if pool.is_empty():
-			return
+			return []
 		var archetype: Dictionary = pool[posmod(state.id.hash(), pool.size())]
 		var item_specs: Array = [{"id":String(archetype.get("weapon", ""))}]
 		var offhand_id := String(archetype.get("offhand", ""))
@@ -116,11 +146,8 @@ static func _apply_template_equipment(state: CharacterState, template: Dictionar
 		if not helmet_id.is_empty():
 			item_specs.append({"id":helmet_id})
 		_equip_source_items(state, item_specs)
-		var skill_priority: Array = archetype.get("skills", [])
-		for index in range(mini(3, skill_priority.size())):
-			var skill_id := String(skill_priority[index])
-			state.skills[skill_id] = int(state.skills.get(skill_id, 0)) + 1
-		state.sync_skill_effects()
+		return archetype.get("skills", []).duplicate()
+	return []
 		_append_tag(state, "combat_archetype:" + String(archetype.get("id", "")))
 		return
 	var default_items: Variant = template.get("default_equipment", [])
