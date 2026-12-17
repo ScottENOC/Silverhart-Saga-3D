@@ -17,7 +17,7 @@
   "households": [
     {
       "id": "millbrook_noll_household",
-      "home_id": "millbrook-home-1",
+      "home_id": "millbrook_home_1",
       "resident_ids": [
         "millbrook_iven_noll",
         "millbrook_rilla_noll"
@@ -27,7 +27,7 @@
     },
     {
       "id": "millbrook_ewer_household",
-      "home_id": "millbrook-home-3",
+      "home_id": "millbrook_home_3",
       "resident_ids": [
         "millbrook_tom_ewer",
         "millbrook_mae_ewer"
@@ -37,7 +37,7 @@
     },
     {
       "id": "millbrook_durn_household",
-      "home_id": "millbrook-home-6",
+      "home_id": "millbrook_home_6",
       "resident_ids": [
         "millbrook_pate_durn",
         "millbrook_sella_durn"
@@ -47,7 +47,7 @@
     },
     {
       "id": "millbrook_elsin_ward_household",
-      "home_id": "millbrook-home-5",
+      "home_id": "millbrook_home_5",
       "resident_ids": [
         "millbrook_elsin_ward"
       ],
@@ -56,7 +56,7 @@
     },
     {
       "id": "millbrook_nim_orrel_household",
-      "home_id": "millbrook-home-8",
+      "home_id": "millbrook_home_8",
       "resident_ids": [
         "millbrook_nim_orrel"
       ],
@@ -92,65 +92,65 @@
     {
       "character_id": "millbrook_iven_noll",
       "housing_status": "housed",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-1 resident (dialogue ID: millbrook_iven)",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_1 resident (dialogue ID: millbrook_iven)",
       "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
-      "home_id": "millbrook-home-1",
+      "home_id": "millbrook_home_1",
       "household_id": "millbrook_noll_household"
     },
     {
       "character_id": "millbrook_rilla_noll",
       "housing_status": "housed",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-2 resident (dialogue ID: millbrook_rilla)",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_2 resident (dialogue ID: millbrook_rilla)",
       "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
-      "home_id": "millbrook-home-1",
+      "home_id": "millbrook_home_1",
       "household_id": "millbrook_noll_household"
     },
     {
       "character_id": "millbrook_tom_ewer",
       "housing_status": "housed",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-3 resident (dialogue ID: millbrook_tom)",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_3 resident (dialogue ID: millbrook_tom)",
       "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
-      "home_id": "millbrook-home-3",
+      "home_id": "millbrook_home_3",
       "household_id": "millbrook_ewer_household"
     },
     {
       "character_id": "millbrook_mae_ewer",
       "housing_status": "housed",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-4 resident (dialogue ID: millbrook_mae)",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_4 resident (dialogue ID: millbrook_mae)",
       "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
-      "home_id": "millbrook-home-3",
+      "home_id": "millbrook_home_3",
       "household_id": "millbrook_ewer_household"
     },
     {
       "character_id": "millbrook_elsin_ward",
       "housing_status": "housed",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-5 resident (dialogue ID: millbrook_elsin)",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_5 resident (dialogue ID: millbrook_elsin)",
       "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
-      "home_id": "millbrook-home-5",
+      "home_id": "millbrook_home_5",
       "household_id": "millbrook_elsin_ward_household"
     },
     {
       "character_id": "millbrook_pate_durn",
       "housing_status": "housed",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-6 resident (dialogue ID: millbrook_pate)",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_6 resident (dialogue ID: millbrook_pate)",
       "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
-      "home_id": "millbrook-home-6",
+      "home_id": "millbrook_home_6",
       "household_id": "millbrook_durn_household"
     },
     {
       "character_id": "millbrook_sella_durn",
       "housing_status": "housed",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-7 resident (dialogue ID: millbrook_sella)",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_7 resident (dialogue ID: millbrook_sella)",
       "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
-      "home_id": "millbrook-home-6",
+      "home_id": "millbrook_home_6",
       "household_id": "millbrook_durn_household"
     },
     {
       "character_id": "millbrook_nim_orrel",
       "housing_status": "housed",
-      "provenance": "Hex-crpg/millbrookContent.js:millbrook-home-8 resident (dialogue ID: millbrook_nim)",
+      "provenance": "Hex-crpg/millbrookContent.js:millbrook_home_8 resident (dialogue ID: millbrook_nim)",
       "note": "Assigned to an existing Millbrook dwelling; co-residence does not assert a family or marital relationship. No bed assignment is inferred.",
-      "home_id": "millbrook-home-8",
+      "home_id": "millbrook_home_8",
       "household_id": "millbrook_nim_orrel_household"
     },
     {
@@ -257,5 +257,5 @@
     }
   ],
   "relationships": [],
-  "millbrook_dwelling_note": "Petra Hollis's original millbrook_house is preserved. Five additional source-positioned Silverhart cottage buildings (millbrook-home-1, -3, -5, -6 and -8) house the eight named cottage residents. Three unused legacy cottage IDs are not instantiated. The five new homes have stable building IDs, authored doors and connected approach paths; no family relationships or bed assignments are inferred."
+  "millbrook_dwelling_note": "Petra Hollis's original millbrook_house is preserved. Five additional source-positioned Silverhart cottage buildings (millbrook_home_1, -3, -5, -6 and -8) house the eight named cottage residents. Three unused legacy cottage IDs are not instantiated. The five new homes have stable building IDs, authored doors and connected approach paths; no family relationships or bed assignments are inferred."
 }
