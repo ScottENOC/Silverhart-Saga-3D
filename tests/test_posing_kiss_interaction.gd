@@ -42,7 +42,12 @@ func _run() -> void:
 		for _i in 3:
 			await process_frame
 		var homes := [a.global_transform, b.global_transform]
-		_check(player.play("kiss", a, b), label + ": play refused")
+		var started: bool = player.play("kiss", a, b)
+		_check(started, label + ": play refused")
+		if not started or player.planner == null:
+			player.cancel()
+			quit(1)
+			return
 		_check(not player.play("kiss", a, b), label + ": concurrent play was accepted")
 		player.set_process(false)
 		var planner: Variant = player.planner
