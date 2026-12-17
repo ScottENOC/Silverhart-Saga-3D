@@ -33,6 +33,22 @@ func _run() -> void:
 		"face_sizes": PackedByteArray(),
 		"face_verts": PackedInt32Array()
 	}
+	# Imported vertex normals may be reversed relative to triangle winding.
+	# Collision correction must orient the interpolated normal to the actual face.
+	var reversed_body := BODY.new()
+	reversed_body.coords = body.coords.duplicate()
+	reversed_body.normals = PackedFloat32Array([
+		-1.0, 0.0, 0.0,
+		-1.0, 0.0, 0.0,
+		-1.0, 0.0, 0.0
+	])
+	reversed_body.regions = body.regions.duplicate()
+	reversed_body.face_sizes = body.face_sizes.duplicate()
+	reversed_body.face_verts = body.face_verts.duplicate()
+	var reversed_result: Dictionary = COLLISION.correct_mesh({"positions": PackedFloat32Array([-0.01, 0.0, 0.0])}, reversed_body)
+	assert(reversed_result.get("ok", false), "collision correction must accept reversed imported vertex normals")
+	assert(reversed_result.mesh.positions[0] > 0.0, "correction must follow the triangle's outward hemisphere, not an inverted vertex normal")
+
 	var corrected: Dictionary = COLLISION.correct_mesh(mesh, body)
 	assert(corrected.get("ok", false), String(corrected.get("error", "collision correction failed")))
 	var positions: PackedFloat32Array = corrected.mesh.positions
