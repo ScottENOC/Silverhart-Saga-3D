@@ -28,6 +28,7 @@ on:
     paths:
       - "scripts/posing/**"
       - "scripts/combat_anim/**"
+      - "scripts/interaction_anim/**"
       - "scripts/world/world_root.gd"
       - "scripts/world/hollow_tankard.gd"
       - "scripts/presentation/combat_encounter_controller.gd"
