@@ -13,7 +13,7 @@ Animation only presents a combat result; it never changes a roll, damage or posi
 | `duel_player.gd` | Borrows both actors' roots, plays the exchange, hands them back at their hex centres and holds the ready stance. |
 | `combat_animation_presenter.gd` | Entry point: `present(result, actor_by_id, simulation)` returns seconds played, or 0.0 if skipped. |
 
-`hollow_tankard.gd` calls the presenter from `_on_combat_action_resolved` and holds the next AI/player action until the exchange ends.
+`WorldRoot` owns `CombatAnimationWorldService`, which subscribes directly to `WorldSimulation.combat_action_resolved`. It obtains current actor presentations through the location's registry adapter and asks the shared `CombatEncounterController` to preserve the next-action pause. `HollowTankard` does not create or own the combat controller or animation presenter.
 
 ## One idea
 
