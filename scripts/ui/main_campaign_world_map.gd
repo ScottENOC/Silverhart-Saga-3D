@@ -126,8 +126,8 @@ func _create_strategic_map() -> void:
 	strategic_map.process_mode = Node.PROCESS_MODE_ALWAYS
 	strategic_map.call("configure_campaign_map", campaign_simulation)
 	map_viewport.add_child(strategic_map)
-	strategic_map.close_requested.connect(toggle_panel)
-	strategic_map.location_selected.connect(_on_map_location_selected)
+	strategic_map.connect("close_requested", toggle_panel)
+	strategic_map.connect("location_selected", _on_map_location_selected)
 	for location in strategic_map.call("get_location_entries"):
 		if not location is Dictionary:
 			continue
