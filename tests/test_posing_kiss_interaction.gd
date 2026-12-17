@@ -72,7 +72,7 @@ func _run() -> void:
 		_check(float(result_b.hand_error) < 0.08, label + ": partner hand reach")
 		player.cancel()
 		_check(a.global_transform.is_equal_approx(homes[0]) and b.global_transform.is_equal_approx(homes[1]), label + ": actors did not return home")
-		_check(a.choreography_motion_owner() == &"" and b.choreography_motion_owner() == &"", label + ": root motion lease leaked")
+		_check(a.call("choreography_motion_owner") == &"" and b.call("choreography_motion_owner") == &"", label + ": root motion lease leaked")
 		a.queue_free()
 		b.queue_free()
 		await process_frame
