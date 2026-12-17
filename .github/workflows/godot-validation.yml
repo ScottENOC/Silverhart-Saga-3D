@@ -58,7 +58,7 @@ jobs:
         run: godot --headless --path . --script res://tests/test_combat_encounter_service.gd
       # Keep presentation-component tests isolated from campaign simulation suites.
       - name: Run campaign UI tests
-        run: godot --headless --path . --script res://tests/test_campaign_ui.gd
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_ui.gd
       - name: Test Ara modular garment morph-target mapping
         run: python tests/test_assemble_modular_glb.py
       - name: Test shared barbell piercing geometry
