@@ -13,7 +13,8 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	var definitions: Array[Dictionary] = [
 		{"id": "cuirass", "offset": 0.035, "required": true},
 		{"id": "shoulder_straps", "offset": 0.048, "required": false},
-		{"id": "tassets", "offset": 0.050, "required": false},
+		{"id": "fauld", "offset": 0.052, "required": false},
+		{"id": "tassets", "offset": 0.058, "required": false},
 		{"id": "spaulders", "offset": 0.045, "required": false},
 		{"id": "bracers", "offset": 0.042, "required": false},
 		{"id": "greaves", "offset": 0.042, "required": false},
@@ -35,9 +36,16 @@ static func _build_component(body: AraRuntimeBody, definition: Dictionary, param
 	var component_id := String(definition.get("id", ""))
 	var covers := func(info: Dictionary, _point: Vector3) -> bool:
 		return _component_covers(component_id, info, params)
+	var offset_spec: Variant = float(definition.offset)
+	if component_id == "fauld":
+		offset_spec = func(info: Dictionary, _point: Vector3) -> float:
+			return 0.052 + clampf(float(info.get("t", 0.0)), 0.0, 0.5) * 0.055
+	elif component_id == "tassets":
+		offset_spec = func(info: Dictionary, _point: Vector3) -> float:
+			return 0.058 + clampf(float(info.get("t", 0.0)), 0.0, 1.0) * 0.025
 	var result := AraRuntimeShellGeometry.build_shell(body, {
 		"covers": covers,
-		"offset": float(definition.offset),
+		"offset": offset_spec,
 		"hem_depth": 0.008,
 		"tile": 0.25,
 		"relax": 1
@@ -70,8 +78,10 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 		"shoulder_straps":
 			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
 			return region == AraRuntimeBody.REGION_TORSO and theta >= 0.34 and theta <= 1.34 and tt >= 0.58 and tt <= 1.0
+		"fauld":
+			return region == AraRuntimeBody.REGION_UPPERLEG and t >= 0.0 and t <= float(params.fauld_length)
 		"tassets":
-			return region == AraRuntimeBody.REGION_UPPERLEG and t >= 0.0 and t <= float(params.tasset_length)
+			return region == AraRuntimeBody.REGION_UPPERLEG and t >= float(params.tasset_start) and t <= float(params.tasset_length)
 		"spaulders":
 			return region == AraRuntimeBody.REGION_UPPERARM and t >= 0.0 and t <= float(params.spaulder_length)
 		"bracers":
