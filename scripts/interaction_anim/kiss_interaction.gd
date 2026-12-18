@@ -24,11 +24,13 @@ func plan(a: Dictionary, b: Dictionary) -> void:
 		side.face = atan2(-side.dir.x, -side.dir.z)
 	var height_a: float = a.body.anchors.lips.rest.y * a.body.root_size
 	var height_b: float = b.body.anchors.lips.rest.y * b.body.root_size
+	var height_gap: float = absf(height_a - height_b)
 	shorter = "a" if height_a <= height_b else "b"
 	var taller := "b" if shorter == "a" else "a"
 	for who in ["a", "b"]:
 		_sides[who].taller = who == taller
-		_sides[who].tiptoe = clampf(absf(height_a - height_b) * 0.5, 0.0, MAX_TIPTOE_M) if who == shorter else 0.0
+		_sides[who].height_gap = height_gap
+		_sides[who].tiptoe = clampf(height_gap * 0.5, 0.0, MAX_TIPTOE_M) if who == shorter else 0.0
 		_sides[who].stoop = 0.0
 	var target_y := _rehearse(shorter).y
 	var low := -0.25
@@ -62,7 +64,10 @@ func _posture(who: String, amount: float) -> Dictionary:
 	var side: Dictionary = _sides[who]
 	var stoop: float = side.stoop
 	return {
-		"lean": (deg_to_rad(20.0) * stoop if side.taller else deg_to_rad(13.0)) * amount,
+		# A shorter partner naturally leans further into the embrace when the height
+		# difference grows. This brings their shoulders within comfortable arm reach
+		# without stretching either hand or forcing a precise back-contact coordinate.
+		"lean": (deg_to_rad(20.0) * stoop if side.taller else deg_to_rad(13.0 + minf(12.0, float(side.get("height_gap", 0.0)) * 60.0))) * amount,
 		"head_pitch": (-deg_to_rad(6.0 + 24.0 * stoop) if side.taller else deg_to_rad(12.0)) * amount,
 		"head_roll": deg_to_rad(18.0) * amount,
 		"drop": maxf(0.0, stoop) * 0.07 * amount if side.taller else 0.0,
