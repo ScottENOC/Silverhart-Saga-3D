@@ -50,6 +50,7 @@ func _synthetic_body() -> AraRuntimeBody:
 	_append_grid(body, BODY.REGION_HIPS, {"tt": -0.12}, 3.0)
 	_append_grid(body, BODY.REGION_UPPERARM, {"t": 0.1}, 4.0)
 	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2}, 4.5)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.6}, 4.6)
 	_append_grid(body, BODY.REGION_LOWERARM, {"t": 0.5}, 5.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.5}, 6.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.9}, 7.0)
@@ -68,7 +69,7 @@ func _run() -> void:
 	var armour_regions: Array[String] = []
 	for part in armour.get("parts", []):
 		armour_regions.append(String(part.get("region", "")))
-	for required_region in ["cuirass", "shoulder_straps", "tassets", "spaulders", "bracers", "greaves", "boots"]:
+	for required_region in ["cuirass", "shoulder_straps", "fauld", "tassets", "spaulders", "bracers", "greaves", "boots"]:
 		if not _check(armour_regions.has(required_region), "unified armour is missing visual component: " + required_region):
 			return
 	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "tasset_length": 0.9, "spaulder_length": 0.7}})
@@ -102,8 +103,11 @@ func _run() -> void:
 	if not _check(String(definitions.leather_cap.equipment_slot) == "helmet", "leather cap must use the separate helmet slot"):
 		return
 	var armour_appearance: Dictionary = definitions.light_armor.get("garment_appearance", {})
-	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass"), "leather armour must ship with a default leather material appearance"):
+	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass") and armour_appearance.get("regions", {}).has("fauld"), "leather armour must ship with a default leather material appearance"):
 		return
+	for region_id in armour_appearance.get("regions", {}):
+		if not _check(String(armour_appearance.regions[region_id].get("material_id", "")) == "leather", "all leather armour regions must use the natural leather material profile"):
+			return
 	if not _check(not armour_appearance.get("regions", {}).has("belt") and not armour_appearance.get("regions", {}).has("pteruges"), "cuirass must replace the old belt and pubic flap"):
 		return
 	var cap_appearance: Dictionary = definitions.leather_cap.get("garment_appearance", {})
