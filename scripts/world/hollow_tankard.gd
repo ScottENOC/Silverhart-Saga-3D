@@ -2669,8 +2669,10 @@ func _prepare_opening_tavern_scene() -> void:
 		player_model.hold_current_animation_at_end(String(player_sit.get("clip", "")))
 	if wren_model != null and bool(wren_sit.get("ok", false)):
 		wren_model.hold_current_animation_at_end(String(wren_sit.get("clip", "")))
-	_align_opening_tavern_sitter(player_actor, player_model, "taproom_left_south_bench")
-	_align_opening_tavern_sitter(wren_actor, wren_model, "taproom_left_north_bench")
+	if bool(player_sit.get("ok", false)):
+		_align_opening_tavern_sitter(player_actor, player_model, "taproom_left_south_bench")
+	if bool(wren_sit.get("ok", false)):
+		_align_opening_tavern_sitter(wren_actor, wren_model, "taproom_left_north_bench")
 
 
 func _opening_sitting_surface_profile(surface_id: String) -> Dictionary:
