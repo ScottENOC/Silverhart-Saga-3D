@@ -288,57 +288,6 @@ def parent_preserve(obj, parent, world_matrix):
     obj.matrix_world = world_matrix
 
 
-def add_hoop(socket, radius, material, name, hang_down=False):
-    socket_matrix = socket.matrix_world.copy()
-    normal = (socket_matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-    world = socket_matrix.copy()
-    centre = socket_matrix.translation + normal * 0.0008
-    if hang_down:
-        # Blender scene coordinates are Z-up. Ara's source GLB is Y-up, but the glTF
-        # importer converts it into Blender's Z-up world. Use world -Z here;
-        # using -Y makes the hoop tilt along the wrong axis.
-        down = Vector((0, 0, -1))
-        down -= normal * down.dot(normal)
-        if down.length_squared < 1e-8:
-            down = Vector((0, 0, -1))
-        down.normalize()
-        outward = normal.normalized()
-        # The hoop's plane must be tangent to the chest and vertical: its
-        # local X axis runs sideways, local Y hangs down, and its normal faces
-        # outward. The previous basis used outward as an in-plane axis, which
-        # made the ring project away from the body instead of hanging flat.
-        tangent = down.cross(outward)
-        if tangent.length_squared < 1e-8:
-            tangent = Vector((1, 0, 0))
-            tangent -= outward * tangent.dot(outward)
-        tangent.normalize()
-        plane_normal = tangent.cross(down).normalized()
-        orientation = Matrix((tangent, down, plane_normal)).transposed().to_quaternion()
-        centre += down * radius * 0.89 + outward * 0.0005
-    else:
-        orientation = socket_matrix.to_quaternion()
-        centre += normal * 0.0012
-    # Ara long hair can cover the ear socket from the front. Place the hoop
-    # slightly forward (the imported Blender scene faces -Y) so it remains
-    # visible without moving the attachment away from the earlobe.
-    if name.startswith("Piercing_SOCKET_Earring_"):
-        side = -1.0 if name.endswith("_L") else 1.0
-        centre += Vector((side * 0.022, -0.035, -0.006))
-    world.translation = centre
-    bpy.ops.mesh.primitive_torus_add(major_segments=32, minor_segments=12,
-                                     location=world.translation,
-                                     major_radius=radius * 0.89,
-                                     minor_radius=radius * 0.11)
-    obj = bpy.context.object
-    obj.name = name
-    obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = orientation
-    obj.data.materials.append(material)
-    parent_preserve(obj, socket, obj.matrix_world.copy())
-    obj["character_detail_type"] = "piercing"
-    print(f"BAKED_PIERCING {name} socket={socket.name}")
-
-
 def add_barbell(socket, material):
     matrix = socket.matrix_world.copy()
     centre = matrix.translation
@@ -403,37 +352,11 @@ def add_piercings(entries):
     sockets = {obj.name: obj for obj in bpy.context.scene.objects}
     count = 0
     for entry in entries:
+        # Ara generates earrings natively from params.earrings and
+        # params.earringMetal during the initial character export. This
+        # post-process is reserved for piercing types Ara does not support.
         if entry == "earrings":
-            for name in ("SOCKET_Earring_L", "SOCKET_Earring_R"):
-                socket = sockets.get(name)
-                if socket:
-                    lo, hi = world_bounds(find_skin())
-                    size = hi - lo
-                    centre = (lo + hi) * 0.5
-                    pos = socket.matrix_world.translation.copy()
-                    # Ara's imported Blender scene is Z-up and faces -Y.
-                    # The old check used Y (depth) as height and consequently
-                    # classified valid ear sockets as shoulder-level.
-                    zn = (pos.z - lo.z) / max(size.z, 1e-6)
-                    xn = abs(pos.x - centre.x) / max(size.x, 1e-6)
-                    print(f"SOCKET_DIAGNOSTIC {name} world={tuple(round(v,4) for v in pos)} normalized_z={zn:.3f} normalized_x={xn:.3f}")
-                    # Ear sockets belong high on the head, lateral to the face.
-                    # The exported Ara ear sockets are misplaced at shoulder height
-                    # in this profile (the old envelope test accepted them because
-                    # their normalised height happened to look plausible). Always
-                    # anchor the hoops to the visible ear-lobe envelope instead.
-                    side = -1.0 if name.endswith("_L") else 1.0
-                    fallback = Vector((centre.x + side * size.x * 0.10,
-                                       lo.y + size.y * 0.10,
-                                       lo.z + size.z * 0.88))
-                    print(f"EAR_SOCKET_REPOSITION {name} from={tuple(round(v,4) for v in pos)} to={tuple(round(v,4) for v in fallback)}")
-                    socket_world = socket.matrix_world.copy()
-                    socket_world.translation = fallback
-                    socket.matrix_world = socket_world
-                    add_hoop(socket, 0.016, material, "Piercing_" + name, hang_down=True)
-                    count += 1
-                else:
-                    print(f"WARNING: Ara socket {name} not found; piercing omitted")
+            print("NATIVE_ARA_EARRINGS: no custom geometry added")
         elif entry in ("nipple_left", "nipple_right"):
             socket_name = "SOCKET_Nipple_L" if entry == "nipple_left" else "SOCKET_Nipple_R"
             socket = sockets.get(socket_name)
@@ -452,7 +375,6 @@ def add_piercings(entries):
         else:
             print(f"WARNING: Unknown piercing profile entry {entry!r}")
     return count
-
 
 def main():
     args = arguments()
