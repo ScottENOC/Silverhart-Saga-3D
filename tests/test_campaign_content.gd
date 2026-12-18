@@ -479,6 +479,7 @@ func _test_hollowmere_encounter() -> void:
 	_check(garrick.side == "player" and mira.side == "player" and oskar.side == "player", "Garrick, Mira and Oskar should join the player side")
 	_check(not garrick.combat_dormant and not mira.combat_dormant and not oskar.combat_dormant, "Tavern allies should receive AI combat turns")
 	_check(bystander.combat_dormant and bystander.side == "neutral", "Other tavern bystanders must not enter combat initiative")
+	_check(bystander.progression_mode == "civilian" and bystander.level == 0 and bystander.class_level_sequence.is_empty(), "General store keepers should use the level-zero civilian progression path")
 	simulation.advance_world_seconds(0.1)
 	# The encounter now intentionally normalises all combatants to 100 TP, so
 	# initiative is no longer won by the player's old 151 TP exploration value.
