@@ -108,7 +108,7 @@
 			"garment_visual": "leather_armor",
 			"garment_appearance": {
 				"material_id": "leather",
-				"colour": "#76543B",
+				"colour": "#80502F",
 				"opacity": 1,
 				"regions": {
 					"cuirass": {
@@ -117,8 +117,8 @@
 						"opacity": 1
 					},
 					"shoulder_straps": {
-						"material_id": "hide",
-						"colour": "#4A2F1C",
+						"material_id": "leather",
+						"colour": "#59351F",
 						"opacity": 1
 					},
 					"spaulders": {
