@@ -55,7 +55,8 @@
         "health": 1,
         "dagger_hit": 2,
         "stealth_rogue": 2,
-        "stealth_agility": 1
+        "stealth_agility": 1,
+        "light_armor_training": 1
       },
       "custom_equipment": [
         "dagger",

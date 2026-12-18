@@ -85,6 +85,35 @@ static func create_npc_state(
 		)
 		if not bool(build_result.get("ok", false)):
 			push_error("Could not build canonical companion %s: %s" % [character_id, build_result])
+	else:
+		# Profiles without an explicit build still enter shared progression.
+		# Civilians remain level zero; capable roles receive a class level.
+		var role := String(npc_profile.get("role", "")).to_lower()
+		var npc_level := maxi(0, int(npc_profile.get("level", 1)))
+		var npc_race := state.race
+		if npc_level == 0 or _is_civilian_role(role):
+			var civilian_result := NPCSkillSpending.build_civilian(state, npc_race)
+			if not bool(civilian_result.get("ok", false)):
+				push_error("Could not build civilian NPC %s: %s" % [character_id, civilian_result])
+		else:
+			var class_sequence: Array[String] = []
+			var authored_class := String(npc_profile.get("class_id", _class_for_npc_role(role)))
+			for _level_index in range(npc_level):
+				class_sequence.append(authored_class)
+			var preferred_skills: Dictionary = {}
+			for skill_id in npc_profile.get("skill_picks", []):
+				var key := String(skill_id)
+				preferred_skills[key] = int(preferred_skills.get(key, 0)) + 1
+			var build_result := NPCSkillSpending.build_npc(state, {
+				"race": npc_race,
+				"class_levels": class_sequence,
+				"preferred_skills": preferred_skills,
+				"seed": "npc-profile:" + character_id,
+				"mode": "population",
+				"authored": false
+			})
+			if not bool(build_result.get("ok", false)):
+				push_error("Could not build NPC %s through shared progression: %s" % [character_id, build_result])
 
 	for extra_item_id in npc_profile.get("extra_inventory", []):
 		var extra_item := ItemCatalog.create_instance(String(extra_item_id), "start_%s_extra_%s" % [character_id, String(extra_item_id)])
@@ -100,6 +129,27 @@ static func create_npc_state(
 
 	state.time_points = state.max_time_points
 	return state
+
+
+static func _is_civilian_role(role: String) -> bool:
+	for civilian_term in ["villager", "tavern keeper", "innkeeper", "resident", "merchant", "blacksmith", "farmer", "child", "civilian", "shopkeeper", "store keeper"]:
+		if role.contains(civilian_term):
+			return true
+	return false
+
+
+static func _class_for_npc_role(role: String) -> String:
+	if role.contains("archer") or role.contains("bow") or role.contains("hunter") or role.contains("ranger") or role.contains("thief") or role.contains("rogue") or role.contains("cutpurse"):
+		return "rogue"
+	if role.contains("healer") or role.contains("priest") or role.contains("cleric"):
+		return "cleric"
+	if role.contains("wizard") or role.contains("mage") or role.contains("arcanist"):
+		return "wizard"
+	if role.contains("druid"):
+		return "druid"
+	if role.contains("monk"):
+		return "monk"
+	return "fighter"
 
 
 static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Dictionary) -> void:

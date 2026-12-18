@@ -6,7 +6,9 @@
       "light_armor",
       "wooden_shield"
     ],
-    "garrick_holt": [],
+    "garrick_holt": [
+      "club"
+    ],
     "mira_ashbrook": [
       "dagger"
     ],
