@@ -82,6 +82,20 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		else:
 			preferred_skills[skill_id] = rank
 
+	# Equipment training is derived from the actual loadout, not written into
+	# source-authored combat skills. This keeps imported profiles faithful while
+	# still requiring characters to purchase the training needed to wear armour.
+	var armour_id := String(state.equipment.get("armour", ""))
+	var armour_definition := ItemCatalog.get_definition(armour_id)
+	if not armour_definition.is_empty() and String(armour_definition.get("type", "")) == "armor" and String(armour_definition.get("subType", "")) != "barding":
+		var armour_reduction := int(armour_definition.get("reduction", 0))
+		if armour_reduction >= 1:
+			preferred_skills["light_armor_training"] = maxi(1, int(preferred_skills.get("light_armor_training", 0)))
+		if armour_reduction >= 2:
+			preferred_skills["medium_armor_training"] = maxi(1, int(preferred_skills.get("medium_armor_training", 0)))
+		if armour_reduction >= 3:
+			preferred_skills["heavy_armor_training"] = maxi(1, int(preferred_skills.get("heavy_armor_training", 0)))
+
 	var class_sequence: Array[String] = []
 	var authored_classes: Variant = profile.get("class_levels", [])
 	if authored_classes is Array:
