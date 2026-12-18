@@ -6,6 +6,7 @@ const ARA_ANIMATION_CARRIER_PATH := "res://art/characters/ara_runtime/ara_person
 const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton_retargeter.gd")
 const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
 const POSE_DIRECTOR_SCRIPT = preload("res://scripts/posing/pose_director.gd")
+const LEG_RIG_BUILDER = preload("res://scripts/posing/leg_rig_builder.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
 const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const ARA_RUNTIME_TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
@@ -48,6 +49,7 @@ var _camp_sleep_transition_pending: bool = false
 var _camp_fire_prop_attachments: Array[BoneAttachment3D] = []
 var _camp_fire_strike_tween: Tween
 var _camp_fire_pose_director: Node
+var _sitting_pose_director: Node
 var _camp_fire_left_target: Node3D
 var _camp_fire_right_target: Node3D
 var _camp_carry_attachments: Array[BoneAttachment3D] = []
@@ -1559,6 +1561,74 @@ func hold_current_animation_at_end(clip_name: String = "") -> bool:
 	animation_player.seek(maxf(0.0, animation.length - 0.001), true)
 	animation_player.pause()
 	return true
+
+## Measure stature from the rig's authored rest pose, including the live model scale.
+## This avoids relying on race labels or a single fixed humanoid height.
+func get_character_height_m() -> float:
+	var skeleton := _find_skeleton(model_root) if model_root != null else null
+	if skeleton == null:
+		return 1.8
+	var head_bone := LEG_RIG_BUILDER.find_bone(skeleton, ["Head"])
+	var left_leg := LEG_RIG_BUILDER.leg_bones(skeleton, &"left")
+	var right_leg := LEG_RIG_BUILDER.leg_bones(skeleton, &"right")
+	if head_bone < 0 or left_leg.is_empty() or right_leg.is_empty():
+		return 1.8
+	var head_y := skeleton.get_bone_global_rest(head_bone).origin.y
+	var left_toe_y := skeleton.get_bone_global_rest(int(left_leg["toe"])).origin.y
+	var right_toe_y := skeleton.get_bone_global_rest(int(right_leg["toe"])).origin.y
+	var rig_height := head_y - minf(left_toe_y, right_toe_y)
+	var world_scale := skeleton.global_transform.basis.y.length()
+	return maxf(0.5, rig_height * world_scale)
+
+
+## Keep the feet clear of the floor while the seated animation is held.
+## The shared leg IK layer adjusts the actual leg chain; it does not translate
+## the whole character or alter bone lengths.
+func apply_sitting_foot_clearance(floor_world_y: float, forward_offset_m: float, ankle_height_m: float = 0.075) -> Dictionary:
+	clear_sitting_surface_pose()
+	var skeleton := _find_skeleton(model_root) if model_root != null else null
+	if skeleton == null or not skeleton.is_inside_tree():
+		return {"ok": false, "reason": "missing_live_skeleton"}
+	var director := POSE_DIRECTOR_SCRIPT.new() as Node
+	director.name = "SittingSurfacePoseDirector"
+	add_child(director)
+	var setup: Dictionary = director.call("setup", skeleton, {"id": "sitting_" + character_id})
+	if not bool(setup.get("legs", false)):
+		director.call("teardown")
+		director.queue_free()
+		return {"ok": false, "reason": "character_has_no_usable_leg_ik"}
+	var facing := (model_root.global_transform.basis * Vector3(0.0, 0.0, 1.0)).normalized()
+	var applied := 0
+	for side in [&"left", &"right"]:
+		var bones: Dictionary = LEG_RIG_BUILDER.leg_bones(skeleton, side)
+		if bones.is_empty():
+			continue
+		var ankle_model: Vector3 = skeleton.get_bone_global_pose(int(bones["foot"])).origin
+		var toe_model: Vector3 = skeleton.get_bone_global_pose(int(bones["toe"])).origin
+		var ankle_world := skeleton.global_transform * ankle_model
+		var toe_forward := (skeleton.global_transform.basis * (toe_model - ankle_model)).normalized()
+		var target := Vector3(ankle_world.x, floor_world_y + ankle_height_m, ankle_world.z) + facing * maxf(0.0, forward_offset_m)
+		var result: Dictionary = director.call("step_foot", side, target, 0.0, toe_forward)
+		if bool(result.get("ok", false)):
+			applied += 1
+	if applied != 2:
+		director.call("teardown")
+		director.queue_free()
+		return {"ok": false, "reason": "could_not_place_both_feet", "feet_applied": applied}
+	_sitting_pose_director = director
+	return {"ok": true, "feet_applied": applied, "forward_offset_m": maxf(0.0, forward_offset_m)}
+
+
+## Release sitting IK before the stand animation or any other locomotion pose.
+func clear_sitting_surface_pose() -> void:
+	if _sitting_pose_director == null or not is_instance_valid(_sitting_pose_director):
+		_sitting_pose_director = null
+		return
+	_sitting_pose_director.call("relax")
+	_sitting_pose_director.call("teardown")
+	_sitting_pose_director.queue_free()
+	_sitting_pose_director = null
+
 
 func _find_animation_clip(preferred_tokens: Array) -> String:
 	if animation_player == null:
