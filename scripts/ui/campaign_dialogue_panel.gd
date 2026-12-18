@@ -283,6 +283,8 @@ func dismiss() -> void:
 	if portrait_actor != null and is_instance_valid(portrait_actor):
 		portrait_actor.set_portrait_live(false)
 	portrait_actor = null
+	portrait_frame.visible = false
+	portrait_texture_rect.texture = null
 	_dev_relationship_companion_id = ""
 	if _dev_relationship_box != null:
 		_dev_relationship_box.visible = false

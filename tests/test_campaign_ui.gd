@@ -12,7 +12,7 @@ func _initialize() -> void:
 	_test_nearby_interaction_panel_presentation_and_signals()
 	_test_dialogue_panel_presentation_and_choice_signal()
 	_test_character_portrait_renderer()
-	_test_campaign_conversation_controller()
+	await _test_campaign_conversation_controller()
 	await _test_ambient_dialogue_presenter()
 	print("Campaign UI and character portrait tests passed.")
 	quit()
@@ -108,13 +108,13 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	assert(hud.reaction_prompt != null)
 
 	var gather_requested := [false]
-	var menu_selection := -1
+	var menu_selection := [-1]
 	hud.gather_requested.connect(func(): gather_requested[0] = true)
-	hud.menu_item_selected.connect(func(item_id: int): menu_selection = item_id)
+	hud.menu_item_selected.connect(func(item_id: int): menu_selection[0] = item_id)
 	hud.gather_button.emit_signal("pressed")
-	hud.menu_item_selected.emit(5)
+	hud.game_menu.id_pressed.emit(5)
 	assert(gather_requested[0])
-	assert(menu_selection == 5)
+	assert(menu_selection[0] == 5)
 	hud.set_zoom_value(31.5)
 	assert(is_equal_approx(hud.zoom_slider.value, 31.5))
 
@@ -304,6 +304,7 @@ func _test_campaign_conversation_controller() -> void:
 	assert(selected.size() == 1)
 	assert(String(selected[0]["choice"].get("id", "")) == "ask_help")
 	assert(String(selected[0]["conversation_id"]) == "world_dialogue_000001")
+	await process_frame
 	assert(controller.session.active, "A domain-resolved choice keeps the conversation open")
 
 	assert(String(continuation_prompt.get("text", "")) == "A small kindness would mean a great deal.")
