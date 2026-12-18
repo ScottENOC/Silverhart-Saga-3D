@@ -73,6 +73,13 @@ func _run() -> void:
 		var result_a: Dictionary = player._sides.a.modifier.last_result
 		var result_b: Dictionary = player._sides.b.modifier.last_result
 		_check(result_a.lips.distance_to(result_b.lips) < 0.025, label + ": lips do not meet")
+		print("%s contact hands: a L %.3f (reach %s %.3f/%.3f) R %.3f (reach %s %.3f/%.3f); b L %.3f (reach %s %.3f/%.3f) R %.3f (reach %s %.3f/%.3f)" % [
+			label,
+			float(result_a.get("hand_error_left", 0.0)), str(result_a.get("hand_reached_left", false)), float(result_a.get("hand_distance_left", 0.0)), float(result_a.get("hand_max_reach_left", 0.0)),
+			float(result_a.get("hand_error_right", 0.0)), str(result_a.get("hand_reached_right", false)), float(result_a.get("hand_distance_right", 0.0)), float(result_a.get("hand_max_reach_right", 0.0)),
+			float(result_b.get("hand_error_left", 0.0)), str(result_b.get("hand_reached_left", false)), float(result_b.get("hand_distance_left", 0.0)), float(result_b.get("hand_max_reach_left", 0.0)),
+			float(result_b.get("hand_error_right", 0.0)), str(result_b.get("hand_reached_right", false)), float(result_b.get("hand_distance_right", 0.0)), float(result_b.get("hand_max_reach_right", 0.0))
+		])
 		_check(float(result_a.hand_error) < 0.08, label + ": initiator hand reach")
 		_check(float(result_b.hand_error) < 0.08, label + ": partner hand reach")
 		player.cancel()
