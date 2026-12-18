@@ -179,22 +179,39 @@ func register_multistory_location_state(location_definition: Dictionary) -> Camp
     return state
 
 func restore_multistory_location_states(saved_locations: Dictionary) -> bool:
+    # Prepare every loaded location against its authored definition before changing
+    # any live location state. A bad later record must not leave earlier floors or
+    # unlocked transitions partially restored.
     var validated: Dictionary = {}
+    var staged_loaded_states: Dictionary = {}
     for location_id_variant in saved_locations:
         var location_id := String(location_id_variant)
         var saved_state: Variant = saved_locations[location_id_variant]
         if location_id.is_empty() or not saved_state is Dictionary:
             return false
         validated[location_id] = saved_state.duplicate(true)
-    pending_multistory_location_saves = validated
-    for location_id_variant in multistory_location_states:
-        var location_id := String(location_id_variant)
-        if not pending_multistory_location_saves.has(location_id):
+        var existing := multistory_location_states.get(location_id) as Campaign2MultiStoryLocationState
+        if existing == null:
             continue
-        var state := multistory_location_states[location_id] as Campaign2MultiStoryLocationState
-        if state == null or not state.restore(pending_multistory_location_saves[location_id]):
+        var candidate := Campaign2MultiStoryLocationState.new()
+        var configured: Dictionary = candidate.configure(existing._definition, validated[location_id])
+        if not bool(configured.get("ok", false)):
             return false
-        pending_multistory_location_saves.erase(location_id)
+        staged_loaded_states[location_id] = candidate
+
+    # Commit only after all records have configured successfully. Keep the
+    # existing state objects so any runtime signal connections remain intact.
+    for location_id_variant in staged_loaded_states:
+        var location_id := String(location_id_variant)
+        var existing := multistory_location_states[location_id] as Campaign2MultiStoryLocationState
+        var candidate := staged_loaded_states[location_id] as Campaign2MultiStoryLocationState
+        existing.current_floor = candidate.current_floor
+        existing._available_transitions = candidate._available_transitions.duplicate(true)
+        existing._discovered_secrets = candidate._discovered_secrets.duplicate(true)
+
+    pending_multistory_location_saves = validated
+    for location_id_variant in staged_loaded_states:
+        pending_multistory_location_saves.erase(String(location_id_variant))
     return true
 
 func multistory_location_states_to_dict() -> Dictionary:
