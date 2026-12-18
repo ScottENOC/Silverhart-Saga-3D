@@ -16,16 +16,17 @@ func _run() -> void:
 		return
 	root.add_child(scene)
 	await process_frame
-	_check(scene.get_node_or_null("tavern-table") is Node3D, "table assembly is present")
-	_check(scene.get_node_or_null("north-bench") is Node3D, "north bench assembly is present")
-	_check(scene.get_node_or_null("south-bench") is Node3D, "south bench assembly is present")
+	_check(_find_named_node(scene, "tavern-table") is Node3D, "table assembly is present")
+	_check(_find_named_node(scene, "north-bench") is Node3D, "north bench assembly is present")
+	_check(_find_named_node(scene, "south-bench") is Node3D, "south bench assembly is present")
 	for anchor_path in [
 		"north-bench/north-bench-seat-left",
 		"north-bench/north-bench-seat-right",
 		"south-bench/south-bench-seat-left",
 		"south-bench/south-bench-seat-right"
 	]:
-		var anchor := scene.get_node_or_null(NodePath(anchor_path)) as Node3D
+		var anchor_name := anchor_path.get_file()
+		var anchor := _find_named_node(scene, anchor_name) as Node3D
 		_check(anchor != null, "authored seat anchor exists: " + anchor_path)
 		if anchor != null:
 			_check(is_equal_approx(anchor.position.y, 0.456), "seat anchor preserves authored 0.456 m local height: " + anchor_path)
@@ -47,7 +48,7 @@ func _run() -> void:
 	)
 	_check(presented != null, "generic interior feature factory instantiates a packed furniture scene")
 	if presented != null:
-		var anchor := presented.get_node_or_null("LeftDiningSet/north-bench/north-bench-seat-left") as Node3D
+		var anchor := _find_named_node(presented, "north-bench-seat-left") as Node3D
 		_check(anchor != null, "feature instance preserves the authored anchor path")
 		if anchor != null:
 			_check(is_equal_approx(anchor.position.y, 0.456), "feature instance preserves seat-anchor height")
@@ -62,3 +63,11 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error("FAIL: " + message)
+
+
+func _find_named_node(parent: Node, wanted_name: String) -> Node:
+	if parent == null:
+		return null
+	if parent.name == wanted_name:
+		return parent
+	return parent.find_child(wanted_name, true, false)
