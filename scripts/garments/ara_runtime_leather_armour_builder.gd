@@ -13,8 +13,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	var definitions: Array[Dictionary] = [
 		{"id": "cuirass", "offset": 0.035, "required": true},
 		{"id": "shoulder_straps", "offset": 0.048, "required": false},
-		{"id": "belt", "offset": 0.045, "required": false},
-		{"id": "pteruges", "offset": 0.042, "required": false},
+		{"id": "tassets", "offset": 0.050, "required": false},
 		{"id": "spaulders", "offset": 0.045, "required": false},
 		{"id": "bracers", "offset": 0.042, "required": false},
 		{"id": "greaves", "offset": 0.042, "required": false},
@@ -67,14 +66,12 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 	var tt := float(info.get("tt", 0.0))
 	match component_id:
 		"cuirass":
-			return region == AraRuntimeBody.REGION_TORSO and tt >= float(params.cuirass_bottom) and tt <= float(params.cuirass_top)
+			return region in [AraRuntimeBody.REGION_TORSO, AraRuntimeBody.REGION_HIPS] and tt >= float(params.cuirass_bottom) and tt <= float(params.cuirass_top)
 		"shoulder_straps":
 			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
-			return region == AraRuntimeBody.REGION_TORSO and theta >= 0.62 and theta <= 0.96 and tt >= 0.58 and tt <= 0.94
-		"belt":
-			return region == AraRuntimeBody.REGION_HIPS and tt >= float(params.belt_bottom) and tt <= float(params.belt_top)
-		"pteruges":
-			return region == AraRuntimeBody.REGION_HIPS and tt >= float(params.pteruges_bottom) and tt <= float(params.pteruges_top)
+			return region == AraRuntimeBody.REGION_TORSO and theta >= 0.34 and theta <= 1.34 and tt >= 0.58 and tt <= 1.0
+		"tassets":
+			return region == AraRuntimeBody.REGION_UPPERLEG and t >= 0.0 and t <= float(params.tasset_length)
 		"spaulders":
 			return region == AraRuntimeBody.REGION_UPPERARM and t >= 0.0 and t <= float(params.spaulder_length)
 		"bracers":

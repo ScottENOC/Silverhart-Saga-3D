@@ -1076,7 +1076,8 @@
         "upperarm",
         "lowerarm",
         "lowerleg",
-        "foot"
+        "foot",
+        "upperleg"
       ],
       "layer_role": "armour",
       "layer_order": 50,
