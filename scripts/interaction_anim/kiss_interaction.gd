@@ -30,7 +30,8 @@ func plan(a: Dictionary, b: Dictionary) -> void:
 	for who in ["a", "b"]:
 		_sides[who].taller = who == taller
 		_sides[who].height_gap = height_gap
-		_sides[who].tiptoe = clampf(height_gap * 0.5, 0.0, MAX_TIPTOE_M) if who == shorter else 0.0
+		# Keep the shorter partner planted and upright. The taller partner adapts to them.
+		_sides[who].tiptoe = 0.0
 		_sides[who].stoop = 0.0
 	var target_y := _rehearse(shorter).y
 	var low := -0.25
@@ -64,11 +65,10 @@ func _posture(who: String, amount: float) -> Dictionary:
 	var side: Dictionary = _sides[who]
 	var stoop: float = side.stoop
 	return {
-		# A shorter partner naturally leans further into the embrace when the height
-		# difference grows. This brings their shoulders within comfortable arm reach
-		# without stretching either hand or forcing a precise back-contact coordinate.
-		"lean": (deg_to_rad(20.0) * stoop if side.taller else deg_to_rad(13.0 + minf(12.0, float(side.get("height_gap", 0.0)) * 60.0))) * amount,
-		"head_pitch": (-deg_to_rad(6.0 + 24.0 * stoop) if side.taller else deg_to_rad(12.0)) * amount,
+		# The shorter partner stays upright; only the taller partner bends to meet them.
+		# A small upward head tilt lets the shorter partner look naturally toward the kiss.
+		"lean": deg_to_rad(20.0) * stoop * amount if side.taller else 0.0,
+		"head_pitch": -deg_to_rad(6.0 + 24.0 * stoop) * amount if side.taller else deg_to_rad(12.0) * amount,
 		"head_roll": deg_to_rad(18.0) * amount,
 		"drop": maxf(0.0, stoop) * 0.07 * amount if side.taller else 0.0,
 		"tiptoe": float(side.tiptoe) * amount
