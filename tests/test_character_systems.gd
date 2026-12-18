@@ -362,9 +362,11 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.time_points == wren.max_time_points, "Factory should initialise NPC action points")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
 	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Wren's unequipped outer clothing should remain in inventory")
+	_check(wren.race == "human" and wren.character_class == "rogue" and wren.level == 1, "Wren should use her authored Human Rogue build")
+	_check(int(wren.skills.get("health", 0)) >= 1 and wren.max_health == 10 + int(wren.skills.get("health", 0)) * 10, "Wren's purchased Health ranks should determine her maximum HP")
+	_check(int(wren.skills.get("bow_hit", 0)) >= 1 and int(wren.skills.get("bow_dmg", 0)) >= 1, "Wren's authored bow skills should be purchased through progression")
 
-	# Wren's manifest entry intentionally has no progression block. Use Aldric,
-	# whose entry explicitly authors class levels and skill picks, to test that path.
+	# Aldric provides a second authored progression case with multiple class levels.
 	var aldric := CampaignCharacterFactory.create_npc_state(
 		"companion_ser_aldric_thorne",
 		"Ser Aldric Thorne",
@@ -374,6 +376,11 @@ func _test_campaign_character_factory() -> void:
 	)
 	_check(aldric.level == 2 and aldric.class_levels.size() > 0, "Factory should preserve authored companion class progression")
 	_check(aldric.npc_authored_progression and aldric.skill_progression_initialized, "Factory should initialise authored companion skill progression")
+
+	var civilian_profile := {"race":"human","role":"villager"}
+	var civilian := CampaignCharacterFactory.create_npc_state("test_level_zero_villager", "Test Villager", Vector2i.ZERO, civilian_profile, loadouts)
+	_check(civilian.race == "human" and civilian.level == 0, "Ordinary civilian NPCs should retain their race and use level zero")
+	_check(civilian.max_health == 10 and civilian.health == 10 and civilian.skill_progression_initialized, "Level-zero civilians should use the shared 10 HP baseline without class skill points")
 
 
 func _test_race_class_character_creation() -> void:
