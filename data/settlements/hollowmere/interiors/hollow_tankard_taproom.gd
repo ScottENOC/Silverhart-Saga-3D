@@ -22,17 +22,25 @@ const DEFINITION := {
 		{"name":"TableLeg","position":Vector3(-3.47,0.43,0.32),"size":Vector3(0.14,0.86,0.14),"material":"dark_wood"},
 		{"name":"TableLeg","position":Vector3(-1.83,0.43,-0.32),"size":Vector3(0.14,0.86,0.14),"material":"dark_wood"},
 		{"name":"TableLeg","position":Vector3(-1.83,0.43,0.32),"size":Vector3(0.14,0.86,0.14),"material":"dark_wood"},
-		{"name":"Bench","position":Vector3(-2.65,0.48,-1.45),"size":Vector3(2.0,0.18,0.42),"material":"timber"},
-		{"name":"Bench","position":Vector3(-2.65,0.48,1.45),"size":Vector3(2.0,0.18,0.42),"material":"timber"},
+		{"name":"Bench","position":Vector3(-2.65,0.60,-1.45),"size":Vector3(2.0,0.16,0.42),"material":"timber"},
+		{"name":"Bench","position":Vector3(-2.65,0.60,1.45),"size":Vector3(2.0,0.16,0.42),"material":"timber"},
 		{"name":"TableTop","position":Vector3(2.65,0.88,0.0),"size":Vector3(2.0,0.16,1.0),"material":"timber"},
 		{"name":"TableLeg","position":Vector3(1.83,0.43,-0.32),"size":Vector3(0.14,0.86,0.14),"material":"dark_wood"},
 		{"name":"TableLeg","position":Vector3(1.83,0.43,0.32),"size":Vector3(0.14,0.86,0.14),"material":"dark_wood"},
 		{"name":"TableLeg","position":Vector3(3.47,0.43,-0.32),"size":Vector3(0.14,0.86,0.14),"material":"dark_wood"},
 		{"name":"TableLeg","position":Vector3(3.47,0.43,0.32),"size":Vector3(0.14,0.86,0.14),"material":"dark_wood"},
-		{"name":"Bench","position":Vector3(2.65,0.48,-1.45),"size":Vector3(2.0,0.18,0.42),"material":"timber"},
-		{"name":"Bench","position":Vector3(2.65,0.48,1.45),"size":Vector3(2.0,0.18,0.42),"material":"timber"},
+		{"name":"Bench","position":Vector3(2.65,0.60,-1.45),"size":Vector3(2.0,0.16,0.42),"material":"timber"},
+		{"name":"Bench","position":Vector3(2.65,0.60,1.45),"size":Vector3(2.0,0.16,0.42),"material":"timber"},
 		{"name":"StorageChest","position":Vector3(6.7,0.48,-3.2),"size":Vector3(1.0,0.9,0.8),"material":"dark_wood"},
 		{"name":"Stool","position":Vector3(5.9,0.42,-2.2),"size":Vector3(0.65,0.8,0.65),"material":"timber"},
 		{"name":"StoolSeat","position":Vector3(5.9,0.85,-2.2),"size":Vector3(0.7,0.12,0.7),"material":"dark_wood"}
+	],
+	# Seat surfaces are independent of their rendered meshes. Other locations can
+	# declare chairs, stools, beds, ledges or ground-level sitting with the same schema.
+	"sitting_surfaces": [
+		{"id":"taproom_left_south_bench","position":Vector3(-2.65,0.60,1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18},
+		{"id":"taproom_left_north_bench","position":Vector3(-2.65,0.60,-1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18},
+		{"id":"taproom_right_south_bench","position":Vector3(2.65,0.60,1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18},
+		{"id":"taproom_right_north_bench","position":Vector3(2.65,0.60,-1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18}
 	]
 }
