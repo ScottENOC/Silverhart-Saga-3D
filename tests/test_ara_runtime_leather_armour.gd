@@ -49,6 +49,7 @@ func _synthetic_body() -> AraRuntimeBody:
 	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08}, 2.0)
 	_append_grid(body, BODY.REGION_HIPS, {"tt": -0.12}, 3.0)
 	_append_grid(body, BODY.REGION_UPPERARM, {"t": 0.1}, 4.0)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2}, 4.5)
 	_append_grid(body, BODY.REGION_LOWERARM, {"t": 0.5}, 5.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.5}, 6.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.9}, 7.0)
@@ -67,11 +68,11 @@ func _run() -> void:
 	var armour_regions: Array[String] = []
 	for part in armour.get("parts", []):
 		armour_regions.append(String(part.get("region", "")))
-	for required_region in ["cuirass", "shoulder_straps", "belt", "pteruges", "spaulders", "bracers", "greaves", "boots"]:
+	for required_region in ["cuirass", "shoulder_straps", "belt", "pteruges", "tassets", "spaulders", "bracers", "greaves", "boots"]:
 		if not _check(armour_regions.has(required_region), "unified armour is missing visual component: " + required_region):
 			return
-	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "pteruges_length": 0.35}})
-	if not _check(float(changed.bracer_start) < 0.2 and float(changed.pteruges_bottom) < -0.3, "armour fit controls must affect component coverage"):
+	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "pteruges_length": 0.42, "tasset_length": 0.4}})
+	if not _check(float(changed.bracer_start) < 0.2 and float(changed.pteruges_bottom) < -0.4 and float(changed.tasset_length) > 0.35, "armour fit controls must affect component coverage"):
 		return
 	var cap := CAP.build(body, {})
 	if not _check(bool(cap.get("ok", false)), String(cap.get("error", "leather cap build failed"))):
