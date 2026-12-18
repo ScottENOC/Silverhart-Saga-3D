@@ -57,7 +57,7 @@ The current resident presentation is a world-map routine with station movement, 
 
 Sitting is authored against a support surface, not a particular furniture class. Each surface definition supplies its top height, floor height, the animation's reference seat height, and stature-based foot-clearance limits. A surface at height `0.0` is valid and represents ground sitting. The shared `SittingSurfaceProfile` resolver aligns the actor root to the animation seat point and calculates a bounded forward foot offset for taller rigs. The character presentation applies the resulting foot targets through the existing bilateral leg IK layer; it does not scale bones or move the logical simulation character.
 
-The Hollow Tankard's four taproom benches now use this profile. Their seat top is 0.68 m in the room's local frame (0.56 m above its 0.12 m floor), raised from the previous 0.45 m above-floor seat. The tabletop remains at 0.96 m (0.84 m above the floor), leaving 0.28 m between the seat and tabletop.
+The Hollow Tankard declares reusable profiles for all four taproom benches; the opening scene currently uses the two benches beside its left-hand table. Their seat top is 0.68 m in the room's local frame (0.56 m above its 0.12 m floor), raised from the previous 0.45 m above-floor seat. The tabletop remains at 0.96 m (0.84 m above the floor), leaving 0.28 m between the seat and tabletop.
 
 ### Candidate replacement assets
 
