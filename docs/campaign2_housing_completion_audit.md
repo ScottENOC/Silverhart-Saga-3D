@@ -98,9 +98,9 @@ The nine remaining home gaps would then be the four Millbrook service residents 
 
 ## Integration sequencing
 
-PR #961, `Unify world population and remove Hollowmere's duplicate streaming path`, currently changes the same settlement layout, residence register, housing audit and tests that a new Emberlode housing implementation would need to touch. Keep the five-cottage implementation behind that integration/reconciliation rather than creating a competing branch that edits the same files in parallel.
+PR #961 is the original integration branch and is now superseded for reconciliation purposes by draft PR #977, `Reconcile unified world population and housing with current dev`. PR #977 is based on the current `dev` head, preserves the five Millbrook cottages from #940, and carries the expanded 29-resident register plus the world-population/Hollowmere streaming changes. It is still unmerged and its fresh validation is running. Keep the five-cottage Emberlode implementation behind #977's validation and integration; do not edit the shared settlement/residence/audit files in parallel.
 
-After that integration is resolved:
+After PR #977 is validated and merged into `dev`:
 1. Add the five static Emberlode cottage buildings and connected approaches.
 2. Assign Jory, Elka, Perrin, Nessa and Cal to those authored homes; record Elka/Bettina's explicitly sourced sibling relationship only through the existing typed, provenance-backed relationship contract.
 3. Keep the five Emberlode service residents and four Millbrook service residents as `todo_build_home` unless better evidence or an explicit design decision is available.
