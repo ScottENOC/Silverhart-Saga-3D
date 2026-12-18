@@ -172,10 +172,27 @@ func add_hands(who: String, frame: Dictionary, partner_anchors: Dictionary) -> v
 			hand.finger = (forward * 0.6 + Vector3.UP * 0.8).normalized()
 			hand.via = point + right * sign * 0.14 - forward * 0.1 + Vector3.DOWN * 0.06
 		else:
-			var anchor := "upper_back" if sign > 0.0 else "lower_back"
-			var point: Vector3 = partner_anchors[anchor]
-			hand.point = point + forward * 0.008
-			hand.normal = -forward
-			hand.finger = (-right * sign * 0.85 + Vector3.UP * 0.45).normalized()
-			hand.via = point + right * sign * 0.32 - forward * 0.05
+			# Prefer the shoulder, then progressively lower back contact. The body
+			# solver checks each candidate against this arm's real reach before solving.
+			var finger := (-right * sign * 0.85 + Vector3.UP * 0.45).normalized()
+			var candidates := []
+			var height_gap := absf(float(_sides.a.body.anchors.lips.rest.y * _sides.a.body.root_size) - float(_sides.b.body.anchors.lips.rest.y * _sides.b.body.root_size))
+			var order := ["shoulder_back", "upper_back", "lower_back"]
+			if height_gap >= 0.22:
+				order = ["lower_back", "upper_back", "shoulder_back"]
+			for anchor in order:
+				var point: Vector3 = partner_anchors[anchor]
+				candidates.append({
+					"point": point + forward * 0.008,
+					"normal": -forward,
+					"finger": finger,
+					"via": point + right * sign * 0.20 - forward * 0.05,
+					"label": anchor
+				})
+		var selected: Dictionary = candidates[0]
+		hand.point = selected.point
+		hand.normal = selected.normal
+		hand.finger = selected.finger
+		hand.via = selected.via
+		hand.candidates = candidates
 		frame["hand_" + String(side[0])] = hand
