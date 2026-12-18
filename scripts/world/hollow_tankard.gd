@@ -2670,9 +2670,9 @@ func _prepare_opening_tavern_scene() -> void:
 	if wren_model != null and bool(wren_sit.get("ok", false)):
 		wren_model.hold_current_animation_at_end(String(wren_sit.get("clip", "")))
 	if bool(player_sit.get("ok", false)):
-		_align_opening_tavern_sitter(player_actor, player_model, "taproom_left_south_bench")
+		await _align_opening_tavern_sitter(player_actor, player_model, "taproom_left_south_bench")
 	if bool(wren_sit.get("ok", false)):
-		_align_opening_tavern_sitter(wren_actor, wren_model, "taproom_left_north_bench")
+		await _align_opening_tavern_sitter(wren_actor, wren_model, "taproom_left_north_bench")
 
 
 func _opening_sitting_surface_profile(surface_id: String) -> Dictionary:
@@ -2718,7 +2718,7 @@ func _align_opening_tavern_sitter(actor: Node3D, model: AraCharacterActor, surfa
 	# point on the support surface. Feet are then solved independently to floor.
 	actor.global_position += global_transform.basis.y.normalized() * float(alignment.get("actor_vertical_offset_m", 0.0))
 	var floor_world_y := to_global(Vector3(0.0, float(surface.get("floor_height_m", 0.0)), 0.0)).y
-	var feet_result: Dictionary = model.apply_sitting_foot_clearance(
+	var feet_result: Dictionary = await model.apply_sitting_foot_clearance(
 		floor_world_y,
 		float(alignment.get("foot_forward_offset_m", 0.0))
 	)
