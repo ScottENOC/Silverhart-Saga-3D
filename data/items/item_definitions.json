@@ -155,6 +155,11 @@
             "material_id": "leather",
             "colour": "#76543B",
             "opacity": 1
+          },
+          "tassets": {
+            "material_id": "leather",
+            "colour": "#76543B",
+            "opacity": 1
           }
         }
       },
