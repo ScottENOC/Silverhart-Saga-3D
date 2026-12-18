@@ -146,13 +146,12 @@ static func _apply_template_equipment(state: CharacterState, template: Dictionar
 		if not helmet_id.is_empty():
 			item_specs.append({"id":helmet_id})
 		_equip_source_items(state, item_specs)
-		return archetype.get("skills", []).duplicate()
-	return []
 		_append_tag(state, "combat_archetype:" + String(archetype.get("id", "")))
-		return
+		return archetype.get("skills", []).duplicate()
 	var default_items: Variant = template.get("default_equipment", [])
 	if default_items is Array:
 		_equip_source_items(state, default_items)
+	return []
 
 
 static func _equip_source_items(state: CharacterState, item_specs: Variant) -> void:
