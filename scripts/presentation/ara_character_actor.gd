@@ -1606,6 +1606,42 @@ func get_reference_character_height_m() -> float:
 	return float(_sitting_stature_measurements().get("reference_height_m", 1.8))
 
 
+
+## Clamp the requested forward foot clearance to the shared reachable envelope
+## of both legs. The parameter remains in world metres, including scaled rigs.
+func _sitting_reachable_forward_offset(
+	skeleton: Skeleton3D,
+	floor_world_y: float,
+	requested_offset_m: float,
+	ankle_height_m: float,
+	facing_world: Vector3
+) -> float:
+	var offset := maxf(0.0, requested_offset_m)
+	var world_to_model := skeleton.global_transform.affine_inverse()
+	var direction_model: Vector3 = world_to_model.basis * facing_world
+	var a := direction_model.length_squared()
+	if a <= 1e-10:
+		return 0.0
+	for side in [&"left", &"right"]:
+		var rig: RefCounted = LEG_RIG_BUILDER.from_skeleton(skeleton, side)
+		var bones: Dictionary = LEG_RIG_BUILDER.leg_bones(skeleton, side)
+		if rig == null or bones.is_empty():
+			return 0.0
+		var ankle_model: Vector3 = skeleton.get_bone_global_pose(int(bones["foot"])).origin
+		var ankle_world: Vector3 = skeleton.global_transform * ankle_model
+		var base_target_world := Vector3(ankle_world.x, floor_world_y + ankle_height_m, ankle_world.z)
+		var delta_model: Vector3 = world_to_model * base_target_world - rig.hip
+		var max_reach: float = maxf(0.0, rig.upper_len + rig.lower_len - 0.002)
+		var b := 2.0 * delta_model.dot(direction_model)
+		var c := delta_model.length_squared() - max_reach * max_reach
+		var discriminant := b * b - 4.0 * a * c
+		if discriminant < 0.0:
+			return 0.0
+		var furthest_reachable_offset := (-b + sqrt(discriminant)) / (2.0 * a)
+		offset = minf(offset, maxf(0.0, furthest_reachable_offset))
+	return offset
+
+
 ## Keep the feet clear of the floor while the seated animation is held.
 ## The shared leg IK layer adjusts the actual leg chain; it does not translate
 ## the whole character or alter bone lengths.
@@ -1623,6 +1659,12 @@ func apply_sitting_foot_clearance(floor_world_y: float, forward_offset_m: float,
 		director.queue_free()
 		return {"ok": false, "reason": "character_has_no_usable_leg_ik"}
 	var facing := (model_root.global_transform.basis * Vector3(0.0, 0.0, 1.0)).normalized()
+	# Stature-based clearance is a preference, not permission to overextend a
+	# leg. Reduce the forward reach to the largest value both actual leg chains
+	# can solve, retaining a small margin for floating-point and rig variation.
+	var effective_forward_offset := _sitting_reachable_forward_offset(
+		skeleton, floor_world_y, forward_offset_m, ankle_height_m, facing
+	)
 	var applied := 0
 	for side in [&"left", &"right"]:
 		var bones: Dictionary = LEG_RIG_BUILDER.leg_bones(skeleton, side)
@@ -1632,7 +1674,7 @@ func apply_sitting_foot_clearance(floor_world_y: float, forward_offset_m: float,
 		var toe_model: Vector3 = skeleton.get_bone_global_pose(int(bones["toe"])).origin
 		var ankle_world := skeleton.global_transform * ankle_model
 		var toe_forward := (skeleton.global_transform.basis * (toe_model - ankle_model)).normalized()
-		var target := Vector3(ankle_world.x, floor_world_y + ankle_height_m, ankle_world.z) + facing * maxf(0.0, forward_offset_m)
+		var target := Vector3(ankle_world.x, floor_world_y + ankle_height_m, ankle_world.z) + facing * effective_forward_offset
 		var result: Dictionary = director.call("step_foot", side, target, 0.0, toe_forward)
 		if bool(result.get("ok", false)):
 			applied += 1
