@@ -1,6 +1,6 @@
 extends RefCounted
 ## Authored taproom furnishings for the Hollow Tankard.
-## Positions and dimensions are preserved from the original opening-scene blockout.
+## Authored furniture dimensions and reusable support-surface profiles (metres).
 
 const DEFINITION := {
 	"id": "TaproomFurniture",
@@ -38,9 +38,9 @@ const DEFINITION := {
 	# Seat surfaces are independent of their rendered meshes. Other locations can
 	# declare chairs, stools, beds, ledges or ground-level sitting with the same schema.
 	"sitting_surfaces": [
-		{"id":"taproom_left_south_bench","position":Vector3(-2.65,0.60,1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18},
-		{"id":"taproom_left_north_bench","position":Vector3(-2.65,0.60,-1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18},
-		{"id":"taproom_right_south_bench","position":Vector3(2.65,0.60,1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18},
-		{"id":"taproom_right_north_bench","position":Vector3(2.65,0.60,-1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18}
+		{"id":"taproom_left_south_bench","position":Vector3(-2.65,0.60,1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_tokens":["sit"],"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18},
+		{"id":"taproom_left_north_bench","position":Vector3(-2.65,0.60,-1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_tokens":["sit"],"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18},
+		{"id":"taproom_right_south_bench","position":Vector3(2.65,0.60,1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_tokens":["sit"],"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18},
+		{"id":"taproom_right_north_bench","position":Vector3(2.65,0.60,-1.45),"surface_height_m":0.68,"floor_height_m":0.12,"animation_tokens":["sit"],"animation_seat_height_m":0.57,"reference_character_height_m":1.8,"foot_forward_per_extra_m":0.30,"max_foot_forward_m":0.18}
 	]
 }
