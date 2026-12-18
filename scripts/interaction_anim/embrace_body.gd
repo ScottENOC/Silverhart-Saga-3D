@@ -69,8 +69,11 @@ func _measure_anchors(actor_root: Node3D) -> bool:
 			total += point.y
 		mouth_y = total / teeth.size()
 	var lips := _extreme(points, mouth_y, 0.025, 0.045, Vector3.FORWARD)
-	var upper_back := _extreme(points, spine_y, 0.04, 0.12, Vector3.BACK)
-	var lower_back := _extreme(points, lower_y, 0.04, 0.12, Vector3.BACK)
+	# Hand-contact targets are deliberately sampled at several heights. The
+	# interaction solver chooses the highest natural target each arm can actually reach.
+	var shoulder_back := _extreme(points, spine_y + 0.11, 0.055, 0.18, Vector3.BACK)
+	var upper_back := _extreme(points, (spine_y + lower_y) * 0.5, 0.055, 0.14, Vector3.BACK)
+	var lower_back := _extreme(points, lower_y, 0.05, 0.14, Vector3.BACK)
 	var cheek_y := lips.y + 0.03
 	var cheek_r := _extreme(points, cheek_y, 0.025, 0.12, Vector3.FORWARD)
 	var cheek_l := cheek_r
@@ -78,7 +81,7 @@ func _measure_anchors(actor_root: Node3D) -> bool:
 		if absf(point.y - cheek_y) < 0.025 and absf(point.z - cheek_r.z) < 0.025:
 			cheek_r.x = maxf(cheek_r.x, point.x)
 			cheek_l.x = minf(cheek_l.x, point.x)
-	for entry in [["lips", "Head", lips], ["cheek_r", "Head", cheek_r], ["cheek_l", "Head", cheek_l], ["upper_back", "Spine2", upper_back], ["lower_back", "Spine", lower_back]]:
+	for entry in [["lips", "Head", lips], ["cheek_r", "Head", cheek_r], ["cheek_l", "Head", cheek_l], ["shoulder_back", "Spine2", shoulder_back], ["upper_back", "Spine2", upper_back], ["lower_back", "Spine", lower_back]]:
 		var bone := skeleton.find_bone(entry[1])
 		if bone < 0:
 			return false
