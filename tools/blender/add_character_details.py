@@ -434,12 +434,14 @@ def find_ear_lobe_surface(skin, side):
     # Blender's glTF importer converts Ara's Y-up GLB into a Z-up scene:
     # world Z is vertical, X is lateral, and Y is front/back depth. The GLB
     # exporter converts the fitted world point back to Y-up on export.
-    # Ear lobes are around 89% of total body height in this imported scene.
-    # The previous 85.5% target selected the lower head/neck boundary; the
-    # exported socket landed at GLB Y=1.623m, below the ear skin (1.666-1.790m).
-    target_z = body_lo.z + body_height * 0.89
+    # The previous 89% target still selected the lower head/neck contour:
+    # the exported earrings appeared below the visible ears in the bald render.
+    # Move the search into the upper ear band and bias the selected hit toward
+    # the upper lobe rather than the neck boundary. This remains a search band,
+    # not a direct placement offset: every result is still a measured skin hit.
+    target_z = body_lo.z + body_height * 0.93
     y_fractions = (0.30, 0.42, 0.54, 0.66, 0.78)
-    z_fractions = (0.875, 0.89, 0.905, 0.92)
+    z_fractions = (0.91, 0.925, 0.94, 0.955)
     ray_start_x = head_lo.x - 0.08 if side < 0 else head_hi.x + 0.08
     direction = Vector((1.0, 0.0, 0.0)) if side < 0 else Vector((-1.0, 0.0, 0.0))
     candidates = []
