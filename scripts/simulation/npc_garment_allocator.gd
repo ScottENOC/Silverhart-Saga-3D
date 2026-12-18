@@ -16,7 +16,7 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	# Wren's explicitly requested canonical outfit is a deliberate migration/
 	# override path, not procedural clothing generation.
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		var wren_changed := CAMPAIGN_CHARACTER_FACTORY.ensure_wren_skirt_loadout(state)
+		var wren_changed := CAMPAIGN_CHARACTER_FACTORY.ensure_wren_tight_pants_loadout(state)
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
 		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed

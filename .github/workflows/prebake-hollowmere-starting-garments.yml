@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   prebake:
-    if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.pull_request.title, '[skip garment prebake]') }}
+    if: ${{ !contains(github.event.pull_request.title, '[skip garment prebake]') }}
     name: Generate and verify all authored NPC starting outfits
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -43,8 +43,8 @@ jobs:
         run: |
           set -o pipefail
           timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
-      - name: Commit generated prebakes to the PR or manually dispatched branch
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+      - name: Commit generated prebakes for manually dispatched runs
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           # pull_request runs use refs/pull/<n>/merge for github.ref; always push to the PR source branch.
           TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}

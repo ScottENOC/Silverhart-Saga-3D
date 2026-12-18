@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   bake:
-    if: ${{ github.event_name != 'pull_request' || (github.actor != 'github-actions[bot]' && !contains(github.event.pull_request.title, '[profile-only]') && !contains(github.event.pull_request.title, '[bulk-prebake]')) }}
+    if: ${{ github.event_name != 'pull_request' || (!contains(github.event.pull_request.title, '[profile-only]') && !contains(github.event.pull_request.title, '[bulk-prebake]')) }}
     name: Generate and commit Wren's fitted standard bra
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -45,8 +45,8 @@ jobs:
         run: |
           set -o pipefail
           timeout --signal=TERM --kill-after=5s 900s godot --headless --path . --script res://tests/test_wren_prebaked_bra_load.gd 2>&1 | tee wren-bra-load-test.log
-      - name: Commit generated geometry and fit manifest to this branch
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
+      - name: Commit generated geometry and fit manifest for manually dispatched runs
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |

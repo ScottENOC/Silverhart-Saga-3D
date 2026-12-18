@@ -47,7 +47,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]:
+		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -308,7 +308,7 @@ static func _build_garment_parts(
 				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
 		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress":
 			return _build_top_parts(body, garment_id, appearance, output)
-		"pants", "trousers", "shorts":
+		"pants", "trousers", "shorts", "fatigue_pants":
 			var pants_part_start := output.size()
 			var pants_appearance := appearance.duplicate(true)
 			var pants_fit: Dictionary = pants_appearance.get("fit_sliders", {})

@@ -65,7 +65,7 @@ static func create_npc_state(
 	_apply_starting_loadout(state, starting_loadouts)
 	_apply_npc_clothing_loadout(state, npc_profile)
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"] and not state.tags.has("clothing_intentionally_none"):
-		ensure_wren_skirt_loadout(state)
+		ensure_wren_tight_pants_loadout(state)
 
 	var progression: Dictionary = npc_profile.get("progression", {})
 	if not progression.is_empty():
@@ -136,7 +136,7 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 				push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
 
 
-static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
+static func ensure_wren_tight_pants_loadout(state: CharacterState) -> bool:
 	if state == null or state.id.to_lower() not in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		return false
 	var changed := false
@@ -146,19 +146,19 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
 		changed = true
-	# Wren's authored garments and equipped armour are both part of her
-	# starting outfit. Replace conflicting clothing layers, but never silently
-	# unequip her defensive equipment to preserve the visible garments.
+	# Wren wears her fatigue shirt with close-fitting fatigue trousers, standard
+	# bra and fitted briefs. Replaced garments remain in inventory.
 	for slot in ["helmet", "shirt", "pants", "skirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top", "bikini_bottom"]:
-		var slot := "skirt" if garment_id == "skirt" else ("underTop" if garment_id == "bikini_top" else "underBottom")
-		var appearance := _wren_bikini_appearance(garment_id)
+	for garment_id in ["fatigue_pants", "bikini_bottom"]:
+		var slot := "pants" if garment_id == "fatigue_pants" else "underBottom"
+		var appearance := _wren_fatigue_pants_appearance() if garment_id == "fatigue_pants" else _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
 			if equipped.get("garment_appearance", {}) != appearance:
+				equipped["garment_visual"] = garment_id
 				equipped["garment_style_id"] = garment_id
 				equipped["garment_appearance"] = appearance
 				state.equipped_item_data[slot] = equipped
@@ -168,11 +168,10 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var item: Dictionary = {}
 		for index in range(state.inventory.size()):
 			var carried: Dictionary = state.inventory[index]
-			var matches_instance := String(carried.get("instance_id", "")) == instance_id
-			var matches_legacy_skirt: bool = garment_id == "skirt" and String(carried.get("id", "")) == "skirt"
-			if matches_instance or matches_legacy_skirt:
+			if String(carried.get("instance_id", "")) == instance_id or String(carried.get("id", "")) == garment_id:
 				item = carried.duplicate(true)
 				item["equipment_slot"] = slot
+				item["garment_visual"] = garment_id
 				item["garment_style_id"] = garment_id
 				item["garment_appearance"] = appearance
 				instance_id = String(item.get("instance_id", instance_id))
@@ -183,6 +182,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 			if item.is_empty():
 				push_error("Wren starting garment item definition is missing: %s" % garment_id)
 				continue
+			item["garment_visual"] = garment_id
 			item["garment_style_id"] = garment_id
 			item["garment_appearance"] = appearance
 			if not state.add_inventory_item(item):
@@ -196,6 +196,28 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if changed and not signal_emitted:
 		state.equipment_changed.emit()
 	return changed
+
+
+## Compatibility entry point for older callers.
+static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
+	return ensure_wren_tight_pants_loadout(state)
+
+
+static func _wren_fatigue_pants_appearance() -> Dictionary:
+	const MATERIAL := "solid"
+	const COLOUR := "#29292d"
+	const OPACITY := 1.0
+	var region := {"material_id": MATERIAL, "colour_id": "black", "colour": COLOUR, "opacity": OPACITY}
+	return {
+		"recipe_id": "",
+		"material_id": MATERIAL,
+		"colour_id": "black",
+		"colour": COLOUR,
+		"opacity": OPACITY,
+		"regions": {"body": region.duplicate(true)},
+		"fit_sliders": {"top": 0.55, "length": 1.0, "seat_fit": 1.0, "thigh_fit": 1.0, "calf_fit": 1.0, "hem_fit": 1.0},
+		"elasticity": 1.0
+	}
 
 
 static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
