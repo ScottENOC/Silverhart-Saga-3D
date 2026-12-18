@@ -164,42 +164,50 @@ func _build_characters() -> void:
 
 	await get_tree().create_timer(1.2).timeout
 	var camera := get_node("ReviewCamera") as Camera3D
-	camera.position = Vector3(0.0, 1.35, 6.6)
-	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
-	await RenderingServer.frame_post_draw
-	if not _save_view("front.png"):
-		_fail("Could not save front full-body review.")
+	var captured_views: Array[String] = []
+	if not await _capture_character_views(wren_actor, aldric_actor, "wren", camera, captured_views):
+		_fail("Could not save all isolated Wren armour views.")
 		return
-
-	camera.position = Vector3(6.6, 1.35, 0.0)
-	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
-	await get_tree().create_timer(0.35).timeout
-	await RenderingServer.frame_post_draw
-	if not _save_view("side.png"):
-		_fail("Could not save side review.")
-		return
-
-	camera.position = Vector3(0.0, 1.35, -6.6)
-	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
-	await get_tree().create_timer(0.35).timeout
-	await RenderingServer.frame_post_draw
-	if not _save_view("back.png"):
-		_fail("Could not save back review.")
-		return
-
-	camera.position = Vector3(4.5, 1.35, 5.1)
-	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
-	await get_tree().create_timer(0.35).timeout
-	await RenderingServer.frame_post_draw
-	if not _save_view("three-quarter.png"):
-		_fail("Could not save three-quarter review.")
+	if not await _capture_character_views(aldric_actor, wren_actor, "aldric", camera, captured_views):
+		_fail("Could not save all isolated Aldric armour views.")
 		return
 
 	_report["success"] = true
-	_report["views"] = ["front.png", "side.png", "back.png", "three-quarter.png"]
+	_report["views"] = captured_views
 	_write_report()
 	print("[FactionArmourReview] ", JSON.stringify(_report))
 	get_tree().quit(0)
+
+
+func _capture_character_views(
+		actor: Node3D,
+		other_actor: Node3D,
+		prefix: String,
+		camera: Camera3D,
+		captured_views: Array[String]
+) -> bool:
+	# Capture each actor alone. The side camera looks along the X axis, so
+	# side-by-side staging would project both actors onto the same screen point.
+	actor.visible = true
+	other_actor.visible = false
+	var target := actor.global_position + Vector3(0.0, 1.0, 0.0)
+	var views := [
+		{"name": "front", "offset": Vector3(0.0, 0.35, 6.6)},
+		{"name": "side", "offset": Vector3(6.6, 0.35, 0.0)},
+		{"name": "back", "offset": Vector3(0.0, 0.35, -6.6)},
+		{"name": "three-quarter", "offset": Vector3(4.5, 0.35, 5.1)}
+	]
+	for view in views:
+		camera.position = target + view["offset"]
+		camera.look_at(target, Vector3.UP)
+		await get_tree().create_timer(0.3).timeout
+		await RenderingServer.frame_post_draw
+		var filename := "%s-%s.png" % [prefix, view["name"]]
+		if not _save_view(filename):
+			return false
+		captured_views.append(filename)
+	other_actor.visible = true
+	return true
 
 
 func _load_profiles() -> Array:
