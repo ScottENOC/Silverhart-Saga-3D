@@ -2705,7 +2705,7 @@ func _align_opening_tavern_sitter(actor: Node3D, model: AraCharacterActor, surfa
 		float(surface.get("surface_height_m", 0.0)),
 		float(surface.get("animation_seat_height_m", 0.57)),
 		model.get_character_height_m(),
-		float(surface.get("reference_character_height_m", 1.8)),
+		model.get_reference_character_height_m(),
 		float(surface.get("foot_forward_per_extra_m", 0.30)),
 		float(surface.get("max_foot_forward_m", 0.18))
 	)
