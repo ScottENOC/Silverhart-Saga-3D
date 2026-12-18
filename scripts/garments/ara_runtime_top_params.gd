@@ -70,6 +70,7 @@ static func for_garment(garment_id: String, partial: Dictionary = {}) -> Diction
 		values["sleeve_length"] = default_sleeve
 	return normalize(values)
 
+
 static func snap_to_mark(slider_id: String, value: float) -> float:
 	for slider in SLIDERS:
 		if String(slider.id) != slider_id:

@@ -5,8 +5,8 @@ extends RefCounted
 ## Rings are real slices of the wearer's surface, so one recipe fits every body.
 ## Ara coordinates are decimetres; +Z is the front, +X is the wearer's left.
 
-const AROUND := 64 # Must stay divisible by 4: index 0 is front, AROUND/2 is back.
-const ROW_HEIGHT := 0.22
+const AROUND := 96 # Must stay divisible by 4: index 0 is front, AROUND/2 is back.
+const ROW_HEIGHT := 0.10
 const BIN_HEIGHT := 0.25
 const SEAM_DROP := 0.05
 const HEM_ABOVE_ANKLE := 0.3
@@ -193,6 +193,19 @@ static func _triangle_bins(body: AraRuntimeBody) -> Dictionary:
 						bins[bin] = []
 					bins[bin].append({"points": PackedVector3Array([a, b, c]), "leg_only": leg_only, "side": triangle_side})
 		cursor += size
+	for layered in body.layered_fit_triangles:
+		var points: PackedVector3Array = layered.get("points", PackedVector3Array())
+		if points.size() != 3:
+			continue
+		var a: Vector3 = points[0]
+		var b: Vector3 = points[1]
+		var c: Vector3 = points[2]
+		var low := floori(minf(a.y, minf(b.y, c.y)) / BIN_HEIGHT)
+		var high := floori(maxf(a.y, maxf(b.y, c.y)) / BIN_HEIGHT)
+		for bin in range(low, high + 1):
+			if not bins.has(bin):
+				bins[bin] = []
+			bins[bin].append({"points": points, "leg_only": bool(layered.get("leg_only", false)), "side": int(layered.get("side", 0))})
 	return bins
 
 ## Convex outline (x, z) of the body at height y. side 0 = whole body, +1/-1 = one leg.

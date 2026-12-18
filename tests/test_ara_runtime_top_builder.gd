@@ -82,19 +82,74 @@ func _run() -> void:
 	assert(dress.get("ok", false), String(dress.get("error", "synthetic dress build failed")))
 	assert(float(dress.hem_y) < float(built.hem_y))
 	assert(dress.parts[0].mesh.positions.size() > built.parts[0].mesh.positions.size())
-	var fitted_positions: PackedFloat32Array = built.parts[0].mesh.positions
-	var loose: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "looseness": 2.0, "sleeve_length": 0.0})
-	assert(loose.get("ok", false), String(loose.get("error", "loose top build failed")))
-	assert(loose.parts[0].mesh.positions != fitted_positions, "Looseness must change the generated silhouette.")
-	var flared: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "hem_width": 1.6, "sleeve_length": 0.0})
-	assert(flared.get("ok", false), String(flared.get("error", "flared top build failed")))
-	assert(flared.parts[0].mesh.positions != fitted_positions, "Hem width must change the generated silhouette.")
-	var neckline: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "neckline": "v", "neckline_depth": 20.0, "sleeve_length": 0.0})
-	assert(neckline.get("ok", false), String(neckline.get("error", "neckline top build failed")))
-	assert(neckline.parts[0].mesh.positions != fitted_positions, "Neckline depth and style must change the upper edge.")
-	var curved: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "hem_curve": 0.8, "hem_tilt": -0.5, "sleeve_length": 0.0})
-	assert(curved.get("ok", false), String(curved.get("error", "shaped hem build failed")))
-	assert(curved.parts[0].mesh.positions != fitted_positions, "Hem curve and tilt must change the hem edge.")
+	var baseline_lower_top: Dictionary = BUILDER.build(body, {"hem_height": 85.0, "sleeve_length": 0.0})
+	assert(baseline_lower_top.get("ok", false), String(baseline_lower_top.get("error", "baseline lower top build failed")))
+	# Use a closed torso shell rather than a flat quad: the top builder fits
+	# horizontal rings, so the previous layer must provide a real radial surface.
+	var overlay_positions := PackedFloat32Array()
+	var overlay_face_sizes := PackedByteArray()
+	var overlay_face_verts := PackedInt32Array()
+	var overlay_around := 24
+	var overlay_rows := 13
+	for row in range(overlay_rows):
+		var y := 6.4 + float(row) * 0.1
+		for sample in range(overlay_around):
+			var angle := TAU * float(sample) / float(overlay_around)
+			overlay_positions.append(cos(angle) * 3.8)
+			overlay_positions.append(y)
+			overlay_positions.append(sin(angle) * 2.8)
+	for row in range(overlay_rows - 1):
+		for sample in range(overlay_around):
+			var a := row * overlay_around + sample
+			var b := row * overlay_around + ((sample + 1) % overlay_around)
+			var c := (row + 1) * overlay_around + ((sample + 1) % overlay_around)
+			var d := (row + 1) * overlay_around + sample
+			overlay_face_sizes.append(4)
+			overlay_face_verts.append_array(PackedInt32Array([a, b, c, d]))
+	var overlay_mesh := {"positions": overlay_positions, "face_sizes": overlay_face_sizes, "face_verts": overlay_face_verts}
+	assert(body.add_layered_fit_mesh(overlay_mesh) == (overlay_rows - 1) * overlay_around * 2, "Previous garment shell faces should become fitting triangles.")
+	var outer_tunic: Dictionary = BUILDER.build(body, {"hem_height": 85.0, "sleeve_length": 0.0})
+	assert(outer_tunic.get("ok", false), String(outer_tunic.get("error", "outer tunic build failed")))
+	assert(outer_tunic.parts[0].mesh.positions != baseline_lower_top.parts[0].mesh.positions, "Outer garment fitting must use the previous garment surface.")
+	# A distant triangle just above a ring is not part of that ring's actual
+	# cross-section. It must not balloon the shirt merely because it falls
+	# inside the old 1.6 cm vertical point slab.
+	body.layered_fit_triangles.append({
+		"points": PackedVector3Array([
+			Vector3(9.0, 7.10, 0.0),
+			Vector3(8.0, 7.10, 3.0),
+			Vector3(8.0, 7.10, -3.0)
+		]),
+		"leg_only": false,
+		"side": 0
+	})
+	var section_safe: Dictionary = BUILDER.build(body, {"hem_height": 85.0, "sleeve_length": 0.0})
+	assert(section_safe.get("ok", false), String(section_safe.get("error", "section-safe top build failed")))
+	var section_positions: PackedFloat32Array = section_safe.parts[0].mesh.positions
+	var maximum_x := 0.0
+	for index in range(0, section_positions.size(), 3):
+		maximum_x = maxf(maximum_x, absf(section_positions[index]))
+	assert(maximum_x < 5.0, "A previous-layer triangle outside the exact ring section must not inflate the shirt silhouette.")
+	# A narrow raised feature on an inner garment should create a local
+	# deformation in the outer shirt, not inflate the whole circumference.
+	var local_body_ring: Array[Vector3] = []
+	for sample in range(128):
+		var angle := TAU * float(sample) / 128.0
+		local_body_ring.append(Vector3(cos(angle) * 2.4, 7.1, sin(angle) * 1.5))
+	body.layered_fit_triangles.append({
+		"points": PackedVector3Array([
+			Vector3(3.2, 7.0, -0.5),
+			Vector3(3.2, 7.2, -0.5),
+			Vector3(3.2, 7.1, 0.5)
+		]),
+		"leg_only": false,
+		"side": 0
+	})
+	var locally_fitted: Array[Vector3] = BUILDER._fit_over_layered_section(body, local_body_ring, 7.1, Vector3.ZERO, 0.015)
+	assert(locally_fitted.size() == 192, "Local contour fitting should preserve the denser angular sampling.")
+	assert(locally_fitted[48].x > 3.2, "The outer garment should follow a raised local inner-garment feature.")
+	assert(locally_fitted[144].x < -2.3, "A local feature must not inflate the opposite side of the garment.")
+
 
 	# Production Ara arm exports can leave too few non-collinear vertices in a
 	# thin sleeve plane. The sleeve fallback must still return a finite ring.
@@ -110,6 +165,20 @@ func _run() -> void:
 	assert(fallback_ring.size() == 40, "Degenerate sleeve cross-sections must use the stable ellipse fallback.")
 	for point in fallback_ring:
 		assert(is_finite(point.x) and is_finite(point.y) and is_finite(point.z))
+
+	var fitted_positions: PackedFloat32Array = built.parts[0].mesh.positions
+	var loose: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "looseness": 2.0, "sleeve_length": 0.0})
+	assert(loose.get("ok", false), String(loose.get("error", "loose top build failed")))
+	assert(loose.parts[0].mesh.positions != fitted_positions, "Looseness must change the generated silhouette.")
+	var flared: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "hem_width": 1.6, "sleeve_length": 0.0})
+	assert(flared.get("ok", false), String(flared.get("error", "flared top build failed")))
+	assert(flared.parts[0].mesh.positions != fitted_positions, "Hem width must change the generated silhouette.")
+	var neckline: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "neckline": "v", "neckline_depth": 20.0, "sleeve_length": 0.0})
+	assert(neckline.get("ok", false), String(neckline.get("error", "neckline top build failed")))
+	assert(neckline.parts[0].mesh.positions != fitted_positions, "Neckline depth and style must change the upper edge.")
+	var curved: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "hem_curve": 0.8, "hem_tilt": -0.5, "sleeve_length": 0.0})
+	assert(curved.get("ok", false), String(curved.get("error", "shaped hem build failed")))
+	assert(curved.parts[0].mesh.positions != fitted_positions, "Hem curve and tilt must change the hem edge.")
 
 	print("ARA_NATIVE_TOP_PARAMS_AND_BUILDER_OK")
 	quit(0)

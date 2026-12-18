@@ -32,6 +32,14 @@ func _run() -> void:
 	var full_build_usec := Time.get_ticks_usec() - full_started_usec
 	assert(bool(full.get("ok", false)), String(full.get("error", "trouser build failed")))
 	assert(full.parts.size() == 1, "Trousers must be one garment, not separate leg tubes.")
+	var underwear_mesh := _outer_waist_layer(1.9, 0.5, 2.5)
+	assert(body.add_layered_fit_mesh(underwear_mesh) == 96, "The underwear shell must be added as a real fitting surface.")
+	var layered_pants := AraRuntimeParametricPantsGeometry.build(body, {"fit_sliders": {"length": 1.0}})
+	assert(bool(layered_pants.get("ok", false)), String(layered_pants.get("error", "layered trouser build failed")))
+	assert(_mean_waist_radius(layered_pants.parts[0].mesh) > _mean_waist_radius(full.parts[0].mesh) + 0.15, "Trousers must fit outside the previously fitted underwear shell.")
+	# The remaining geometry regressions compare against the bare-body baseline.
+	# Do not let the deliberately added underwear shell alter the ruching test.
+	body.clear_layered_fit_surface()
 	var mesh: Dictionary = full.parts[0].mesh
 	assert(_boundary_loops(mesh) == 3, "Only the waist and two hems may be open; no seat or crotch gaps.")
 	assert(float(full.diagnostics.waist_y) > 0.0, "The waistband must sit above the hip joint.")
@@ -183,3 +191,25 @@ func _root(parent: Dictionary, vertex: int) -> int:
 	while parent[vertex] != vertex:
 		vertex = parent[vertex]
 	return vertex
+
+func _outer_waist_layer(radius: float, low_y: float, high_y: float) -> Dictionary:
+	var positions := PackedFloat32Array()
+	var sizes := PackedByteArray()
+	var indices := PackedInt32Array()
+	for y in [low_y, high_y]:
+		for k in range(48):
+			var angle := TAU * float(k) / 48.0
+			positions.append_array(PackedFloat32Array([sin(angle) * radius, y, cos(angle) * radius]))
+	for k in range(48):
+		var next := (k + 1) % 48
+		sizes.append(4)
+		indices.append_array(PackedInt32Array([k, next, 48 + next, 48 + k]))
+	return {"positions": positions, "face_sizes": sizes, "face_verts": indices}
+
+func _mean_waist_radius(mesh: Dictionary) -> float:
+	var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
+	var total := 0.0
+	for index in range(AraRuntimeParametricPantsGeometry.AROUND):
+		var offset := index * 3
+		total += Vector2(positions[offset], positions[offset + 2]).length()
+	return total / float(AraRuntimeParametricPantsGeometry.AROUND)

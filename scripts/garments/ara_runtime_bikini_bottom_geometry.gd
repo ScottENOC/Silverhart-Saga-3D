@@ -100,9 +100,16 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	var front_mesh := AraRuntimeProjection.grid_mesh(front_lifted, 0.12)
 	var back_mesh := AraRuntimeProjection.grid_mesh(back_lifted, 0.12)
 	var gusset_mesh := AraRuntimeProjection.grid_mesh(gusset_result.grid, 0.12)
-	if not front_mesh.ok or not back_mesh.ok or not gusset_mesh.ok:
-		return _failure("Bikini bottom mesh assembly failed for one or more fitted panels.")
-	var trim_result := _build_trims(front_lifted, back_lifted, gusset_result.grid, origin_z, columns)
+	var front_waistband_grid := _build_waistband_grid(radial, front_lifted[ROWS - 1], origin_z, false)
+	var back_waistband_grid := _build_waistband_grid(radial, back_lifted[ROWS - 1], origin_z, true)
+	# The two panel builders meet at the side edges. Reconcile the complete
+	# waistband strips as well as the briefs so the elastic remains continuous.
+	_stitch_side_edges(front_waistband_grid, back_waistband_grid)
+	var front_waistband := AraRuntimeProjection.grid_mesh(front_waistband_grid, 0.12)
+	var back_waistband := AraRuntimeProjection.grid_mesh(back_waistband_grid, 0.12)
+	if not front_mesh.ok or not back_mesh.ok or not gusset_mesh.ok or not front_waistband.ok or not back_waistband.ok:
+		return _failure("Bikini bottom mesh assembly failed for one or more fitted panels or waistband sections.")
+	var trim_result := _build_trims(front_lifted, back_lifted, gusset_result.grid, front_waistband_grid, back_waistband_grid, origin_z, columns)
 	if not trim_result.ok:
 		return trim_result
 	return {
@@ -110,12 +117,16 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		"front": front_mesh.mesh,
 		"back": back_mesh.mesh,
 		"gusset": gusset_mesh.mesh,
+		"front_waistband": front_waistband.mesh,
+		"back_waistband": back_waistband.mesh,
 		"front_trims": trim_result.front,
 		"back_trims": trim_result.back,
 		"side_seams": trim_result.seams,
 		"front_grid": front_lifted,
 		"back_grid": back_lifted,
 		"gusset_grid": gusset_result.grid,
+		"front_waistband_grid": front_waistband_grid,
+		"back_waistband_grid": back_waistband_grid,
 		"diagnostics": {
 			"side_join_max_error": _side_join_error(front_lifted, back_lifted),
 			"fabric_tension": fabric_tension,
@@ -177,19 +188,59 @@ static func _side_join_error(front: Array, back: Array) -> float:
 	return maximum
 
 
-static func _build_trims(front: Array, back: Array, gusset: Array, origin_z: float, columns: int) -> Dictionary:
+static func _build_waistband_grid(radial_caster: AraRuntimeRadialCaster, lower_edge: Array, origin_z: float, rear_facing: bool) -> Array:
+	# Extend the brief by 10 mm while staying on the wearer's waist/hip surface.
+	# A vertical extrusion is incorrect here: it cuts across the changing body
+	# profile and creates a projecting wedge over the rear. Re-cast each upper
+	# row against the original body, then restore the same 3 mm garment clearance
+	# used by the brief panels. Row zero is deliberately identical to the brief.
+	var grid: Array = []
+	for fraction in [0.0, 0.5, 1.0]:
+		var row: Array[Vector3] = []
+		for value in lower_edge:
+			var point: Vector3 = value
+			if fraction <= 0.0:
+				row.append(point)
+				continue
+			var outward := _radial_outward(point, origin_z)
+			# The source radial origin sits 0.5 dm behind the torso centreline.
+			# Near the rear silhouette, tiny coordinate offsets can therefore
+			# reverse the inferred Z direction and send the ray through the body.
+			# The panel side is known here, so keep the projection on that side.
+			if rear_facing and outward.z > 0.0:
+				outward.z = -outward.z
+			elif not rear_facing and outward.z < 0.0:
+				outward.z = -outward.z
+			outward = outward.normalized()
+			var target_y: float = point.y + 0.10 * float(fraction)
+			# Use the same offset radial origin as the source pattern and drape
+			# solver. The lower-edge clearance is carried upward along the body.
+			var lower_hit := radial_caster.hit(Vector3(0.0, point.y, origin_z), outward)
+			var target_hit := radial_caster.hit(Vector3(0.0, target_y, origin_z), outward)
+			if lower_hit.is_empty() or target_hit.is_empty():
+				# Retain a finite continuous strip if an unusual body has a missing
+				# ray sample. Normal production bodies should resolve every sample.
+				row.append(point + Vector3.UP * (0.10 * fraction))
+			else:
+				var panel_clearance := maxf(0.03, (point - lower_hit.p).dot(outward))
+				row.append(target_hit.p + outward * panel_clearance)
+		grid.append(row)
+	return grid
+
+
+static func _build_trims(front: Array, back: Array, gusset: Array, front_waistband: Array, back_waistband: Array, origin_z: float, columns: int) -> Dictionary:
 	var front_trims: Array[Dictionary] = []
 	var back_trims: Array[Dictionary] = []
 	var seams: Array[Dictionary] = []
-	for path in [front[ROWS - 1], front[0]]:
-		var lifted_path := _offset_path(path, origin_z, 0.06)
-		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.01, false, 5)
+	for path in [front_waistband[front_waistband.size() - 1], front[0]]:
+		var lifted_path := _offset_path(path, origin_z, 0.005)
+		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.006, false, 5)
 		if not cord.ok:
 			return _failure(String(cord.get("error", "Could not build front bikini trim.")))
 		front_trims.append(cord.mesh)
-	for path in [back[ROWS - 1], back[0]]:
-		var lifted_path := _offset_path(path, origin_z, 0.06)
-		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.01, false, 5)
+	for path in [back_waistband[back_waistband.size() - 1], back[0]]:
+		var lifted_path := _offset_path(path, origin_z, 0.005)
+		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.006, false, 5)
 		if not cord.ok:
 			return _failure(String(cord.get("error", "Could not build back bikini trim.")))
 		back_trims.append(cord.mesh)
@@ -286,6 +337,9 @@ static func _drape(grid: Array, origin_z: float, tension: float) -> Array:
 		var arc_row: Array[float] = [0.0]
 		for j in range(columns):
 			var point: Vector3 = grid[i][j]
+			# Keep the native port on the source generator's radial reference:
+			# the pattern rays and the TypeScript drape solver both use origin_z
+			# (torso_z - 0.5 dm), not the torso centreline.
 			var radial := Vector2(point.x, point.z - origin_z)
 			depth_row.append(radial.length())
 			unit_row.append(radial.normalized() if radial.length_squared() > 1.0e-12 else Vector2(0, 1))
@@ -463,6 +517,8 @@ static func _make_phi(theta: float) -> Array[float]:
 
 
 static func _radial_outward(point: Vector3, origin_z: float) -> Vector3:
+	# Match the source TypeScript radial reference used by panel casting
+	# and drape: origin_z is torso_z - 0.5 dm.
 	var radial := Vector3(point.x, 0.0, point.z - origin_z)
 	return radial.normalized() if radial.length_squared() > 1.0e-12 else Vector3.FORWARD
 

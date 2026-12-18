@@ -25,6 +25,8 @@ var landmarks: Dictionary = {}
 var _joint_positions: Dictionary = {}
 var _joint_indices: Dictionary = {}
 var _by_region: Dictionary = {}
+var layered_fit_points: Array[Vector3] = []
+var layered_fit_triangles: Array[Dictionary] = []
 
 
 static func create(surface: Dictionary) -> Dictionary:
@@ -78,6 +80,50 @@ func verts(region: int, side: int = 0) -> Array[int]:
 func p(vertex: int) -> Vector3:
 	var offset := vertex * 3
 	return Vector3(coords[offset], coords[offset + 1], coords[offset + 2])
+
+
+func clear_layered_fit_surface() -> void:
+	layered_fit_points.clear()
+	layered_fit_triangles.clear()
+
+
+## Add one completed garment mesh to the fitting surface for subsequent layers.
+func add_layered_fit_mesh(mesh: Dictionary) -> int:
+	var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
+	var sizes: PackedByteArray = mesh.get("face_sizes", PackedByteArray())
+	var indices: PackedInt32Array = mesh.get("face_verts", PackedInt32Array())
+	if positions.is_empty() or positions.size() % 3 != 0 or sizes.is_empty():
+		return 0
+	var local_points: Array[Vector3] = []
+	for index in range(positions.size() / 3):
+		var offset := index * 3
+		var point := Vector3(positions[offset], positions[offset + 1], positions[offset + 2])
+		local_points.append(point)
+		layered_fit_points.append(point)
+	var added := 0
+	var cursor := 0
+	for face_size_value in sizes:
+		var face_size := int(face_size_value)
+		if face_size >= 3 and cursor + face_size <= indices.size():
+			var first := int(indices[cursor])
+			for corner in range(1, face_size - 1):
+				var ib := int(indices[cursor + corner])
+				var ic := int(indices[cursor + corner + 1])
+				if first < 0 or ib < 0 or ic < 0 or first >= local_points.size() or ib >= local_points.size() or ic >= local_points.size():
+					continue
+				var a: Vector3 = local_points[first]
+				var b: Vector3 = local_points[ib]
+				var c: Vector3 = local_points[ic]
+				var side := 0
+				var a_side := 1 if a.x >= 0.0 else -1
+				var b_side := 1 if b.x >= 0.0 else -1
+				var c_side := 1 if c.x >= 0.0 else -1
+				if a_side == b_side and b_side == c_side:
+					side = a_side
+				layered_fit_triangles.append({"points": PackedVector3Array([a, b, c]), "leg_only": side != 0, "side": side})
+				added += 1
+		cursor += face_size
+	return added
 
 
 func _build_coordinate_model() -> Dictionary:
