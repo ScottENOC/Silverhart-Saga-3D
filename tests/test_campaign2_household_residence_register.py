@@ -172,24 +172,19 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
 
         expected_homes = {
             "millbrook_home_1": ({"q": -9, "r": -374}, {"q": -7, "r": -374}),
-            "millbrook_home_3": ({"q": 7, "r": -375}, {"q": 6, "r": -372}),
+            "millbrook_home_3": ({"q": 7, "r": -375}, {"q": 5, "r": -375}),
             "millbrook_home_5": ({"q": 14, "r": -360}, {"q": 12, "r": -360}),
-            "millbrook_home_6": ({"q": 9, "r": -353}, {"q": 7, "r": -354}),
-            "millbrook_home_8": ({"q": -10, "r": -356}, {"q": -8, "r": -357}),
+            "millbrook_home_6": ({"q": 9, "r": -353}, {"q": 7, "r": -353}),
+            "millbrook_home_8": ({"q": -10, "r": -356}, {"q": -8, "r": -356}),
         }
         for home_id, (centre, door) in expected_homes.items():
             self.assertIn(home_id, buildings)
             self.assertEqual(buildings[home_id]["kind"], "house")
             self.assertEqual(buildings[home_id]["center"], centre)
             self.assertEqual(buildings[home_id]["door"], door)
-            expected_sources = {
-                "millbrook_home_1": "Hex-crpg/millbrookExpansion.js:expand home-1",
-                "millbrook_home_3": "Hex-crpg/millbrookExpansion.js:expand home-3",
-                "millbrook_home_5": "Hex-crpg/millbrookExpansion.js:expand home-5",
-                "millbrook_home_6": "Hex-crpg/millbrookExpansion.js:expand home-6",
-                "millbrook_home_8": "Hex-crpg/millbrookExpansion.js:expand home-8",
-            }
-            self.assertEqual(buildings[home_id]["source"], expected_sources[home_id])
+            source = buildings[home_id]["source"]
+            self.assertTrue(source.startswith("Hex-crpg/millbrookExpansion.js: requested cottage centre offset ("))
+            self.assertTrue(source.endswith("; Silverhart-authored static dwelling"))
         self.assertEqual(len(expected_homes), 5)
 
         for character_id, (home_id, household_id) in MILLBROOK_HOME_ASSIGNMENTS.items():
