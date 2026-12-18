@@ -214,7 +214,7 @@ static func _wren_shirt_appearance(state: CharacterState, npc_profile: Dictionar
 		if not item_value is Dictionary:
 			continue
 		var item: Dictionary = item_value
-		if String(item.get("equipment_slot", "")) == "pants" or String(item.get("id", "")) == "fatigue_pants":
+		if String(item.get("equipment_slot", "")) == "pants" or String(item.get("id", "")) == "trousers":
 			var candidate: Variant = item.get("garment_appearance", {})
 			if candidate is Dictionary and not candidate.is_empty():
 				pants_appearance = candidate.duplicate(true)
@@ -222,7 +222,7 @@ static func _wren_shirt_appearance(state: CharacterState, npc_profile: Dictionar
 	if pants_appearance.is_empty():
 		var params: Dictionary = npc_profile.get("params", {})
 		var styles: Dictionary = params.get("garmentStyles", {})
-		var pants_style: Dictionary = styles.get("fatigue_pants", {})
+		var pants_style: Dictionary = styles.get("trousers", {})
 		var material_id := String(pants_style.get("pattern", "solid"))
 		var colour := String(pants_style.get("color", "#29292d"))
 		pants_appearance = {"material_id": material_id, "colour_id": colour.to_lower(), "colour": colour, "opacity": 1.0}
@@ -289,7 +289,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
 			continue
-		if body_variant == "male" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) not in ["trousers", "fatigue_pants", "shorts"]:
+		if body_variant == "male" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) not in ["trousers", "shorts"]:
 			continue
 		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_top":
 			continue
@@ -308,7 +308,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		# The native pants builder supports these silhouettes on male bodies.
 		# Exclude female-only wrapper meshes until their male runtime fit exists.
 		candidates = candidates.filter(func(candidate: Dictionary) -> bool:
-			return String(candidate.get("id", "")) in ["trousers", "fatigue_pants", "shorts"]
+			return String(candidate.get("id", "")) in ["trousers", "shorts"]
 		)
 	if candidates.is_empty():
 		return changed

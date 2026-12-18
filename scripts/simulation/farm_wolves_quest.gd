@@ -12,6 +12,7 @@ const REWARD_REPUTATION := 15
 const WOLF_IDS: Array[String] = ["farm_wolf_01", "farm_wolf_02", "farm_wolf_03"]
 const PARTY_IDS: Array[String] = ["player", "companion_wren_talbot"]
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
+const HEX_SPAWN_PLACEMENT = preload("res://scripts/simulation/hex_spawn_placement_service.gd")
 
 static func definition() -> Dictionary:
 	return {
@@ -93,17 +94,16 @@ static func ensure_wolves(simulation: WorldSimulation, spawn_hexes: Array[Vector
 		return {"ok": false, "reason": "missing_simulation"}
 	if spawn_hexes.size() != WOLF_IDS.size():
 		return {"ok": false, "reason": "invalid_spawn_count"}
-	var unique_hexes: Array[Vector2i] = []
-	for hex in spawn_hexes:
-		if unique_hexes.has(hex):
-			return {"ok": false, "reason": "duplicate_spawn_hex"}
-		unique_hexes.append(hex)
+	var placement := HEX_SPAWN_PLACEMENT.select_spawn_hexes(simulation, spawn_hexes)
+	if not bool(placement.get("ok", false)):
+		return placement
+	var resolved_spawn_hexes: Array[Vector2i] = placement.get("spawn_hexes", [])
 	var created_ids: Array[String] = []
 	for index in range(WOLF_IDS.size()):
 		var wolf_id := WOLF_IDS[index]
 		if simulation.get_character(wolf_id) != null:
 			continue
-		var wolf := CharacterState.new(wolf_id, "Wolf", spawn_hexes[index])
+		var wolf := CharacterState.new(wolf_id, "Wolf", resolved_spawn_hexes[index])
 		wolf.side = "enemy"
 		wolf.combat_dormant = true
 		wolf.max_health = 75
