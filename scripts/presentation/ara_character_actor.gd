@@ -1566,23 +1566,44 @@ func hold_current_animation_at_end(clip_name: String = "") -> bool:
 	animation_player.pause()
 	return true
 
-## Measure stature from the rig's authored rest pose, including the live model scale.
-## This avoids relying on race labels or a single fixed humanoid height.
-func get_character_height_m() -> float:
+## Measure stature from the rig's authored rest pose and current appearance settings.
+## The reference height is the same rig at its neutral stature, so height sliders
+## work even when they are implemented as mesh blend shapes rather than bone scaling.
+func _sitting_stature_measurements() -> Dictionary:
 	var skeleton := _find_skeleton(model_root) if model_root != null else null
 	if skeleton == null:
-		return 1.8
+		return {"actual_height_m": 1.8, "reference_height_m": 1.8}
 	var head_bone := LEG_RIG_BUILDER.find_bone(skeleton, ["Head"])
 	var left_leg := LEG_RIG_BUILDER.leg_bones(skeleton, &"left")
 	var right_leg := LEG_RIG_BUILDER.leg_bones(skeleton, &"right")
 	if head_bone < 0 or left_leg.is_empty() or right_leg.is_empty():
-		return 1.8
+		return {"actual_height_m": 1.8, "reference_height_m": 1.8}
 	var head_y := skeleton.get_bone_global_rest(head_bone).origin.y
 	var left_toe_y := skeleton.get_bone_global_rest(int(left_leg["toe"])).origin.y
 	var right_toe_y := skeleton.get_bone_global_rest(int(right_leg["toe"])).origin.y
-	var rig_height := head_y - minf(left_toe_y, right_toe_y)
+	var rig_height := maxf(0.5, head_y - minf(left_toe_y, right_toe_y))
 	var world_scale := skeleton.global_transform.basis.y.length()
-	return maxf(0.5, rig_height * world_scale)
+	var local_model_scale_y := maxf(0.0001, absf(model_root.scale.y))
+	var parent_scale_y := world_scale / local_model_scale_y
+	var base_scale: Vector3 = get_meta("ara_base_model_scale", model_root.scale)
+	var reference_height := maxf(0.5, rig_height * parent_scale_y * absf(base_scale.y))
+	var body_parameters: Dictionary = get_meta("body_parameters", {})
+	var applied_parameters: Dictionary = get_meta("body_morph_parameters_applied", {})
+	var actual_height: float
+	if bool(applied_parameters.get("height", false)):
+		var height_value := clampf(float(body_parameters.get("height", 0.5)), 0.0, 1.0)
+		actual_height = reference_height * lerpf(0.90, 1.10, height_value)
+	else:
+		actual_height = rig_height * world_scale
+	return {"actual_height_m": maxf(0.5, actual_height), "reference_height_m": reference_height}
+
+
+func get_character_height_m() -> float:
+	return float(_sitting_stature_measurements().get("actual_height_m", 1.8))
+
+
+func get_reference_character_height_m() -> float:
+	return float(_sitting_stature_measurements().get("reference_height_m", 1.8))
 
 
 ## Keep the feet clear of the floor while the seated animation is held.
