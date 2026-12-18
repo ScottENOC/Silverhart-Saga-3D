@@ -7,7 +7,7 @@
 	"garments": {
 		"bikini_bottom": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.435898073034314,\"fabric_tension\":0.589317132713887,\"front_coverage\":0.488466731686362,\"leg_cut\":0.539702958445858,\"rise\":0.564915352996865},\"garment\":\"bikini_bottom\"}",
-			"mesh_parts": 11
+			"mesh_parts": 13
 		},
 		"bikini_top": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
