@@ -1640,6 +1640,16 @@ func apply_sitting_foot_clearance(floor_world_y: float, forward_offset_m: float,
 		director.call("teardown")
 		director.queue_free()
 		return {"ok": false, "reason": "could_not_place_both_feet", "feet_applied": applied}
+	# Let the SkeletonModifier3D evaluate the two targets, then reject an
+	# unreachable pose rather than claiming that the feet were corrected.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for side in [&"left", &"right"]:
+		var solved: Dictionary = director.call("result", side)
+		if not bool(solved.get("valid", false)):
+			director.call("teardown")
+			director.queue_free()
+			return {"ok": false, "reason": "foot_target_unreachable", "side": String(side), "detail": solved}
 	_sitting_pose_director = director
 	return {"ok": true, "feet_applied": applied, "forward_offset_m": maxf(0.0, forward_offset_m)}
 
