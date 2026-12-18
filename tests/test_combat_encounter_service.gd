@@ -2,6 +2,7 @@ extends SceneTree
 
 const ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const DIRE_WOLF_ENCOUNTER = preload("res://scripts/simulation/farmstead_dire_wolf_encounter.gd")
+const FARMSTEAD_BEAR_ENCOUNTER = preload("res://scripts/simulation/farmstead_bear_encounter.gd")
 const HOLLOWMERE_ENCOUNTER = preload("res://scripts/simulation/hollowmere_encounter.gd")
 const ABANDONED_HOUSE_QUEST = preload("res://scripts/simulation/abandoned_house_clearing_quest.gd")
 const FARM_WOLVES_QUEST = preload("res://scripts/simulation/farm_wolves_quest.gd")
@@ -18,6 +19,7 @@ func _initialize() -> void:
 	_test_tavern_brawl_uses_shared_outcome_policy()
 	_test_reject_invalid_rosters_without_mutation()
 	_test_dire_wolf_domain_uses_shared_lifecycle()
+	_test_farmstead_bear_spawn_relocates_when_preferred_hex_is_occupied()
 	_test_dire_wolf_resolution_is_domain_owned()
 	_test_ironbond_domain_uses_shared_lifecycle()
 	_test_abandoned_house_uses_shared_lifecycle()
@@ -165,8 +167,10 @@ func _test_dire_wolf_domain_uses_shared_lifecycle() -> void:
 	bystander.combat_dormant = false
 	simulation.register_character(player)
 	simulation.register_character(bystander)
-	var created: Dictionary = DIRE_WOLF_ENCOUNTER.create_dire_wolf(simulation, Vector2i(2, 0))
+	_add_farm_wolf_spawn_cells(simulation, Vector2i(1, 0))
+	var created: Dictionary = DIRE_WOLF_ENCOUNTER.create_dire_wolf(simulation, Vector2i(1, 0))
 	_check(bool(created.get("ok", false)), "The dire wolf encounter should create its authored enemy.")
+	_check(created.get("spawn_hex", Vector2i(1, 0)) != Vector2i(1, 0), "The dire wolf should relocate when its preferred hex is occupied by the bystander.")
 	var started: Dictionary = DIRE_WOLF_ENCOUNTER.start(simulation, ["player"])
 	_check(bool(started.get("ok", false)), "The dire wolf encounter should start through the shared lifecycle.")
 	_check(simulation.is_in_combat, "The dire wolf encounter should activate WorldSimulation combat.")
@@ -359,6 +363,7 @@ func _test_dire_wolf_resolution_is_domain_owned() -> void:
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
+	_add_farm_wolf_spawn_cells(simulation, Vector2i(1, 0))
 	DIRE_WOLF_ENCOUNTER.create_dire_wolf(simulation, Vector2i(1, 0))
 	var party_ids: Array[String] = ["player"]
 	var started: Dictionary = DIRE_WOLF_ENCOUNTER.start(simulation, party_ids)
@@ -408,6 +413,19 @@ func _test_farm_wolf_retreat_is_domain_owned() -> void:
 	_check(bool(result.get("resolved", false)) and String(result.get("outcome", "")) == "defeat", "The farm wolf quest should own the retreat decision.")
 	_check(not simulation.is_in_combat, "The farm wolf retreat resolver should end simulation combat.")
 	_check(String(journal.quest_state(FARM_WOLVES_QUEST.QUEST_ID).get("status", "")) == "active", "Retreat should not incorrectly complete or fail the farm quest.")
+	simulation.free()
+
+
+func _test_farmstead_bear_spawn_relocates_when_preferred_hex_is_occupied() -> void:
+	var simulation := WorldSimulation.new()
+	var blocker := CharacterState.new("bear_spawn_blocker", "Bystander", Vector2i(1, 0))
+	simulation.register_character(blocker)
+	_add_farm_wolf_spawn_cells(simulation, Vector2i(1, 0))
+	var created: Dictionary = FARMSTEAD_BEAR_ENCOUNTER.create_bear(simulation, Vector2i(1, 0))
+	_check(bool(created.get("ok", false)), "The farmstead bear should spawn when a nearby valid hex exists.")
+	_check(created.get("spawn_hex", Vector2i(1, 0)) != Vector2i(1, 0), "The farmstead bear should not occupy an already occupied preferred hex.")
+	var bear := simulation.get_character(FARMSTEAD_BEAR_ENCOUNTER.BEAR_ID)
+	_check(bear != null and bear.axial == created.get("spawn_hex"), "The bear state should use the resolved shared spawn hex.")
 	simulation.free()
 
 
