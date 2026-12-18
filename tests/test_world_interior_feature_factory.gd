@@ -40,7 +40,9 @@ func _test_authored_taproom_features() -> void:
 	assert(root.get_child_count() == TAPROOM.DEFINITION.features.size())
 	assert(root.get_node_or_null("BarFront") != null)
 	assert(root.get_node_or_null("FireplaceStone") != null)
-	assert(root.get_node_or_null("TableTop") != null)
+	assert(root.get_node_or_null("LeftDiningSet") != null, "The left approved combined dining set should be presented")
+	assert(root.get_node_or_null("RightDiningSet") != null, "The right approved combined dining set should be presented")
+	assert(root.get_node_or_null("TableTop") == null, "The obsolete table blockout should not return")
 	assert(root.get_node_or_null("StorageChest") != null)
 	var bar := root.get_node("BarFront") as MeshInstance3D
 	assert((bar.mesh as BoxMesh).size == Vector3(5.2, 1.15, 0.85))
