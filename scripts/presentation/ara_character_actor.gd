@@ -1688,8 +1688,10 @@ func apply_sitting_foot_clearance(floor_world_y: float, forward_offset_m: float,
 	await get_tree().process_frame
 	if not is_inside_tree() or not is_instance_valid(director):
 		return {"ok": false, "reason": "character_left_scene_during_sitting_alignment"}
+	var director_status: Dictionary = director.call("status")
+	var foot_results: Dictionary = director_status.get("feet", {})
 	for side in [&"left", &"right"]:
-		var solved: Dictionary = director.call("result", side)
+		var solved: Dictionary = foot_results.get(String(side), {})
 		if not bool(solved.get("valid", false)):
 			director.call("teardown")
 			director.queue_free()
