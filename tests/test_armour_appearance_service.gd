@@ -118,7 +118,7 @@ func _test_wren_and_player_start_with_light_armour() -> void:
 	var wren := CHARACTER_FACTORY.create_npc_state("companion_wren_talbot", "Wren", Vector2i.ZERO, wren_profile, loadouts)
 	var wren_has_armour := false
 	for item in wren.inventory:
-		if String(item.get("id", "")) == "reinforced_leather_armor":
+		if String(item.get("id", "")) == "light_armor":
 			wren_has_armour = true
 			break
 	if not wren_has_armour or wren.equipped_item_data.has("armour"):
@@ -127,7 +127,7 @@ func _test_wren_and_player_start_with_light_armour() -> void:
 		return
 	var player_profile := {"race": "human", "character_class": "fighter", "body_variant": "male", "gender_presentation": "Masculine"}
 	var player := PLAYER_RULES.create_player_state(player_profile, "armour_test_player", Vector2i.ZERO)
-	if not player.equipped_item_data.has("armour") or String(player.equipped_item_data.armour.get("id", "")) != "reinforced_leather_armor":
+	if not player.equipped_item_data.has("armour") or String(player.equipped_item_data.armour.get("id", "")) != "light_armor":
 		push_error("The default male Fighter player should receive and equip reinforced leather armour.")
 		quit(1)
 		return
@@ -135,7 +135,7 @@ func _test_wren_and_player_start_with_light_armour() -> void:
 	var female_player := PLAYER_RULES.create_player_state(female_profile, "armour_test_female_player", Vector2i.ZERO)
 	var female_has_armour := false
 	for carried in female_player.inventory:
-		if String(carried.get("id", "")) == "reinforced_leather_armor":
+		if String(carried.get("id", "")) == "light_armor":
 			female_has_armour = true
 			break
 	if not female_has_armour or female_player.equipped_item_data.has("armour"):
@@ -148,7 +148,7 @@ func _test_shops_stock_the_live_leather_armour_item() -> void:
 	for merchant_id in ["wick_hallow", "silverhart_general_goods", "deepholds_trader"]:
 		var found := false
 		for stock_item in MERCHANTS.stock_for(merchant_id):
-			if String(stock_item.get("item_id", "")) == "reinforced_leather_armor":
+			if String(stock_item.get("item_id", "")) == "light_armor":
 				found = int(stock_item.get("price", 0)) == 65
 				break
 		if not found:
