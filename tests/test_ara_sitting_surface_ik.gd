@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
+const PROFILE = preload("res://scripts/presentation/sitting_surface_profile.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -19,9 +20,16 @@ func _run() -> void:
 	root.add_child(actor)
 	await process_frame
 
+	var reference_height := actor.get_reference_character_height_m()
+	_check(reference_height > 1.5 and reference_height < 1.8, "neutral stature is measured from the rig rest pose")
+	actor.set_meta("ara_base_model_scale", Vector3.ONE)
+	model.scale.y = 1.2
+	await process_frame
 	var measured_height := actor.get_character_height_m()
-	_check(measured_height > 1.5 and measured_height < 1.8, "character stature is measured from the rig rest pose")
-	var result: Dictionary = actor.apply_sitting_foot_clearance(0.0, 0.12)
+	_check(measured_height > reference_height, "tall body scale is included in the measured stature")
+	var tall_profile: Dictionary = PROFILE.resolve(0.68, 0.57, measured_height, reference_height)
+	_check(float(tall_profile.get("foot_forward_offset_m", 0.0)) > 0.0, "tall rig receives forward foot clearance relative to its own baseline")
+	var result: Dictionary = actor.apply_sitting_foot_clearance(0.0, float(tall_profile.get("foot_forward_offset_m", 0.0)))
 	_check(bool(result.get("ok", false)), "sitting foot clearance creates bilateral leg IK targets")
 	_check(int(result.get("feet_applied", 0)) == 2, "both feet receive a target")
 	actor.clear_sitting_surface_pose()
