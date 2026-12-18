@@ -5,6 +5,7 @@ const AMBIENT_CHATTER_SCRIPT = preload("res://scripts/simulation/ambient_chatter
 const HOLLOWMERE_OPENING_SEQUENCE_SCRIPT = preload("res://scripts/simulation/hollowmere_opening_sequence_controller.gd")
 const WORLD_VEGETATION_SCRIPT = preload("res://scripts/world/world_vegetation_generator.gd")
 const RESOURCE_VISUAL_SCRIPT = preload("res://scripts/presentation/wilderness_resource_visual.gd")
+const SITTING_SURFACE_PROFILE = preload("res://scripts/presentation/sitting_surface_profile.gd")
 const WORLD_LOOT_PRESENTER_SCRIPT = preload("res://scripts/presentation/world_loot_presenter.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const HOLLOWMERE_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/hollowmere_encounter.gd")
@@ -2664,6 +2665,43 @@ func _prepare_opening_tavern_scene() -> void:
 		player_model.hold_current_animation_at_end(String(player_sit.get("clip", "")))
 	if wren_model != null and bool(wren_sit.get("ok", false)):
 		wren_model.hold_current_animation_at_end(String(wren_sit.get("clip", "")))
+	_align_opening_tavern_sitter(player_actor, player_model, "taproom_left_south_bench")
+	_align_opening_tavern_sitter(wren_actor, wren_model, "taproom_left_north_bench")
+
+
+func _align_opening_tavern_sitter(actor: Node3D, model: AraCharacterActor, surface_id: String) -> void:
+	if actor == null or model == null:
+		return
+	var surfaces: Array = HOLLOW_TANKARD_LAYOUT.DEFINITION.get("taproom", {}).get("sitting_surfaces", [])
+	var surface: Dictionary = {}
+	for candidate in surfaces:
+		if candidate is Dictionary and String(candidate.get("id", "")) == surface_id:
+			surface = candidate
+			break
+	if surface.is_empty():
+		push_warning("Opening tavern sitting surface '%s' is not defined." % surface_id)
+		return
+	var alignment: Dictionary = SITTING_SURFACE_PROFILE.resolve(
+		float(surface.get("surface_height_m", 0.0)),
+		float(surface.get("animation_seat_height_m", 0.57)),
+		model.get_character_height_m(),
+		float(surface.get("reference_character_height_m", 1.8)),
+		float(surface.get("foot_forward_per_extra_m", 0.30)),
+		float(surface.get("max_foot_forward_m", 0.18))
+	)
+	if not bool(alignment.get("ok", false)):
+		push_warning("Could not resolve sitting surface '%s': %s" % [surface_id, alignment])
+		return
+	# The actor root is raised only enough to put the animation's authored seat
+	# point on the support surface. Feet are then solved independently to floor.
+	actor.global_position += global_transform.basis.y.normalized() * float(alignment.get("actor_vertical_offset_m", 0.0))
+	var floor_world_y := to_global(Vector3(0.0, float(surface.get("floor_height_m", 0.0)), 0.0)).y
+	var feet_result: Dictionary = model.apply_sitting_foot_clearance(
+		floor_world_y,
+		float(alignment.get("foot_forward_offset_m", 0.0))
+	)
+	if not bool(feet_result.get("ok", false)):
+		push_warning("Sitting surface '%s' could not fully align the character's feet: %s" % [surface_id, feet_result])
 
 
 func _position_opening_tavern_actor(actor: Node3D, local_position: Vector3, facing_yaw: float) -> void:
@@ -2688,6 +2726,7 @@ func _finish_opening_tavern_scene() -> void:
 		var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 		if model == null:
 			continue
+		model.clear_sitting_surface_pose()
 		var stand_result := model.start_interaction_animation(["stand_from_sit", "stand_up", "get_up", "sit_to_stand", "rise_from_sit", "stand"])
 		if bool(stand_result.get("ok", false)):
 			transition_duration = maxf(transition_duration, float(stand_result.get("duration", 0.0)))
