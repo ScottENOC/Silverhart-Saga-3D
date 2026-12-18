@@ -30,7 +30,7 @@ var body_shape_signature: String = ""
 var _last_equipped_item_data: Dictionary = {}
 var helmet_hides_hair: bool = false
 var helmet_visible: bool = true
-const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "trousers", "leather_armor", "leather_cap"]
+const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -42,7 +42,7 @@ var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const SHIELD_MOUNT := preload("res://scripts/presentation/shield_mount.gd")
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
-const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "trousers", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "leather_armor", "leather_cap", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
+const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "leather_armor", "leather_cap", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
 var _camp_sleep_transition_pending: bool = false
 var _camp_fire_prop_attachments: Array[BoneAttachment3D] = []
@@ -268,7 +268,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			for key in ["coverage", "cup_thickness_cm", "back_strap_cm", "shoulder_strap_cm", "support", "compression", "strapless"]:
 				if appearance.has(key):
 					geometry[key] = appearance[key]
-		"pants", "trousers", "shorts", "trousers":
+		"pants", "trousers", "shorts":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", { "length": 0.3 if garment_id == "shorts" else 1.0 })
 			for key in ["under_skirt", "under_skirt_top", "under_skirt_length_ratio", "under_skirt_length_cm", "under_skirt_cover_hem", "back_ruching", "elasticity", "fabric_tension"]:
 				if appearance.has(key):
@@ -524,7 +524,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			var has_briefs := has_under_bottom
 			var has_pants := false
 			var pants_appearance: Dictionary = {}
-			for pants_id in ["pants", "trousers", "shorts", "trousers"]:
+			for pants_id in ["pants", "trousers", "shorts"]:
 				if visible_garments.has(pants_id):
 					has_pants = true
 					var candidate: Variant = garment_appearances.get(pants_id, {})
