@@ -97,11 +97,11 @@ func _run() -> void:
 	for forbidden_id in ["leather_bracers", "leather_spaulders", "leather_boots", "leather_greaves", "leather_belt", "leather_pteruges", "leather_shoulder_straps"]:
 		if not _check(not definitions.has(forbidden_id), "armour component must not be a separate inventory item: " + forbidden_id):
 			return
-	if not _check(String(definitions.reinforced_leather_armor.equipment_slot) == "armour", "leather components must belong to the single armour slot"):
+	if not _check(String(definitions.light_armor.equipment_slot) == "armour", "leather components must belong to the single armour slot"):
 		return
 	if not _check(String(definitions.leather_cap.equipment_slot) == "helmet", "leather cap must use the separate helmet slot"):
 		return
-	var armour_appearance: Dictionary = definitions.reinforced_leather_armor.get("garment_appearance", {})
+	var armour_appearance: Dictionary = definitions.light_armor.get("garment_appearance", {})
 	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass"), "leather armour must ship with a default leather material appearance"):
 		return
 	var cap_appearance: Dictionary = definitions.leather_cap.get("garment_appearance", {})
