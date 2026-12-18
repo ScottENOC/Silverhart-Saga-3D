@@ -98,7 +98,7 @@ static func ensure_wolves(simulation: WorldSimulation, spawn_hexes: Array[Vector
 	if not bool(placement.get("ok", false)):
 		return placement
 	var resolved_spawn_hexes: Array[Vector2i] = placement.get("spawn_hexes", [])
-	var created_ids: Array[String] = [];
+	var created_ids: Array[String] = []
 	for index in range(WOLF_IDS.size()):
 		var wolf_id := WOLF_IDS[index]
 		if simulation.get_character(wolf_id) != null:
