@@ -26,9 +26,11 @@ func _run() -> void:
 		"south-bench/south-bench-seat-right"
 	]:
 		var anchor_name := anchor_path.get_file()
+		var expected_parent := anchor_path.get_base_dir().get_file()
 		var anchor := _find_named_node(scene, anchor_name) as Node3D
 		_check(anchor != null, "authored seat anchor exists: " + anchor_path)
 		if anchor != null:
+			_check(anchor.get_parent().name == expected_parent, "seat anchor remains under its authored bench: " + anchor_path)
 			_check(is_equal_approx(anchor.position.y, 0.456), "seat anchor preserves authored 0.456 m local height: " + anchor_path)
 
 	var furniture_parent := Node3D.new()
