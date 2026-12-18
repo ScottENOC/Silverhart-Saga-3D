@@ -7,6 +7,7 @@ const ABANDONED_HOUSE_QUEST = preload("res://scripts/simulation/abandoned_house_
 const FARM_WOLVES_QUEST = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const HOLLOWMERE_CAMPAIGN_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
+const TAVERN_BRAWL = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 
 var _failures: int = 0
 
