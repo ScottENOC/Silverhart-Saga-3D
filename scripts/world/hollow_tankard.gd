@@ -2657,8 +2657,14 @@ func _prepare_opening_tavern_scene() -> void:
 	dialogue_open = true
 	if movement_controller != null:
 		movement_controller.clear_path()
-	_position_opening_tavern_actor(player_actor, to_local(player_anchor.global_position), float(player_surface.get("facing_yaw", 0.0)))
-	_position_opening_tavern_actor(wren_actor, to_local(wren_anchor.global_position), float(wren_surface.get("facing_yaw", PI)))
+	var player_seat_position := to_local(player_anchor.global_position)
+	var wren_seat_position := to_local(wren_anchor.global_position)
+	# Actor roots use the same ground-level origin as normal world actors. Only
+	# the resolved sitting offset raises the authored animation seat point.
+	player_seat_position.y = 0.0
+	wren_seat_position.y = 0.0
+	_position_opening_tavern_actor(player_actor, player_seat_position, float(player_surface.get("facing_yaw", 0.0)))
+	_position_opening_tavern_actor(wren_actor, wren_seat_position, float(wren_surface.get("facing_yaw", PI)))
 	var player_model := player_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	var wren_model := wren_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	var player_sit_tokens := _opening_sitting_animation_tokens(player_surface)

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const DINING_SET := preload("res://art/environment/furniture/tavern_dining_set.glb")
+const FEATURE_FACTORY := preload("res://scripts/world/world_interior_feature_factory.gd")
 
 var failures := 0
 
@@ -28,6 +29,28 @@ func _run() -> void:
 		_check(anchor != null, "authored seat anchor exists: " + anchor_path)
 		if anchor != null:
 			_check(is_equal_approx(anchor.position.y, 0.456), "seat anchor preserves authored 0.456 m local height: " + anchor_path)
+
+	var furniture_parent := Node3D.new()
+	root.add_child(furniture_parent)
+	var presented := FEATURE_FACTORY.present(
+		furniture_parent,
+		{
+			"id": "DiningSetFeatureTest",
+			"features": [{
+				"kind": "scene",
+				"name": "LeftDiningSet",
+				"scene_path": "res://art/environment/furniture/tavern_dining_set.glb",
+				"position": Vector3(-2.65, 0.12, 0.0)
+			}]
+		},
+		{}
+	)
+	_check(presented != null, "generic interior feature factory instantiates a packed furniture scene")
+	if presented != null:
+		var anchor := presented.get_node_or_null("LeftDiningSet/north-bench/north-bench-seat-left") as Node3D
+		_check(anchor != null, "feature instance preserves the authored anchor path")
+		if anchor != null:
+			_check(is_equal_approx(anchor.position.y, 0.456), "feature instance preserves seat-anchor height")
 	if failures > 0:
 		push_error("Tavern dining set scene tests failed: %d assertion(s)." % failures)
 		quit(1)
