@@ -19,6 +19,13 @@ func _run() -> void:
 	actor.add_child(model)
 	root.add_child(actor)
 	await process_frame
+	# Skeleton3D bone poses start as identity transforms. The production Ara
+	# rigs are imported with their rest pose applied; mirror that here so the
+	# IK test measures real upper/lower-leg lengths instead of zero-length
+	# identity poses.
+	skeleton.reset_bone_poses()
+	skeleton.force_update_all_bone_transforms()
+	await process_frame
 
 	var reference_height := actor.get_reference_character_height_m()
 	_check(reference_height > 1.5 and reference_height < 1.8, "neutral stature is measured from the rig rest pose")
