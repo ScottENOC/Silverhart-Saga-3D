@@ -1644,6 +1644,8 @@ func apply_sitting_foot_clearance(floor_world_y: float, forward_offset_m: float,
 	# unreachable pose rather than claiming that the feet were corrected.
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if not is_inside_tree() or not is_instance_valid(director):
+		return {"ok": false, "reason": "character_left_scene_during_sitting_alignment"}
 	for side in [&"left", &"right"]:
 		var solved: Dictionary = director.call("result", side)
 		if not bool(solved.get("valid", false)):
