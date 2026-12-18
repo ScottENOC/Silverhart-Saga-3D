@@ -29,7 +29,7 @@ func _run() -> void:
 	_check(measured_height > reference_height, "tall body scale is included in the measured stature")
 	var tall_profile: Dictionary = PROFILE.resolve(0.68, 0.57, measured_height, reference_height)
 	_check(float(tall_profile.get("foot_forward_offset_m", 0.0)) > 0.0, "tall rig receives forward foot clearance relative to its own baseline")
-	var result: Dictionary = actor.apply_sitting_foot_clearance(0.0, float(tall_profile.get("foot_forward_offset_m", 0.0)))
+	var result: Dictionary = await actor.apply_sitting_foot_clearance(0.0, float(tall_profile.get("foot_forward_offset_m", 0.0)))
 	_check(bool(result.get("ok", false)), "sitting foot clearance creates bilateral leg IK targets")
 	_check(int(result.get("feet_applied", 0)) == 2, "both feet receive a target")
 	actor.clear_sitting_surface_pose()
