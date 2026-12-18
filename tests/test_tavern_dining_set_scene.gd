@@ -25,8 +25,8 @@ func _run() -> void:
 		"south-bench/south-bench-seat-left",
 		"south-bench/south-bench-seat-right"
 	]:
-		var anchor_name := anchor_path.get_file()
-		var expected_parent := anchor_path.get_base_dir().get_file()
+		var anchor_name: String = anchor_path.get_file()
+		var expected_parent: String = anchor_path.get_base_dir().get_file()
 		var anchor := _find_named_node(scene, anchor_name) as Node3D
 		_check(anchor != null, "authored seat anchor exists: " + anchor_path)
 		if anchor != null:
