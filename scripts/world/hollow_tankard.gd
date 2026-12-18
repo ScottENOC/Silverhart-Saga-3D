@@ -3252,11 +3252,12 @@ func _start_farm_wolf_encounter() -> void:
 	if simulation.is_in_combat or farm_wolves_spawned and _farm_wolves_remaining() == 0:
 		return
 	if not farm_wolves_spawned:
-		var spawn_hexes: Array[Vector2i] = []
+		var preferred_spawn_hexes: Array[Vector2i] = []
 		for index in range(FARM_WOLVES_QUEST_SCRIPT.WOLF_IDS.size()):
-			var preferred: Vector2i = HOLLOWMERE_PLACEMENTS.FARM_WOLF_DEN_HEX + HOLLOWMERE_PLACEMENTS.FARM_WOLF_SPAWN_OFFSETS[index]
-			spawn_hexes.append(_find_valid_spawn_hex(preferred))
-		var ensured: Dictionary = FARM_WOLVES_QUEST_SCRIPT.ensure_wolves(simulation, spawn_hexes)
+			preferred_spawn_hexes.append(
+				HOLLOWMERE_PLACEMENTS.FARM_WOLF_DEN_HEX + HOLLOWMERE_PLACEMENTS.FARM_WOLF_SPAWN_OFFSETS[index]
+			)
+		var ensured: Dictionary = FARM_WOLVES_QUEST_SCRIPT.ensure_wolves(simulation, preferred_spawn_hexes)
 		if not bool(ensured.get("ok", false)):
 			push_error("Could not prepare farm wolf combatants: %s" % ensured)
 			farm_wolves_retry_armed = true
@@ -3818,27 +3819,11 @@ func _attempt_move(relative_step: int) -> void:
 	simulation.try_move_character_step(state.id, state.axial + HexGrid.DIRECTIONS[direction_index])
 
 func _find_valid_spawn_hex(preferred: Vector2i) -> Vector2i:
-	# Search outward from the authored staging position to avoid furniture
-	# and occupied cells as the blockout changes.
-	var candidates: Array[Vector2i] = []
-	for key in simulation.map_data.cells.keys():
-		var cell: Vector2i = key
-		if not simulation.map_data.is_walkable(cell):
-			continue
-		if simulation.is_hex_occupied(cell):
-			continue
-		candidates.append(cell)
-	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		var da := simulation.hex_distance(preferred, a)
-		var db := simulation.hex_distance(preferred, b)
-		if da == db:
-			return a.x < b.x if a.x != b.x else a.y < b.y
-		return da < db
-	)
-	if candidates.is_empty():
+	var placement := HEX_SPAWN_PLACEMENT.find_nearest_valid_hex(simulation, preferred)
+	if not bool(placement.get("ok", false)):
 		push_error("No valid walkable spawn hex available near " + str(preferred))
 		return preferred
-	return candidates[0]
+	return placement["hex"]
 
 func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
 	var actor := actor_by_id.get(character_id) as Node3D
