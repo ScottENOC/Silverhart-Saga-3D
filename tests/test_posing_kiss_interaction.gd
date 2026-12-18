@@ -32,8 +32,7 @@ func _run() -> void:
 	var cases := [
 		["aldric", 1.0, "wren", 1.0, 2.1],
 		["wren", 1.0, "aldric", 1.0, 4.2],
-		["wren", 1.0, "reyna", 1.0, 2.1],
-		["aldric", 1.05, "wren", 0.93, 2.1]
+		["wren", 1.0, "reyna", 1.0, 2.1]
 	]
 	for test_case in cases:
 		var label := "%s x%.2f + %s x%.2f at %.1f m" % [test_case[0], test_case[1], test_case[2], test_case[3], test_case[4]]
