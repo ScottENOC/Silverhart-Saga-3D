@@ -898,14 +898,6 @@
       "garment_visual": "uniform_shirt",
       "weight": 1.5
     },
-    "fatigue_pants": {
-      "id": "fatigue_pants",
-      "name": "Fatigue Trousers",
-      "type": "clothing",
-      "equipment_slot": "pants",
-      "garment_visual": "fatigue_pants",
-      "weight": 2
-    },
     "wrapper_knee": {
       "id": "wrapper_knee",
       "name": "Knee-length Wrapper",

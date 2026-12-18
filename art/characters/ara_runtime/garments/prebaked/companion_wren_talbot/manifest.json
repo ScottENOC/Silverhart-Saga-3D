@@ -13,8 +13,8 @@
 			"geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"fit_sliders\":{\"compression\":0.18,\"coverage\":0.78,\"firmness\":0.55,\"shoulder_strap_cm\":2.0,\"strapless\":false,\"support\":0.72},\"garment\":\"bra\"}",
 			"mesh_parts": 10
 		},
-		"fatigue_pants": {
-			"geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"elasticity\":1.0,\"fit_sliders\":{\"calf_fit\":1.0,\"hem_fit\":1.0,\"length\":1.0,\"seat_fit\":1.0,\"thigh_fit\":1.0,\"top\":0.55},\"garment\":\"fatigue_pants\"}",
+		"trousers": {
+			"geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"elasticity\":1.0,\"fit_sliders\":{\"calf_fit\":1.0,\"hem_fit\":1.0,\"length\":1.0,\"seat_fit\":1.0,\"thigh_fit\":1.0,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
 		},
 		"fatigue_shirt": {

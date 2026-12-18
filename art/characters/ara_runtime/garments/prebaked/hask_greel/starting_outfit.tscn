@@ -3551,12 +3551,12 @@ metadata/ara_runtime_garment = "uniform_shirt"
 metadata/ara_source_garment = "uniform_shirt"
 metadata/garment_region = "sleeve"
 
-[node name="Baked_fatigue_pants_00" type="MeshInstance3D" parent="." unique_id=1954274597]
+[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=1954274597]
 visible = false
 mesh = SubResource("ArrayMesh_vbo3s")
 skin = SubResource("Skin_0huoy")
-metadata/ara_runtime_garment = "fatigue_pants"
-metadata/ara_source_garment = "fatigue_pants"
+metadata/ara_runtime_garment = "trousers"
+metadata/ara_source_garment = "trousers"
 metadata/garment_region = "body"
 
 [node name="Baked_bikini_bottom_00" type="MeshInstance3D" parent="." unique_id=525036179]

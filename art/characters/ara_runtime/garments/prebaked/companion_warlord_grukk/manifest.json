@@ -5,8 +5,8 @@
 	"character_id": "companion_warlord_grukk",
 	"display_name": "Warlord Grukk Ironhide",
 	"garments": {
-		"fatigue_pants": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"fatigue_pants\"}",
+		"trousers": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
 		},
 		"uniform_shirt": {
