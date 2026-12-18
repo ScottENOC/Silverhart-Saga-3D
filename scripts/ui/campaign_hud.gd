@@ -168,7 +168,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	controls_dialog = AcceptDialog.new()
 	controls_dialog.name = "ControlsDialog"
 	controls_dialog.title = "Silverhart Saga — Controls"
-	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nClick a highlighted enemy — attack that target\nWait — spend 1 TP and end turn\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
+	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nClick a highlighted enemy — attack that target\nWait — spend 1 TP and end turn\nEnter — end turn\n\nWORLD\nM — open / close strategic world map\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
 	controls_dialog.min_size = Vector2i(420, 430)
 	layer.add_child(controls_dialog)
 	game_menu.set_meta("controls_dialog", controls_dialog)
@@ -377,6 +377,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	world_map_panel.name = "MainCampaignWorldMap"
 	world_map_panel.call("configure", simulation)
 	add_child(world_map_panel)
+	world_map_toggle_requested.connect(func(): world_map_panel.call("toggle_panel"))
 
 	reaction_prompt = REACTION_PROMPT_SCRIPT.new() as CanvasLayer
 	reaction_prompt.name = "ReactionPrompt"

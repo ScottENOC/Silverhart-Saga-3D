@@ -39,6 +39,19 @@ static func hollowmere_local_reference() -> Vector2i:
 	var origin: Dictionary = _coordinate_data().get("origin", {})
 	return Vector2i(int(origin.get("local_q", 0)), int(origin.get("local_r", 0)))
 
+static func strategic_position_from_local_hex(local_hex: Vector2i) -> Vector2:
+	## Continuous strategic-grid coordinates derived from the manifest's declared
+	## local/strategic origin. The origin is data, not a settlement-specific rule.
+	var origin: Dictionary = _coordinate_data().get("origin", {})
+	var scale := local_hexes_per_strategic_cell()
+	if scale <= 0:
+		return Vector2(-1.0, -1.0)
+	return Vector2(
+		float(origin.get("column", 0)) + float(local_hex.x - int(origin.get("local_q", 0))) / float(scale),
+		float(origin.get("row", 0)) + float(local_hex.y - int(origin.get("local_r", 0))) / float(scale)
+	)
+
+
 static func world_cell_from_local_hex(local_hex: Vector2i) -> Vector2i:
 	# Return Vector2i(column, row), matching the original odd-q strategic map.
 	var origin_cell := hollowmere_origin_cell()

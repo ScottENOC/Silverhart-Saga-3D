@@ -5,7 +5,6 @@ extends Node3D
 const MAP_DATA = preload("res://scripts/world/main_campaign_world_map_data.gd")
 const MANIFEST_PATH := "res://data/world/campaign2_geography.json"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
-const REGIONAL_SCENE := "res://scenes/prototypes/campaign2_regional_world_preview.tscn"
 const HEX_X_STEP := 1.5
 const HEX_Z_STEP := 1.7320508
 const TILE_RADIUS := 0.96
@@ -22,6 +21,67 @@ var location_positions: Dictionary = {}
 var label_stacks: Dictionary = {}
 var terrain_materials: Dictionary = {}
 var faction_materials: Dictionary = {}
+var campaign_map_panel_mode := false
+var campaign_simulation: WorldSimulation
+var player_marker: Node3D
+
+signal close_requested
+signal location_selected(location_id: String)
+
+func configure_campaign_map(source_simulation: WorldSimulation) -> void:
+	campaign_map_panel_mode = true
+	campaign_simulation = source_simulation
+
+func get_location_entries() -> Array:
+	var locations: Array = manifest.get("locations", [])
+	return locations.duplicate(true)
+
+func set_player_hex(hex: Vector2i, focus: bool = true) -> void:
+	var map_position := _local_hex_to_map_position(hex.x, hex.y)
+	if player_marker == null:
+		player_marker = Node3D.new()
+		player_marker.name = "CurrentPlayerLocation"
+		var beacon := MeshInstance3D.new()
+		var beacon_mesh := CylinderMesh.new()
+		beacon_mesh.top_radius = 0.13
+		beacon_mesh.bottom_radius = 0.13
+		beacon_mesh.height = 0.82
+		beacon.mesh = beacon_mesh
+		var beacon_material := StandardMaterial3D.new()
+		beacon_material.albedo_color = Color("#ffe17a")
+		beacon_material.emission_enabled = true
+		beacon_material.emission = Color("#e5a52e")
+		beacon_material.emission_energy_multiplier = 1.6
+		beacon.material_override = beacon_material
+		beacon.position.y = 0.56
+		player_marker.add_child(beacon)
+		var base := MeshInstance3D.new()
+		var base_mesh := CylinderMesh.new()
+		base_mesh.top_radius = 0.34
+		base_mesh.bottom_radius = 0.34
+		base_mesh.height = 0.08
+		base.mesh = base_mesh
+		var base_material := StandardMaterial3D.new()
+		base_material.albedo_color = Color("#fff0b5")
+		base_material.emission_enabled = true
+		base_material.emission = Color("#d79a32")
+		base_material.emission_energy_multiplier = 0.8
+		base.material_override = base_material
+		base.position.y = 0.08
+		player_marker.add_child(base)
+		add_child(player_marker)
+	player_marker.position = map_position
+	if focus:
+		target = map_position
+		camera_distance = 27.0
+		_update_camera()
+
+func focus_location(location_id: String) -> void:
+	if not location_positions.has(location_id):
+		return
+	target = location_positions[location_id]
+	camera_distance = 24.0
+	_update_camera()
 
 func _ready() -> void:
 	_load_manifest()
@@ -30,6 +90,10 @@ func _ready() -> void:
 	_build_world()
 	_build_interface()
 	_update_camera()
+	if campaign_map_panel_mode and campaign_simulation != null:
+		var player_state := campaign_simulation.get_character(campaign_simulation.player_character_id)
+		if player_state != null:
+			set_player_hex(player_state.axial)
 
 func _load_manifest() -> void:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
@@ -280,16 +344,12 @@ func _build_locations() -> void:
 		_add_location_marker(location, map_position, index)
 
 func _local_hex_to_map_position(local_q: int, local_r: int) -> Vector3:
-	var origin_cell := MAP_DATA.hollowmere_origin_cell()
-	var origin_hex := MAP_DATA.hollowmere_local_reference()
-	var scale := float(MAP_DATA.local_hexes_per_strategic_cell())
-	var map_column := float(origin_cell.x) + float(local_q - origin_hex.x) / scale
-	var map_row := float(origin_cell.y) + float(local_r - origin_hex.y) / scale
-	var nearest_column := roundi(map_column)
-	var nearest_row := roundi(map_row)
+	var strategic_position := MAP_DATA.strategic_position_from_local_hex(Vector2i(local_q, local_r))
+	var nearest_column := roundi(strategic_position.x)
+	var nearest_row := roundi(strategic_position.y)
 	var base := _cell_position(nearest_column, nearest_row)
-	var column_offset := map_column - float(nearest_column)
-	var row_offset := map_row - float(nearest_row)
+	var column_offset := strategic_position.x - float(nearest_column)
+	var row_offset := strategic_position.y - float(nearest_row)
 	return Vector3(
 		base.x + column_offset * HEX_X_STEP,
 		0.0,
@@ -372,33 +432,23 @@ func _build_interface() -> void:
 	title.add_theme_color_override("font_color", Color("#f0dfbd"))
 	title_stack.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "CAMPAIGN 2  •  3D STRATEGIC WORLD  •  SOURCE-DERIVED PLACEMENT"
+	subtitle.text = "STRATEGIC WORLD MAP  •  YOUR LOCATION  •  PLACES" if campaign_map_panel_mode else "CAMPAIGN 2  •  3D STRATEGIC WORLD  •  SOURCE-DERIVED PLACEMENT"
 	subtitle.add_theme_font_size_override("font_size", 12)
 	subtitle.add_theme_color_override("font_color", Color("#b7c4c9"))
 	title_stack.add_child(subtitle)
 
-	var back := Button.new()
-	back.text = "BACK TO MENU"
-	back.position = Vector2(-178.0, 24.0)
-	back.anchor_left = 1.0
-	back.anchor_right = 1.0
-	back.offset_left = -178.0
-	back.offset_right = -24.0
-	back.offset_top = 24.0
-	back.offset_bottom = 70.0
-	back.pressed.connect(func() -> void: get_tree().change_scene_to_file(MENU_SCENE))
-	root.add_child(back)
-
-	var regional_button := Button.new()
-	regional_button.text = "REGIONAL MAP"
-	regional_button.anchor_left = 1.0
-	regional_button.anchor_right = 1.0
-	regional_button.offset_left = -370.0
-	regional_button.offset_right = -194.0
-	regional_button.offset_top = 24.0
-	regional_button.offset_bottom = 70.0
-	regional_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(REGIONAL_SCENE))
-	root.add_child(regional_button)
+	if not campaign_map_panel_mode:
+		var back := Button.new()
+		back.text = "BACK TO MENU"
+		back.position = Vector2(-178.0, 24.0)
+		back.anchor_left = 1.0
+		back.anchor_right = 1.0
+		back.offset_left = -178.0
+		back.offset_right = -24.0
+		back.offset_top = 24.0
+		back.offset_bottom = 70.0
+		back.pressed.connect(func() -> void: get_tree().change_scene_to_file(MENU_SCENE))
+		root.add_child(back)
 
 	var legend := PanelContainer.new()
 	legend.anchor_top = 1.0
@@ -426,7 +476,7 @@ func _build_interface() -> void:
 	help.offset_right = -24.0
 	help.offset_top = -66.0
 	help.offset_bottom = -20.0
-	help.text = "Left-drag: rotate   •   Right-drag: pan   •   Wheel: zoom   •   R: reset   •   Esc: menu"
+	help.text = "Left-drag: rotate   •   Right-drag: pan   •   Wheel: zoom   •   R: reset   •   Esc / M: close map" if campaign_map_panel_mode else "Left-drag: rotate   •   Right-drag: pan   •   Wheel: zoom   •   R: reset   •   Esc: menu"
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	help.add_theme_color_override("font_color", Color("#d2d8d9"))
 	help.add_theme_font_size_override("font_size", 12)
@@ -460,11 +510,36 @@ func _reset_camera() -> void:
 	camera_distance = 37.0
 	_update_camera()
 
+func _select_location_at_screen_position(screen_position: Vector2) -> bool:
+	if camera == null:
+		return false
+	var nearest_id := ""
+	var nearest_distance := 28.0
+	for location_id in location_positions:
+		var world_position: Vector3 = location_positions[location_id] + Vector3(0.0, 1.8, 0.0)
+		if camera.is_position_behind(world_position):
+			continue
+		var screen_point := camera.unproject_position(world_position)
+		var distance := screen_point.distance_to(screen_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_id = String(location_id)
+	if nearest_id.is_empty():
+		return false
+	location_selected.emit(nearest_id)
+	return true
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
-			if key.keycode == KEY_ESCAPE:
+			if key.keycode == KEY_ESCAPE and campaign_map_panel_mode:
+				close_requested.emit()
+				get_viewport().set_input_as_handled()
+			elif key.keycode == KEY_M and campaign_map_panel_mode:
+				close_requested.emit()
+				get_viewport().set_input_as_handled()
+			elif key.keycode == KEY_ESCAPE and not campaign_map_panel_mode:
 				get_tree().change_scene_to_file(MENU_SCENE)
 				get_viewport().set_input_as_handled()
 			elif key.keycode == KEY_R:
@@ -474,7 +549,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
-			rotating = button.pressed
+			if button.pressed and campaign_map_panel_mode and _select_location_at_screen_position(button.position):
+				get_viewport().set_input_as_handled()
+			else:
+				rotating = button.pressed
 		elif button.button_index == MOUSE_BUTTON_RIGHT:
 			panning = button.pressed
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
