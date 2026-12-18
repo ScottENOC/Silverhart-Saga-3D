@@ -129,9 +129,13 @@ func solve(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
 		var target: Dictionary = frame.get("hand_" + side.to_lower(), {})
 		if target.is_empty() or float(target.get("weight", 0.0)) <= 0.001:
 			continue
-		var error := _place_hand(side, target, base)
-		out["hand_error_" + side.to_lower()] = error
-		out.hand_error = maxf(out.hand_error, error)
+		var hand_result: Dictionary = _place_hand(side, target, base)
+		var key := side.to_lower()
+		out["hand_error_" + key] = float(hand_result.error)
+		out["hand_reached_" + key] = bool(hand_result.reached)
+		out["hand_distance_" + key] = float(hand_result.distance)
+		out["hand_max_reach_" + key] = float(hand_result.max_reach)
+		out.hand_error = maxf(out.hand_error, float(hand_result.error))
 	out["lips"] = anchor_world("lips", actor_xform)
 	var world: Transform3D = base.world
 	for side in ["Left", "Right"]:
@@ -139,7 +143,7 @@ func solve(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
 		out["palm_" + side.to_lower()] = world * (palm_transform * (palms[side].point as Vector3))
 	return out
 
-func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> float:
+func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> Dictionary:
 	var upper := skeleton.find_bone(side + "Arm")
 	var fore := skeleton.find_bone(side + "ForeArm")
 	var wrist := skeleton.find_bone(side + "Hand")
@@ -152,6 +156,8 @@ func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> float:
 	var shoulder := skeleton.get_bone_global_pose(upper).origin
 	var upper_len := _rest(side + "Arm").distance_to(_rest(side + "ForeArm"))
 	var fore_len := _rest(side + "ForeArm").distance_to(_rest(side + "Hand"))
+	var requested_distance := shoulder.distance_to(target - (base.turn * (hand.get("normal", Vector3.UP) as Vector3)).normalized() * 0.0)
+	var max_reach := upper_len + fore_len
 	var normal: Vector3 = (base.turn * (hand.get("normal", Vector3.UP) as Vector3)).normalized()
 	var finger: Vector3 = (base.turn * (hand.get("finger", Vector3.UP) as Vector3)).normalized()
 	var local_frame := _frame(palm.normal, palm.finger)
@@ -164,4 +170,12 @@ func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> float:
 	_aim(upper, fore, ik.mid)
 	_aim(fore, wrist, ik.end)
 	_set_global_rotation(wrist, wanted.orthonormalized())
-	return (skeleton.get_bone_global_pose(wrist) * (palm.point as Vector3)).distance_to(goal) * scale if weight > 0.999 else 0.0
+	var actual := skeleton.get_bone_global_pose(wrist) * (palm.point as Vector3)
+	var error := actual.distance_to(goal) * scale if weight > 0.999 else 0.0
+	var wrist_target := target - wanted * (palm.point as Vector3)
+	return {
+		"error": error,
+		"reached": bool(ik.get("reached", false)),
+		"distance": shoulder.distance_to(wrist_target) * scale,
+		"max_reach": max_reach * scale,
+	}
