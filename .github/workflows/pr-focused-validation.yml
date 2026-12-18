@@ -221,6 +221,9 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_interior_feature_factory.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_physical_object_presenter.gd
 
+      - name: Run starting armour and equipment runtime regressions
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_items_and_equipment.gd
+
       - name: Run character equipment presentation regressions
         run: |
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
