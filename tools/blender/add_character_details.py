@@ -288,54 +288,6 @@ def parent_preserve(obj, parent, world_matrix):
     obj.matrix_world = world_matrix
 
 
-def add_hoop(socket, radius, material, name, hang_down=False):
-    socket_matrix = socket.matrix_world.copy()
-    normal = (socket_matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-    world = socket_matrix.copy()
-    centre = socket_matrix.translation + normal * 0.0008
-    if hang_down:
-        # Blender scene coordinates are Z-up. Ara's source GLB is Y-up, but the glTF
-        # importer converts it into Blender's Z-up world. Use world -Z here;
-        # using -Y makes the hoop tilt along the wrong axis.
-        down = Vector((0, 0, -1))
-        down -= normal * down.dot(normal)
-        if down.length_squared < 1e-8:
-            down = Vector((0, 0, -1))
-        down.normalize()
-        outward = normal.normalized()
-        # The hoop's plane must be tangent to the chest and vertical: its
-        # local X axis runs sideways, local Y hangs down, and its normal faces
-        # outward. The previous basis used outward as an in-plane axis, which
-        # made the ring project away from the body instead of hanging flat.
-        tangent = down.cross(outward)
-        if tangent.length_squared < 1e-8:
-            tangent = Vector((1, 0, 0))
-            tangent -= outward * tangent.dot(outward)
-        tangent.normalize()
-        plane_normal = tangent.cross(down).normalized()
-        orientation = Matrix((tangent, down, plane_normal)).transposed().to_quaternion()
-        centre += down * radius * 0.89 + outward * 0.0005
-    else:
-        orientation = socket_matrix.to_quaternion()
-        centre += normal * 0.0012
-    # Earrings are placed from the measured ear surface below. Do not add
-    # character-space offsets here: the old fixed X/Y/Z nudge moved Mirabel's
-    # hoops away from her ears and compounded the socket fallback displacement.
-    world.translation = centre
-    bpy.ops.mesh.primitive_torus_add(major_segments=32, minor_segments=12,
-                                     location=world.translation,
-                                     major_radius=radius * 0.89,
-                                     minor_radius=radius * 0.11)
-    obj = bpy.context.object
-    obj.name = name
-    obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = orientation
-    obj.data.materials.append(material)
-    parent_preserve(obj, socket, obj.matrix_world.copy())
-    obj["character_detail_type"] = "piercing"
-    print(f"BAKED_PIERCING {name} socket={socket.name}")
-
-
 def add_barbell(socket, material):
     matrix = socket.matrix_world.copy()
     centre = matrix.translation
@@ -395,117 +347,16 @@ def add_nipple_barbell(socket, material):
         bead["character_detail_type"] = "piercing"
     print(f"BAKED_PIERCING {socket.name} horizontal barbell embedded_80_percent")
 
-def find_ear_lobe_surface(skin, side):
-    """Find the lateral ear surface from the evaluated head skin.
-
-    Whole-body bounds include the arms, so they are unsuitable for choosing
-    an ear ray origin. Restrict the search bounds to the upper head region and
-    sample a small grid of lateral rays. The best outward-facing hit nearest
-    the expected lower-ear height is used; no guessed world-space earring
-    displacement is applied.
-    """
-    depsgraph = bpy.context.evaluated_depsgraph_get()
-    evaluated = skin.evaluated_get(depsgraph)
-    mesh = evaluated.to_mesh()
-    world = skin.matrix_world
-    vertices = [world @ vertex.co for vertex in mesh.vertices]
-    faces = [tuple(poly.vertices) for poly in mesh.polygons if len(poly.vertices) >= 3]
-    evaluated.to_mesh_clear()
-    if not faces:
-        raise RuntimeError("Cannot locate Mirabel earrings: evaluated skin has no faces")
-    tree = BVHTree.FromPolygons(vertices, faces, all_triangles=False)
-
-    body_lo, body_hi = world_bounds(skin)
-    body_height = body_hi.z - body_lo.z
-    # Use only upper-head vertices. Full-body lateral bounds are dominated by
-    # the arms and previously placed the ray origin well outside the head.
-    head_vertices = [
-        vertex for vertex in vertices
-        if body_lo.z + body_height * 0.76 <= vertex.z <= body_lo.z + body_height * 0.96
-    ]
-    if len(head_vertices) < 100:
-        raise RuntimeError("Cannot locate Mirabel earrings: too few upper-head skin vertices")
-    head_lo = Vector(tuple(min(v[i] for v in head_vertices) for i in range(3)))
-    head_hi = Vector(tuple(max(v[i] for v in head_vertices) for i in range(3)))
-    head_size = head_hi - head_lo
-    if min(head_size.x, head_size.y, head_size.z) <= 1e-5:
-        raise RuntimeError(f"Invalid Mirabel upper-head bounds: {tuple(head_size)}")
-
-    # Blender's glTF importer converts Ara's Y-up GLB into a Z-up scene:
-    # world Z is vertical, X is lateral, and Y is front/back depth. The GLB
-    # exporter converts the fitted world point back to Y-up on export.
-    # The previous 89% target still selected the lower head/neck contour:
-    # the exported earrings appeared below the visible ears in the bald render.
-    # Move the search into the upper ear band and bias the selected hit toward
-    # the upper lobe rather than the neck boundary. This remains a search band,
-    # not a direct placement offset: every result is still a measured skin hit.
-    target_z = body_lo.z + body_height * 0.93
-    y_fractions = (0.30, 0.42, 0.54, 0.66, 0.78)
-    z_fractions = (0.91, 0.925, 0.94, 0.955)
-    ray_start_x = head_lo.x - 0.08 if side < 0 else head_hi.x + 0.08
-    direction = Vector((1.0, 0.0, 0.0)) if side < 0 else Vector((-1.0, 0.0, 0.0))
-    candidates = []
-    for y_fraction in y_fractions:
-        y = head_lo.y + head_size.y * y_fraction
-        for z_fraction in z_fractions:
-            z = body_lo.z + body_height * z_fraction
-            origin = Vector((ray_start_x, y, z))
-            location, normal, face_index, distance = tree.ray_cast(origin, direction, 5.0)
-            if location is None or normal is None or face_index is None:
-                continue
-            normal = normal.normalized()
-            # Discard front/back-facing hits: an earring must attach to the
-            # lateral skin surface, not a cheek or rear-facing triangle.
-            if normal.x * side < 0.20:
-                continue
-            score = abs(location.z - target_z) * 2.0 + abs(location.y - (head_lo.y + head_hi.y) * 0.5) * 0.35
-            candidates.append((score, location, normal, origin, distance))
-
-    if not candidates:
-        raise RuntimeError(
-            f"Cannot locate {'left' if side < 0 else 'right'} ear-lobe surface "
-            f"within upper-head bounds x=({head_lo.x:.4f},{head_hi.x:.4f}) "
-            f"y=({head_lo.y:.4f},{head_hi.y:.4f})"
-        )
-    _, location, normal, origin, distance = min(candidates, key=lambda item: item[0])
-
-    # Build a stable socket frame: local Z faces outward from the ear and
-    # local Y points down, so the hoop hangs vertically instead of inheriting
-    # the malformed exported socket's rotation.
-    down = Vector((0.0, 0.0, -1.0))
-    down -= normal * down.dot(normal)
-    if down.length_squared < 1e-8:
-        raise RuntimeError("Ear-lobe surface normal cannot define a hanging earring frame")
-    down.normalize()
-    tangent = down.cross(normal).normalized()
-    basis = Matrix((tangent, down, normal)).transposed()
-    return location + normal * 0.001, basis.to_quaternion(), origin, distance
-
-
 def add_piercings(entries):
     material = make_material("Ara_Piercing_Silver", "#C6CBD0", 0.82, 0.24)
     sockets = {obj.name: obj for obj in bpy.context.scene.objects}
-    skin = find_skin()
     count = 0
     for entry in entries:
+        # Ara generates earrings natively from params.earrings and
+        # params.earringMetal during the initial character export. This
+        # post-process is reserved for piercing types Ara does not support.
         if entry == "earrings":
-            for name in ("SOCKET_Earring_L", "SOCKET_Earring_R"):
-                socket = sockets.get(name)
-                if socket:
-                    side = -1.0 if name.endswith("_L") else 1.0
-                    position, rotation, ray_origin, ray_distance = find_ear_lobe_surface(skin, side)
-                    socket_world = Matrix.Translation(position) @ rotation.to_matrix().to_4x4()
-                    socket.matrix_world = socket_world
-                    print(
-                        f"EAR_SOCKET_SURFACE_FIT {name} "
-                        f"position={tuple(round(v,4) for v in position)} "
-                        f"ray_origin={tuple(round(v,4) for v in ray_origin)} "
-                        f"distance={ray_distance:.4f}"
-                    )
-                    add_hoop(socket, 0.016, material, "Piercing_" + name, hang_down=True)
-                    count += 1
-                else:
-                    raise RuntimeError(f"Mirabel profile requests earrings but {name} is missing")
+            print("NATIVE_ARA_EARRINGS: no custom geometry added")
         elif entry in ("nipple_left", "nipple_right"):
             socket_name = "SOCKET_Nipple_L" if entry == "nipple_left" else "SOCKET_Nipple_R"
             socket = sockets.get(socket_name)
@@ -524,7 +375,6 @@ def add_piercings(entries):
         else:
             print(f"WARNING: Unknown piercing profile entry {entry!r}")
     return count
-
 
 def main():
     args = arguments()
