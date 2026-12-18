@@ -133,7 +133,7 @@ func solve(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
 		if target.is_empty() or float(target.get("weight", 0.0)) <= 0.001:
 			continue
 		var hand_result: Dictionary = _place_hand(side, target, base)
-		var key := side.to_lower()
+		var key: String = side.to_lower()
 		out["hand_error_" + key] = float(hand_result.error)
 		out["hand_reached_" + key] = bool(hand_result.reached)
 		out["hand_distance_" + key] = float(hand_result.distance)
