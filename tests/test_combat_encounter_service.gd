@@ -7,6 +7,7 @@ const ABANDONED_HOUSE_QUEST = preload("res://scripts/simulation/abandoned_house_
 const FARM_WOLVES_QUEST = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const HOLLOWMERE_CAMPAIGN_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
+const TAVERN_BRAWL = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 
 var _failures: int = 0
 
@@ -263,10 +264,12 @@ func _test_farm_wolf_resolution_is_domain_owned() -> void:
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
+	var spawn_index := 1
 	for wolf_id in FARM_WOLVES_QUEST.WOLF_IDS:
-		var wolf := CharacterState.new(wolf_id, "Wolf", Vector2i(1, 0))
+		var wolf := CharacterState.new(wolf_id, "Wolf", Vector2i(spawn_index, 0))
 		wolf.side = "enemy"
 		simulation.register_character(wolf)
+		spawn_index += 1
 	var party_ids: Array[String] = ["player"]
 	var started: Dictionary = FARM_WOLVES_QUEST.start_encounter(simulation, party_ids)
 	_check(bool(started.get("ok", false)), "The farm wolf quest should start its encounter through the shared lifecycle.")
@@ -375,8 +378,10 @@ func _test_farm_wolf_retreat_is_domain_owned() -> void:
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
+	var spawn_index := 1
 	for wolf_id in FARM_WOLVES_QUEST.WOLF_IDS:
-		simulation.register_character(CharacterState.new(wolf_id, "Wolf", Vector2i(1, 0)))
+		simulation.register_character(CharacterState.new(wolf_id, "Wolf", Vector2i(spawn_index, 0)))
+		spawn_index += 1
 	var party_ids: Array[String] = ["player"]
 	var started: Dictionary = FARM_WOLVES_QUEST.start_encounter(simulation, party_ids)
 	_check(bool(started.get("ok", false)), "The farm wolf encounter should start before retreat resolution.")

@@ -36,10 +36,11 @@ func _test_character_round_trip() -> void:
 	var original := CharacterState.new("npc_garrick_holt", "Garrick Holt", Vector2i(2, -1))
 	original.health = 73
 	original.time_points = 87.5
-	original.time_points_per_tick = 1.25
 	original.total_time_points_spent = 42.0
-	original.quick_recovery_rank = 4
+	original.skills["timePointRate"] = 5
+	original.skills["quickRecovery"] = 4
 	original.skills["fastMovement"] = 2
+	original.sync_skill_effects()
 	original.equipment["armour"] = "light_armor"
 	var restored := CharacterState.from_dict(original.to_dict())
 	_check(restored.id == original.id)
