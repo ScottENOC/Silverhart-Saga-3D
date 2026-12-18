@@ -114,3 +114,23 @@ jobs:
           path: build/combat-exchange/
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Capture paired kiss contact diagnostics
+        if: always()
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p build/kiss-interaction
+          set +e
+          xvfb-run -a -s "-screen 0 1280x900x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/anim_lab/kiss_live.gd -- build/kiss-interaction
+          capture_status=$?
+          printf '{"capture_exit":%s}\n' "$capture_status" > build/kiss-interaction/capture-status.json
+          exit 0
+      - name: Upload paired kiss diagnostic captures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kiss-interaction-diagnostics-${{ github.run_number }}
+          path: build/kiss-interaction/
+          if-no-files-found: warn
+          retention-days: 30
