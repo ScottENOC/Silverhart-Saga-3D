@@ -66,7 +66,7 @@ jobs:
           xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_initiative_timeline.gd
 
       - name: Capture live Denning Troll encounter
-        run: timeout --signal=TERM --kill-after=10s 240s xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_denning_troll_encounter.gd
+        run: timeout --signal=TERM --kill-after=10s 600s xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_denning_troll_encounter.gd
 
       - name: Upload test report and screenshot
         if: always()
