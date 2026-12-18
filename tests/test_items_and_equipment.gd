@@ -53,6 +53,25 @@ func _test_item_catalog_and_hollowmere_loadouts() -> void:
 	_check(loadouts.get("hask_greel", []) == ["axe", "light_armor"], "Hask's loadout should match the original campaign")
 	_check(loadouts.get("companion_wren_talbot", []) == ["hunting_bow", "light_armor", "wooden_shield"], "Wren should start with the hunting bow and the same lowest-tier Leather item as the player")
 	_check(not loadouts.has("player"), "Do not invent a player class kit before class selection exists")
+
+	# Exercise the real factories, not just the source JSON: both the player
+	# Fighter and Wren must receive the same canonical Leather item instance.
+	var wren := CampaignCharacterFactory.create_npc_state(
+		"companion_wren_talbot", "Wren Talbot", Vector2i.ZERO, {}, loadouts
+	)
+	var wren_armour: Dictionary = wren.equipped_item_data.get("armour", {})
+	_check(String(wren_armour.get("id", "")) == "light_armor", "Wren's runtime factory must equip canonical Leather armour")
+	_check(int(wren_armour.get("reduction", 0)) == 1, "Wren's runtime Leather armour must reduce damage by 1")
+	_check(String(wren.equipped_item_data.get("weapon", {}).get("id", "")) == "hunting_bow", "Wren's runtime factory must equip her hunting bow")
+
+	var player := CharacterCreationRules.create_player_state(
+		{"name": "Test Adventurer", "race": "human", "character_class": "fighter", "body_variant": "male"},
+		"test_player", Vector2i.ZERO
+	)
+	var player_armour: Dictionary = player.equipped_item_data.get("armour", {})
+	_check(String(player_armour.get("id", "")) == "light_armor", "Player Fighter runtime factory must equip the same canonical Leather item")
+	_check(int(player_armour.get("reduction", 0)) == 1, "Player Fighter runtime Leather armour must reduce damage by 1")
+	_check(String(player_armour.get("id", "")) == String(wren_armour.get("id", "")), "Wren and player must use the exact same canonical armour item")
 	var creation_file := FileAccess.open("res://data/characters/character_creation_rules.json", FileAccess.READ)
 	_check(creation_file != null, "Character creation rules should exist")
 	if creation_file != null:
