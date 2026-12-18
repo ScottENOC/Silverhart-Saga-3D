@@ -65,7 +65,11 @@ jobs:
           mkdir -p artifacts
           xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_initiative_timeline.gd
 
+      # Full campaign startup invokes expensive runtime garment generation.
+      # Keep this visual diagnostic available on manual runs, but don't make
+      # ordinary PR validation wait up to ten minutes for asset generation.
       - name: Capture live Denning Troll encounter
+        if: github.event_name == 'workflow_dispatch'
         run: timeout --signal=TERM --kill-after=10s 600s xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_denning_troll_encounter.gd
 
       - name: Upload test report and screenshot
