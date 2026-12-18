@@ -190,7 +190,7 @@ static func _select_faces(face_verts: PackedInt32Array, face_sizes: PackedByteAr
 		for corner in range(corner_count):
 			covered_corners += int(vertex_covered[face_verts[start + corner]])
 		# Preserve the former 75% coverage rule while allowing both triangles and quads.
-		var required_covered := maxi(2, int(ceil(float(corner_count) * 0.75)))
+		var required_covered := maxi(2, int(floor(float(corner_count) * 0.75)))
 		selected[face] = 1 if covered_corners >= required_covered else 0
 		for corner in range(corner_count):
 			var a := int(face_verts[start + corner])
