@@ -308,7 +308,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		# The native pants builder supports these silhouettes on male bodies.
 		# Exclude female-only wrapper meshes until their male runtime fit exists.
 		candidates = candidates.filter(func(candidate: Dictionary) -> bool:
-			return String(candidate.get("id", "")) in ["trousers", "trousers", "shorts"]
+			return String(candidate.get("id", "")) in ["trousers", "shorts"]
 		)
 	if candidates.is_empty():
 		return changed
