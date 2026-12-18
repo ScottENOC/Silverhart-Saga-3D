@@ -55,6 +55,10 @@ var _camp_fire_right_target: Node3D
 var _camp_carry_attachments: Array[BoneAttachment3D] = []
 
 
+func _exit_tree() -> void:
+	clear_sitting_surface_pose()
+
+
 func _ready() -> void:
 	var settings := DEV_MODE_ACCESS.settings_node()
 	if settings == null:
