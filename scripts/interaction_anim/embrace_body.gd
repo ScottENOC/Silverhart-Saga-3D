@@ -156,7 +156,6 @@ func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> Dictionary
 	var shoulder := skeleton.get_bone_global_pose(upper).origin
 	var upper_len := _rest(side + "Arm").distance_to(_rest(side + "ForeArm"))
 	var fore_len := _rest(side + "ForeArm").distance_to(_rest(side + "Hand"))
-	var requested_distance := shoulder.distance_to(target - (base.turn * (hand.get("normal", Vector3.UP) as Vector3)).normalized() * 0.0)
 	var max_reach := upper_len + fore_len
 	var normal: Vector3 = (base.turn * (hand.get("normal", Vector3.UP) as Vector3)).normalized()
 	var finger: Vector3 = (base.turn * (hand.get("finger", Vector3.UP) as Vector3)).normalized()
