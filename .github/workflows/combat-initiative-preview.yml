@@ -6,10 +6,16 @@ on:
     paths:
       - 'scripts/ui/combat_initiative_*.gd'
       - 'scripts/world/hollow_tankard.gd'
-      - 'scripts/simulation/**'
-      - 'tests/**'
-      - 'project.godot'
-      - '.github/workflows/combat-initiative-preview.yml'
+      - 'scripts/simulation/combat_*.gd'
+      - 'scripts/simulation/*encounter*.gd'
+      - 'scripts/simulation/*initiative*.gd'
+      - 'scripts/ui/combat_initiative_*.gd'
+      - 'tests/test_combat_and_reactions.gd'
+      - 'tests/test_campaign2_denning_troll_encounter.gd'
+      - 'tests/test_denning_troll_quest_runtime.gd'
+      - 'tests/test_denning_troll_footprint.gd'
+      - 'tests/capture_initiative_timeline.gd'
+      - 'tests/capture_denning_troll_encounter.gd'
   workflow_dispatch:
 
 permissions:
