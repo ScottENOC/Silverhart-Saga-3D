@@ -10,6 +10,10 @@ const ICON_CELL_SIZE := 64
 static var _definitions_cache: Dictionary = {}
 static var _icon_atlas: Texture2D
 
+const LEGACY_ITEM_ALIASES := {
+	"reinforced_leather_armor": "light_armor"
+}
+
 
 static func _definitions() -> Dictionary:
     if not _definitions_cache.is_empty():
@@ -30,7 +34,8 @@ static func _definitions() -> Dictionary:
 
 static func get_definition(item_id: String) -> Dictionary:
     var definitions := _definitions()
-    var value: Variant = definitions.get(item_id, {})
+    var canonical_id := String(LEGACY_ITEM_ALIASES.get(item_id, item_id))
+    var value: Variant = definitions.get(canonical_id, {})
     if value is Dictionary:
         return value.duplicate(true)
     return {}
