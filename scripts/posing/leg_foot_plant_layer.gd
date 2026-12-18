@@ -84,7 +84,7 @@ func plant(side: StringName) -> Dictionary:
 
 ## Move the planted ankle to a world-space target over duration seconds.
 ## Retargeting starts from the currently interpolated point, avoiding a snap.
-func step_to(side: StringName, target: Variant, duration: float = 0.25, foot_forward: Vector3 = Vector3.ZERO) -> Dictionary:
+func step_to(side: StringName, target: Variant, duration: float = 0.25, foot_forward: Vector3 = Vector3.ZERO, step_height: float = 0.10) -> Dictionary:
 	if not has_leg(side):
 		return _fail("no usable %s leg" % side)
 	if duration < 0.0:
@@ -107,6 +107,7 @@ func step_to(side: StringName, target: Variant, duration: float = 0.25, foot_for
 	entry["getter"] = getter
 	entry["elapsed"] = 0.0
 	entry["duration"] = duration
+	entry["step_height"] = maxf(0.0, step_height)
 	if foot_forward.length_squared() > 1e-8:
 		entry["forward_world"] = foot_forward.normalized()
 	if duration <= 0.0:
@@ -144,10 +145,16 @@ func support_state(side: StringName) -> Dictionary:
 	var entry: Dictionary = _feet.get(side, {})
 	if entry.is_empty() or not bool(entry.get("active", false)):
 		return {"valid": true, "active": false, "reason": ""}
+	var rig: RefCounted = LegRigBuilder.from_skeleton(skeleton, side)
+	if rig == null:
+		return {"valid": false, "active": false, "reason": "could not rebuild the %s leg rig" % side}
+	var ankle_model: Vector3 = skeleton.get_bone_global_pose(rig.foot_bone).origin
+	var ankle_world: Vector3 = skeleton.global_transform * ankle_model
 	return {
 		"valid": true,
 		"active": true,
 		"anchor_world": _current_target(entry),
+		"ankle_world": ankle_world,
 		"forward_world": entry.get("forward_world", Vector3.ZERO),
 		"blend": float(entry.get("blend", 0.0)) * _weight,
 		"reason": "",
@@ -219,7 +226,10 @@ func _current_target(entry: Dictionary) -> Vector3:
 		return entry["target_world"]
 	var t := clampf(float(entry.get("elapsed", 0.0)) / duration, 0.0, 1.0)
 	t = t * t * (3.0 - 2.0 * t)
-	return (entry["from_world"] as Vector3).lerp(entry["target_world"], t)
+	var point: Vector3 = (entry["from_world"] as Vector3).lerp(entry["target_world"], t)
+	# Lift the ankle clear of the floor during the swing phase.
+	point += Vector3.UP * sin(PI * t) * maxf(0.0, float(entry.get("step_height", 0.0)))
+	return point
 
 
 func _make_getter(target: Variant) -> Callable:

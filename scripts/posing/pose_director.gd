@@ -17,7 +17,7 @@ extends Node
 ## Free a limb with the matching stop_/release_ call, or relax() for everything.
 ##
 ## Chain order inside the skeleton's modifiers (a later one wins): torso, look, arm reach, fingers.
-## Legs and feet are NOT implemented; capabilities() says so.
+## Bilateral leg IK and foot planting are implemented by LegFootPlantLayer. Pelvis/crouch control remains separate.
 
 signal script_finished(script_name: String)
 signal step_failed(index: int, verb: String, reason: String)
@@ -26,6 +26,7 @@ const HeadLookLayer := preload("res://scripts/posing/head_look_layer.gd")
 const ArmReachLayer := preload("res://scripts/posing/arm_reach_layer.gd")
 const FingerGripLayer := preload("res://scripts/posing/finger_grip_layer.gd")
 const LegFootPlantLayer := preload("res://scripts/posing/leg_foot_plant_layer.gd")
+const PelvisOffsetLayer := preload("res://scripts/posing/pelvis_offset_layer.gd")
 const FootSupportPatchBuilder := preload("res://scripts/posing/foot_support_patch_builder.gd")
 const SkeletonComProxy := preload("res://scripts/posing/skeleton_com_proxy.gd")
 const SupportPolygonSolver := preload("res://scripts/posing/support_polygon_solver.gd")
@@ -45,6 +46,7 @@ var head_layer: Node
 var reach_layer: Node
 var finger_layer: Node
 var foot_layer: Node
+var pelvis_layer: Node
 var anchor_recorder: SkeletonModifier3D
 
 var _caps := {}
@@ -74,6 +76,7 @@ func setup(p_skeleton: Skeleton3D, options: Dictionary = {}) -> Dictionary:
 	head_layer = _make_layer(HeadLookLayer, options.get("head", {}))
 	reach_layer = _make_layer(ArmReachLayer, options.get("reach", {}))
 	finger_layer = _make_layer(FingerGripLayer, options.get("fingers", {}))
+	pelvis_layer = _make_layer(PelvisOffsetLayer, options.get("pelvis", {}))
 	foot_layer = _make_layer(LegFootPlantLayer, options.get("feet", {}))
 	_look_proxy = Node3D.new()
 	_look_proxy.name = "LookTarget"
@@ -93,13 +96,14 @@ func teardown() -> void:
 		if registry != null:
 			registry.remove(name)
 	_registered.clear()
-	for layer in [head_layer, reach_layer, finger_layer, foot_layer, _look_proxy, anchor_recorder]:
+	for layer in [head_layer, pelvis_layer, reach_layer, finger_layer, foot_layer, _look_proxy, anchor_recorder]:
 		if is_instance_valid(layer):
 			layer.queue_free()
 	head_layer = null
 	reach_layer = null
 	finger_layer = null
 	foot_layer = null
+	pelvis_layer = null
 	anchor_recorder = null
 	_look_proxy = null
 	_look_getter = Callable()
@@ -111,22 +115,21 @@ func _exit_tree() -> void:
 	teardown()
 
 
-## What this character can do. legs and feet are always false until they are built.
+## What this character can do, based on the live skeleton's discovered bone chains.
 func capabilities() -> Dictionary:
 	var out := _caps.duplicate(true)
-	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false)) or bool(out.get("feet", false))
+	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false)) or bool(out.get("feet", false)) or bool(out.get("pelvis", false))
 	out["legs"] = bool(out.get("legs", false))
 	out["feet"] = bool(out.get("feet", false))
 	return out
 
 
-## Put every layer's modifiers in the order they must run: torso, look, arm reach, fingers, and last the anchor
-## recorder (which must see the final pose).
+## Modifier order: torso/look, pelvis offset, arm reach, fingers, leg IK, then the final-pose anchor recorder.
 func ensure_chain() -> void:
 	if skeleton == null:
 		return
 	var order: Array = []
-	for layer in [head_layer, reach_layer, finger_layer, foot_layer]:
+	for layer in [head_layer, pelvis_layer, reach_layer, finger_layer, foot_layer]:
 		if layer != null:
 			order.append_array(layer.chain_nodes())
 	if anchor_recorder != null:
@@ -172,6 +175,12 @@ func stop_looking() -> Dictionary:
 
 ## Lean the torso (degrees; forward > 0 leans forward, side > 0 to the character's right, twist > 0 turns the chest right).
 ## All zeros gives the torso back.
+func adjust_pelvis(offset: Vector3, speed_m_s: float = 0.8) -> Dictionary:
+	if pelvis_layer == null or not pelvis_layer.is_ready():
+		return _fail("this character has no usable pelvis adjustment bone")
+	return pelvis_layer.set_offset(offset, speed_m_s)
+
+
 func lean(forward_deg: float = 0.0, side_deg: float = 0.0, twist_deg: float = 0.0) -> Dictionary:
 	if head_layer == null or not head_layer.has_torso():
 		return _fail("this character has no torso control")
@@ -348,7 +357,7 @@ func plant_foot(side: StringName) -> Dictionary:
 
 
 ## Move a planted foot to a world-space target over duration seconds.
-func step_foot(side: StringName, target: Variant, duration: float = 0.25, foot_forward: Vector3 = Vector3.ZERO) -> Dictionary:
+func step_foot(side: StringName, target: Variant, duration: float = 0.25, foot_forward: Vector3 = Vector3.ZERO, step_height: float = 0.10) -> Dictionary:
 	if foot_layer == null or not foot_layer.has_leg(side):
 		return _fail("this character has no usable %s leg to step with" % side)
 	if duration < 0.0:
@@ -359,7 +368,7 @@ func step_foot(side: StringName, target: Variant, duration: float = 0.25, foot_f
 	var refused := _claim([_limb("foot", side)], "foot")
 	if refused != "":
 		return _fail(refused)
-	var result: Dictionary = foot_layer.step_to(side, resolved["value"], duration, foot_forward)
+	var result: Dictionary = foot_layer.step_to(side, resolved["value"], duration, foot_forward, step_height)
 	if not bool(result.get("ok", false)):
 		_release_owned([_limb("foot", side)], "foot")
 		return _fail(String(result.get("reason", "the foot layer rejected the step")))
@@ -382,6 +391,8 @@ func relax() -> Dictionary:
 	if head_layer != null:
 		stop_looking()
 		head_layer.set_lean(0.0, 0.0, 0.0)
+	if pelvis_layer != null and pelvis_layer.is_ready():
+		pelvis_layer.clear()
 	for side in SIDES:
 		if reach_layer != null and reach_layer.has_arm(side):
 			stop_reach(side)
@@ -494,7 +505,7 @@ func _run_step(index: int, step: Dictionary) -> void:
 		"plant_foot":
 			outcome = plant_foot(StringName(step["side"]))
 		"step_foot":
-			outcome = step_foot(StringName(step["side"]), step["target"], float(step.get("duration", 0.25)), _to_vector(step["foot_forward"]) if step.has("foot_forward") else Vector3.ZERO)
+			outcome = step_foot(StringName(step["side"]), step["target"], float(step.get("duration", 0.25)), _to_vector(step["foot_forward"]) if step.has("foot_forward") else Vector3.ZERO, float(step.get("step_height", 0.10)))
 		"release_foot":
 			outcome = release_foot(StringName(step["side"]))
 		"relax":
@@ -537,6 +548,7 @@ func _build_capabilities() -> Dictionary:
 	var caps := {
 		"look": head_layer != null,
 		"lean": head_layer != null and head_layer.has_torso(),
+		"pelvis": pelvis_layer != null and pelvis_layer.is_ready(),
 		"legs": foot_layer != null and foot_layer.is_ready(),
 		"feet": foot_layer != null and foot_layer.is_ready(),
 	}

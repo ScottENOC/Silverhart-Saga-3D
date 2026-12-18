@@ -12,6 +12,7 @@ const BODY_MODEL := preload("res://scripts/garments/ara_runtime_body.gd")
 const BACKGROUND_WORKER := preload("res://scripts/garments/ara_runtime_garment_background_worker.gd")
 const MESH_ADAPTER := preload("res://scripts/garments/ara_runtime_garment_mesh_adapter.gd")
 const GARMENT_APPEARANCE := preload("res://scripts/characters/garment_appearance.gd")
+const BRIEFS_REMOVAL := preload("res://scripts/presentation/briefs_removal_choreography.gd")
 
 const CAPTURE_FPS := 12
 const CAPTURE_DIR := "res://artifacts/wren-clothing-change-frames"
@@ -38,8 +39,11 @@ func _ready() -> void:
 	if OS.get_environment("WREN_CLOTHING_CHANGE_CAPTURE") == "1":
 		_capture_directory = ProjectSettings.globalize_path(CAPTURE_DIR)
 		DirAccess.make_dir_recursive_absolute(_capture_directory)
-		_capture_active = true
-		call_deferred("_capture_frames")
+		# The dedicated briefs-removal capture starts only after Wren is on stage.
+		# The general clothing-fit capture still records the full fitting experiment.
+		if OS.get_environment("WREN_BRIEFS_REMOVAL_CAPTURE") != "1":
+			_capture_active = true
+			call_deferred("_capture_frames")
 	call_deferred("_run_sequence")
 
 
@@ -106,6 +110,13 @@ func _run_sequence() -> void:
 	if not NPC_GARMENT_ALLOCATOR.apply_to_state(_state, {"race": "human", "params": {"gender": 0}}):
 		_fail("Could not allocate Wren's authored starting garments.")
 		return
+	var removal_only := OS.get_environment("WREN_BRIEFS_REMOVAL_CAPTURE") == "1"
+	if removal_only:
+		# This capture is specifically a briefs-removal demonstration, not the full outfit.
+		for slot_value in _state.equipped_item_data.keys():
+			var slot := String(slot_value)
+			if slot != "underBottom":
+				_state.unequip_equipment_slot(slot)
 
 	_actor_root = ACTOR_FACTORY.create_actor(
 		_state, Vector3.ZERO, false, {},
@@ -124,11 +135,68 @@ func _run_sequence() -> void:
 
 	var original_bra: Dictionary = _state.equipped_item_data.get("underTop", {})
 	var original_shirt: Dictionary = _state.equipped_item_data.get("shirt", {})
-	if original_bra.is_empty() or original_shirt.is_empty():
-		_fail("Wren's allocated starting bra or shirt is missing. Equipped slots: %s" % str(_state.equipped_item_data.keys()))
+	if not removal_only:
+		if original_bra.is_empty() or original_shirt.is_empty():
+			_fail("Wren's allocated starting bra or shirt is missing. Equipped slots: %s" % str(_state.equipped_item_data.keys()))
+			return
+		if not _ara.garment_attachments.has("bra") or not _ara.garment_attachments.has("fatigue_shirt"):
+			_fail("Wren's four-piece prebaked outfit did not attach. Garments: %s" % str(_ara.garment_attachments.keys()))
+			return
+	else:
+		if _state.equipped_item_data.size() != 1 or not _state.equipped_item_data.has("underBottom"):
+			_fail("Briefs-only capture did not start with exactly one equipped item: %s" % str(_state.equipped_item_data.keys()))
+			return
+		if _ara.garment_attachments.size() != 1 or not _ara.garment_attachments.has("bikini_bottom"):
+			_fail("Briefs-only capture has unexpected visible garment attachments: %s" % str(_ara.garment_attachments.keys()))
+			return
+	# Exercise production briefs-removal choreography before the background-fitting timing experiment.
+	# Inventory is mutated only after the detached visual reaches the camping backpack.
+	if not _state.equipped_item_data.has("underBottom") or not _ara.garment_attachments.has("bikini_bottom"):
+		_fail("Wren's authored briefs item or visible briefs attachment is missing. Slots=%s garments=%s" % [str(_state.equipped_item_data.keys()), str(_ara.garment_attachments.keys())])
 		return
-	if not _ara.garment_attachments.has("bra") or not _ara.garment_attachments.has("fatigue_shirt"):
-		_fail("Wren's four-piece prebaked outfit did not attach. Garments: %s" % str(_ara.garment_attachments.keys()))
+	if removal_only:
+		_capture_index = 0
+		_capture_active = true
+		call_deferred("_capture_frames")
+		# Let the first fully composed Wren frame reach the capture loop.
+		await get_tree().process_frame
+	var removal := BRIEFS_REMOVAL.new() as Node3D
+	removal.name = "WrenBriefsRemovalChoreography"
+	add_child(removal)
+	_status("Wren removes her briefs and stows them in her camping backpack...")
+	var removal_result: Dictionary = await removal.play_removal(
+		_ara,
+		"bikini_bottom",
+		load("res://art/environment/camp/canvas_backpack_bedroll.glb") as PackedScene,
+		Callable(self, "_commit_wren_briefs_unequip"),
+		{"duration_scale": 0.8}
+	)
+	removal.queue_free()
+	if not removal_result.get("ok", false):
+		_fail("Visible briefs-removal choreography failed: %s" % String(removal_result.get("error", "unknown error")))
+		return
+	_report["briefs_removal"] = removal_result
+	if _state.equipped_item_data.has("underBottom"):
+		_fail("Briefs inventory item was not unequipped after the visual stow.")
+		return
+	# Ara retains hidden garment meshes as reusable fitted-geometry cache entries.
+	# Unequipping is visually complete when every retained briefs mesh is hidden;
+	# requiring the dictionary key to disappear would break that cache lifecycle.
+	var remaining_briefs: Array = _ara.garment_attachments.get("bikini_bottom", [])
+	for instance in remaining_briefs:
+		if is_instance_valid(instance) and instance is GeometryInstance3D and instance.visible:
+			_fail("Briefs visual attachment remains visible after unequip: %s" % str(_ara.garment_attachments.keys()))
+			return
+	if removal_only:
+		_report["success"] = true
+		_report["capture_focus"] = "briefs_removal_only"
+		_report["final_garments"] = _ara.garment_attachments.keys()
+		_status("BRIEFS REMOVAL CAPTURE COMPLETE")
+		_write_report()
+		# Hold the completed state briefly so the final stow is visible in the GIF.
+		await get_tree().create_timer(0.6).timeout
+		_capture_active = false
+		get_tree().quit(0)
 		return
 
 	# Prepare a new bra pattern with different coverage but unchanged support and
@@ -249,6 +317,12 @@ func _run_sequence() -> void:
 		_capture_active = false
 		get_tree().quit(0)
 
+
+func _commit_wren_briefs_unequip() -> bool:
+	if not _state.unequip_equipment_slot("underBottom"):
+		return false
+	_ara.apply_equipment_visuals(_state.equipped_item_data.duplicate(true))
+	return true
 
 func _play_stage(stage_name: String, tokens: Array[String]) -> Dictionary:
 	var clip := _find_clip(tokens)
