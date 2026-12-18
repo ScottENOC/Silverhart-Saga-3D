@@ -8,6 +8,7 @@ const DWELLING_DIALOGUE_SERVICE = preload("res://scripts/simulation/campaign_dwe
 const ABANDONED_HOUSE_DIALOGUE_SERVICE = preload("res://scripts/simulation/abandoned_house_dialogue_service.gd")
 const REYNA_RESCUE_SERVICE = preload("res://scripts/quests/reyna_rescue_service.gd")
 const HOLLOWMERE_SHAKEDOWN_DIALOGUE_SERVICE = preload("res://scripts/quests/hollowmere_shakedown_dialogue_service.gd")
+const CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 
 var _failures: int = 0
 
@@ -427,23 +428,39 @@ func _test_farmstead_dire_wolf_encounter() -> void:
 	simulation.free()
 
 func _test_hollowmere_encounter() -> void:
+	var manifest_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
+	var manifest: Variant = JSON.parse_string(manifest_file.get_as_text()) if manifest_file != null else null
+	_check(manifest is Dictionary, "Hollowmere NPC profiles should load for the encounter test")
+	if not manifest is Dictionary:
+		return
+	var profiles: Dictionary = {}
+	for profile in manifest.get("characters", []):
+		profiles[String(profile.get("game_id", ""))] = profile
+	var loadouts := CHARACTER_FACTORY.load_starting_loadouts()
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Adventurer", Vector2i(0, 0))
 	player.side = "player"
 	player.time_points = 151.0
 	simulation.register_character(player)
-	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	var wren_profile: Dictionary = profiles.get("companion_wren_talbot", {})
+	var wren := CHARACTER_FACTORY.create_npc_state("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0), wren_profile, loadouts)
 	simulation.register_character(wren)
 	for entry in [["dray_coltayne", Vector2i(0, 1)], ["tomlin_brask", Vector2i(1, 1)], ["hask_greel", Vector2i(2, 1)]]:
-		var enemy := CharacterState.new(String(entry[0]), String(entry[0]), entry[1])
+		var character_id := String(entry[0])
+		var profile: Dictionary = profiles.get(character_id, {})
+		var enemy := CHARACTER_FACTORY.create_npc_state(character_id, String(profile.get("name", character_id)), entry[1], profile, loadouts)
 		simulation.register_character(enemy)
-	var garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(3, 1))
+	var garrick_profile: Dictionary = profiles.get("garrick_holt", {})
+	var garrick := CHARACTER_FACTORY.create_npc_state("garrick_holt", "Garrick Holt", Vector2i(3, 1), garrick_profile, loadouts)
 	simulation.register_character(garrick)
-	var mira := CharacterState.new("mira_ashbrook", "Mira Ashbrook", Vector2i(4, 1))
+	var mira_profile: Dictionary = profiles.get("mira_ashbrook", {})
+	var mira := CHARACTER_FACTORY.create_npc_state("mira_ashbrook", "Mira Ashbrook", Vector2i(4, 1), mira_profile, loadouts)
 	simulation.register_character(mira)
-	var oskar := CharacterState.new("oskar_vinn", "Oskar Vinn", Vector2i(5, 1))
+	var oskar_profile: Dictionary = profiles.get("oskar_vinn", {})
+	var oskar := CHARACTER_FACTORY.create_npc_state("oskar_vinn", "Oskar Vinn", Vector2i(5, 1), oskar_profile, loadouts)
 	simulation.register_character(oskar)
-	var bystander := CharacterState.new("wick_hallow", "Wick Hallow", Vector2i(6, 1))
+	var bystander_profile: Dictionary = profiles.get("wick_hallow", {})
+	var bystander := CHARACTER_FACTORY.create_npc_state("wick_hallow", "Wick Hallow", Vector2i(6, 1), bystander_profile, loadouts)
 	simulation.register_character(bystander)
 	var started := HollowmereEncounter.start(simulation)
 	_check(bool(started.get("ok", false)), "Hollowmere encounter should start with its authored cast")
@@ -452,7 +469,9 @@ func _test_hollowmere_encounter() -> void:
 	_check(not player.combat_dormant and not wren.combat_dormant)
 	_check(simulation.get_character("dray_coltayne").side == "enemy")
 	_check(not simulation.get_character("dray_coltayne").combat_dormant)
-	_check(simulation.get_character("dray_coltayne").health == 130)
+	var dray := simulation.get_character("dray_coltayne")
+	_check(dray.skill_progression_initialized, "Dray should be constructed by the shared NPC progression factory")
+	_check(dray.health == dray.max_health and dray.max_health == 10 + int(dray.skills.get("health", 0)) * 10, "Dray HP should equal the NPC factory result from his purchased Health ranks")
 	_check(is_equal_approx(player.time_points, 100.0), "The protagonist should begin at 100 TP despite exploration-time accumulation")
 	_check(is_equal_approx(wren.time_points, 100.0), "Wren should begin at 100 TP")
 	_check(is_equal_approx(simulation.get_character("dray_coltayne").time_points, 100.0), "Encounter enemies should begin at 100 TP")
