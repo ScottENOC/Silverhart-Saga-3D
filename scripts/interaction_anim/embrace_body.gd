@@ -153,21 +153,54 @@ func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> Dictionary
 	var palm: Dictionary = palms[side]
 	var weight := clampf(float(hand.weight), 0.0, 1.0)
 	var from := skeleton.get_bone_global_pose(wrist) * (palm.point as Vector3)
-	var goal: Vector3 = base.to_s * (hand.point as Vector3)
-	var via: Vector3 = base.to_s * (hand.get("via", hand.point) as Vector3)
-	var target := from.lerp(via, weight).lerp(via.lerp(goal, weight), weight)
 	var shoulder := skeleton.get_bone_global_pose(upper).origin
 	var upper_len := _rest(side + "Arm").distance_to(_rest(side + "ForeArm"))
 	var fore_len := _rest(side + "ForeArm").distance_to(_rest(side + "Hand"))
 	var max_reach := upper_len + fore_len
-	var normal: Vector3 = (base.turn * (hand.get("normal", Vector3.UP) as Vector3)).normalized()
-	var finger: Vector3 = (base.turn * (hand.get("finger", Vector3.UP) as Vector3)).normalized()
 	var local_frame := _frame(palm.normal, palm.finger)
+	# Try contact points in preference order. Select the first point inside the
+	# arm's comfortable reach; if none fit, retain the least-overstretched point.
+	var candidates: Array = hand.get("candidates", [])
+	if candidates.is_empty():
+		candidates = [hand]
+	var selected: Dictionary = candidates[0]
+	var selected_goal: Vector3
+	var selected_via: Vector3
+	var selected_normal: Vector3
+	var selected_finger: Vector3
+	var selected_target: Vector3
+	var selected_wanted: Basis
+	var best_excess := INF
+	for candidate_value in candidates:
+		var candidate: Dictionary = candidate_value
+		var candidate_goal: Vector3 = base.to_s * (candidate.get("point", hand.point) as Vector3)
+		var candidate_via: Vector3 = base.to_s * (candidate.get("via", candidate.get("point", hand.point)) as Vector3)
+		var candidate_normal: Vector3 = (base.turn * (candidate.get("normal", hand.get("normal", Vector3.UP)) as Vector3)).normalized()
+		var candidate_finger: Vector3 = (base.turn * (candidate.get("finger", hand.get("finger", Vector3.UP)) as Vector3)).normalized()
+		var candidate_wanted := _frame(candidate_normal, candidate_finger) * local_frame.inverse()
+		var candidate_target := from.lerp(candidate_via, weight).lerp(candidate_via.lerp(candidate_goal, weight), weight)
+		var candidate_wrist_target := candidate_target - candidate_wanted * (palm.point as Vector3)
+		var excess := maxf(0.0, shoulder.distance_to(candidate_wrist_target) - max_reach * 0.97)
+		if excess < best_excess:
+			best_excess = excess
+			selected = candidate
+			selected_goal = candidate_goal
+			selected_via = candidate_via
+			selected_normal = candidate_normal
+			selected_finger = candidate_finger
+			selected_target = candidate_target
+			selected_wanted = candidate_wanted
+		if excess <= 0.0:
+			break
+	var goal: Vector3 = selected_goal
+	var via: Vector3 = selected_via
+	var normal: Vector3 = selected_normal
+	var finger: Vector3 = selected_finger
+	var target: Vector3 = selected_target
+	var wanted: Basis = selected_wanted
 	var pole: Vector3 = -base.up * 0.7 + base.right * (-1.0 if side == "Left" else 1.0) - base.fwd * 0.1
-	var wanted := Basis.IDENTITY
 	var ik := {}
 	for _i in 12:
-		wanted = _frame(normal, finger) * local_frame.inverse()
 		ik = TwoBoneIK.solve(shoulder, target - wanted * (palm.point as Vector3), upper_len, fore_len, pole)
 	_aim(upper, fore, ik.mid)
 	_aim(fore, wrist, ik.end)
@@ -180,4 +213,5 @@ func _place_hand(side: String, hand: Dictionary, base: Dictionary) -> Dictionary
 		"reached": bool(ik.get("reached", false)),
 		"distance": shoulder.distance_to(wrist_target) * scale,
 		"max_reach": max_reach * scale,
+		"contact": String(selected.get("label", "preferred")),
 	}
