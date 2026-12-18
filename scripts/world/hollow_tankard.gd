@@ -2652,8 +2652,12 @@ func _prepare_opening_tavern_scene() -> void:
 	_position_opening_tavern_actor(wren_actor, Vector3(-2.65, 0.0, -1.45), PI)
 	var player_model := player_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	var wren_model := wren_actor.get_node_or_null("CharacterModel") as AraCharacterActor
-	var player_sit := player_model.start_interaction_animation(["sit"]) if player_model != null else {"ok": false, "reason": "missing_player_model"}
-	var wren_sit := wren_model.start_interaction_animation(["sit"]) if wren_model != null else {"ok": false, "reason": "missing_wren_model"}
+	var player_surface := _opening_sitting_surface_profile("taproom_left_south_bench")
+	var wren_surface := _opening_sitting_surface_profile("taproom_left_north_bench")
+	var player_sit_tokens := _opening_sitting_animation_tokens(player_surface)
+	var wren_sit_tokens := _opening_sitting_animation_tokens(wren_surface)
+	var player_sit := player_model.start_interaction_animation(player_sit_tokens) if player_model != null else {"ok": false, "reason": "missing_player_model"}
+	var wren_sit := wren_model.start_interaction_animation(wren_sit_tokens) if wren_model != null else {"ok": false, "reason": "missing_wren_model"}
 	if not bool(player_sit.get("ok", false)):
 		push_warning("Player Ara sit animation unavailable: %s" % player_sit)
 	if not bool(wren_sit.get("ok", false)):
@@ -2669,15 +2673,31 @@ func _prepare_opening_tavern_scene() -> void:
 	_align_opening_tavern_sitter(wren_actor, wren_model, "taproom_left_north_bench")
 
 
+func _opening_sitting_surface_profile(surface_id: String) -> Dictionary:
+	var surfaces: Array = HOLLOW_TANKARD_LAYOUT.DEFINITION.get("taproom", {}).get("sitting_surfaces", [])
+	for candidate in surfaces:
+		if candidate is Dictionary and String(candidate.get("id", "")) == surface_id:
+			return candidate.duplicate(true)
+	return {}
+
+
+func _opening_sitting_animation_tokens(surface: Dictionary) -> Array[String]:
+	var tokens: Array[String] = []
+	var authored: Variant = surface.get("animation_tokens", ["sit"])
+	if authored is Array:
+		for token in authored:
+			var cleaned := String(token).strip_edges()
+			if not cleaned.is_empty():
+				tokens.append(cleaned)
+	if tokens.is_empty():
+		tokens.append("sit")
+	return tokens
+
+
 func _align_opening_tavern_sitter(actor: Node3D, model: AraCharacterActor, surface_id: String) -> void:
 	if actor == null or model == null:
 		return
-	var surfaces: Array = HOLLOW_TANKARD_LAYOUT.DEFINITION.get("taproom", {}).get("sitting_surfaces", [])
-	var surface: Dictionary = {}
-	for candidate in surfaces:
-		if candidate is Dictionary and String(candidate.get("id", "")) == surface_id:
-			surface = candidate
-			break
+	var surface := _opening_sitting_surface_profile(surface_id)
 	if surface.is_empty():
 		push_warning("Opening tavern sitting surface '%s' is not defined." % surface_id)
 		return
