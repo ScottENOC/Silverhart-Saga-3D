@@ -32,19 +32,65 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+      - name: Decide whether this change needs the full NPC garment prebake
+        id: prebake_scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+              required = True
+          else:
+              base = os.environ["BASE_SHA"]
+              changed = set(subprocess.check_output(
+                  ["git", "diff", "--name-only", f"{base}...HEAD"], text=True
+              ).splitlines())
+              goblin_inputs = {
+                  "art/characters/hollowmere/nix_sharpear.glb",
+                  "art/characters/hollowmere/nix_sharpear.params.json",
+                  "art/characters/hollowmere/snik_fangtooth.glb",
+                  "art/characters/hollowmere/snik_fangtooth.params.json",
+                  "tools/normalize_goblin_glb_height.py",
+                  ".github/workflows/prebake-hollowmere-starting-garments.yml",
+              }
+              npc_path = "data/characters/hollowmere_npcs.json"
+              if npc_path in changed:
+                  old = json.loads(subprocess.check_output(
+                      ["git", "show", f"{base}:{npc_path}"], text=True
+                  ))
+                  with open(npc_path, encoding="utf-8") as source:
+                      new = json.load(source)
+                  goblin_ids = {"nix_sharpear", "snik_fangtooth"}
+                  old_cast = [c for c in old.get("characters", []) if c.get("id") not in goblin_ids]
+                  new_cast = [c for c in new.get("characters", []) if c.get("id") not in goblin_ids]
+                  if old_cast == new_cast:
+                      goblin_inputs.add(npc_path)
+              required = any(path not in goblin_inputs for path in changed)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"required={'true' if required else 'false'}\n")
+          print("Full NPC starting-outfit prebake required:", required)
+          PY
       - name: Install Godot 4.7.2
+        if: steps.prebake_scope.outputs.required == 'true'
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
           use-dotnet: false
       - name: Import production character and garment assets
+        if: steps.prebake_scope.outputs.required == 'true'
         run: godot --headless --editor --path . --quit
       - name: Bake every authored Hollowmere NPC starting outfit and verify production attachment
+        if: steps.prebake_scope.outputs.required == 'true'
         run: |
           set -o pipefail
           timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
       - name: Commit generated prebakes to the PR or manually dispatched branch
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: steps.prebake_scope.outputs.required == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
         env:
           # pull_request runs use refs/pull/<n>/merge for github.ref; always push to the PR source branch.
           TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
