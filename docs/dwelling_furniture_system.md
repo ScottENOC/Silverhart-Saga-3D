@@ -59,14 +59,10 @@ Sitting is authored against a support surface, not a particular furniture class.
 
 The Hollow Tankard declares reusable profiles for all four taproom benches; the opening scene currently uses the two benches beside its left-hand table. Their seat top is 0.68 m in the room's local frame (0.56 m above its 0.12 m floor), raised from the previous 0.45 m above-floor seat. The tabletop remains at 0.96 m (0.84 m above the floor), leaving 0.28 m between the seat and tabletop.
 
-### Approved replacement asset: combined tavern dining set
+### Integrated tavern dining set
 
-The approved visual target is a **single table with its matching benches together**, not the separate Grab3D Tavern Table listing. The combined asset candidate has now been identified as the [ThreeNative Tavern dining set](https://threenative.com/assets/tavern/tavern-dining-set/):
+The approved ThreeNative combined dining set is committed at `art/environment/furniture/tavern_dining_set.glb`. The original GLB remains one source asset with separate table, north-bench and south-bench assemblies. The reusable interior feature presenter now instantiates that scene as a generic furniture feature, so the Hollow Tankard uses two copies to replace its two table-and-bench blockouts.
 
-- Download filename: `tavern-dining-set.glb`.
-- 569,008 bytes; 4,248 triangles; six meshes; two materials.
-- MIT licensed; the asset page links the license and the original GLB.
-- Its baking documentation identifies named bench-seat anchors for the north and south benches, with the seats facing the table. These anchors are useful for wiring the existing reusable sitting-surface system to the actual mesh rather than maintaining guessed seat positions.
-- The standalone Grab3D `tavern-table.glb` is explicitly not the selected table.
+The opening scene reads the four named seat-anchor transforms from the imported GLB. Actor positions and seat heights are derived from those anchors at runtime rather than duplicated as guessed coordinates. The authored seat anchors are 0.456 m above the model origin; with the furniture resting on the taproom floor at 0.12 m, the sitting surface resolves to 0.576 m. The sit animation's 0.57 m reference seat point therefore needs only a small alignment correction, while the existing floor-target IK handles feet and stature differences. The logical furniture blockers remain separate from the visual GLB scene.
 
-The ThreeNative preview is a combined table-and-two-benches arrangement. The asset still needs to be downloaded into the repository, inspected in Blender/Godot for exact bounds, pivots, orientation, anchor transforms and collision setup, and tested in the Hollow Tankard scene. Do not replace the existing blockout until that import and in-game fit check are complete. The binary import is not yet committed.
+The combined master asset is present at the same path in both `main` and `dev`. The standalone Grab3D Tavern Table shown in the lower reference image remains explicitly not selected. Godot import, visual fit, collision and in-game seating still require the PR validation and a visual review before the blockout replacement is considered fully signed off.

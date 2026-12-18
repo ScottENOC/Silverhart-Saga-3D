@@ -101,6 +101,7 @@ var upper_shell_group: Node3D
 var upper_floor_group: Node3D
 var upper_interior_group: Node3D
 var upper_floor_tiles: Node3D
+var taproom_furniture: Node3D
 var tavern_door_pivot: Campaign2DoorLeaf
 
 # First authored location: the Hollow Tankard and its immediate approach.
@@ -1091,6 +1092,7 @@ func _present_interior_layout() -> void:
 		push_error("Could not present Hollow Tankard authored interior: %s" % result)
 		return
 	tile_mesh = result.get("tile_mesh") as ArrayMesh
+	taproom_furniture = result.get("taproom") as Node3D
 	tavern_door_pivot = result.get("door_pivot") as Campaign2DoorLeaf
 	upper_shell_group = result.get("upper_exterior") as Node3D
 	upper_floor_group = result.get("upper_floor") as Node3D
@@ -2633,12 +2635,19 @@ func _opening_wren_actor() -> Node3D:
 
 
 func _prepare_opening_tavern_scene() -> void:
-	# Use the two benches on the left-hand taproom table. The characters face
-	# across the tabletop; their simulation hexes remain authoritative.
+	# Seat positions come from the imported furniture's authored anchors. The
+	# simulation hexes remain authoritative; this is presentation staging only.
 	var player_actor := actor_by_id.get("player") as Node3D
 	var wren_actor := _opening_wren_actor()
 	if player_actor == null or wren_actor == null:
 		push_warning("Hollow Tankard opening could not stage the player and Wren at the table.")
+		return
+	var player_surface := _opening_sitting_surface_profile("taproom_left_south_bench")
+	var wren_surface := _opening_sitting_surface_profile("taproom_left_north_bench")
+	var player_anchor := _opening_sitting_surface_anchor(player_surface)
+	var wren_anchor := _opening_sitting_surface_anchor(wren_surface)
+	if player_anchor == null or wren_anchor == null:
+		push_warning("Hollow Tankard dining-set seat anchors are unavailable; opening seating was skipped.")
 		return
 	opening_tavern_saved_transforms = {
 		"player": player_actor.global_transform,
@@ -2648,12 +2657,10 @@ func _prepare_opening_tavern_scene() -> void:
 	dialogue_open = true
 	if movement_controller != null:
 		movement_controller.clear_path()
-	_position_opening_tavern_actor(player_actor, Vector3(-2.65, 0.0, 1.45), 0.0)
-	_position_opening_tavern_actor(wren_actor, Vector3(-2.65, 0.0, -1.45), PI)
+	_position_opening_tavern_actor(player_actor, to_local(player_anchor.global_position), float(player_surface.get("facing_yaw", 0.0)))
+	_position_opening_tavern_actor(wren_actor, to_local(wren_anchor.global_position), float(wren_surface.get("facing_yaw", PI)))
 	var player_model := player_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	var wren_model := wren_actor.get_node_or_null("CharacterModel") as AraCharacterActor
-	var player_surface := _opening_sitting_surface_profile("taproom_left_south_bench")
-	var wren_surface := _opening_sitting_surface_profile("taproom_left_north_bench")
 	var player_sit_tokens := _opening_sitting_animation_tokens(player_surface)
 	var wren_sit_tokens := _opening_sitting_animation_tokens(wren_surface)
 	var player_sit := player_model.start_interaction_animation(player_sit_tokens) if player_model != null else {"ok": false, "reason": "missing_player_model"}
@@ -2674,13 +2681,21 @@ func _prepare_opening_tavern_scene() -> void:
 	if bool(wren_sit.get("ok", false)):
 		await _align_opening_tavern_sitter(wren_actor, wren_model, "taproom_left_north_bench")
 
-
 func _opening_sitting_surface_profile(surface_id: String) -> Dictionary:
 	var surfaces: Array = HOLLOW_TANKARD_LAYOUT.DEFINITION.get("taproom", {}).get("sitting_surfaces", [])
 	for candidate in surfaces:
 		if candidate is Dictionary and String(candidate.get("id", "")) == surface_id:
 			return candidate.duplicate(true)
 	return {}
+
+
+func _opening_sitting_surface_anchor(surface: Dictionary) -> Node3D:
+	if taproom_furniture == null:
+		return null
+	var anchor_path := String(surface.get("seat_anchor_path", "")).strip_edges()
+	if anchor_path.is_empty():
+		return null
+	return taproom_furniture.get_node_or_null(NodePath(anchor_path)) as Node3D
 
 
 func _opening_sitting_animation_tokens(surface: Dictionary) -> Array[String]:
@@ -2703,8 +2718,13 @@ func _align_opening_tavern_sitter(actor: Node3D, model: AraCharacterActor, surfa
 	if surface.is_empty():
 		push_warning("Opening tavern sitting surface '%s' is not defined." % surface_id)
 		return
+	var seat_anchor := _opening_sitting_surface_anchor(surface)
+	if seat_anchor == null:
+		push_warning("Sitting surface '%s' has no imported seat anchor." % surface_id)
+		return
+	var surface_height_m := to_local(seat_anchor.global_position).y
 	var alignment: Dictionary = SITTING_SURFACE_PROFILE.resolve(
-		float(surface.get("surface_height_m", 0.0)),
+		surface_height_m,
 		float(surface.get("animation_seat_height_m", 0.57)),
 		model.get_character_height_m(),
 		model.get_reference_character_height_m(),
