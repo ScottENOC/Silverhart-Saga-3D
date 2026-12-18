@@ -214,6 +214,8 @@ jobs:
 
       - name: Run tavern brawl encounter service regression
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_encounter_service.gd
+      - name: Run reusable hex spawn placement regression
+        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_encounter_service.gd
 
       - name: Run Wren progression, skill-pool and developer-level grant regressions
         env:
