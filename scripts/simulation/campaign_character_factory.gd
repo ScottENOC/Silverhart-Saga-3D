@@ -132,7 +132,7 @@ static func create_npc_state(
 
 
 static func _is_civilian_role(role: String) -> bool:
-	for civilian_term in ["villager", "tavern keeper", "innkeeper", "resident", "merchant", "blacksmith", "farmer", "child", "civilian", "shopkeeper"]:
+	for civilian_term in ["villager", "tavern keeper", "innkeeper", "resident", "merchant", "blacksmith", "farmer", "child", "civilian", "shopkeeper", "store keeper"]:
 		if role.contains(civilian_term):
 			return true
 	return false
