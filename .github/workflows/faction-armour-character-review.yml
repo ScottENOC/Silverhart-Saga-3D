@@ -50,10 +50,11 @@ jobs:
             --rendering-method gl_compatibility \
             --rendering-driver opengl3 \
             --resolution 1600x1000
-          test -s artifacts/faction-armour-character-review/armour-only/front.png
-          test -s artifacts/faction-armour-character-review/armour-only/side.png
-          test -s artifacts/faction-armour-character-review/armour-only/back.png
-          test -s artifacts/faction-armour-character-review/armour-only/three-quarter.png
+          for character in wren aldric; do
+            for view in front side back three-quarter; do
+              test -s "artifacts/faction-armour-character-review/armour-only/${character}-${view}.png"
+            done
+          done
           test -s artifacts/faction-armour-character-review/armour-only/report.json
 
       - name: Upload armour-only renders and diagnostics
