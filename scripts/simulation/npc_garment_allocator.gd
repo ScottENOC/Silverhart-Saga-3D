@@ -214,7 +214,7 @@ static func _wren_shirt_appearance(state: CharacterState, npc_profile: Dictionar
 		if not item_value is Dictionary:
 			continue
 		var item: Dictionary = item_value
-		if String(item.get("equipment_slot", "")) == "pants" or String(item.get("id", "")) == "fatigue_pants":
+		if String(item.get("equipment_slot", "")) == "pants" or String(item.get("id", "")) == "trousers":
 			var candidate: Variant = item.get("garment_appearance", {})
 			if candidate is Dictionary and not candidate.is_empty():
 				pants_appearance = candidate.duplicate(true)
@@ -222,7 +222,7 @@ static func _wren_shirt_appearance(state: CharacterState, npc_profile: Dictionar
 	if pants_appearance.is_empty():
 		var params: Dictionary = npc_profile.get("params", {})
 		var styles: Dictionary = params.get("garmentStyles", {})
-		var pants_style: Dictionary = styles.get("fatigue_pants", {})
+		var pants_style: Dictionary = styles.get("trousers", {})
 		var material_id := String(pants_style.get("pattern", "solid"))
 		var colour := String(pants_style.get("color", "#29292d"))
 		pants_appearance = {"material_id": material_id, "colour_id": colour.to_lower(), "colour": colour, "opacity": 1.0}
