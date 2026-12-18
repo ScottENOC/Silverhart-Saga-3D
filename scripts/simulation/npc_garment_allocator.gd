@@ -289,7 +289,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
 			continue
-		if body_variant == "male" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) not in ["trousers", "fatigue_pants", "shorts"]:
+		if body_variant == "male" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) not in ["trousers", "shorts"]:
 			continue
 		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_top":
 			continue
@@ -308,7 +308,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		# The native pants builder supports these silhouettes on male bodies.
 		# Exclude female-only wrapper meshes until their male runtime fit exists.
 		candidates = candidates.filter(func(candidate: Dictionary) -> bool:
-			return String(candidate.get("id", "")) in ["trousers", "fatigue_pants", "shorts"]
+			return String(candidate.get("id", "")) in ["trousers", "shorts"]
 		)
 	if candidates.is_empty():
 		return changed
