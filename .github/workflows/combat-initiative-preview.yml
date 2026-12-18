@@ -17,6 +17,12 @@ on:
       - 'tests/capture_initiative_timeline.gd'
       - 'tests/capture_denning_troll_encounter.gd'
   workflow_dispatch:
+    inputs:
+      include_denning_troll:
+        description: 'Run the targeted Denning Troll encounter/footprint tests and live capture (slow; normally handled separately)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -53,12 +59,15 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_and_reactions.gd
 
       - name: Test Denning Troll combat AI and encounter resolution
+        if: github.event_name == 'workflow_dispatch' && inputs.include_denning_troll
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_denning_troll_encounter.gd
 
       - name: Test Denning Troll runtime and main campaign host
+        if: github.event_name == 'workflow_dispatch' && inputs.include_denning_troll
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_quest_runtime.gd
 
       - name: Test Denning Troll three-hex occupancy, movement and combat range
+        if: github.event_name == 'workflow_dispatch' && inputs.include_denning_troll
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_denning_troll_footprint.gd
 
       - name: Install virtual display
@@ -72,6 +81,7 @@ jobs:
           xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_initiative_timeline.gd
 
       - name: Capture live Denning Troll encounter
+        if: github.event_name == 'workflow_dispatch' && inputs.include_denning_troll
         run: timeout --signal=TERM --kill-after=10s 240s xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_denning_troll_encounter.gd
 
       - name: Upload test report and screenshot

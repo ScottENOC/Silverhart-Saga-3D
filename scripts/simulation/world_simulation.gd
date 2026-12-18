@@ -1129,7 +1129,9 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
         }))
         return
     if character_id == player_character_id and transition in ["died", "died_from_poison"]:
-        var save_manager := get_node_or_null("/root/SaveManager")
+        var save_manager: Node = null
+        if is_inside_tree():
+            save_manager = get_node_or_null("/root/SaveManager")
         if save_manager != null and bool(save_manager.get("ironman_mode")) and not bool(save_manager.call("is_ironman_run_ended")):
             save_manager.call("end_ironman_run")
             get_tree().call_deferred("change_scene_to_file", "res://scenes/main_menu.tscn")

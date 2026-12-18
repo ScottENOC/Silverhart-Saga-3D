@@ -264,15 +264,20 @@ func _test_farm_wolf_resolution_is_domain_owned() -> void:
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
-	for wolf_id in FARM_WOLVES_QUEST.WOLF_IDS:
-		var wolf := CharacterState.new(wolf_id, "Wolf", Vector2i(1, 0))
+	for index in range(FARM_WOLVES_QUEST.WOLF_IDS.size()):
+		var wolf_id: String = FARM_WOLVES_QUEST.WOLF_IDS[index]
+		var wolf := CharacterState.new(wolf_id, "Wolf", Vector2i(index + 1, 0))
 		wolf.side = "enemy"
 		simulation.register_character(wolf)
+		_check(simulation.get_character(wolf_id) != null, "Each farm wolf test actor must register at a distinct occupied hex.")
 	var party_ids: Array[String] = ["player"]
 	var started: Dictionary = FARM_WOLVES_QUEST.start_encounter(simulation, party_ids)
 	_check(bool(started.get("ok", false)), "The farm wolf quest should start its encounter through the shared lifecycle.")
 	for wolf_id in FARM_WOLVES_QUEST.WOLF_IDS:
 		var wolf := simulation.get_character(wolf_id)
+		_check(wolf != null, "Every farm wolf must remain registered before victory resolution.")
+		if wolf == null:
+			continue
 		wolf.alive = false
 		wolf.health = 0
 	var session: Dictionary = started.get("session", {})
@@ -376,8 +381,11 @@ func _test_farm_wolf_retreat_is_domain_owned() -> void:
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
-	for wolf_id in FARM_WOLVES_QUEST.WOLF_IDS:
-		simulation.register_character(CharacterState.new(wolf_id, "Wolf", Vector2i(1, 0)))
+	for index in range(FARM_WOLVES_QUEST.WOLF_IDS.size()):
+		var wolf_id: String = FARM_WOLVES_QUEST.WOLF_IDS[index]
+		var wolf := CharacterState.new(wolf_id, "Wolf", Vector2i(index + 1, 0))
+		simulation.register_character(wolf)
+		_check(simulation.get_character(wolf_id) != null, "Each farm wolf retreat test actor must register at a distinct occupied hex.")
 	var party_ids: Array[String] = ["player"]
 	var started: Dictionary = FARM_WOLVES_QUEST.start_encounter(simulation, party_ids)
 	_check(bool(started.get("ok", false)), "The farm wolf encounter should start before retreat resolution.")

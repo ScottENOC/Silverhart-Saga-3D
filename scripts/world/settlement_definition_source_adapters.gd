@@ -18,11 +18,38 @@ func adapt_hollowmere() -> Dictionary:
 	var farm_animals: Array = HOLLOWMERE_PLACEMENTS.FARM_ANIMALS
 	var wilderness_animals: Array = HOLLOWMERE_PLACEMENTS.WILDERNESS_ANIMALS
 	var feature_data: Dictionary = source.get("features", {}).get("data", {})
-	var placements: Dictionary = character_starts.duplicate(true)
 	var characters: Array = []
 	characters.append({"id": "player_start", "character_id": "player", "position": HOLLOWMERE_PLACEMENTS.PLAYER_START_HEX})
-	for character_id in placements:
-		characters.append({"id": String(character_id), "character_id": String(character_id), "position": placements[character_id]})
+	var profile_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
+	if profile_file == null:
+		push_error("Hollowmere character manifest is missing while adapting its settlement placements.")
+		return {}
+	var parsed_profiles: Variant = JSON.parse_string(profile_file.get_as_text())
+	if not parsed_profiles is Dictionary or not parsed_profiles.get("characters", []) is Array:
+		push_error("Hollowmere character manifest is invalid while adapting its settlement placements.")
+		return {}
+	var character_id_by_model_id: Dictionary = {}
+	for profile_value in parsed_profiles.get("characters", []):
+		if not profile_value is Dictionary:
+			continue
+		var profile: Dictionary = profile_value
+		var model_id := String(profile.get("id", "")).strip_edges()
+		var character_id := String(profile.get("game_id", model_id)).strip_edges()
+		if model_id.is_empty() or character_id.is_empty():
+			push_error("Hollowmere character manifest contains an entry without model or runtime identity.")
+			return {}
+		character_id_by_model_id[model_id] = character_id
+	for model_id_variant in character_starts:
+		var model_id := String(model_id_variant)
+		var character_id := String(character_id_by_model_id.get(model_id, ""))
+		if character_id.is_empty():
+			push_error("Hollowmere placement %s has no stable game_id in hollowmere_npcs.json." % model_id)
+			return {}
+		characters.append({
+			"id": character_id,
+			"character_id": character_id,
+			"position": character_starts[model_id_variant]
+		})
 	var creatures: Array = []
 	for placement in farm_animals + wilderness_animals:
 		var creature: Dictionary = placement.duplicate(true)
