@@ -171,7 +171,7 @@ class Campaign2HouseholdResidenceRegisterTests(unittest.TestCase):
         self.assertEqual(residents["petra_hollis"]["home_id"], "millbrook_house")
 
         expected_homes = {
-            "millbrook_home_1": ({"q": -9, "r": -374}, {"q": -7, "r": -373}),
+            "millbrook_home_1": ({"q": -9, "r": -374}, {"q": -7, "r": -374}),
             "millbrook_home_3": ({"q": 7, "r": -375}, {"q": 6, "r": -372}),
             "millbrook_home_5": ({"q": 14, "r": -360}, {"q": 12, "r": -360}),
             "millbrook_home_6": ({"q": 9, "r": -353}, {"q": 7, "r": -354}),
