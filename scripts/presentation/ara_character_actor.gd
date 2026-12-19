@@ -44,7 +44,7 @@ var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const SHIELD_MOUNT := preload("res://scripts/presentation/shield_mount.gd")
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
-const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "leather_armor", "leather_cap", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
+const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "leather_armor", "leather_cap", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
 var _camp_sleep_transition_pending: bool = false
 var _camp_fire_prop_attachments: Array[BoneAttachment3D] = []
