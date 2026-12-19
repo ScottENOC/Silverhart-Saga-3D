@@ -5,8 +5,8 @@
 	"character_id": "rowan_fletcher",
 	"display_name": "Rowan Fletcher",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.637184139847376,\"fabric_tension\":0.62529807287515,\"front_coverage\":0.59327711648926,\"leg_cut\":0.433690203602281,\"rise\":0.513372262946038},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.637184139847376,\"fabric_tension\":0.62529807287515,\"front_coverage\":0.59327711648926,\"leg_cut\":0.433690203602281,\"rise\":0.513372262946038},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"tattered_shirt": {
