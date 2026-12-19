@@ -1,12 +1,12 @@
 {
   "character": "player",
   "garments": {
-    "bikini_bottom": {
+    "briefs": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
       "cache_key": "7e4c90611b2e7654a6824df00d5bd142b47e38a1832d50343fceffbcaa440361",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "f32504ddda4fc4accdee39482a903715a3b243950f1960fd16f2e8e2fb61470e",
-      "review_dir": "build/all-npc-garments/player/bikini_bottom/review",
+      "review_dir": "build/all-npc-garments/player/briefs/review",
       "settings": {
         "fabric_tension": 0.6,
         "fit_sliders": {
