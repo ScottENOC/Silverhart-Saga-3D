@@ -7,6 +7,7 @@ const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const WORLD_CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_world_character_registry.gd")
 
 const CREATURE_MODEL_PATHS := {
 	"sheep": "res://art/creatures/generated/Sheep.tscn",
@@ -25,10 +26,13 @@ const CREATURE_MODEL_PATHS := {
 }
 
 var character_registry: Campaign2CharacterDefinitionRegistry
+var world_character_registry: Campaign2WorldCharacterRegistry
+var _indexed_terrain_data: Campaign2WorldTerrainData
 
 
 func _init() -> void:
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new()
+	world_character_registry = WORLD_CHARACTER_REGISTRY_SCRIPT.new()
 
 
 ## Presents only entities whose anchor belongs to this chunk. The simulation's
@@ -37,6 +41,7 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 	if parent == null or simulation == null or chunk_size <= 0:
 		return {"ok": false, "reason": "invalid_presentation_context"}
 
+	_ensure_world_placement_index(simulation)
 	var scene_tree := parent.get_tree()
 	var existing_npcs: Dictionary = {}
 	var existing_creatures: Dictionary = {}
@@ -70,13 +75,15 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 				created_creatures += 1
 			continue
 
-		var npc_definition := character_registry.get_npc_definition(state.id)
-		if npc_definition.is_empty():
+		if not _is_overworld_npc(state):
 			continue
 		if existing_npcs.has(state.id):
 			var existing_npc: Node3D = existing_npcs[state.id]
 			if _rebind_streamed_actor(existing_npc, parent, world_position):
 				rebound_presentations += 1
+			continue
+		var npc_definition := character_registry.get_npc_definition(state.id)
+		if npc_definition.is_empty():
 			continue
 		npc_definition["id"] = state.id
 		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(npc_definition, world_position, state)
@@ -92,6 +99,24 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 		"created_creatures": created_creatures,
 		"rebound_presentations": rebound_presentations
 	}
+
+
+func _ensure_world_placement_index(simulation: WorldSimulation) -> void:
+	var terrain_data := simulation.world_cell_loader.terrain_data
+	if terrain_data == null or terrain_data == _indexed_terrain_data:
+		return
+	var result: Dictionary = world_character_registry.rebuild_placement_index(terrain_data)
+	if not bool(result.get("ok", false)):
+		push_warning("World entity presentation placement index is incomplete: %s" % result.get("errors", []))
+	_indexed_terrain_data = terrain_data
+
+
+func _is_overworld_npc(state: CharacterState) -> bool:
+	var placement := world_character_registry.get_placement(state.id)
+	if placement.is_empty():
+		return state.tags.has("quest_actor") or state.tags.has("persistent_world_actor")
+	var source := String(placement.get("primary_source", ""))
+	return source.begins_with("settlement:")
 
 
 func _chunk_for_hex(hex: Vector2i, chunk_size: int) -> Vector2i:
