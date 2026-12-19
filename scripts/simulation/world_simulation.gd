@@ -350,7 +350,6 @@ func _remove_character_spatial_membership(character_id: String) -> void:
                 _entity_ids_by_chunk[key] = bucket
     _entity_chunks_by_id.erase(character_id)
     _active_simulation_ids.erase(character_id)
-    _explicitly_active_character_ids.erase(character_id)
 
 
 func _refresh_character_spatial_membership(state: CharacterState) -> void:
@@ -507,6 +506,7 @@ func unregister_character(character_id: String) -> bool:
         return false
     _detach_character_lifecycle(state)
     _remove_character_spatial_membership(character_id)
+    _explicitly_active_character_ids.erase(character_id)
     characters.erase(character_id)
     _release_character_occupancy(state, state.axial)
     party_member_ids.erase(character_id)
