@@ -36,6 +36,21 @@ A presentation node must be recoverable from the logical state and definition. I
 - A missing presentation is not a missing character. A missing logical state is not repaired by a presentation callback.
 - For ambient wildlife, define an explicit policy: either a stable, persistent individual registered in simulation, or deliberately transient visual ambience that is not a quest target, combatant, mount, loot owner, or persistent individual. Do not let one service blur these two categories.
 
+## Simulation activity and performance contract
+
+Persistence must not imply per-frame or per-clock-tick work for every entity in the world. The world may contain a large population spread across many chunks; a global scan or update of every character on every tick is not an acceptable steady-state design.
+
+- **Separate persistence from activity.** Every registered entity remains in the authoritative save/state registry, but only entities in the active simulation set receive frequent simulation work.
+- **Active set is spatially bounded.** Build the active set from entities whose occupied footprint intersects the player's active simulation neighbourhood, plus explicit always-active exceptions (player/party, current combatants, and entities participating in an active scripted sequence).
+- **Use a spatial index, not a per-tick world scan.** Maintain entity-to-chunk and chunk-to-entity membership incrementally on registration, movement, footprint changes, and removal. Query only nearby chunk buckets when the active region changes. Do not iterate every entity to decide who is nearby on every frame or clock tick.
+- **Tick only active entities.** Health regeneration, poison/withering, timed spell effects, AI decisions, movement planning, and other per-entity periodic work run only for active entities. A remote entity with no active interaction receives no routine health updates merely because world time advances.
+- **No hidden catch-up storm.** On activation, do not replay every missed frame or every historical tick. Apply only explicitly designed coarse offline rules where gameplay requires them; otherwise preserve the last authoritative state. Any elapsed-time catch-up must be bounded, deterministic, and covered by tests.
+- **Keep global systems global only when their cost is independent of entity count.** World clock, weather, campaign deadlines, and other genuinely world-wide systems may continue to advance without scanning all actors.
+- **Combat and scripted exceptions are explicit.** All combat participants and entities directly involved in an active quest sequence are promoted into the active set and removed from it when the interaction ends. A remote quest actor is not continuously ticked merely because it is quest-relevant.
+- **Presentation has a separate budget.** Only entities in loaded presentation chunks get visual nodes, physics/animation processing, and interaction colliders. Releasing a visual node must not affect logical state.
+
+The existing `WorldSimulation._on_clock_ticked` currently iterates `characters.values()` to regenerate time points, advance status/spell effects, and regenerate health. The migration must replace this all-character hot-path with active-set iteration while preserving the existing rules for active entities. Until the active-set integration is complete, do not claim the performance requirement is met.
+
 ## Chunk streaming contract
 
 1. World population and quest-state restoration happen independently of chunk presentation.
