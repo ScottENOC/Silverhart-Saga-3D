@@ -362,6 +362,11 @@ func _refresh_character_spatial_membership(state: CharacterState) -> void:
         _entity_ids_by_chunk[key] = bucket
         if _active_simulation_chunk_keys.has(key):
             _active_simulation_ids[state.id] = true
+    # Small standalone simulations and unit-test harnesses may not register a
+    # player. In that mode every registered state is an explicit simulation
+    # participant; the first player registration switches to spatial culling.
+    if get_character(player_character_id) == null:
+        _active_simulation_ids[state.id] = true
     if party_member_ids.has(state.id):
         _active_simulation_ids[state.id] = true
 
@@ -371,6 +376,8 @@ func _refresh_active_simulation_set() -> void:
     if player == null:
         _active_simulation_chunk_keys.clear()
         _active_simulation_ids.clear()
+        for character_id_value in characters.keys():
+            _active_simulation_ids[String(character_id_value)] = true
         return
     var centre := world_cell_loader.terrain_data.chunk_for_hex(player.axial, ENTITY_SPATIAL_CHUNK_SIZE)
     if centre == _active_simulation_centre_chunk and not _active_simulation_chunk_keys.is_empty():
