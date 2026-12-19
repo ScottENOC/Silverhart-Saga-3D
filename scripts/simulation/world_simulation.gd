@@ -667,6 +667,7 @@ func recruit_companion(character_id: String, preferred_skills: Dictionary = {}, 
     state.side = "player"
     state.combat_dormant = false
     state.time_points = 100.0
+    _refresh_character_spatial_membership(state)
     if reason == "already_recruited_once":
         return {"ok": true, "reason": "rejoined_existing_companion", "remaining": SkillProgression.available_points(state)}
     return result
@@ -684,6 +685,7 @@ func dismiss_companion(character_id: String, player_initiated: bool = false) -> 
     if index < 0:
         return {"ok": false, "reason": "not_in_party"}
     party_member_ids.remove_at(index)
+    _refresh_character_spatial_membership(state)
     return {"ok": true, "reason": "companion_dismissed"}
 
 func is_party_member(character_id: String) -> bool:
@@ -721,6 +723,7 @@ func restore_party_members(member_ids: Array) -> void:
             party_member_ids.append(character_id)
     if party_member_ids.is_empty() and characters.has(player_character_id):
         party_member_ids.append(player_character_id)
+    _rebuild_entity_spatial_index()
 
 
 func is_hex_occupied(hex: Vector2i) -> bool:
