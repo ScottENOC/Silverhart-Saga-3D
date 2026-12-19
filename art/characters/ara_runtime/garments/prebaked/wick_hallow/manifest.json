@@ -5,8 +5,8 @@
 	"character_id": "wick_hallow",
 	"display_name": "Wick Hallow",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.738678631041515,\"fabric_tension\":0.487388018326549,\"front_coverage\":0.647052691665968,\"leg_cut\":0.607255569196891,\"rise\":0.611978216195469},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.738678631041515,\"fabric_tension\":0.487388018326549,\"front_coverage\":0.647052691665968,\"leg_cut\":0.607255569196891,\"rise\":0.611978216195469},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"long_tunic": {
