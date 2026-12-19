@@ -5,8 +5,8 @@
   "character_id": "companion_wren_talbot",
   "display_name": "Wren Talbot",
   "garments": {
-    "bikini_bottom": {
-      "geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.4,\"fabric_tension\":0.4,\"front_coverage\":0.4,\"leg_cut\":0.4,\"rise\":0.4},\"garment\":\"bikini_bottom\"}",
+    "briefs": {
+      "geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.4,\"fabric_tension\":0.4,\"front_coverage\":0.4,\"leg_cut\":0.4,\"rise\":0.4},\"garment\":\"briefs\"}",
       "mesh_parts": 11
     },
     "bra": {

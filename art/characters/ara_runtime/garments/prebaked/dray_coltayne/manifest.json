@@ -5,8 +5,8 @@
 	"character_id": "dray_coltayne",
 	"display_name": "Dray Coltayne",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.665759979661442,\"fabric_tension\":0.425928547850777,\"front_coverage\":0.409492311584527,\"leg_cut\":0.598416567593076,\"rise\":0.514046736394077},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.665759979661442,\"fabric_tension\":0.425928547850777,\"front_coverage\":0.409492311584527,\"leg_cut\":0.598416567593076,\"rise\":0.514046736394077},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"fatigue_pants": {

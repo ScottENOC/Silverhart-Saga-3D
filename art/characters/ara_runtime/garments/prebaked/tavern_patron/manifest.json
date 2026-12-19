@@ -5,8 +5,8 @@
 	"character_id": "tavern_patron",
 	"display_name": "Bram Fenwick",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.768944470127553,\"fabric_tension\":0.429792058016077,\"front_coverage\":0.603654455488387,\"leg_cut\":0.584430219272352,\"rise\":0.449564340780286},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.768944470127553,\"fabric_tension\":0.429792058016077,\"front_coverage\":0.603654455488387,\"leg_cut\":0.584430219272352,\"rise\":0.449564340780286},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"trousers": {

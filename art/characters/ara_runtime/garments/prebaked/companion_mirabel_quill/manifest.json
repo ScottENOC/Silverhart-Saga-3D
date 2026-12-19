@@ -5,8 +5,8 @@
 	"character_id": "companion_mirabel_quill",
 	"display_name": "Mirabel Quill",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.1,\"fabric_tension\":0.1,\"front_coverage\":0.1,\"leg_cut\":0.1,\"rise\":0.1},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.1,\"fabric_tension\":0.1,\"front_coverage\":0.1,\"leg_cut\":0.1,\"rise\":0.1},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"bikini_top": {

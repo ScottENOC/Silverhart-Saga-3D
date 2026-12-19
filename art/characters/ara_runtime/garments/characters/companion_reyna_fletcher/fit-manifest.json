@@ -1,12 +1,12 @@
 {
   "character": "companion-reyna-fletcher",
   "garments": {
-    "bikini_bottom": {
+    "briefs": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
       "cache_key": "849e5d15ffb942b95a3b3216ece37ce211b8f55bee58f14eab4997cecc9cac88",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "e0dd8fd6749ba345ff1d7bc653fecf2894760844cf01ba9dc38cc4ac7b39763f",
-      "review_dir": "build/all-npc-garments/companion-reyna-fletcher/bikini_bottom/review",
+      "review_dir": "build/all-npc-garments/companion-reyna-fletcher/briefs/review",
       "settings": {
         "fabric_tension": 0.6,
         "fit_sliders": {

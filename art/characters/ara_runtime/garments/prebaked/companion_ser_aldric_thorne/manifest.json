@@ -5,8 +5,8 @@
 	"character_id": "companion_ser_aldric_thorne",
 	"display_name": "Ser Aldric Thorne",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.670670536076962,\"fabric_tension\":0.587215088441603,\"front_coverage\":0.679839776353836,\"leg_cut\":0.641632157769814,\"rise\":0.561530523543027},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.670670536076962,\"fabric_tension\":0.587215088441603,\"front_coverage\":0.679839776353836,\"leg_cut\":0.641632157769814,\"rise\":0.561530523543027},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"long_tunic": {

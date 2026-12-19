@@ -5,8 +5,8 @@
 	"character_id": "hask_greel",
 	"display_name": "Hask Greel",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.698110643377579,\"fabric_tension\":0.517102665694944,\"front_coverage\":0.583716605409848,\"leg_cut\":0.675914483319928,\"rise\":0.429716743682379},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.698110643377579,\"fabric_tension\":0.517102665694944,\"front_coverage\":0.583716605409848,\"leg_cut\":0.675914483319928,\"rise\":0.429716743682379},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"fatigue_pants": {

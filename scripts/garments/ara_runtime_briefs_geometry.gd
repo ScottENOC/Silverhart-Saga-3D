@@ -1,6 +1,6 @@
-class_name AraRuntimeBikiniBottomGeometry
+class_name AraRuntimeBriefsGeometry
 extends RefCounted
-## Native GDScript port of the Silverhart bikini-bottom panel, drape and gusset geometry.
+## Native GDScript port of the Silverhart briefs panel, drape and gusset geometry.
 ## Ara coordinates are decimetres. Materials, cords and live skin binding are applied downstream.
 
 const ROWS := 20
@@ -13,9 +13,9 @@ const GUSSET_SAMPLES := 48
 
 static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	if body == null or body.face_sizes.is_empty():
-		return _failure("Bikini bottom requires a fitted Ara body with surface topology.")
+		return _failure("Briefs requires a fitted Ara body with surface topology.")
 	if body.face_verts.size() != _sum(body.face_sizes):
-		return _failure("Bikini bottom received inconsistent body face topology.")
+		return _failure("Briefs received inconsistent body face topology.")
 	var hip := float(body.landmarks.get("hip_y", 0.0))
 	var torso_z := float(body.landmarks.get("torso_z", 0.0))
 	var crotch := INF
@@ -24,7 +24,7 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		if _is_trunk(info) and absf(body.coords[vertex * 3]) < 0.15:
 			crotch = minf(crotch, float(body.coords[vertex * 3 + 1]))
 	if not is_finite(crotch):
-		return _failure("Bikini bottom could not locate the wearer's lower trunk/crotch contour.")
+		return _failure("Briefs could not locate the wearer's lower trunk/crotch contour.")
 
 	var male_body := String(options.get("body_variant", "female")) == "male"
 	var y_low := crotch + (0.2 if male_body else 0.3)
@@ -69,7 +69,7 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 			keep_faces.append(face)
 		face_cursor += size
 	if keep_faces.is_empty():
-		return _failure("Bikini bottom anatomical filter selected no torso or upper-leg faces.")
+		return _failure("Briefs anatomical filter selected no torso or upper-leg faces.")
 
 	var radial_result := AraRuntimeRadialCaster.build(body, func(face: int) -> bool: return keep_faces.has(face))
 	if not radial_result.ok:
@@ -108,7 +108,7 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	var front_waistband := AraRuntimeProjection.grid_mesh(front_waistband_grid, 0.12)
 	var back_waistband := AraRuntimeProjection.grid_mesh(back_waistband_grid, 0.12)
 	if not front_mesh.ok or not back_mesh.ok or not gusset_mesh.ok or not front_waistband.ok or not back_waistband.ok:
-		return _failure("Bikini bottom mesh assembly failed for one or more fitted panels or waistband sections.")
+		return _failure("Briefs mesh assembly failed for one or more fitted panels or waistband sections.")
 	var trim_result := _build_trims(front_lifted, back_lifted, gusset_result.grid, front_waistband_grid, back_waistband_grid, origin_z, columns)
 	if not trim_result.ok:
 		return trim_result
