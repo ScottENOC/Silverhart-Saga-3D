@@ -209,6 +209,9 @@ jobs:
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
+      - name: Run split character and progression regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_character_systems.gd
+
       - name: Run tavern brawl encounter service regression
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_encounter_service.gd
 

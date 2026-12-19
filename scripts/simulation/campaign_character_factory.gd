@@ -146,15 +146,15 @@ static func ensure_wren_tight_pants_loadout(state: CharacterState) -> bool:
 	if not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
 		changed = true
-	# Wren wears her fatigue shirt with close-fitting fatigue trousers, standard
-	# bra and fitted briefs. Replaced garments remain in inventory.
+	# Wren wears her authored shirt with generated fitted trousers and briefs.
+	# Replaced garments remain in inventory.
 	for slot in ["helmet", "shirt", "pants", "skirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["fatigue_pants", "bikini_bottom"]:
-		var slot := "pants" if garment_id == "fatigue_pants" else "underBottom"
-		var appearance := _wren_fatigue_pants_appearance() if garment_id == "fatigue_pants" else _wren_bikini_appearance(garment_id)
+	for garment_id in ["trousers", "bikini_bottom"]:
+		var slot := "pants" if garment_id == "trousers" else "underBottom"
+		var appearance := _wren_trousers_appearance() if garment_id == "trousers" else _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
 			if equipped.get("garment_appearance", {}) != appearance:
@@ -203,7 +203,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	return ensure_wren_tight_pants_loadout(state)
 
 
-static func _wren_fatigue_pants_appearance() -> Dictionary:
+static func _wren_trousers_appearance() -> Dictionary:
 	const MATERIAL := "solid"
 	const COLOUR := "#29292d"
 	const OPACITY := 1.0
