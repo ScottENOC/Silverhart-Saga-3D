@@ -5,8 +5,8 @@
 	"character_id": "garrick_holt",
 	"display_name": "Garrick Holt",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.692668501074737,\"fabric_tension\":0.562881394924075,\"front_coverage\":0.482803429236078,\"leg_cut\":0.480746938931172,\"rise\":0.571187428045639},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.692668501074737,\"fabric_tension\":0.562881394924075,\"front_coverage\":0.482803429236078,\"leg_cut\":0.480746938931172,\"rise\":0.571187428045639},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"long_tunic": {
