@@ -1,6 +1,6 @@
 extends SceneTree
-## Render the briefs and bra together on the production female Ara wearer.
-## Review fit, coverage, trim and strap placement without outer garments.
+## Render canonical briefs on the production female Ara wearer.
+## Capture component-level geometry evidence for rear-panel and gusset fitting.
 const ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const BODY_PATH := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const OUTPUT := "res://build/ara-native-garment-preview/underwear-only"
@@ -50,20 +50,12 @@ func _run() -> void:
 
 	var equipped := {
 		"underBottom": {
-			"id": "bikini_bottom",
-			"garment_visual": "bikini_bottom",
+			"id": "briefs",
+			"garment_visual": "briefs",
 			"garment_appearance": {
 				"colour": "#C75B72",
 				"fit_sliders": {"rise": 0.62, "front_coverage": 0.82, "back_coverage": 0.72, "leg_cut": 0.25, "fabric_tension": 0.55},
 				"bottom_cut": "briefs"
-			}
-		},
-		"underTop": {
-			"id": "bra",
-			"garment_visual": "bra",
-			"garment_appearance": {
-				"colour": "#C75B72",
-				"fit_sliders": {"coverage": 0.8, "support": 0.65, "compression": 0.35}
 			}
 		},
 
@@ -74,7 +66,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	var expected := ["bikini_bottom", "bra"]
+	var expected := ["briefs"]
 	var layer_report: Array[Dictionary] = []
 	for garment_id in expected:
 		var attachments: Array = actor.garment_attachments.get(garment_id, [])
@@ -96,15 +88,7 @@ func _run() -> void:
 	# This outfit deliberately exercises the existing live bra support/compression
 	# morph. Record its resolved spec so width changes can be related to body shaping,
 	# rather than introducing a second independent compression system.
-	var body_shape_specs: Dictionary = actor.model_root.get_meta("ara_body_shape_specs_by_garment", {})
 	var collision_diagnostics: Array = actor.model_root.get_meta("ara_garment_collision_diagnostics", [])
-	var bra_shape: Dictionary = body_shape_specs.get("bra", {})
-	if bra_shape.is_empty():
-		_fail("The equipped bra did not activate the existing live body-shaping system.")
-		return
-	if float(bra_shape.get("support", 0.0)) <= 0.0 or float(bra_shape.get("compression", 0.0)) <= 0.0:
-		_fail("The combined outfit preview must exercise both existing bra support and compression.")
-		return
 
 	_create_camera(stage)
 	var output := ProjectSettings.globalize_path(OUTPUT)
@@ -133,22 +117,17 @@ func _run() -> void:
 	var report := {
 		"status": "rendered_underwear_only_runtime_outfit",
 		"body": BODY_PATH,
-		"layer_order": ["bikini_bottom", "bra"],
+		"layer_order": ["briefs"],
 		"acceptance": {
 			"underwear_only": true,
-			"inspect_bra_cups_bands_straps_and_briefs_coverage_trim": true,
+			"inspect_briefs_front_rear_gusset_and_trim": true,
 			"visual_review_required": true
 		},
 		"layers": layer_report,
-		"body_shaping": {
-			"signature": String(actor.model_root.get_meta("ara_body_shape_signature", "")),
-			"specs_by_garment": body_shape_specs,
-			"note": "Uses the existing AraRuntimeBodyShaping / BodyShaping path. Bra support and compression are asserted active; corset waist shaping remains separately owned by the corset when equipped."
-		},
 		"collision_correction": collision_diagnostics,
 		"side_profile_measurements": side_profile_measurements,
 		"renders": renders,
-		"note": "Both underwear meshes were generated in one AraCharacterActor equipment application with no trousers or shirt equipped. Inspect front, side and rear for fit, coverage, trim and strap placement."
+		"note": "Canonical briefs only. Inspect front, side and rear for rear-panel coverage, gusset visibility and mesh/body intersection. Per-part vertex counts and bounds are recorded below."
 	}
 	var file := FileAccess.open(output.path_join("layered-outfit-report.json"), FileAccess.WRITE)
 	if file == null:
@@ -219,7 +198,7 @@ func _measure_side_profile_pixels() -> Dictionary:
 	var lower_fraction := 0.38
 	var upper_fraction := 0.72
 	var output := {}
-	for garment_id in ["bikini_bottom", "bra"]:
+	for garment_id in ["briefs"]:
 		var attachments: Array = actor.garment_attachments.get(garment_id, [])
 		var bands: Array[Dictionary] = []
 		for band_index in range(band_count):
