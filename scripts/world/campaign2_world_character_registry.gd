@@ -24,6 +24,24 @@ var resolved_conflicts: Array[Dictionary] = []
 var applied_legacy_migrations: Array[Dictionary] = []
 
 
+## Builds the canonical source/priority index without creating or mutating simulation state.
+## Chunk presenters use this to distinguish overworld placements from interior-owned actors.
+func rebuild_placement_index(terrain_data: Campaign2WorldTerrainData) -> Dictionary:
+	placements_by_id.clear()
+	validation_errors.clear()
+	resolved_conflicts.clear()
+	applied_legacy_migrations.clear()
+	if terrain_data == null:
+		validation_errors.append("World character registry requires Campaign2WorldTerrainData.")
+		return {"ok": false, "errors": validation_errors.duplicate(), "placement_count": 0}
+	_collect_placements(terrain_data)
+	return {
+		"ok": validation_errors.is_empty(),
+		"errors": validation_errors.duplicate(),
+		"placement_count": placements_by_id.size()
+	}
+
+
 func populate_simulation(simulation: WorldSimulation) -> Dictionary:
 	placements_by_id.clear()
 	validation_errors.clear()

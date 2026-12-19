@@ -261,6 +261,23 @@ func _add_creatures_in_chunk(
 			actor_hex = state.axial
 		if not _contains_chunk(actor_hex, chunk_min, chunk_size):
 			continue
+		# A persistent animal may cross a chunk boundary while its previous
+		# presentation chunk is still loaded. Transfer its one visual rather than
+		# creating a duplicate body in the destination chunk.
+		var scene_tree := parent.get_tree()
+		if scene_tree != null:
+			for existing_actor in scene_tree.get_nodes_in_group("creature_actors"):
+				var existing_creature := existing_actor as CreatureActor
+				if existing_creature == null or existing_creature.simulation_state == null or existing_creature.simulation_state.id != animal_id:
+					continue
+				if bool(existing_creature.get_meta("campaign2_streamed_entity", false)):
+					if existing_creature.get_parent() != parent:
+						existing_creature.reparent(parent)
+					existing_creature.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
+					existing_creature.axial_hex = actor_hex
+					if state != null:
+						existing_creature.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0)
+				return
 		var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 		actor.name = creature_id
 		actor.creature_kind = creature_kind
@@ -296,6 +313,8 @@ func _add_creatures_in_chunk(
 					push_warning("Could not register settlement animal %s: %s" % [creature_id, registration])
 					actor.free()
 					continue
+		actor.set_meta("campaign2_entity_id", animal_id)
+		actor.set_meta("campaign2_streamed_entity", true)
 		actor.add_to_group("creature_actors")
 		parent.add_child(actor)
 
@@ -348,6 +367,7 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 		return
 	actor.set_meta("campaign2_npc_id", character_id)
 	actor.set_meta("campaign2_streamed_npc", true)
+	actor.set_meta("campaign2_streamed_entity", true)
 	actor.set_meta("dialogue_id", str(character.get("dialogue_id", "")))
 	actor.set_meta("faction_id", str(character.get("faction_id", "")))
 	actor.set_meta("side", str(character.get("side", "neutral")))
