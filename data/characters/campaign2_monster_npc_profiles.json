@@ -58,8 +58,7 @@
         "stealth_agility": 1
       },
       "custom_equipment": [
-        "dagger",
-        "light_armor"
+        "dagger"
       ],
       "dialogue_id": "nix_sharpear",
       "side": "neutral",
