@@ -2,15 +2,15 @@
 
 ## Status
 
-Architecture contract plus the first runtime performance slice for PR #992 follow-up item 2. The shared presentation migration remains outstanding.
+Architecture contract plus the first runtime performance slice for PR #992 follow-up item 2. The shared chunk presenter is now wired into the regional stream; broader interior-specific reconciliation and presenter migration remain outstanding.
 
 ## Runtime implementation progress
 
-The first runtime slice now keeps a chunk-to-entity spatial index inside `WorldSimulation` and maintains it on registration, restore, movement, relocation, mount/dismount, recruitment, dismissal, and removal. The active set is rebuilt only when the player crosses a 24-hex chunk boundary or the registry/party is restored; ordinary entity changes update only that entity's memberships.
+The runtime keeps a chunk-to-entity spatial index inside `WorldSimulation` and maintains it on registration, restore, movement, relocation, mount/dismount, recruitment, dismissal, and removal. The active set is rebuilt only when the player crosses a 24-hex chunk boundary or the registry/party is restored; ordinary entity changes update only that entity's memberships.
 
 Routine clock-driven time-point regeneration, status effects, spell-effect timers, and health regeneration iterate the active set rather than all registered characters. The active set covers the player's 3x3 chunk neighbourhood plus party members and explicitly pinned participants. Quest sequences and scripted encounters can pin a registered actor or creature with `set_character_simulation_active` for the duration of the interaction, then release it; this does not load a visual actor. Combat turn selection and initiative setup use the bounded active population, so remote actors do not become accidental combatants merely because they are registered. Standalone simulations without a registered player retain their all-registered behaviour; registering the player switches to spatial culling.
 
-Persistent remote entities remain in `characters`, the save data, and their spatial buckets. They are not deleted or updated just because they are outside the active neighbourhood. This first slice does not yet migrate every quest actor/creature presenter or add coarse offline catch-up; those remain separate work.
+Persistent remote entities remain in `characters`, the save data, and their spatial buckets. They are not deleted or updated just because they are outside the active neighbourhood. A shared `Campaign2WorldEntityChunkPresenter` now queries only the chunk's spatial bucket and binds eligible registered NPCs and creatures to disposable chunk visuals. It reuses/reparents an existing streamed visual when an entity crosses chunk boundaries, while leaving location-owned actors and transient wilderness ambience under their existing owners. The presenter never creates logical population. Interior-specific reconciliation and broad presenter migration remain separate work; no coarse offline catch-up is added.
 
 ## Problem
 
