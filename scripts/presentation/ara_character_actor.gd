@@ -36,6 +36,7 @@ var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
 var equipment_stowed: Dictionary = {}
+var _equipment_transfer_tweens: Dictionary = {}
 var body_variant: String = "female"
 ## Stable simulation identity for diagnostics and appearance allocation; native garments fit the live body GLB.
 var character_id: String = ""
@@ -56,6 +57,11 @@ var _camp_carry_attachments: Array[BoneAttachment3D] = []
 
 
 func _exit_tree() -> void:
+	for slot in _equipment_transfer_tweens:
+		var transfer_tween: Tween = _equipment_transfer_tweens[slot]
+		if is_instance_valid(transfer_tween) and transfer_tween.is_running():
+			transfer_tween.kill()
+	_equipment_transfer_tweens.clear()
 	clear_sitting_surface_pose()
 
 
@@ -758,17 +764,101 @@ static func _safe_text(value: Variant, fallback: String = "") -> String:
 ## Move an already-equipped visual to its item's stow profile (or back to its
 ## normal hand/head socket). This is a presentation-only attachment change:
 ## inventory and equipped-item state are untouched.
-func set_equipment_stowed(slot: String, stowed: bool) -> bool:
-	if not equipment_prop_ids.has(slot) or not equipment_socket_names.has(slot):
+func set_equipment_stowed(slot: String, stowed: bool, duration: float = 0.25) -> bool:
+	if not equipment_prop_ids.has(slot) or not equipment_socket_names.has(slot) or not equipment_attachments.has(slot):
 		return false
 	var prop_id := String(equipment_prop_ids[slot])
-	if prop_id.is_empty():
+	if prop_id.is_empty() or not is_finite(duration) or duration < 0.0:
 		return false
-	if stowed and EQUIPMENT_STOW_PROFILES.get_profile(prop_id).is_empty():
+	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile(prop_id) if stowed else {}
+	if stowed and stow_profile.is_empty():
+		return false
+	var skeleton := _find_skeleton(model_root) if model_root != null else null
+	if skeleton == null:
+		return false
+	var candidates: Array = stow_profile.get("bone_aliases", [])
+	if candidates.is_empty():
+		match String(equipment_socket_names[slot]):
+			"WeaponR":
+				candidates = ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
+			"WeaponL":
+				candidates = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
+			_:
+				candidates = ["Head", "head", "mixamorig:Head"]
+	var bone_index := ARM_RIG_BUILDER.find_bone(skeleton, candidates)
+	if bone_index < 0:
+		return false
+	var destination := BoneAttachment3D.new()
+	destination.name = "Equipment_%s_TransferTarget" % slot
+	destination.bone_name = String(skeleton.get_bone_name(bone_index))
+	skeleton.add_child(destination)
+	var target_transform := Transform3D.IDENTITY
+	if not stow_profile.is_empty():
+		var local_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
+		var local_rotation_degrees: Vector3 = stow_profile.get("rotation_degrees", Vector3.ZERO)
+		target_transform = Transform3D(
+			Basis.from_euler(Vector3(
+				deg_to_rad(local_rotation_degrees.x),
+				deg_to_rad(local_rotation_degrees.y),
+				deg_to_rad(local_rotation_degrees.z)
+			)),
+			local_position
+		)
+	var transfer: Dictionary = transfer_equipment_visual(slot, destination, target_transform, duration)
+	if not bool(transfer.get("ok", false)):
+		destination.queue_free()
 		return false
 	equipment_stowed[slot] = stowed
-	_set_equipment_prop(slot, prop_id, String(equipment_socket_names[slot]), stowed)
 	return true
+
+
+## Transfer the existing visual prop between already-created attachment sockets.
+## Reparenting preserves the same prop instance and its world transform; only its
+## local transform is animated toward the destination grip/stow transform.
+## The caller owns creation and placement of the destination attachment.
+func transfer_equipment_visual(
+	slot: String,
+	target_attachment: Node3D,
+	target_transform: Transform3D,
+	duration: float = 0.25
+) -> Dictionary:
+	if not equipment_attachments.has(slot):
+		return {"ok": false, "reason": "equipment slot is not attached"}
+	if target_attachment == null or not is_instance_valid(target_attachment) or not target_attachment.is_inside_tree():
+		return {"ok": false, "reason": "destination attachment must be inside the scene tree"}
+	if not is_finite(duration) or duration < 0.0:
+		return {"ok": false, "reason": "transfer duration must be finite and non-negative"}
+	var source_attachment: Node = equipment_attachments[slot]
+	if not is_instance_valid(source_attachment):
+		return {"ok": false, "reason": "source attachment is unavailable"}
+	var prop: Node3D = null
+	for child in source_attachment.get_children():
+		if child is Node3D:
+			prop = child as Node3D
+			break
+	if prop == null:
+		return {"ok": false, "reason": "source attachment has no visual prop"}
+	if _equipment_transfer_tweens.has(slot):
+		var previous_tween: Tween = _equipment_transfer_tweens[slot]
+		if is_instance_valid(previous_tween) and previous_tween.is_running():
+			previous_tween.kill()
+		_equipment_transfer_tweens.erase(slot)
+	# Keep the exact prop node and its current world-space pose at the hand-off.
+	prop.reparent(target_attachment, true)
+	equipment_attachments[slot] = target_attachment
+	if is_instance_valid(source_attachment) and source_attachment != target_attachment:
+		source_attachment.queue_free()
+	if duration <= 0.0:
+		prop.transform = target_transform
+		return {"ok": true, "reason": "", "prop": prop}
+	var transfer_tween := create_tween()
+	_equipment_transfer_tweens[slot] = transfer_tween
+	transfer_tween.tween_property(prop, "transform", target_transform, duration)
+	transfer_tween.finished.connect(func() -> void:
+		if _equipment_transfer_tweens.get(slot) == transfer_tween:
+			_equipment_transfer_tweens.erase(slot)
+	)
+	return {"ok": true, "reason": "", "prop": prop, "tween": transfer_tween}
 
 
 func _garment_asset_id(value: String) -> String:
