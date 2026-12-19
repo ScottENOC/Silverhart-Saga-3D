@@ -47,7 +47,7 @@ func _run() -> void:
 	_check(String(male.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "bikini_bottom", "Male NPC should receive the shared fitted briefs style")
 	_check(male.equipped_item_data.has("pants"), "Male NPC should receive ordinary trousers or shorts as equipped clothing")
 	var male_pants: Dictionary = male.equipped_item_data.get("pants", {})
-	_check(String(male_pants.get("garment_style_id", "")) in ["trousers", "trousers", "shorts"], "Male NPC should receive a supported native lower-body garment")
+	_check(String(male_pants.get("garment_style_id", "")) in ["trousers", "shorts"], "Male NPC should receive a supported native lower-body garment")
 	var male_pants_appearance: Dictionary = male_pants.get("garment_appearance", {})
 	_check(GarmentCatalog.get_material_ids().has(String(male_pants_appearance.get("material_id", ""))), "Male trousers/shorts should use the shared NPC fabric palette")
 	_check(not GarmentCatalog.get_npc_colour_pool().filter(func(entry: Dictionary) -> bool: return String(entry.get("hex", "")) == String(male_pants_appearance.get("colour", ""))).is_empty() or not GarmentCatalog.get_npc_colour_pool(true).filter(func(entry: Dictionary) -> bool: return String(entry.get("hex", "")) == String(male_pants_appearance.get("colour", ""))).is_empty(), "Male trousers/shorts should use the shared NPC colour palette")
