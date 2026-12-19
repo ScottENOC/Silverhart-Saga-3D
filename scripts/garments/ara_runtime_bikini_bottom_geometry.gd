@@ -1,6 +1,6 @@
-class_name AraRuntimeBikiniBottomGeometry
+class_name AraRuntimeBriefsGeometry
 extends RefCounted
-## Native GDScript port of the Silverhart bikini-bottom panel, drape and gusset geometry.
+## Native GDScript port of the Silverhart briefs panel, drape and gusset geometry.
 ## Ara coordinates are decimetres. Materials, cords and live skin binding are applied downstream.
 
 const ROWS := 20
@@ -13,7 +13,7 @@ const GUSSET_SAMPLES := 48
 
 static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	if body == null or body.face_sizes.is_empty():
-		return _failure("Bikini bottom requires a fitted Ara body with surface topology.")
+		return _failure("Briefs requires a fitted Ara body with surface topology.")
 	if body.face_verts.size() != _sum(body.face_sizes):
 		return _failure("Bikini bottom received inconsistent body face topology.")
 	var hip := float(body.landmarks.get("hip_y", 0.0))
