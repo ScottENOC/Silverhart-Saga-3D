@@ -526,6 +526,7 @@ func mount_animal(rider_id: String, animal_id: String, time_point_cost: float = 
     rider.mounted_animal_id = mount.id
     rider.axial = mount.axial
     rider.facing_direction = mount.facing_direction
+    _refresh_character_spatial_membership(rider)
     mount.mounted_by_id = rider.id
     mount.mounted_original_side = mount.side
     mount.mounted_original_combat_dormant = mount.combat_dormant
@@ -580,6 +581,8 @@ func dismount_animal(rider_id: String, time_point_cost: float = 5.0) -> Dictiona
     mount.is_rider = false
     mount.side = mount.mounted_original_side
     mount.combat_dormant = mount.mounted_original_combat_dormant
+    _refresh_character_spatial_membership(rider)
+    _refresh_character_spatial_membership(mount)
     action_committed.emit(SimulationEvent.new("animal_dismounted", rider.id, mount.id, {
         "rider_id": rider.id, "mount_id": mount.id, "from_hex": origin,
         "to_hex": destination, "time_point_cost": time_point_cost
@@ -611,6 +614,8 @@ func _force_dismount_pair(rider: CharacterState, mount: CharacterState, reason: 
             occupied_hexes[origin] = rider.id
         else:
             occupied_hexes[origin] = mount.id
+    _refresh_character_spatial_membership(rider)
+    _refresh_character_spatial_membership(mount)
     action_committed.emit(SimulationEvent.new("animal_forced_dismount", rider.id, mount.id, {
         "rider_id": rider.id, "mount_id": mount.id, "hex": rider.axial, "reason": reason
     }))
@@ -834,6 +839,9 @@ func relocate_character(character_id: String, destination: Vector2i) -> bool:
     _release_character_occupancy(state, origin)
     state.axial = destination
     _claim_character_occupancy(state, destination)
+    _refresh_character_spatial_membership(state)
+    if character_id == player_character_id:
+        _refresh_active_simulation_set()
     character_moved.emit(character_id, origin, destination)
     return true
 
@@ -990,6 +998,7 @@ func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
         for state in assignment["states"]:
             var previous_hex: Vector2i = state.axial
             state.axial = arrival
+            _refresh_character_spatial_membership(state)
             if not state.mounted_animal_id.is_empty():
                 var mount_state := get_character(state.mounted_animal_id)
                 if mount_state != null:
@@ -1009,6 +1018,7 @@ func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
             movement_event["to_hex"]
         )
 
+    _refresh_active_simulation_set()
     var player_state := get_character(player_character_id)
     if player_state != null:
         party_relocated.emit(player_state.axial)
