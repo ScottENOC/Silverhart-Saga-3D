@@ -1,13 +1,14 @@
 extends SceneTree
 ## Focused visual acceptance render for the existing Leather armour only.
-## Uses the production runtime generator on both canonical Ara body GLBs.
+## Uses the production actor/equipment path on canonical Ara bodies and Wren in her starting outfit.
 
 const OUTPUT_DIR := "res://build/leather-armour-visual-review"
 const VIEW_SIZE := Vector2i(900, 1100)
 const ARA_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const WEARERS := [
 	{"id": "player_female", "name": "Female Ara", "body": "female", "path": "res://art/characters/ara_runtime/ara_player_female_body.glb"},
-	{"id": "player_male", "name": "Male Ara", "body": "male", "path": "res://art/characters/ara_runtime/ara_player_male_body.glb"}
+	{"id": "player_male", "name": "Male Ara", "body": "male", "path": "res://art/characters/ara_runtime/ara_player_male_body.glb"},
+	{"id": "wren", "name": "Wren in starting outfit", "body": "female", "path": "res://art/characters/companions/wren.glb", "character_id": "companion_wren_talbot", "starting_outfit": true}
 ]
 
 var stage: Node3D
@@ -33,16 +34,36 @@ func _run() -> void:
 			return
 		var actor := ARA_ACTOR.new() as AraCharacterActor
 		actor.name = String(wearer.id)
-		actor.character_id = "player"
+		actor.character_id = String(wearer.get("character_id", "player"))
 		actor.body_variant = String(wearer.body)
 		stage.add_child(actor)
 		if not actor.configure(body_path):
 			_fail("Could not load production body: " + body_path)
 			return
 
-		# The same canonical Leather item used by the player and Wren in-game.
-		# No shirt, trousers, underwear, helmet or other equipment is equipped.
-		actor.apply_equipment_visuals({"armour": {"id": "light_armor"}})
+		# Wren uses her actual companion identity and exact starting clothing IDs,
+		# exercising her versioned standard-bra prebake and NPC outfit path.
+		var equipped := {"armour": {"id": "light_armor", "garment_visual": "leather_armor"}}
+		if bool(wearer.get("starting_outfit", false)):
+			equipped = {
+				"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+				"underTop": {"id": "bra", "garment_visual": "bra", "garment_style_id": "standard_bra"},
+				"pants": {"id": "fatigue_pants", "garment_visual": "fatigue_pants"},
+				"shirt": {"id": "fatigue_shirt", "garment_visual": "fatigue_shirt"},
+				"armour": {"id": "light_armor", "garment_visual": "leather_armor"}
+			}
+		actor.apply_equipment_visuals(equipped)
+		if bool(wearer.get("starting_outfit", false)):
+			for required_garment in ["briefs", "bra", "fatigue_pants", "fatigue_shirt", "leather_armor"]:
+				var required_meshes: Array = actor.garment_attachments.get(required_garment, [])
+				if required_meshes.is_empty():
+					_fail("Wren is missing her required starting garment %s after production equipment application." % required_garment)
+					return
+				for garment_mesh_value in required_meshes:
+					var garment_mesh := garment_mesh_value as MeshInstance3D
+					if garment_mesh == null or not garment_mesh.visible:
+						_fail("Wren starting garment %s was generated but is not visible." % required_garment)
+						return
 		var meshes: Array = actor.garment_attachments.get("leather_armor", [])
 		if meshes.is_empty():
 			_fail("%s did not receive generated Leather armour. Check the runtime generator diagnostics." % String(wearer.name))
@@ -74,7 +95,8 @@ func _run() -> void:
 			"generated_components": meshes.size(),
 			"regions": regions,
 			"vertex_count": vertices,
-			"ordinary_clothing_equipped": false,
+			"ordinary_clothing_equipped": bool(wearer.get("starting_outfit", false)),
+			"equipped_item_ids": ["briefs", "bra", "fatigue_pants", "fatigue_shirt", "light_armor"] if bool(wearer.get("starting_outfit", false)) else ["light_armor"],
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
@@ -100,7 +122,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "passed"
-	report["note"] = "Production Leather armour runtime geometry rendered on both canonical Ara body GLBs. Ordinary clothing was not equipped; armour was generated and skinned to each live body."
+	report["note"] = "Production Leather armour rendered on both canonical Ara body GLBs and Wren's companion GLB. Wren is equipped through AraCharacterActor with briefs, standard bra, fatigue trousers, fatigue shirt and light_armor; all garments use the production layer order and fitting path."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
