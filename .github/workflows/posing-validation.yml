@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/posing/**"
       - "scripts/combat_anim/**"
+      - "scripts/interaction_anim/**"
       - "scripts/world/world_root.gd"
       - "scripts/ui/campaign_combat_hud.gd"
       - "scripts/world/hollow_tankard.gd"
@@ -27,6 +28,7 @@ on:
     paths:
       - "scripts/posing/**"
       - "scripts/combat_anim/**"
+      - "scripts/interaction_anim/**"
       - "scripts/world/world_root.gd"
       - "scripts/world/hollow_tankard.gd"
       - "scripts/presentation/combat_encounter_controller.gd"
@@ -48,7 +50,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: posing-validation-${{ github.ref }}
+  group: posing-validation-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -59,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check indentation
-        run: python tools/ci/check_gdscript_indentation.py scripts/posing/*.gd scripts/combat_anim/*.gd tools/anim_lab/*.gd scripts/presentation/garrick_bar_wipe_*.gd scripts/world/hollow_tankard.gd scripts/presentation/hex_actor_presentation.gd tests/posing_*.gd tests/test_posing_*.gd tests/test_hex_actor_presentation.gd data/posing/*.json
+        run: python tools/ci/check_gdscript_indentation.py scripts/posing/*.gd scripts/combat_anim/*.gd scripts/interaction_anim/*.gd tools/anim_lab/*.gd scripts/presentation/garrick_bar_wipe_*.gd scripts/world/hollow_tankard.gd scripts/presentation/hex_actor_presentation.gd tests/posing_*.gd tests/test_posing_*.gd tests/test_hex_actor_presentation.gd data/posing/*.json
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
@@ -70,7 +72,7 @@ jobs:
       - name: Run posing tests
         run: |
           set -euo pipefail
-          for test in test_hex_actor_presentation test_posing_math test_posing_contact test_posing_nose_poke test_posing_arm_rig_builder test_posing_leg_rig_builder test_posing_leg_pose_solver test_posing_leg_foot_plant_layer test_posing_foot_support_patch_builder test_posing_skeleton_com_proxy test_posing_support_polygon_solver test_posing_balance_assessment test_posing_balance_correction_planner test_posing_choreography_sequence test_posing_choreography_root_trajectory test_posing_choreography_root_motion_track test_posing_choreography_director test_posing_pose_applier test_posing_garrick_bar_wipe test_posing_head_look_builder test_posing_head_look_layer test_posing_look_idle test_posing_torso test_posing_torso_arm_order test_posing_look_and_touch test_posing_finger_grip test_posing_combat_exchange test_posing_combat_animation_player; do
+          for test in test_hex_actor_presentation test_posing_math test_posing_contact test_posing_nose_poke test_posing_arm_rig_builder test_posing_leg_rig_builder test_posing_leg_pose_solver test_posing_leg_foot_plant_layer test_posing_foot_support_patch_builder test_posing_skeleton_com_proxy test_posing_support_polygon_solver test_posing_balance_assessment test_posing_balance_correction_planner test_posing_choreography_sequence test_posing_choreography_root_trajectory test_posing_choreography_root_motion_track test_posing_choreography_director test_posing_pose_applier test_posing_garrick_bar_wipe test_posing_head_look_builder test_posing_head_look_layer test_posing_look_idle test_posing_torso test_posing_torso_arm_order test_posing_look_and_touch test_posing_finger_grip test_posing_combat_exchange test_posing_combat_animation_player test_posing_kiss_interaction; do
             echo "::group::$test"
             bash tools/ci/run_godot_checked.sh godot --headless --path . --script "res://tests/${test}.gd"
             echo "::endgroup::"
@@ -110,5 +112,25 @@ jobs:
         with:
           name: combat-exchange-diagnostics-${{ github.run_number }}
           path: build/combat-exchange/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Capture paired kiss contact diagnostics
+        if: always()
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p build/kiss-interaction
+          set +e
+          xvfb-run -a -s "-screen 0 1280x900x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/anim_lab/kiss_live.gd -- build/kiss-interaction
+          capture_status=$?
+          printf '{"capture_exit":%s}\n' "$capture_status" > build/kiss-interaction/capture-status.json
+          exit 0
+      - name: Upload paired kiss diagnostic captures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kiss-interaction-diagnostics-${{ github.run_number }}
+          path: build/kiss-interaction/
           if-no-files-found: warn
           retention-days: 30
