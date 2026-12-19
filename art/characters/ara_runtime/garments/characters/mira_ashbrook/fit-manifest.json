@@ -1,12 +1,12 @@
 {
   "character": "mira-ashbrook",
   "garments": {
-    "bikini_bottom": {
+    "briefs": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
       "cache_key": "a78700c050e1f1c17252c6df8da22f18b845048a1368fe9776bfd2e19e8d542d",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "2e3acf3b3b500417546a5a7b353951d01f4baf3ef55c4fdaa5c3aa06a8d36d5b",
-      "review_dir": "build/all-npc-garments/mira-ashbrook/bikini_bottom/review",
+      "review_dir": "build/all-npc-garments/mira-ashbrook/briefs/review",
       "settings": {
         "fabric_tension": 0.6,
         "fit_sliders": {
@@ -151,7 +151,7 @@
     "skirt": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
       "cache_key": "ea1b4ac90dafd5cd16a0d3fdada029fb02c74d854b7677e9891afd585bbf42f1",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_bottom/bikini_bottom/mira-ashbrook_Ara_Traditional_Briefs.obj', '--skirt-ease-cm', '2.0']' returned non-zero exit status 1.",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/briefs/briefs/mira-ashbrook_Ara_Traditional_Briefs.obj', '--skirt-ease-cm', '2.0']' returned non-zero exit status 1.",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "status": "failed"
     }
@@ -159,7 +159,7 @@
   "review_candidates": {
     "skirt": {
       "diagnostics_dir": "build/all-npc-garments/mira-ashbrook/skirt/diagnostics",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_bottom/bikini_bottom/mira-ashbrook_Ara_Traditional_Briefs.obj', '--skirt-ease-cm', '2.0']' returned non-zero exit status 1.",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/briefs/briefs/mira-ashbrook_Ara_Traditional_Briefs.obj', '--skirt-ease-cm', '2.0']' returned non-zero exit status 1.",
       "garment_only_glb": "build/all-npc-garments/mira-ashbrook/skirt/skirt/mira-ashbrook-skirt-runtime.glb",
       "garment_only_sha256": "d4c6087ebf95761a34a73874bfca0a93b403446ed6df7bf616defcd8dcb3fa92",
       "preview_glb": "build/all-npc-garments/mira-ashbrook/skirt/skirt/mira-ashbrook-skirt-preview.glb",
