@@ -14,9 +14,9 @@ static func for_appearance(appearance: Dictionary) -> Dictionary:
 	return {
 		"cuirass_bottom": -0.20, "cuirass_top": 0.04 + cuirass_length,
 		"spaulder_length": clampf(float(fit.get("spaulder_length", 0.62)), 0.35, 0.76),
-		"fauld_length": clampf(float(fit.get("fauld_length", 0.46)), 0.30, 0.62),
-		"tasset_start": clampf(float(fit.get("tasset_start", 0.40)), 0.25, 0.70),
-		"tasset_length": clampf(float(fit.get("tasset_length", 0.88)), 0.55, 0.98),
+		"fauld_length": clampf(float(fit.get("fauld_length", 0.54)), 0.38, 0.62),
+		"tasset_start": clampf(float(fit.get("tasset_start", 0.34)), 0.25, 0.70),
+		"tasset_length": clampf(float(fit.get("tasset_length", 0.94)), 0.55, 0.98),
 		"bracer_start": 1.0 - bracer_length, "bracer_end": 0.96,
 		"greave_start": 0.04, "greave_end": greave_length,
 		"boot_shaft_start": clampf(float(fit.get("boot_shaft_start", 0.78)), 0.58, 0.92)
