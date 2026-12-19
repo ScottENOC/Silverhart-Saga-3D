@@ -43,6 +43,8 @@ var _entity_ids_by_chunk: Dictionary = {}
 var _entity_chunks_by_id: Dictionary = {}
 var _active_simulation_chunk_keys: Dictionary = {}
 var _active_simulation_ids: Dictionary = {}
+## Explicit pins are reserved for active quest sequences and scripted encounters.
+var _explicitly_active_character_ids: Dictionary = {}
 var _active_simulation_centre_chunk: Vector2i = Vector2i(999999, 999999)
 var clock: WorldClock = WorldClock.new()
 var weather_state: WorldWeatherState = WorldWeatherState.new()
@@ -348,6 +350,7 @@ func _remove_character_spatial_membership(character_id: String) -> void:
                 _entity_ids_by_chunk[key] = bucket
     _entity_chunks_by_id.erase(character_id)
     _active_simulation_ids.erase(character_id)
+    _explicitly_active_character_ids.erase(character_id)
 
 
 func _refresh_character_spatial_membership(state: CharacterState) -> void:
@@ -360,15 +363,39 @@ func _refresh_character_spatial_membership(state: CharacterState) -> void:
         var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
         bucket[state.id] = true
         _entity_ids_by_chunk[key] = bucket
-        if _active_simulation_chunk_keys.has(key):
-            _active_simulation_ids[state.id] = true
+    _refresh_character_activity(state)
+
+
+func _refresh_character_activity(state: CharacterState) -> void:
+    if state == null:
+        return
+    _active_simulation_ids.erase(state.id)
+    var chunk_keys: Variant = _entity_chunks_by_id.get(state.id, [])
+    if chunk_keys is Array:
+        for key_value in chunk_keys:
+            if _active_simulation_chunk_keys.has(String(key_value)):
+                _active_simulation_ids[state.id] = true
+                break
     # Small standalone simulations and unit-test harnesses may not register a
     # player. In that mode every registered state is an explicit simulation
     # participant; the first player registration switches to spatial culling.
     if get_character(player_character_id) == null:
         _active_simulation_ids[state.id] = true
-    if party_member_ids.has(state.id):
+    if party_member_ids.has(state.id) or _explicitly_active_character_ids.has(state.id):
         _active_simulation_ids[state.id] = true
+
+
+## Pins one registered entity into routine simulation while a quest sequence or
+## encounter explicitly depends on it. This does not load a visual actor.
+func set_character_simulation_active(character_id: String, active: bool) -> bool:
+    if not characters.has(character_id):
+        return false
+    if active:
+        _explicitly_active_character_ids[character_id] = true
+    else:
+        _explicitly_active_character_ids.erase(character_id)
+    _refresh_character_activity(get_character(character_id))
+    return true
 
 
 func _refresh_active_simulation_set() -> void:
@@ -393,6 +420,10 @@ func _refresh_active_simulation_set() -> void:
             for character_id in bucket:
                 _active_simulation_ids[String(character_id)] = true
     for character_id in party_member_ids:
+        if characters.has(character_id):
+            _active_simulation_ids[character_id] = true
+    for character_id_value in _explicitly_active_character_ids.keys():
+        var character_id := String(character_id_value)
         if characters.has(character_id):
             _active_simulation_ids[character_id] = true
 
