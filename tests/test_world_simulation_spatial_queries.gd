@@ -46,6 +46,13 @@ func _test_active_simulation_set_is_chunk_bounded() -> void:
 	assert(not simulation._active_simulation_ids.has("remote"), "Remote entities must remain registered but inactive.")
 	assert(simulation._entity_ids_by_chunk.has("10,10"), "Remote entity must remain discoverable in its spatial bucket.")
 
+	# Clock ticks update nearby entities without iterating the remote population.
+	nearby.time_points = 0.0
+	remote.time_points = 0.0
+	simulation.advance_world_seconds(WorldClock.SIMULATION_STEP_SECONDS)
+	assert(nearby.time_points > 0.0, "Nearby entities must continue to receive routine time-point updates.")
+	assert(is_zero_approx(remote.time_points), "Remote entities must not receive routine time-point updates.")
+
 	# Moving an entity updates only its own bucket membership and active status.
 	remote.axial = Vector2i(24, 0)
 	simulation._refresh_character_spatial_membership(remote)
