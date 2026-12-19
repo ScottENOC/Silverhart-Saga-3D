@@ -10,6 +10,10 @@ class FakeCreatureActor:
 
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.world_cell_loader.terrain_data = TERRAIN_DATA.new()
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
