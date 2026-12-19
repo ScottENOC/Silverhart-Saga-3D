@@ -38,11 +38,15 @@ static func _build_component(body: AraRuntimeBody, definition: Dictionary, param
 		return _component_covers(component_id, info, params)
 	var offset_spec: Variant = float(definition.offset)
 	if component_id == "fauld":
+		# Short hip skirt, flaring toward its lower hem.
 		offset_spec = func(info: Dictionary, _point: Vector3) -> float:
-			return 0.052 + clampf(float(info.get("t", 0.0)), 0.0, 0.5) * 0.055
+			var t := clampf(float(info.get("t", 0.0)), 0.0, 0.55)
+			return 0.075 + t * 0.24
 	elif component_id == "tassets":
+		# Four separated front/rear panels leave the side seams open.
 		offset_spec = func(info: Dictionary, _point: Vector3) -> float:
-			return 0.058 + clampf(float(info.get("t", 0.0)), 0.0, 1.0) * 0.025
+			var t := clampf(float(info.get("t", 0.0)), 0.0, 1.0)
+			return 0.085 + t * 0.34
 	var result := AraRuntimeShellGeometry.build_shell(body, {
 		"covers": covers,
 		"offset": offset_spec,
@@ -81,7 +85,10 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 		"fauld":
 			return region == AraRuntimeBody.REGION_UPPERLEG and t >= 0.0 and t <= float(params.fauld_length)
 		"tassets":
-			return region == AraRuntimeBody.REGION_UPPERLEG and t >= float(params.tasset_start) and t <= float(params.tasset_length)
+			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
+			var front_panel := theta <= 0.82
+			var rear_panel := theta >= 2.30
+			return region == AraRuntimeBody.REGION_UPPERLEG and (front_panel or rear_panel) and t >= float(params.tasset_start) and t <= float(params.tasset_length)
 		"spaulders":
 			return region == AraRuntimeBody.REGION_UPPERARM and t >= 0.0 and t <= float(params.spaulder_length)
 		"bracers":
