@@ -61,5 +61,5 @@ tables for stance and swing shapes, and `MAX_WRIST_BEND_DEG` in `duel_body.gd`.
 ## Not done yet
 
 - Protector Parry and Shield Other (a third fighter): the presenter skips these.
-- Feints, mounted fighters, creatures, weapons other than the sword.
+- Feints, mounted fighters, creatures, weapons other than the sword and the bow (see `BOW_EXCHANGE.md`).
 - `state.facing_direction` is not updated by the animation. The visual facing is the truth for now.

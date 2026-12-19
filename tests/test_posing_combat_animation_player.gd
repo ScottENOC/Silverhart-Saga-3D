@@ -6,6 +6,7 @@ const Hex := preload("res://scripts/core/hex_grid.gd")
 
 var failures := 0
 var fake_simulation: RefCounted
+var bow_simulation: RefCounted
 
 
 func _initialize() -> void:
@@ -13,6 +14,10 @@ func _initialize() -> void:
 	script.source_code = "extends RefCounted\nvar is_in_combat := true\nfunc get_character(_id):\n\treturn null\n"
 	script.reload()
 	fake_simulation = script.new()
+	var bow_script := GDScript.new()
+	bow_script.source_code = "extends RefCounted\nvar is_in_combat := true\nvar shield := 0\nclass Fighter:\n\tvar equipment := {}\n\tvar shield_reduction := 0\n\tfunc can_act() -> bool:\n\t\treturn true\nfunc get_character(id):\n\tvar f := Fighter.new()\n\tif id == \"att\":\n\t\tf.equipment = {\"weapon\": \"bow\"}\n\telse:\n\t\tf.shield_reduction = shield\n\treturn f\n"
+	bow_script.reload()
+	bow_simulation = bow_script.new()
 	_run.call_deferred()
 
 
@@ -39,7 +44,8 @@ func _yaw(node: Node3D) -> float:
 	return atan2(-f.x, -f.z)
 
 
-func _play(result: Dictionary, a_yaw: float, d_yaw: float) -> Dictionary:
+func _play(result: Dictionary, a_yaw: float, d_yaw: float, sim: RefCounted = null) -> Dictionary:
+	var simulation: RefCounted = sim if sim != null else fake_simulation
 	var centres := [Vector3.ZERO, Hex.axial_to_world(Vector2i(1, 0))]
 	var attacker := _make("att", "male", centres[0], a_yaw)
 	var defender := _make("def", "female", centres[1], d_yaw)
@@ -50,7 +56,7 @@ func _play(result: Dictionary, a_yaw: float, d_yaw: float) -> Dictionary:
 	await process_frame
 	var contacts := []
 	presenter.contact.connect(func(e: Dictionary) -> void: contacts.append(e))
-	var length: float = presenter.present(result, {"att": attacker, "def": defender}, fake_simulation)
+	var length: float = presenter.present(result, {"att": attacker, "def": defender}, simulation)
 	_check(length > 1.5, "presenter reported a duration")
 	_check(presenter.is_busy(), "busy while playing")
 	var guard := 0
@@ -60,7 +66,7 @@ func _play(result: Dictionary, a_yaw: float, d_yaw: float) -> Dictionary:
 	_check(not presenter.is_busy(), "finished")
 	_check(attacker.choreography_motion_owner() == &"" and defender.choreography_motion_owner() == &"", "root leases released")
 	_check(attacker.global_transform.origin.distance_to(centres[0]) < 0.002, "attacker back at hex centre")
-	fake_simulation.is_in_combat = true
+	simulation.is_in_combat = true
 	_check(defender.global_transform.origin.distance_to(centres[1]) < 0.002, "defender back at hex centre")
 	var to_defender := atan2(-(centres[1].x - centres[0].x), -(centres[1].z - centres[0].z))
 	_check(absf(wrapf(_yaw(attacker) - to_defender, -PI, PI)) < 0.01, "attacker faces defender")
@@ -70,7 +76,7 @@ func _play(result: Dictionary, a_yaw: float, d_yaw: float) -> Dictionary:
 	await process_frame
 	await process_frame
 	_check(presenter.player.has_holds(), "the other fighter is still held after one moves")
-	fake_simulation.is_in_combat = false
+	simulation.is_in_combat = false
 	await process_frame
 	await process_frame
 	_check(not presenter.player.has_holds(), "stances release when combat ends")
@@ -91,6 +97,20 @@ func _run() -> void:
 	_check(absf(wrapf(parry.defender_yaw - parry.to_attacker, -PI, PI)) < 0.01, "a defender who parries ends facing the attacker")
 	var miss := await _play({"action_type": "attack", "actor_id": "att", "target_id": "def", "hit": false}, 1.0, 2.0)
 	_check(miss.contacts[0].outcome in ["miss", "dodge"], "no-shield miss is a miss or dodge")
+	# Bow shots: the same entry point picks the bow exchange when the attacker carries a bow.
+	var arrow_hit := await _play({"action_type": "attack", "actor_id": "att", "target_id": "def", "hit": true, "damage": 3}, 1.0, 2.0, bow_simulation)
+	_check(arrow_hit.contacts.size() == 1 and arrow_hit.contacts[0].outcome == "hit", "bow hit plays one contact")
+	_check(absf(wrapf(arrow_hit.defender_yaw - 2.0, -PI, PI)) < 0.01, "a defender who is only shot keeps their facing")
+	var arrow_miss := await _play({"action_type": "attack", "actor_id": "att", "target_id": "def", "hit": false}, 1.0, 2.0, bow_simulation)
+	_check(arrow_miss.contacts[0].outcome == "miss", "unshielded bow miss is a miss")
+	bow_simulation.shield = 3
+	var arrow_block := {"contacts": []}
+	for tries in 6:
+		arrow_block = await _play({"action_type": "attack", "actor_id": "att", "target_id": "def", "hit": false}, 1.0, 2.0, bow_simulation)
+		if arrow_block.contacts[0].outcome == "block":
+			break
+	_check(arrow_block.contacts[0].outcome == "block", "a shielded defender can block an arrow")
+	_check(absf(wrapf(arrow_block.defender_yaw - arrow_block.to_attacker, -PI, PI)) < 0.01, "a defender who blocks an arrow ends facing the archer")
 	var protector_result := {"action_type": "attack", "actor_id": "att", "target_id": "def", "reactor_id": "ally", "parried": true}
 	var presenter := Presenter.new()
 	root.add_child(presenter)

@@ -44,6 +44,15 @@
     "club.glb": {
       "size_bytes": 5376,
       "sha256": "0897c6b1bae4aca6c6f78a728e01c071d1156dbbb8a24cca99cc8e2554a4ca59"
+    },
+    "silverhart_bow.glb": {
+      "size_bytes": 60320,
+      "sha256": "4e8b745060217b9b375822007285cb64bb5993f33a0b1ef1022e5b4d86305eb5"
+    },
+    "silverhart_arrow.glb": {
+      "size_bytes": 12140,
+      "sha256": "8f4393f13f04481db8340329389afa740be193b49b7dbba7d414de329f0f67f1"
     }
-  }
+  },
+  "silverhart_bow_builder": "tools/ara/build_bow_props.py"
 }

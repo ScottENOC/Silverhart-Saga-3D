@@ -80,6 +80,12 @@ func setup(actor_root: Node3D, p_skeleton: Skeleton3D) -> bool:
 	return true
 
 
+## World position of the left fist centre (where a bowstring passes through the curled fingers),
+## from the skeleton's current pose.
+func left_fist_world() -> Vector3:
+	return skeleton.global_transform * (skeleton.get_bone_global_pose(id["LeftHand"]) * _grip_l)
+
+
 func save_pose() -> Array:
 	var out := []
 	for i in skeleton.get_bone_count():
@@ -166,10 +172,17 @@ func solve(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
 		foot_error = maxf(foot_error, skeleton.get_bone_global_pose(foot).origin.distance_to(feet[side_name]) * scale)
 
 	var out := {"drop": drop * scale, "foot_error": foot_error}
+	# Elbow directions: a frame may ask for its own (archery raises the drawing elbow).
+	var pole_r := up * -1.0 + right * 0.7 - fwd * 0.3
+	var pole_l := up * -1.0 - right * 0.5 + fwd * 0.1
+	if frame.has("pole_r"):
+		pole_r = (turn * (frame["pole_r"] as Vector3)).normalized()
+	if frame.has("pole_l"):
+		pole_l = (turn * (frame["pole_l"] as Vector3)).normalized()
 	var sword := _solve_arm("Right", to_s * (frame["grip"] as Vector3), (turn * (frame["blade"] as Vector3)).normalized(),
-		_grip_r, _blade_r, _finger_r, up * -1.0 + right * 0.7 - fwd * 0.3)
+		_grip_r, _blade_r, _finger_r, pole_r)
 	var off := _solve_arm("Left", to_s * (frame["fist"] as Vector3), (turn * (frame["normal"] as Vector3)).normalized(),
-		_grip_l, _dorsal_l, _finger_l, up * -1.0 - right * 0.5 + fwd * 0.1, true)
+		_grip_l, _dorsal_l, _finger_l, pole_l, true)
 
 	# Gaze: split between neck and head, within a comfortable range.
 	var to_look: Vector3 = (frame["look"] as Vector3) - actor_xform.origin
