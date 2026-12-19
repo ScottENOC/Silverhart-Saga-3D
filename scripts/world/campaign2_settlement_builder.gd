@@ -296,6 +296,8 @@ func _add_creatures_in_chunk(
 					push_warning("Could not register settlement animal %s: %s" % [creature_id, registration])
 					actor.free()
 					continue
+		actor.set_meta("campaign2_entity_id", state.id)
+		actor.set_meta("campaign2_streamed_entity", true)
 		actor.add_to_group("creature_actors")
 		parent.add_child(actor)
 
@@ -348,6 +350,7 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 		return
 	actor.set_meta("campaign2_npc_id", character_id)
 	actor.set_meta("campaign2_streamed_npc", true)
+	actor.set_meta("campaign2_streamed_entity", true)
 	actor.set_meta("dialogue_id", str(character.get("dialogue_id", "")))
 	actor.set_meta("faction_id", str(character.get("faction_id", "")))
 	actor.set_meta("side", str(character.get("side", "neutral")))
