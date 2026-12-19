@@ -107,9 +107,9 @@ const g: GCtx = {
 };
 const topStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, debugColors };
 const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut, debugColors, noGusset, rise, frontCoverage, backCoverage, legCut, fabricTension };
-const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
+const bottomDef = SWIMWEAR.find(x => x.id === "briefs");
 const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
-if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
+if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or briefs");
 let parts: any[];
 try {
   parts = garmentKind === "skirt"
@@ -123,10 +123,10 @@ try {
     : onlyTop
       ? topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" }))
       : onlyBottom
-        ? bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" }))
+        ? bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "briefs" }))
         : [
           ...topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" })),
-          ...bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" })),
+          ...bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "briefs" })),
         ];
 } catch (error) {
   // Preserve the exact fitting diagnostics even when a garment fails before OBJ export.
@@ -195,7 +195,7 @@ const report = {
   schema: 2,
   generator: "Silverhart vendored Ara garment builder",
   characterKey,
-  outputKind: garmentKind === "skirt" ? "silverhart_skirt" : onlyTop ? "bikini_top_only" : onlyBottom ? (bottomCut === "brief" ? "traditional_briefs_only" : "bikini_bottom_only") : "bikini_set",
+  outputKind: garmentKind === "skirt" ? "silverhart_skirt" : onlyTop ? "bikini_top_only" : onlyBottom ? (bottomCut === "brief" ? "traditional_briefs_only" : "briefs_only") : "bikini_set",
   skirtLengthCm: garmentKind === "skirt" ? skirtLengthCm : null,
   sourceCommit: "b60b5bece6d383d2cbb7067fd50e7c8e68b5a395",
   characterName,
@@ -234,14 +234,14 @@ if (garmentKind === "skirt") {
       throw new Error("Bikini-top-only output must contain one fitted cup panel and at least two separate string/edge components; got " + JSON.stringify(topParts));
   }
   if (onlyBottom) {
-    const bottomParts = partReport.filter(x => x.garment === "bikini_bottom");
+    const bottomParts = partReport.filter(x => x.garment === "briefs");
     const panelMaterials = new Set(["Bikini bottom", "Bikini gusset", "Sheer lace voile", "Fine embroidered lace threads", "Coarse open fishnet"]);
     const panelParts = bottomParts.filter(x => panelMaterials.has(x.material));
-    const unexpectedParts = partReport.filter(x => x.garment !== "bikini_bottom");
+    const unexpectedParts = partReport.filter(x => x.garment !== "briefs");
     if (!bottomParts.length || unexpectedParts.length || !panelParts.length)
-      throw new Error("Bikini-bottom-only output must contain fitted bottom-panel material and only bikini-bottom components; got " + JSON.stringify(partReport));
+      throw new Error("Bikini-bottom-only output must contain fitted bottom-panel material and only briefs components; got " + JSON.stringify(partReport));
   }
-  if (!onlyTop && !onlyBottom && (!partReport.some(x => x.garment === "bikini_bottom") || !partReport.some(x => x.garment === "bikini_top")))
+  if (!onlyTop && !onlyBottom && (!partReport.some(x => x.garment === "briefs") || !partReport.some(x => x.garment === "bikini_top")))
     throw new Error("Generated bikini set did not contain both top and bottom garments");
 }
 writeFileSync(join(outDir, "generation-report.json"), JSON.stringify(report, null, 2) + "\n");
