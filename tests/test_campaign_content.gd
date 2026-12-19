@@ -409,6 +409,11 @@ func _test_farmstead_dire_wolf_encounter() -> void:
 	simulation.register_character(wren)
 	simulation.register_character(civilian)
 	simulation.register_character(unrelated_enemy)
+	for q in range(-3, 4):
+		for r in range(-3, 4):
+			var cell := Vector2i(5, 5) + Vector2i(q, r)
+			if HexGrid.distance(Vector2i(5, 5), cell) <= 3:
+				simulation.map_data.add_cell(cell, 0.0, true, "grass")
 	var wolf_result := FarmsteadDireWolfEncounter.create_dire_wolf(simulation, Vector2i(5, 5))
 	_check(bool(wolf_result.get("ok", false)), "The dire wolf should be registered")
 	var party_ids: Array[String] = ["player", "companion_wren_talbot"]
