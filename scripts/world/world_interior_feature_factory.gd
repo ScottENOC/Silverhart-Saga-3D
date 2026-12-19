@@ -14,6 +14,7 @@ static func present(parent: Node3D, definition: Dictionary, materials: Dictionar
 	if feature_id.is_empty() or not features is Array or features.is_empty():
 		return null
 	var validated: Array[Dictionary] = []
+	var scene_resources: Dictionary = {}
 	for item in features:
 		if not item is Dictionary:
 			return null
@@ -35,6 +36,16 @@ static func present(parent: Node3D, definition: Dictionary, materials: Dictionar
 			var position: Variant = item.get("position")
 			if not position is Vector3 or String(item.get("text", "")).is_empty():
 				return null
+		elif kind == "scene":
+			var scene_path := String(item.get("scene_path", "")).strip_edges()
+			if not scene_path.begins_with("res://") or not ResourceLoader.exists(scene_path):
+				return null
+			if not item.get("position") is Vector3:
+				return null
+			var packed_scene := ResourceLoader.load(scene_path) as PackedScene
+			if packed_scene == null:
+				return null
+			scene_resources[scene_path] = packed_scene
 		elif kind == "bed":
 			if not item.get("position") is Vector3:
 				return null
@@ -66,6 +77,16 @@ static func present(parent: Node3D, definition: Dictionary, materials: Dictionar
 			root.add_child(label)
 		elif kind == "bed":
 			_present_bed(root, item, materials)
+		elif kind == "scene":
+			var scene_path := String(item["scene_path"])
+			var packed_scene: PackedScene = scene_resources[scene_path]
+			var instance := packed_scene.instantiate() as Node3D
+			if instance == null:
+				return null
+			instance.name = String(item["name"])
+			instance.position = item["position"]
+			instance.rotation_degrees = item.get("rotation_degrees", Vector3.ZERO)
+			root.add_child(instance)
 		else:
 			var instance := MeshInstance3D.new()
 			instance.name = String(item["name"])
