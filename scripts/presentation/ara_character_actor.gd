@@ -31,7 +31,7 @@ var body_shape_signature: String = ""
 var _last_equipped_item_data: Dictionary = {}
 var helmet_hides_hair: bool = false
 var helmet_visible: bool = true
-const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
+const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -863,6 +863,8 @@ func transfer_equipment_visual(
 
 func _garment_asset_id(value: String) -> String:
 	var normalized := value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	if normalized == "bikini_bottom":
+		return "briefs"
 	if normalized in ["halter_bra_lace", "halter_bra_fishnet"]:
 		return "bra"
 	return normalized
