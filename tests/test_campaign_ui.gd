@@ -267,7 +267,7 @@ func _test_campaign_conversation_controller() -> void:
 					{"id": "leave", "label": "End conversation.", "ends_conversation": true}
 				]
 			}
-			controller.update_prompt(continuation_prompt)
+			controller.update_prompt(continuation_prompt[0])
 	controller.conversation_finished.connect(func(id: String, reason: String) -> void:
 		finished.append({"conversation_id": id, "reason": reason})
 	)
