@@ -205,7 +205,7 @@ static func build_civilian(character: CharacterState, race: String = "human") ->
 	character.character_class = ""
 	character.class_level_sequence.clear()
 	character.class_levels.clear()
-	character.level = 1
+	character.level = 0
 	character.attributes = _build_empty_attributes()
 	character.skill_progression_initialized = false
 	character.skill_budget_by_pool.clear()
