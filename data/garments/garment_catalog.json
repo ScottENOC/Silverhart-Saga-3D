@@ -736,20 +736,21 @@
       "layer_order": 10
     },
     {
-      "id": "bikini_bottom",
-      "name": "Bikini bottom",
-      "item_id": "bikini_bottom",
-      "garment_type": "bikini_bottom",
+      "id": "briefs",
+      "name": "Briefs",
+      "item_id": "briefs",
+      "garment_type": "briefs",
       "slot": "underBottom",
       "wear_category": "unisex",
-      "garment_visual": "bikini_bottom",
-      "assets": {
-        "female": "female_bikini_bottom.glb"
-      },
+      "garment_visual": "briefs",
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 100,
       "regions": [
-        "body"
+        "front",
+        "back",
+        "gusset",
+        "waistband"
       ],
       "material_selection": "npc_weighted",
       "coverage_regions": [
