@@ -63,7 +63,7 @@ if ((onlyBottom || onlyTop) && garmentKind !== "bikini") throw new Error("--only
 if (onlyBottom && onlyTop) throw new Error("--only-top and --only-bottom cannot be combined");
 if (openwork && !["lace", "fishnet"].includes(openwork)) throw new Error("Unsupported openwork type: " + openwork);
 if (gussetPattern && !PATTERNS.includes(gussetPattern)) throw new Error("Unsupported gusset material: " + gussetPattern);
-if (bottomCut && !["brief", "string"].includes(bottomCut)) throw new Error("Unsupported bikini bottom cut: " + bottomCut);
+if (bottomCut && !["brief", "string"].includes(bottomCut)) throw new Error("Unsupported briefs cut: " + bottomCut);
 for (const [name, value] of [["rise", rise], ["front-coverage", frontCoverage], ["back-coverage", backCoverage], ["leg-cut", legCut], ["fabric-tension", fabricTension]] as const) {
   if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 1)) throw new Error("--" + name + " must be between 0 and 1");
 }
