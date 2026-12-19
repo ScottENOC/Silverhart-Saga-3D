@@ -65,7 +65,7 @@ func _run() -> void:
 		sample.progression_mode = "npc"
 		simulation.register_character(sample)
 		var sample_style := String(sample.equipped_item_data.get("pants", {}).get("garment_style_id", ""))
-		if sample_style in ["trousers", "trousers"]:
+		if sample_style in ["trousers"]:
 			sampled_trousers += 1
 		elif sample_style == "shorts":
 			sampled_shorts += 1
