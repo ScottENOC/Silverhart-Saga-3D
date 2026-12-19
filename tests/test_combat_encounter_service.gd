@@ -435,10 +435,3 @@ func _test_farmstead_bear_spawn_relocates_when_preferred_hex_is_occupied() -> vo
 	_check(bear != null and bear.axial == created.get("spawn_hex"), "The bear state should use the resolved shared spawn hex.")
 	simulation.free()
 
-
-func _add_farm_wolf_spawn_cells(simulation: WorldSimulation, centre: Vector2i) -> void:
-	for q in range(-3, 4):
-		for r in range(-3, 4):
-			var cell := centre + Vector2i(q, r)
-			if HexGrid.distance(centre, cell) <= 3 and not simulation.map_data.has_cell(cell):
-				simulation.map_data.add_cell(cell, 0.0, true, "grass")
