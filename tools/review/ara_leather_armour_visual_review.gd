@@ -53,6 +53,17 @@ func _run() -> void:
 				"armour": {"id": "light_armor", "garment_visual": "leather_armor"}
 			}
 		actor.apply_equipment_visuals(equipped)
+		if bool(wearer.get("starting_outfit", false)):
+			for required_garment in ["briefs", "bra", "fatigue_pants", "fatigue_shirt", "leather_armor"]:
+				var required_meshes: Array = actor.garment_attachments.get(required_garment, [])
+				if required_meshes.is_empty():
+					_fail("Wren is missing her required starting garment %s after production equipment application." % required_garment)
+					return
+				for garment_mesh_value in required_meshes:
+					var garment_mesh := garment_mesh_value as MeshInstance3D
+					if garment_mesh == null or not garment_mesh.visible:
+						_fail("Wren starting garment %s was generated but is not visible." % required_garment)
+						return
 		var meshes: Array = actor.garment_attachments.get("leather_armor", [])
 		if meshes.is_empty():
 			_fail("%s did not receive generated Leather armour. Check the runtime generator diagnostics." % String(wearer.name))
