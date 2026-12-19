@@ -292,7 +292,6 @@ func register_character(state: CharacterState) -> void:
         state.time_points = ActionEconomy.COMBAT_TURN_READY_TP
     characters[state.id] = state
     _claim_character_occupancy(state, state.axial)
-    _refresh_character_spatial_membership(state)
     if state.id == player_character_id or state.side == "player":
         if not party_member_ids.has(state.id):
             party_member_ids.append(state.id)
