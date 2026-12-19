@@ -2888,6 +2888,7 @@ func load_dict(data: Dictionary) -> void:
     characters.clear()
     occupied_hexes.clear()
     party_member_ids.clear()
+    _explicitly_active_character_ids.clear()
     player_character_id = String(data.get("player_character_id", "player"))
     camp_shared_axe_provisioned = bool(data.get("camp_shared_axe_provisioned", false))
     clock.load_dict(data.get("world_clock", {}))
