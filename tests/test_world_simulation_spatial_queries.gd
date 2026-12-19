@@ -53,6 +53,13 @@ func _test_active_simulation_set_is_chunk_bounded() -> void:
 	assert(nearby.time_points > 0.0, "Nearby entities must continue to receive routine time-point updates.")
 	assert(is_zero_approx(remote.time_points), "Remote entities must not receive routine time-point updates.")
 
+	# Quest sequences can explicitly keep a remote participant active without
+	# changing the spatial radius or waking the rest of the world.
+	assert(simulation.set_character_simulation_active("remote", true), "Registered remote entities can be pinned for active quest work.")
+	assert(simulation._active_simulation_ids.has("remote"), "An explicitly active quest participant must join the active set.")
+	assert(simulation.set_character_simulation_active("remote", false), "Quest activity pins can be released.")
+	assert(not simulation._active_simulation_ids.has("remote"), "Releasing a remote quest pin must restore spatial culling.")
+
 	# Moving an entity updates only its own bucket membership and active status.
 	remote.axial = Vector2i(24, 0)
 	simulation._refresh_character_spatial_membership(remote)
