@@ -11,7 +11,8 @@ static var _definitions_cache: Dictionary = {}
 static var _icon_atlas: Texture2D
 
 const LEGACY_ITEM_ALIASES := {
-	"reinforced_leather_armor": "light_armor"
+	"reinforced_leather_armor": "light_armor",
+	"bikini_bottom": "briefs"
 }
 
 
