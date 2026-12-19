@@ -1,12 +1,12 @@
 {
   "character": "companion-wren-talbot",
   "garments": {
-    "bikini_bottom": {
+    "briefs": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
       "cache_key": "d57f555d814ed34636a6e1a43ca26eef147d4fdf1bfcff5d61e27ea724dc139d",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "8c6739079a53f59cec6bb6a53877c34ebed1618018c77a0f766c6dcdee444b95",
-      "review_dir": "build/all-npc-garments/companion-wren-talbot/bikini_bottom/review",
+      "review_dir": "build/all-npc-garments/companion-wren-talbot/briefs/review",
       "settings": {
         "fabric_tension": 0.6,
         "fit_sliders": {
