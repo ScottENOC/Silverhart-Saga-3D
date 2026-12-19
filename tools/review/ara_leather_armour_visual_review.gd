@@ -48,13 +48,13 @@ func _run() -> void:
 			equipped = {
 				"underBottom": {"id": "bikini_bottom", "garment_visual": "bikini_bottom"},
 				"underTop": {"id": "bra", "garment_visual": "bra", "garment_style_id": "standard_bra"},
-				"pants": {"id": "fatigue_pants", "garment_visual": "fatigue_pants"},
+				"pants": {"id": "trousers", "garment_visual": "trousers"},
 				"shirt": {"id": "fatigue_shirt", "garment_visual": "fatigue_shirt"},
 				"armour": {"id": "light_armor", "garment_visual": "leather_armor"}
 			}
 		actor.apply_equipment_visuals(equipped)
 		if bool(wearer.get("starting_outfit", false)):
-			for required_garment in ["bikini_bottom", "bra", "fatigue_pants", "fatigue_shirt", "leather_armor"]:
+			for required_garment in ["bikini_bottom", "bra", "trousers", "fatigue_shirt", "leather_armor"]:
 				var required_meshes: Array = actor.garment_attachments.get(required_garment, [])
 				if required_meshes.is_empty():
 					_fail("Wren is missing her required starting garment %s after production equipment application." % required_garment)
@@ -96,7 +96,7 @@ func _run() -> void:
 			"regions": regions,
 			"vertex_count": vertices,
 			"ordinary_clothing_equipped": bool(wearer.get("starting_outfit", false)),
-			"equipped_item_ids": ["bikini_bottom", "bra", "fatigue_pants", "fatigue_shirt", "light_armor"] if bool(wearer.get("starting_outfit", false)) else ["light_armor"],
+			"equipped_item_ids": ["bikini_bottom", "bra", "trousers", "fatigue_shirt", "light_armor"] if bool(wearer.get("starting_outfit", false)) else ["light_armor"],
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
@@ -122,7 +122,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "passed"
-	report["note"] = "Production Leather armour rendered on both canonical Ara body GLBs and Wren's companion GLB. Wren is equipped through AraCharacterActor with the character-specific prebaked bikini_bottom, standard bra, fatigue trousers, fatigue shirt and light_armor; all garments use the production layer order and fitting path."
+	report["note"] = "Production Leather armour rendered on both canonical Ara body GLBs and Wren's companion GLB. Wren is equipped through AraCharacterActor with the character-specific prebaked bikini_bottom, standard bra, trousers, fatigue shirt and light_armor; all garments use the production layer order and fitting path."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
