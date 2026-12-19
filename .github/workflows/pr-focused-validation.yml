@@ -416,7 +416,7 @@ jobs:
 
   npc-monster-progression-regression:
     name: Monster-backed NPC progression
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -438,7 +438,7 @@ jobs:
 
   character-progression-regression:
     name: Shared character progression and health
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -462,7 +462,7 @@ jobs:
 
   hollowmere-progression-regression:
     name: Hollowmere combatant progression
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
