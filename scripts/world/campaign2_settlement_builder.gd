@@ -267,15 +267,16 @@ func _add_creatures_in_chunk(
 		var scene_tree := parent.get_tree()
 		if scene_tree != null:
 			for existing_actor in scene_tree.get_nodes_in_group("creature_actors"):
-				var existing_state: Variant = existing_actor.get("simulation_state")
-				if not existing_state is CharacterState or (existing_state as CharacterState).id != animal_id:
+				var existing_creature := existing_actor as CreatureActor
+				if existing_creature == null or existing_creature.simulation_state == null or existing_creature.simulation_state.id != animal_id:
 					continue
-				if bool(existing_actor.get_meta("campaign2_streamed_entity", false)):
-					if existing_actor.get_parent() != parent:
-						existing_actor.reparent(parent)
-					existing_actor.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
-					existing_actor.set("axial_hex", actor_hex)
-					existing_actor.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0) if state != null else existing_actor.rotation.y
+				if bool(existing_creature.get_meta("campaign2_streamed_entity", false)):
+					if existing_creature.get_parent() != parent:
+						existing_creature.reparent(parent)
+					existing_creature.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
+					existing_creature.axial_hex = actor_hex
+					if state != null:
+						existing_creature.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0)
 				return
 		var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 		actor.name = creature_id
