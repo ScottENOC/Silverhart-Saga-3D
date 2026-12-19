@@ -4,13 +4,18 @@ extends RefCounted
 const DIRE_WOLF_ID := "old_mac_grain_dire_wolf"
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
+const SPAWN_PLACEMENT = preload("res://scripts/simulation/hex_spawn_placement_service.gd")
 
 static func create_dire_wolf(simulation: WorldSimulation, hex: Vector2i) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "reason": "missing_simulation"}
 	if simulation.get_character(DIRE_WOLF_ID) != null:
 		return {"ok": false, "reason": "dire_wolf_already_exists"}
-	var wolf := CharacterState.new(DIRE_WOLF_ID, "Dire wolf", hex)
+	var placement: Dictionary = SPAWN_PLACEMENT.find_nearest_valid_hex(simulation, hex)
+	if not bool(placement.get("ok", false)):
+		return {"ok": false, "reason": String(placement.get("reason", "no_valid_spawn_hex")), "preferred_hex": hex}
+	var spawn_hex: Vector2i = placement["hex"]
+	var wolf := CharacterState.new(DIRE_WOLF_ID, "Dire wolf", spawn_hex)
 	wolf.race = "wolf"
 	wolf.character_class = "beast"
 	# register_character applies Health ranks: 120 base + 3 ranks = 150 HP.
@@ -26,7 +31,7 @@ static func create_dire_wolf(simulation: WorldSimulation, hex: Vector2i) -> Dict
 	wolf.combat_dormant = true
 	wolf.time_points = 100.0
 	simulation.register_character(wolf)
-	return {"ok": simulation.get_character(DIRE_WOLF_ID) != null, "character_id": DIRE_WOLF_ID}
+	return {"ok": simulation.get_character(DIRE_WOLF_ID) != null, "character_id": DIRE_WOLF_ID, "spawn_hex": spawn_hex}
 
 static func start(simulation: WorldSimulation, party_ids: Array[String]) -> Dictionary:
 	if simulation == null: return {"ok": false, "reason": "missing_simulation"}
