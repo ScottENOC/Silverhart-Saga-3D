@@ -250,7 +250,7 @@ func advance_real_time(real_delta: float) -> int:
             return 0
         if turn_scheduler.has_active_turn():
             return 0
-        if turn_scheduler.select_next_ready(characters) != null:
+        if turn_scheduler.select_next_ready(_active_character_states()) != null:
             clock.accumulator = 0.0
             return 0
     if camp_simulation.phase in ["evening", "morning"]:
@@ -264,7 +264,7 @@ func advance_world_seconds(delta_seconds: float) -> int:
             return 0
         if turn_scheduler.has_active_turn():
             return 0
-        if turn_scheduler.select_next_ready(characters) != null:
+        if turn_scheduler.select_next_ready(_active_character_states()) != null:
             clock.accumulator = 0.0
             return 0
     if camp_simulation.phase in ["evening", "morning"] and delta_seconds > 0.0:
@@ -388,6 +388,16 @@ func _refresh_active_simulation_set() -> void:
     for character_id in party_member_ids:
         if characters.has(character_id):
             _active_simulation_ids[character_id] = true
+
+
+func _active_character_states() -> Dictionary:
+    var result: Dictionary = {}
+    for character_id_value in _active_simulation_ids.keys():
+        var character_id := String(character_id_value)
+        var state := get_character(character_id)
+        if state != null:
+            result[character_id] = state
+    return result
 
 
 func _rebuild_entity_spatial_index() -> void:
@@ -1048,8 +1058,9 @@ func grant_character_level(character_id: String, class_id: String, grant_id: Str
 func start_combat() -> void:
     if is_in_combat:
         return
+    _refresh_active_simulation_set()
     is_in_combat = true
-    for value in characters.values():
+    for value in _active_character_states().values():
         var state := value as CharacterState
         if state != null and state.alive:
             state.time_points += 5.0 * float(maxi(0, int(state.skills.get("initiativeBonus", 0))))
