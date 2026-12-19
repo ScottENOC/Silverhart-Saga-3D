@@ -49,8 +49,10 @@ func _synthetic_body() -> AraRuntimeBody:
 	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08}, 2.0)
 	_append_grid(body, BODY.REGION_HIPS, {"tt": -0.12}, 3.0)
 	_append_grid(body, BODY.REGION_UPPERARM, {"t": 0.1}, 4.0)
-	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2}, 4.5)
-	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.6}, 4.6)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": 0.0}, 4.5)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.6, "theta": 0.0}, 4.6)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.6, "theta": PI}, 4.7)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.6, "theta": 1.5}, 4.8)
 	_append_grid(body, BODY.REGION_LOWERARM, {"t": 0.5}, 5.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.5}, 6.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.9}, 7.0)
@@ -72,10 +74,16 @@ func _run() -> void:
 	for required_region in ["cuirass", "shoulder_straps", "fauld", "tassets", "spaulders", "bracers", "greaves", "boots"]:
 		if not _check(armour_regions.has(required_region), "unified armour is missing visual component: " + required_region):
 			return
-	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "tasset_length": 0.9, "spaulder_length": 0.7}})
-	if not _check(float(changed.bracer_start) < 0.2 and float(changed.tasset_length) > 0.85 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect component coverage"):
+	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "tasset_length": 0.7, "spaulder_length": 0.7}})
+	if not _check(float(changed.bracer_start) < 0.2 and float(changed.tasset_length) > 0.65 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect component coverage"):
 		return
 	var skirt_params := PARAMS.for_appearance({})
+	if not _check(float(skirt_params.fauld_length) < 0.25, "fauld must remain a short hip band rather than covering the upper legs like shorts"):
+		return
+	if not _check(ARMOUR._component_covers("fauld", {"region": BODY.REGION_UPPERLEG, "t": 0.18}, skirt_params), "fauld must cover the short hip band"):
+		return
+	if not _check(not ARMOUR._component_covers("fauld", {"region": BODY.REGION_UPPERLEG, "t": 0.35}, skirt_params), "fauld must not extend down the thighs like shorts"):
+		return
 	if not _check(ARMOUR._component_covers("tassets", {"region": BODY.REGION_UPPERLEG, "t": 0.6, "theta": 0.0}, skirt_params), "front tasset panels must cover the upper thigh"):
 		return
 	if not _check(ARMOUR._component_covers("tassets", {"region": BODY.REGION_UPPERLEG, "t": 0.6, "theta": PI}, skirt_params), "rear tasset panels must cover the upper thigh"):
