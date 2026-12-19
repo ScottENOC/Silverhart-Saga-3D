@@ -482,10 +482,7 @@
       "slot": "underBottom",
       "wear_category": "female",
       "garment_visual": "briefs",
-      "assets": {
-        "female": "female_briefs.glb",
-        "male": "male_briefs.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 100,
       "regions": [
@@ -508,9 +505,7 @@
       "slot": "underTop",
       "wear_category": "female",
       "garment_visual": "bra",
-      "assets": {
-        "female": "female_bra.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 0,
       "regions": [
@@ -537,10 +532,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "garment_visual": "tunic",
-      "assets": {
-        "female": "female_tunic.glb",
-        "male": "male_tunic.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 100,
       "regions": [
@@ -569,9 +561,7 @@
       "slot": "underBottom",
       "wear_category": "female",
       "garment_visual": "lace_briefs",
-      "assets": {
-        "female": "female_lace_briefs.glb"
-      },
+      "assets": {},
       "default_material": "open_lace",
       "npc_weight": 0.4,
       "regions": [
@@ -595,9 +585,7 @@
       "slot": "underBottom",
       "wear_category": "female",
       "garment_visual": "fishnet_briefs",
-      "assets": {
-        "female": "female_fishnet_briefs.glb"
-      },
+      "assets": {},
       "default_material": "fishnet",
       "npc_weight": 0.05,
       "regions": [
@@ -620,9 +608,7 @@
       "slot": "underTop",
       "wear_category": "female",
       "garment_visual": "halter_bra_lace",
-      "assets": {
-        "female": "female_halter_bra_lace.glb"
-      },
+      "assets": {},
       "default_material": "open_lace",
       "npc_weight": 0,
       "regions": [
@@ -645,9 +631,7 @@
       "slot": "underTop",
       "wear_category": "female",
       "garment_visual": "halter_bra_fishnet",
-      "assets": {
-        "female": "female_halter_bra_fishnet.glb"
-      },
+      "assets": {},
       "default_material": "fishnet",
       "npc_weight": 0,
       "regions": [
@@ -669,10 +653,7 @@
       "slot": "pants",
       "wear_category": "unisex",
       "garment_visual": "trousers",
-      "assets": {
-        "female": "female_trousers.glb",
-        "male": "male_trousers.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 100,
       "regions": [
@@ -694,10 +675,7 @@
       "slot": "pants",
       "wear_category": "unisex",
       "garment_visual": "shorts",
-      "assets": {
-        "female": "",
-        "male": ""
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 15,
       "regions": [
@@ -719,9 +697,7 @@
       "slot": "underTop",
       "wear_category": "female",
       "garment_visual": "bikini_top",
-      "assets": {
-        "female": "female_bikini_top.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 100,
       "regions": [
@@ -767,10 +743,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "garment_visual": "long_tunic",
-      "assets": {
-        "female": "female_long_tunic.glb",
-        "male": "male_long_tunic.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 30,
       "regions": [
@@ -793,10 +766,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "garment_visual": "fatigue_shirt",
-      "assets": {
-        "female": "female_fatigue_shirt.glb",
-        "male": "male_fatigue_shirt.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 20,
       "regions": [
@@ -817,9 +787,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "garment_visual": "uniform_shirt",
-      "assets": {
-        "female": "female_uniform_shirt.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 5,
       "regions": [
@@ -840,9 +808,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "garment_visual": "tattered_shirt",
-      "assets": {
-        "female": "female_tattered_shirt.glb"
-      },
+      "assets": {},
       "default_material": "tattered",
       "npc_weight": 5,
       "regions": [
@@ -863,9 +829,7 @@
       "slot": "pants",
       "wear_category": "unisex",
       "garment_visual": "wrapper_long",
-      "assets": {
-        "female": "female_wrapper_long.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 10,
       "regions": [
@@ -887,9 +851,7 @@
       "slot": "pants",
       "wear_category": "unisex",
       "garment_visual": "wrapper_knee",
-      "assets": {
-        "female": "female_wrapper_knee.glb"
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 10,
       "regions": [
@@ -911,10 +873,7 @@
       "slot": "shoes",
       "wear_category": "unisex",
       "garment_visual": "combat_boots",
-      "assets": {
-        "female": "female_combat_boots.glb",
-        "male": "male_combat_boots.glb"
-      },
+      "assets": {},
       "default_material": "leather",
       "npc_weight": 75,
       "regions": [
@@ -936,10 +895,7 @@
       "slot": "shoes",
       "wear_category": "unisex",
       "garment_visual": "sandals",
-      "assets": {
-        "female": "female_sandals.glb",
-        "male": "male_sandals.glb"
-      },
+      "assets": {},
       "default_material": "leather",
       "npc_weight": 25,
       "regions": [
@@ -960,9 +916,7 @@
       "slot": "skirt",
       "wear_category": "female",
       "garment_visual": "skirt",
-      "assets": {
-        "female": "characters/ara_player_female_body/skirt.glb"
-      },
+      "assets": {},
       "default_material": "jersey",
       "npc_weight": 100,
       "regions": [
@@ -985,10 +939,7 @@
       "slot": "shirt",
       "wear_category": "female",
       "garment_visual": "dress",
-      "assets": {
-        "female": "",
-        "male": ""
-      },
+      "assets": {},
       "default_material": "solid",
       "npc_weight": 18,
       "regions": [
