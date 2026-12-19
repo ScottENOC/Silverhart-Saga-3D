@@ -764,16 +764,51 @@ static func _safe_text(value: Variant, fallback: String = "") -> String:
 ## Move an already-equipped visual to its item's stow profile (or back to its
 ## normal hand/head socket). This is a presentation-only attachment change:
 ## inventory and equipped-item state are untouched.
-func set_equipment_stowed(slot: String, stowed: bool) -> bool:
-	if not equipment_prop_ids.has(slot) or not equipment_socket_names.has(slot):
+func set_equipment_stowed(slot: String, stowed: bool, duration: float = 0.25) -> bool:
+	if not equipment_prop_ids.has(slot) or not equipment_socket_names.has(slot) or not equipment_attachments.has(slot):
 		return false
 	var prop_id := String(equipment_prop_ids[slot])
-	if prop_id.is_empty():
+	if prop_id.is_empty() or not is_finite(duration) or duration < 0.0:
 		return false
-	if stowed and EQUIPMENT_STOW_PROFILES.get_profile(prop_id).is_empty():
+	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile(prop_id) if stowed else {}
+	if stowed and stow_profile.is_empty():
+		return false
+	var skeleton := _find_skeleton(model_root) if model_root != null else null
+	if skeleton == null:
+		return false
+	var candidates: Array = stow_profile.get("bone_aliases", [])
+	if candidates.is_empty():
+		match String(equipment_socket_names[slot]):
+			"WeaponR":
+				candidates = ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
+			"WeaponL":
+				candidates = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
+			_:
+				candidates = ["Head", "head", "mixamorig:Head"]
+	var bone_index := ARM_RIG_BUILDER.find_bone(skeleton, candidates)
+	if bone_index < 0:
+		return false
+	var destination := BoneAttachment3D.new()
+	destination.name = "Equipment_%s_TransferTarget" % slot
+	destination.bone_name = String(skeleton.get_bone_name(bone_index))
+	skeleton.add_child(destination)
+	var target_transform := Transform3D.IDENTITY
+	if not stow_profile.is_empty():
+		var local_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
+		var local_rotation_degrees: Vector3 = stow_profile.get("rotation_degrees", Vector3.ZERO)
+		target_transform = Transform3D(
+			Basis.from_euler(Vector3(
+				deg_to_rad(local_rotation_degrees.x),
+				deg_to_rad(local_rotation_degrees.y),
+				deg_to_rad(local_rotation_degrees.z)
+			)),
+			local_position
+		)
+	var transfer: Dictionary = transfer_equipment_visual(slot, destination, target_transform, duration)
+	if not bool(transfer.get("ok", false)):
+		destination.queue_free()
 		return false
 	equipment_stowed[slot] = stowed
-	_set_equipment_prop(slot, prop_id, String(equipment_socket_names[slot]), stowed)
 	return true
 
 
