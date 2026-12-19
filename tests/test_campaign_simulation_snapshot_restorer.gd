@@ -204,6 +204,24 @@ func _run() -> void:
 		_check(String(restored_loot.get("item", {}).get("instance_id", "")) == "restore_test_meat" and int(restored_loot.get("item", {}).get("quantity", 0)) == 3, "Ground-loot item identity and quantity should restore.")
 	var restored_relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
 	_check(int(restored_relationships.snapshot("rowan_fletcher").get("friendship", 0)) == 12, "Persistent NPC relationships should restore.")
+
+	# Normal load replaces the campaign scene, so the save is applied to a new
+	# simulation rather than to the previous session's character registry.
+	var previous_session := WorldSimulation.new()
+	var stale_dynamic_npc := CharacterState.new("previous_session_only_npc", "Previous Session NPC", Vector2i(3, 3))
+	stale_dynamic_npc.side = "neutral"
+	_check(previous_session.register_character(stale_dynamic_npc), "The previous session should contain its own dynamic actor for the lifecycle regression.")
+	var fresh_load_simulation := WorldSimulation.new()
+	for q in range(-2, 3):
+		for r in range(-2, 3):
+			fresh_load_simulation.map_data.add_cell(Vector2i(q, r), 0.0, true, "grass")
+	var fresh_load_result: Dictionary = RESTORER.restore(fresh_load_simulation, snapshot)
+	_check(bool(fresh_load_result.get("ok", false)), "A valid save should restore into a freshly constructed campaign simulation.")
+	_check(previous_session.get_character("previous_session_only_npc") != null, "The previous simulation remains separate until its scene is replaced.")
+	_check(fresh_load_simulation.get_character("previous_session_only_npc") == null, "A dynamic actor that existed only in the previous session must not appear in the fresh load simulation.")
+	_check(fresh_load_simulation.get_character("dynamic_test_npc") != null, "The fresh load simulation must still recreate dynamic actors recorded in the save.")
+	previous_session.free()
+	fresh_load_simulation.free()
 	simulation.free()
 
 	if failures > 0:
