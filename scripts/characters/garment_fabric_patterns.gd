@@ -73,8 +73,8 @@ static func _sample(id: String, u: float, v: float) -> float:
 			value = 0.76 if fine_y < 0.07 else 0.96
 		"leather", "nappa":
 			# Fine-grained hide variation; avoid the large discrete patches used by camouflage.
-			var grain := _noise(floor(u * 56.0), floor(v * 56.0))
-			var broad := _noise(floor(u * 7.0), floor(v * 7.0))
+			var grain: float = _noise(floor(u * 56.0), floor(v * 56.0))
+			var broad: float = _noise(floor(u * 7.0), floor(v * 7.0))
 			var natural_fibre := abs(sin((u * 37.0) + sin(v * 19.0)) * cos(v * 29.0))
 			value = 0.78 + grain * 0.10 + broad * 0.05 + natural_fibre * 0.05
 		"leopard":
