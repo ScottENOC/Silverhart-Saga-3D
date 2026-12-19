@@ -264,10 +264,17 @@ func _test_farm_wolf_resolution_is_domain_owned() -> void:
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
+	_add_farm_wolf_spawn_cells(simulation, Vector2i(1, 0))
+	var wolf_spawn_preferences: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 0), Vector2i(1, 0)]
+	var wolf_spawn_result := FARM_WOLVES_QUEST.ensure_wolves(simulation, wolf_spawn_preferences)
+	_check(bool(wolf_spawn_result.get("ok", false)), "The wolf spawn service should relocate overlapping preferred positions.")
+	var occupied_wolf_hexes: Array[Vector2i] = []
 	for wolf_id in FARM_WOLVES_QUEST.WOLF_IDS:
-		var wolf := CharacterState.new(wolf_id, "Wolf", Vector2i(1, 0))
-		wolf.side = "enemy"
-		simulation.register_character(wolf)
+		var wolf := simulation.get_character(wolf_id)
+		_check(wolf != null, "Every farm wolf should register after spawn relocation.")
+		if wolf != null:
+			_check(not occupied_wolf_hexes.has(wolf.axial), "Farm wolves must receive distinct spawn hexes.")
+			occupied_wolf_hexes.append(wolf.axial)
 	var party_ids: Array[String] = ["player"]
 	var started: Dictionary = FARM_WOLVES_QUEST.start_encounter(simulation, party_ids)
 	_check(bool(started.get("ok", false)), "The farm wolf quest should start its encounter through the shared lifecycle.")
@@ -376,8 +383,17 @@ func _test_farm_wolf_retreat_is_domain_owned() -> void:
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
+	_add_farm_wolf_spawn_cells(simulation, Vector2i(1, 0))
+	var wolf_spawn_preferences: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 0), Vector2i(1, 0)]
+	var wolf_spawn_result := FARM_WOLVES_QUEST.ensure_wolves(simulation, wolf_spawn_preferences)
+	_check(bool(wolf_spawn_result.get("ok", false)), "The wolf spawn service should relocate overlapping preferred positions.")
+	var occupied_wolf_hexes: Array[Vector2i] = []
 	for wolf_id in FARM_WOLVES_QUEST.WOLF_IDS:
-		simulation.register_character(CharacterState.new(wolf_id, "Wolf", Vector2i(1, 0)))
+		var wolf := simulation.get_character(wolf_id)
+		_check(wolf != null, "Every farm wolf should register after spawn relocation.")
+		if wolf != null:
+			_check(not occupied_wolf_hexes.has(wolf.axial), "Farm wolves must receive distinct spawn hexes.")
+			occupied_wolf_hexes.append(wolf.axial)
 	var party_ids: Array[String] = ["player"]
 	var started: Dictionary = FARM_WOLVES_QUEST.start_encounter(simulation, party_ids)
 	_check(bool(started.get("ok", false)), "The farm wolf encounter should start before retreat resolution.")
@@ -393,3 +409,11 @@ func _test_farm_wolf_retreat_is_domain_owned() -> void:
 	_check(not simulation.is_in_combat, "The farm wolf retreat resolver should end simulation combat.")
 	_check(String(journal.quest_state(FARM_WOLVES_QUEST.QUEST_ID).get("status", "")) == "active", "Retreat should not incorrectly complete or fail the farm quest.")
 	simulation.free()
+
+
+func _add_farm_wolf_spawn_cells(simulation: WorldSimulation, centre: Vector2i) -> void:
+	for q in range(-3, 4):
+		for r in range(-3, 4):
+			var cell := centre + Vector2i(q, r)
+			if HexGrid.distance(centre, cell) <= 3 and not simulation.map_data.has_cell(cell):
+				simulation.map_data.add_cell(cell, 0.0, true, "grass")

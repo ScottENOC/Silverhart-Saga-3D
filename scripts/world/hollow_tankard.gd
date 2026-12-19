@@ -67,6 +67,7 @@ const ORC_TROLL_CONTENT = preload("res://scripts/simulation/orc_stronghold_troll
 const DENNING_TROLL_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign2_denning_troll_encounter_resolver.gd")
 const CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/camp_night_ambush_encounter.gd")
 const CAMP_NIGHT_AMBUSH_SPAWN_SELECTOR = preload("res://scripts/simulation/camp_night_ambush_spawn_selector.gd")
+const HEX_SPAWN_PLACEMENT = preload("res://scripts/simulation/hex_spawn_placement_service.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
@@ -3339,11 +3340,12 @@ func _start_farm_wolf_encounter() -> void:
 	if simulation.is_in_combat or farm_wolves_spawned and _farm_wolves_remaining() == 0:
 		return
 	if not farm_wolves_spawned:
-		var spawn_hexes: Array[Vector2i] = []
+		var preferred_spawn_hexes: Array[Vector2i] = []
 		for index in range(FARM_WOLVES_QUEST_SCRIPT.WOLF_IDS.size()):
-			var preferred: Vector2i = HOLLOWMERE_PLACEMENTS.FARM_WOLF_DEN_HEX + HOLLOWMERE_PLACEMENTS.FARM_WOLF_SPAWN_OFFSETS[index]
-			spawn_hexes.append(_find_valid_spawn_hex(preferred))
-		var ensured: Dictionary = FARM_WOLVES_QUEST_SCRIPT.ensure_wolves(simulation, spawn_hexes)
+			preferred_spawn_hexes.append(
+				HOLLOWMERE_PLACEMENTS.FARM_WOLF_DEN_HEX + HOLLOWMERE_PLACEMENTS.FARM_WOLF_SPAWN_OFFSETS[index]
+			)
+		var ensured: Dictionary = FARM_WOLVES_QUEST_SCRIPT.ensure_wolves(simulation, preferred_spawn_hexes)
 		if not bool(ensured.get("ok", false)):
 			push_error("Could not prepare farm wolf combatants: %s" % ensured)
 			farm_wolves_retry_armed = true

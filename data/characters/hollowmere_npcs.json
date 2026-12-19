@@ -31,7 +31,7 @@
         "underTop": "bra",
         "underBottom": "briefs",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": true,
         "shoes": "combat_boots",
         "hat": "none",
@@ -54,7 +54,7 @@
             "color": "#55452d",
             "color2": "#d0c3a2"
           },
-          "fatigue_pants": {
+          "trousers": {
             "pattern": "solid",
             "color": "#29292d",
             "color2": "#29292d"
@@ -82,8 +82,14 @@
       },
       "progression": {
         "race": "human",
-        "class_levels": ["rogue"],
-        "skill_picks": ["health", "bow_hit", "bow_dmg"],
+        "class_levels": [
+          "rogue"
+        ],
+        "skill_picks": [
+          "health",
+          "bow_hit",
+          "bow_dmg"
+        ],
         "seed": "canonical-companion:wren-talbot-rogue"
       },
       "extra_inventory": [
@@ -359,7 +365,7 @@
         "underTop": "none",
         "underBottom": "none",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": false,
         "shoes": "combat_boots",
         "hat": "none",
@@ -374,7 +380,7 @@
             "color": "#394b38",
             "color2": "#242b22"
           },
-          "fatigue_pants": {
+          "trousers": {
             "pattern": "solid",
             "color": "#30322d",
             "color2": "#30322d"
@@ -422,7 +428,7 @@
         "underTop": "none",
         "underBottom": "none",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": false,
         "shoes": "combat_boots",
         "hat": "none",
@@ -437,7 +443,7 @@
             "color": "#394b38",
             "color2": "#242b22"
           },
-          "fatigue_pants": {
+          "trousers": {
             "pattern": "solid",
             "color": "#30322d",
             "color2": "#30322d"
@@ -489,7 +495,7 @@
         "underTop": "none",
         "underBottom": "none",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": false,
         "shoes": "combat_boots",
         "hat": "none",
@@ -502,7 +508,7 @@
             "color": "#394b38",
             "color2": "#242b22"
           },
-          "fatigue_pants": {
+          "trousers": {
             "pattern": "solid",
             "color": "#30322d",
             "color2": "#30322d"
@@ -1070,7 +1076,7 @@
         "underTop": "none",
         "underBottom": "none",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": false,
         "shoes": "sandals",
         "hat": "none",
