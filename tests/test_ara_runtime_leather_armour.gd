@@ -49,7 +49,7 @@ func _synthetic_body() -> AraRuntimeBody:
 	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08}, 2.0)
 	_append_grid(body, BODY.REGION_HIPS, {"tt": -0.12}, 3.0)
 	_append_grid(body, BODY.REGION_UPPERARM, {"t": 0.1}, 4.0)
-	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": 0.0}, 4.5)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.15, "theta": 0.0}, 4.5)
 	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.6, "theta": 0.0}, 4.6)
 	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.6, "theta": PI}, 4.7)
 	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.6, "theta": 1.5}, 4.8)
