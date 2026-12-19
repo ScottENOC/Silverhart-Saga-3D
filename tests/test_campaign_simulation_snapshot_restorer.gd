@@ -218,6 +218,12 @@ func _run() -> void:
 	for q in range(-2, 3):
 		for r in range(-2, 3):
 			fresh_load_simulation.map_data.add_cell(Vector2i(q, r), 0.0, true, "grass")
+	var fresh_load_player := CharacterState.new("player", "Authored Baseline Hero", Vector2i.ZERO)
+	fresh_load_player.side = "player"
+	fresh_load_simulation.register_character(fresh_load_player)
+	var fresh_load_rowan := CharacterState.new("rowan_fletcher", "Rowan Fletcher", Vector2i(0, 1))
+	fresh_load_rowan.side = "neutral"
+	fresh_load_simulation.register_character(fresh_load_rowan)
 	var fresh_load_result: Dictionary = RESTORER.restore(fresh_load_simulation, snapshot)
 	_check(bool(fresh_load_result.get("ok", false)), "A valid save should restore into a freshly constructed campaign simulation.")
 	_check(previous_session.get_character("previous_session_only_npc") != null, "The previous simulation remains separate until its scene is replaced.")
