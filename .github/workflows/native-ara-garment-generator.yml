@@ -111,7 +111,7 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_tailor_runtime_controls.gd
       - name: Verify production female anatomy vertex pigmentation
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_female_anatomy_pigmentation.gd
-      - name: Test native wearer-fitted bikini bottom panels and gusset
+      - name: Test native wearer-fitted briefs panels and gusset
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_briefs_geometry.gd
       - name: Test native swept cord geometry
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_cord_geometry.gd
