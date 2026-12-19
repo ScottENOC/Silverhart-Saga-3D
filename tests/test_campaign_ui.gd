@@ -115,8 +115,8 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	hud.game_menu.id_pressed.emit(5)
 	assert(gather_requested[0])
 	assert(menu_selection[0] == 5)
-	hud.set_zoom_value(31.5)
-	assert(is_equal_approx(hud.zoom_slider.value, 31.5))
+	camera_rig.set_zoom(30.5)
+	assert(is_equal_approx(hud.zoom_slider.value, 30.5), "Camera zoom changes must propagate to the HUD slider")
 
 	var duplicate := hud.configure(simulation, camera_rig, "player")
 	assert(not bool(duplicate.get("ok", true)), "Campaign HUD must not construct duplicate control trees")
@@ -253,13 +253,13 @@ func _test_campaign_conversation_controller() -> void:
 
 	var selected: Array[Dictionary] = []
 	var finished: Array[Dictionary] = []
-	var continuation_prompt: Dictionary = {}
+	var continuation_prompt: Array[Dictionary] = [{}]
 	controller.choice_selected.connect(func(choice: Dictionary, id: String) -> void:
 		selected.append({"choice": choice, "conversation_id": id})
 	)
 	controller.choice_resolver = func(choice: Dictionary) -> void:
 		if String(choice.get("id", "")) == "ask_help":
-			continuation_prompt = {
+			continuation_prompt[0] = {
 				"speaker_id": "elder_marta",
 				"speaker": "Elder Marta Wynfield",
 				"text": "A small kindness would mean a great deal.",
@@ -307,8 +307,8 @@ func _test_campaign_conversation_controller() -> void:
 	await process_frame
 	assert(controller.session.active, "A domain-resolved choice keeps the conversation open")
 
-	assert(String(continuation_prompt.get("text", "")) == "A small kindness would mean a great deal.")
-	assert(panel.body_label.text.ends_with(continuation_prompt["text"]), "The shared session accepts a domain-produced continuation during choice dispatch")
+	assert(String(continuation_prompt[0].get("text", "")) == "A small kindness would mean a great deal.")
+	assert(panel.body_label.text.ends_with(continuation_prompt[0]["text"]), "The shared session accepts a domain-produced continuation during choice dispatch")
 
 	var leave_button := panel.choices_box.get_child(0) as Button
 	leave_button.emit_signal("pressed")
