@@ -781,6 +781,18 @@ func reset_transient_combat_state() -> void:
     pending_move_context.clear()
     turn_scheduler.clear()
 
+## Read-only chunk query used by streamed presentation. This reads one spatial bucket,
+## never the full persistent character registry.
+func get_character_ids_in_spatial_chunk(chunk: Vector2i) -> Array[String]:
+    var key := "%d,%d" % [chunk.x, chunk.y]
+    var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
+    var result: Array[String] = []
+    for character_id_value in bucket.keys():
+        result.append(String(character_id_value))
+    result.sort()
+    return result
+
+
 func get_character(character_id: String) -> CharacterState:
     return characters.get(character_id) as CharacterState
 
