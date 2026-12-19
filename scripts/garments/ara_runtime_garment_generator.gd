@@ -47,7 +47,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap"]:
+		if String(garment_variant) not in ["corset", "bra", "bikini_top", "briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -291,7 +291,7 @@ static func _build_garment_parts(
 				"fabric_tension": float(fit.get("fabric_tension", appearance.get("fabric_tension", 0.6))),
 				"bottom_cut": String(appearance.get("bottom_cut", "string"))
 			}
-			var bottom := AraRuntimeBikiniBottomGeometry.build(body, options)
+			var bottom := AraRuntimeBriefsGeometry.build(body, options)
 			if not bottom.get("ok", false):
 				return bottom
 			_append_mesh(output, bottom.get("front", {}), "body", garment_id, PackedFloat32Array(), appearance)
@@ -305,7 +305,7 @@ static func _build_garment_parts(
 			_append_meshes(output, bottom.get("side_seams", []), "waistband", garment_id, appearance)
 			var expected_bottom_parts: int = 5 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
 			if output.size() - bottom_part_start != expected_bottom_parts:
-				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
+				return _failure("Briefs mesh assembly omitted one or more panels, gusset or trims.")
 		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress":
 			return _build_top_parts(body, garment_id, appearance, output)
 		"pants", "trousers", "shorts", "fatigue_pants":
