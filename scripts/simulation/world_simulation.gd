@@ -295,6 +295,7 @@ func register_character(state: CharacterState) -> void:
         if not party_member_ids.has(state.id):
             party_member_ids.append(state.id)
     _attach_character_lifecycle(state)
+    _refresh_character_spatial_membership(state)
     if state.id == player_character_id:
         _refresh_active_simulation_set()
 
@@ -2908,6 +2909,7 @@ func load_dict(data: Dictionary) -> void:
     for value in characters.values():
         _attach_character_lifecycle(value as CharacterState)
     turn_scheduler.clear()
+    _rebuild_entity_spatial_index()
 
 func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
     var result := camp_simulation.skip_to_morning(hours)
@@ -2924,8 +2926,8 @@ func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictio
     # granted as free TP regeneration during the interrupted segment.
     if encounter_interrupted_sleep:
         return result
-    for state_variant in characters.values():
-        var state := state_variant as CharacterState
+    for character_id_value in _active_simulation_ids.keys():
+        var state := get_character(String(character_id_value))
         if state == null or not state.alive:
             continue
         var recovery_multiplier := camp_simulation.time_point_regeneration_multiplier(state.id)
