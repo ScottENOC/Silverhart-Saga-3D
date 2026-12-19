@@ -1,7 +1,7 @@
 extends SceneTree
 
 const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
-const BOTTOM = preload("res://scripts/garments/ara_runtime_bikini_bottom_geometry.gd")
+const BOTTOM = preload("res://scripts/garments/ara_runtime_briefs_geometry.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -86,7 +86,7 @@ func _run() -> void:
 		"leg_cut": 0.2,
 		"fabric_tension": 0.6
 	})
-	assert(result.ok, String(result.get("error", "bikini bottom build failed")))
+	assert(result.ok, String(result.get("error", "briefs build failed")))
 	assert(result.front_grid.size() == 20)
 	assert(result.back_grid.size() == 20)
 	assert(result.gusset_grid.size() == 15)
