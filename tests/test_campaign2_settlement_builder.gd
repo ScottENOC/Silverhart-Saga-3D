@@ -2,6 +2,7 @@ extends SceneTree
 
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 const SETTLEMENT_BUILDER = preload("res://scripts/world/campaign2_settlement_builder.gd")
+const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
 
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
@@ -10,7 +11,14 @@ func _initialize() -> void:
 	# presentation-only path, and wait until the SceneTree has entered its first
 	# frame before the builder queries parent.get_tree().
 	var test_simulation := WorldSimulation.new()
+	# The registry reads the canonical settlement catalogue from the simulation shared terrain provider.
+	test_simulation.world_cell_loader.terrain_data = terrain
 	root.add_child(test_simulation)
+	var population_result: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(test_simulation)
+	if not bool(population_result.get("ok", false)):
+		push_error("World character registry must populate before chunk presentation: %s" % population_result)
+		quit(1)
+		return
 	await process_frame
 	var parent := Node3D.new()
 	root.add_child(parent)
@@ -263,6 +271,12 @@ func _initialize() -> void:
 	# simulation-backed path; the live game never keeps both presenters.
 	silverhart_palace_chunk.free()
 	var palace_simulation := WorldSimulation.new()
+	root.add_child(palace_simulation)
+	var palace_population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(palace_simulation)
+	if not bool(palace_population.get("ok", false)):
+		push_error("Palace simulation must use the canonical world population registry before presentation: %s" % palace_population)
+		quit(1)
+		return
 	var palace_simulation_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, palace_simulation)
 	var palace_runtime_chunk := Node3D.new()
 	root.add_child(palace_runtime_chunk)
@@ -345,6 +359,13 @@ func _initialize() -> void:
 	# The production builder must merge the guild and hidden vault into the
 	# same continuous map while leaving the concealed door discovery-controlled.
 	var guild_simulation := WorldSimulation.new()
+	guild_simulation.world_cell_loader.terrain_data = terrain
+	root.add_child(guild_simulation)
+	var guild_population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(guild_simulation)
+	if not bool(guild_population.get("ok", false)):
+		push_error("Guild simulation must use the canonical world population registry before presentation: %s" % guild_population)
+		quit(1)
+		return
 	var guild_simulation_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, guild_simulation)
 	var guild_runtime_chunk := Node3D.new()
 	root.add_child(guild_runtime_chunk)
@@ -372,8 +393,14 @@ func _initialize() -> void:
 	# not a companion created at the player's default origin. Exercise the same
 	# production settlement/chunk path used by Campaign2CampaignTerrainStream.
 	var mirabel_simulation := WorldSimulation.new()
+	mirabel_simulation.world_cell_loader.terrain_data = terrain
 	var distant_player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	mirabel_simulation.register_character(distant_player)
+	var mirabel_population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(mirabel_simulation)
+	if not bool(mirabel_population.get("ok", false)):
+		push_error("Mirabel simulation must register the authored world population before streaming: %s" % mirabel_population)
+		quit(1)
+		return
 	var mirabel_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, mirabel_simulation)
 	var mirabel_chunk := Node3D.new()
 	root.add_child(mirabel_chunk)
