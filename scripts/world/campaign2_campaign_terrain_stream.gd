@@ -4,8 +4,7 @@ class_name Campaign2CampaignTerrainStream
 const WORLD_ACTOR_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_denning_troll_runtime.gd")
 ## Reuses the regional terrain renderer inside the authoritative main campaign.
 ## It deliberately does not create a second simulation, player, camera or UI.
-## Hollowmere itself remains owned by its existing location presenter; all
-## surrounding chunks are rendered against the campaign's shared WorldSimulation.
+## All regions use the same terrain provider and cell loader owned by WorldSimulation.
 
 var campaign_simulation: WorldSimulation
 
@@ -23,21 +22,17 @@ func _ready() -> void:
 		push_error("Campaign2CampaignTerrainStream requires the WorldRoot campaign simulation.")
 		return
 
-	terrain_data = TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
+	if campaign_simulation.world_cell_loader == null or campaign_simulation.world_cell_loader.terrain_data == null:
+		push_error("Campaign terrain stream requires the WorldSimulation-owned terrain provider and cell loader.")
+		return
+	terrain_data = campaign_simulation.world_cell_loader.terrain_data
 	ecology_simulation = campaign_simulation
 
-	# Hollowmere is already presented by its authored location component in the
-	# main campaign. Do not spawn a second copy of its buildings, vegetation or
-	# presentation-only actors when its surrounding terrain chunks are streamed.
-	var streamed_settlements: Array = []
-	for entry in terrain_data.settlement_layouts:
-		if not entry is Dictionary:
-			continue
-		if String(entry.get("id", "")) == "hollowmere":
-			continue
-		streamed_settlements.append(entry)
+	# Keep every authored settlement in the shared catalogue. The generic
+	# settlement builder honours each definition's presentation mode, so a
+	# location-presenter settlement is not drawn a second time by chunk streaming.
 	settlement_builder = SETTLEMENT_BUILDER_SCRIPT.new(
-		streamed_settlements,
+		terrain_data.settlement_layouts,
 		null,
 		campaign_simulation
 	) as Campaign2SettlementBuilder

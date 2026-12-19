@@ -45,9 +45,6 @@ const HOLLOWMERE_BUILDINGS = preload("res://data/settlements/hollowmere/building
 const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
 const HOLLOWMERE_TERRAIN_PROVIDER = preload("res://scripts/world/authored_settlement_terrain_provider.gd")
 const HOLLOWMERE_TERRAIN_DEFINITION = preload("res://data/settlements/hollowmere/terrain.gd")
-const WORLD_CELL_LOADER_SCRIPT = preload("res://scripts/world/campaign2_world_cell_loader.gd")
-const REGIONAL_TERRAIN_DATA_SCRIPT = preload("res://scripts/world/campaign2_world_terrain_data.gd")
-const REGIONAL_WORLD_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_regional_world_runtime_host.gd")
 const WORLD_PLAYER_MOVEMENT_CONTROLLER = preload("res://scripts/world/world_player_movement_controller.gd")
 
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
@@ -113,9 +110,6 @@ const ROOM_HALF_DEPTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_DEPTH
 
 var simulation: WorldSimulation
 var world_loot_presenter: WorldLootPresenter
-var world_cell_loader: Campaign2WorldCellLoader
-var regional_terrain_data: Campaign2WorldTerrainData
-var regional_world_runtime_host: Campaign2RegionalWorldRuntimeHost
 var multistory_runtime_host: Campaign2MultiStoryRuntimeHost
 var active_multistory_runtime: Campaign2MultiStoryLocationRuntime
 var spell_vfx: Node3D
@@ -231,7 +225,6 @@ func _ready() -> void:
 	_create_characters()
 	_create_party_reaction_world_adapter()
 	_create_world_loot_presenter()
-	_create_regional_world_runtime_host()
 	_create_garrick_bar_wipe_activity()
 	_create_household_world_service()
 	_create_reyna_shelter()
@@ -376,13 +369,8 @@ func _configure_location_simulation() -> void:
 	if not simulation.weather_changed.is_connected(_on_world_weather_changed):
 		simulation.weather_changed.connect(_on_world_weather_changed)
 	simulation.action_committed.connect(_on_simulation_action_committed)
-	# Materialise the opening area through the same world provider used by the
-	# regional preview. Hollowmere is no longer a bypassed special-case radius.
-	world_cell_loader = WORLD_CELL_LOADER_SCRIPT.new() as Campaign2WorldCellLoader
-	regional_terrain_data = REGIONAL_TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
-	world_cell_loader.terrain_data = regional_terrain_data
-	simulation.world_cell_loader = world_cell_loader
-	world_cell_loader.load_around(simulation.map_data, Vector2i.ZERO, 4)
+	# WorldRoot owns the single cell loader and campaign terrain stream.
+	# This location registers only its authored interior and gameplay hooks.
 	var interior_result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_catalogue(
 		simulation, HOLLOWMERE_BUILDINGS.BUILDINGS
 	)
@@ -1103,23 +1091,6 @@ func _present_interior_layout() -> void:
 	_refresh_tavern_floor_presentation()
 
 
-func _create_regional_world_runtime_host() -> void:
-	if simulation == null or regional_terrain_data == null:
-		push_error("Regional world streaming could not start without the campaign simulation and terrain provider.")
-		return
-	regional_world_runtime_host = REGIONAL_WORLD_RUNTIME_HOST_SCRIPT.new() as Campaign2RegionalWorldRuntimeHost
-	regional_world_runtime_host.name = "Campaign2RegionalWorldRuntime"
-	add_child(regional_world_runtime_host)
-	var result: Dictionary = regional_world_runtime_host.configure(
-		simulation,
-		regional_terrain_data,
-		simulation.player_character_id
-	)
-	if not bool(result.get("ok", false)):
-		push_error("Regional world streaming could not initialise: %s" % result)
-		regional_world_runtime_host.queue_free()
-		regional_world_runtime_host = null
-
 func _create_characters() -> void:
 	starting_loadouts = _load_starting_loadouts()
 	# Player and NPCs use the shared gendered Ara base mesh.
@@ -1155,8 +1126,8 @@ func _create_characters() -> void:
 		var spawn: Vector2i = HOLLOWMERE_PLACEMENTS.CHARACTER_STARTS[model_id]
 		_spawn_character(actor_id, display_name, spawn, false, model_id, profile)
 
-	# Old Mac lives at his farmstead on the same continuous axial world grid.
-	_spawn_character("old_mac", "Old Mac", HOLLOWMERE_PLACEMENTS.OLD_MAC_START_HEX, false, "", {"params": {"gender": 1}})
+	# Old Mac is registered from the canonical Farmstead placement by
+	# Campaign2WorldCharacterRegistry and presented only when that world chunk loads.
 	var wolf_result := FARMSTEAD_DIRE_WOLF_SCRIPT.create_dire_wolf(simulation, HOLLOWMERE_PLACEMENTS.FARMSTEAD_DIRE_WOLF_HEX)
 	if bool(wolf_result.get("ok", false)):
 		_spawn_farmstead_dire_wolf()
@@ -1429,7 +1400,8 @@ func _load_starting_loadouts() -> Dictionary:
 
 
 func _spawn_character(id: String, display_name: String, hex: Vector2i, is_player: bool = false, ara_model_id: String = "", npc_profile: Dictionary = {}) -> void:
-	var spawn_hex := _find_valid_spawn_hex(hex)
+	var existing_state: CharacterState = simulation.get_character(id) if simulation != null else null
+	var spawn_hex := existing_state.axial if existing_state != null else hex
 	CampaignCharacterSpawner.spawn_character(
 		simulation,
 		self,
