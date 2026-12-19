@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ENTITY_PRESENTER = preload("res://scripts/presentation/campaign2_world_entity_chunk_presenter.gd")
+const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 
 
 class FakeCreatureActor:
@@ -10,6 +11,7 @@ class FakeCreatureActor:
 
 func _initialize() -> void:
 	var simulation := WorldSimulation.new()
+	simulation.world_cell_loader.terrain_data = TERRAIN_DATA.new()
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	var npc := CharacterState.new("old_mac", "Old Mac", Vector2i(24, 0))
