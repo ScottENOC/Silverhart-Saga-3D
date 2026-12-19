@@ -388,22 +388,33 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 func _build_settings_dialog(parent: Node) -> void:
 	settings_dialog = PanelContainer.new()
 	settings_dialog.name = "DevOptionsPanel"
-	settings_dialog.custom_minimum_size = Vector2(260.0, 0.0)
-	settings_dialog.anchor_top = 1.0
+	settings_dialog.custom_minimum_size = Vector2(280.0, 0.0)
+	# Keep the panel inside the viewport; its contents scroll when the dev tools
+	# grow beyond the available height.
+	settings_dialog.anchor_top = 0.0
 	settings_dialog.anchor_bottom = 1.0
 	settings_dialog.offset_left = 22.0
-	settings_dialog.offset_top = -270.0
-	settings_dialog.offset_right = 282.0
+	settings_dialog.offset_top = 96.0
+	settings_dialog.offset_right = 302.0
 	settings_dialog.offset_bottom = -66.0
 	settings_dialog.visible = false
+	settings_dialog.clip_contents = true
 	parent.add_child(settings_dialog)
 	var margin := MarginContainer.new()
 	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
 		margin.add_theme_constant_override(side, 10)
 	settings_dialog.add_child(margin)
+	var scroll := ScrollContainer.new()
+	scroll.name = "DevOptionsScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(scroll)
 	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 7)
-	margin.add_child(content)
+	scroll.add_child(content)
 	var heading := Label.new()
 	heading.text = "Developer options"
 	heading.add_theme_font_size_override("font_size", 16)
