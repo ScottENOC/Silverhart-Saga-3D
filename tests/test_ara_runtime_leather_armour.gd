@@ -75,6 +75,13 @@ func _run() -> void:
 	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "tasset_length": 0.9, "spaulder_length": 0.7}})
 	if not _check(float(changed.bracer_start) < 0.2 and float(changed.tasset_length) > 0.85 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect component coverage"):
 		return
+	var skirt_params := PARAMS.for_appearance({})
+	if not _check(ARMOUR._component_covers("tassets", {"region": BODY.REGION_UPPERLEG, "t": 0.6, "theta": 0.0}, skirt_params), "front tasset panels must cover the upper thigh"):
+		return
+	if not _check(ARMOUR._component_covers("tassets", {"region": BODY.REGION_UPPERLEG, "t": 0.6, "theta": PI}, skirt_params), "rear tasset panels must cover the upper thigh"):
+		return
+	if not _check(not ARMOUR._component_covers("tassets", {"region": BODY.REGION_UPPERLEG, "t": 0.6, "theta": 1.5}, skirt_params), "tassets must leave open side seams instead of forming a continuous bodysuit"):
+		return
 	var cap := CAP.build(body, {})
 	if not _check(bool(cap.get("ok", false)), String(cap.get("error", "leather cap build failed"))):
 		return
