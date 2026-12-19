@@ -212,6 +212,7 @@ func _run() -> void:
 	var stale_dynamic_npc := CharacterState.new("previous_session_only_npc", "Previous Session NPC", Vector2i(3, 3))
 	stale_dynamic_npc.side = "neutral"
 	previous_session.register_character(stale_dynamic_npc)
+	previous_session.set_meta("companion_triad_conversation_state", {"pending": ["previous_session_only"]})
 	_check(previous_session.get_character("previous_session_only_npc") != null, "The previous session should contain its own dynamic actor for the lifecycle regression.")
 	CLOTHING_SERVICE.restore_sold_stock({"previous_session_only_stock": true})
 	var fresh_load_simulation := WorldSimulation.new()
@@ -228,6 +229,7 @@ func _run() -> void:
 	_check(bool(fresh_load_result.get("ok", false)), "A valid save should restore into a freshly constructed campaign simulation.")
 	_check(previous_session.get_character("previous_session_only_npc") != null, "The previous simulation remains separate until its scene is replaced.")
 	_check(fresh_load_simulation.get_character("previous_session_only_npc") == null, "A dynamic actor that existed only in the previous session must not appear in the fresh load simulation.")
+	_check(not fresh_load_simulation.has_meta("companion_triad_conversation_state"), "Companion runtime metadata from the previous simulation must not carry into the fresh load simulation.")
 	_check(fresh_load_simulation.get_character("dynamic_test_npc") != null, "The fresh load simulation must still recreate dynamic actors recorded in the save.")
 	_check(CLOTHING_SERVICE.sold_stock_to_dict().is_empty(), "Static clothing stock from the previous session must be replaced by the saved stock state.")
 	previous_session.free()
