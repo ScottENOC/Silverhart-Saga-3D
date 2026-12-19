@@ -457,7 +457,7 @@ static func _garment_layer_order(garment_id: String) -> int:
 		"bikini_bottom": return 10
 		"bra", "bikini_top": return 12
 		"corset": return 16
-		"pants", "trousers", "shorts": return 20
+		"pants", "trousers", "shorts", "fatigue_pants": return 20
 		"skirt": return 25
 		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress": return 30
 		"leather_armor", "leather_cap": return 40
