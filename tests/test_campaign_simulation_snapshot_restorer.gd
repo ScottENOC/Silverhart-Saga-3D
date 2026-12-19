@@ -210,7 +210,8 @@ func _run() -> void:
 	var previous_session := WorldSimulation.new()
 	var stale_dynamic_npc := CharacterState.new("previous_session_only_npc", "Previous Session NPC", Vector2i(3, 3))
 	stale_dynamic_npc.side = "neutral"
-	_check(previous_session.register_character(stale_dynamic_npc), "The previous session should contain its own dynamic actor for the lifecycle regression.")
+	previous_session.register_character(stale_dynamic_npc)
+	_check(previous_session.get_character("previous_session_only_npc") != null, "The previous session should contain its own dynamic actor for the lifecycle regression.")
 	var fresh_load_simulation := WorldSimulation.new()
 	for q in range(-2, 3):
 		for r in range(-2, 3):
