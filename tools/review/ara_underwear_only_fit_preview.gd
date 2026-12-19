@@ -74,20 +74,28 @@ func _run() -> void:
 			_fail("Missing generated layer attachment: " + garment_id)
 			return
 		var vertex_count := 0
+		var component_report: Array[Dictionary] = []
 		for value in attachments:
 			var mesh := value as MeshInstance3D
 			if mesh == null or mesh.mesh == null or mesh.skin == null or mesh.skeleton.is_empty() or not mesh.visible:
 				_fail("%s is not a visible mesh bound to the wearer's live Skin/Skeleton3D." % garment_id)
 				return
+			var part_vertices := 0
 			for surface in range(mesh.mesh.get_surface_count()):
 				var arrays := mesh.mesh.surface_get_arrays(surface)
 				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
-					vertex_count += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-		layer_report.append({"id": garment_id, "parts": attachments.size(), "vertices": vertex_count})
+					part_vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			vertex_count += part_vertices
+			component_report.append({
+				"name": mesh.name,
+				"region": String(mesh.get_meta("garment_region", "unknown")),
+				"vertices": part_vertices,
+				"surface_count": mesh.mesh.get_surface_count(),
+				"local_bounds": {"position": mesh.get_aabb().position, "size": mesh.get_aabb().size}
+			})
+		layer_report.append({"id": garment_id, "parts": attachments.size(), "vertices": vertex_count, "components": component_report})
 	
-	# This outfit deliberately exercises the existing live bra support/compression
-	# morph. Record its resolved spec so width changes can be related to body shaping,
-	# rather than introducing a second independent compression system.
+	# Keep the diagnostic isolated to briefs so outer underwear cannot conceal the rear panel or gusset.
 	var collision_diagnostics: Array = actor.model_root.get_meta("ara_garment_collision_diagnostics", [])
 
 	_create_camera(stage)
@@ -115,7 +123,7 @@ func _run() -> void:
 		print("ARA_UNDERWEAR_ONLY_RENDER_OK view=%s path=%s" % [view, filename])
 
 	var report := {
-		"status": "rendered_underwear_only_runtime_outfit",
+		"status": "rendered_briefs_fit_diagnostic",
 		"body": BODY_PATH,
 		"layer_order": ["briefs"],
 		"acceptance": {
