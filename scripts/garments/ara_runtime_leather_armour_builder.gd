@@ -3,7 +3,7 @@ extends RefCounted
 
 const ARMOUR_PARAMS = preload("res://scripts/garments/ara_runtime_leather_armour_params.gd")
 
-## Builds the complete leather armour visual as one grouped, live-body garment.
+## Builds the complete leather armour visual as grouped, live-body garment components.
 
 static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	if body == null:
@@ -38,15 +38,15 @@ static func _build_component(body: AraRuntimeBody, definition: Dictionary, param
 		return _component_covers(component_id, info, params)
 	var offset_spec: Variant = float(definition.offset)
 	if component_id == "fauld":
-		# Short hip skirt, flaring toward its lower hem.
+		# A narrow hip-mounted band flares outward at its free lower edge.
 		offset_spec = func(info: Dictionary, _point: Vector3) -> float:
-			var t := clampf(float(info.get("t", 0.0)), 0.0, 0.55)
-			return 0.075 + t * 0.24
+			var t := clampf(float(info.get("t", 0.0)), 0.0, 0.20)
+			return 0.075 + t * 0.48
 	elif component_id == "tassets":
-		# Four separated front/rear panels leave the side seams open.
+		# Separate front and rear hanging plates stand proud of the fauld.
 		offset_spec = func(info: Dictionary, _point: Vector3) -> float:
-			var t := clampf(float(info.get("t", 0.0)), 0.0, 1.0)
-			return 0.085 + t * 0.34
+			var t := clampf(float(info.get("t", 0.0)), 0.0, 0.65)
+			return 0.105 + t * 0.30
 	var result := AraRuntimeShellGeometry.build_shell(body, {
 		"covers": covers,
 		"offset": offset_spec,
@@ -86,8 +86,8 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 			return region == AraRuntimeBody.REGION_UPPERLEG and t >= 0.0 and t <= float(params.fauld_length)
 		"tassets":
 			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
-			var front_panel := theta <= 0.82
-			var rear_panel := theta >= 2.30
+			var front_panel := theta <= float(params.tasset_front_half_angle)
+			var rear_panel := theta >= PI - float(params.tasset_rear_half_angle)
 			return region == AraRuntimeBody.REGION_UPPERLEG and (front_panel or rear_panel) and t >= float(params.tasset_start) and t <= float(params.tasset_length)
 		"spaulders":
 			return region == AraRuntimeBody.REGION_UPPERARM and t >= 0.0 and t <= float(params.spaulder_length)
