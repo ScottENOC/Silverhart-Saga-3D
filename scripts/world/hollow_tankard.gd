@@ -5,6 +5,7 @@ const AMBIENT_CHATTER_SCRIPT = preload("res://scripts/simulation/ambient_chatter
 const HOLLOWMERE_OPENING_SEQUENCE_SCRIPT = preload("res://scripts/simulation/hollowmere_opening_sequence_controller.gd")
 const WORLD_VEGETATION_SCRIPT = preload("res://scripts/world/world_vegetation_generator.gd")
 const RESOURCE_VISUAL_SCRIPT = preload("res://scripts/presentation/wilderness_resource_visual.gd")
+const SITTING_SURFACE_PROFILE = preload("res://scripts/presentation/sitting_surface_profile.gd")
 const WORLD_LOOT_PRESENTER_SCRIPT = preload("res://scripts/presentation/world_loot_presenter.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const HOLLOWMERE_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/hollowmere_encounter.gd")
@@ -101,6 +102,7 @@ var upper_shell_group: Node3D
 var upper_floor_group: Node3D
 var upper_interior_group: Node3D
 var upper_floor_tiles: Node3D
+var taproom_furniture: Node3D
 var tavern_door_pivot: Campaign2DoorLeaf
 
 # First authored location: the Hollow Tankard and its immediate approach.
@@ -1091,6 +1093,7 @@ func _present_interior_layout() -> void:
 		push_error("Could not present Hollow Tankard authored interior: %s" % result)
 		return
 	tile_mesh = result.get("tile_mesh") as ArrayMesh
+	taproom_furniture = result.get("taproom") as Node3D
 	tavern_door_pivot = result.get("door_pivot") as Campaign2DoorLeaf
 	upper_shell_group = result.get("upper_exterior") as Node3D
 	upper_floor_group = result.get("upper_floor") as Node3D
@@ -2633,12 +2636,19 @@ func _opening_wren_actor() -> Node3D:
 
 
 func _prepare_opening_tavern_scene() -> void:
-	# Use the two benches on the left-hand taproom table. The characters face
-	# across the tabletop; their simulation hexes remain authoritative.
+	# Seat positions come from the imported furniture's authored anchors. The
+	# simulation hexes remain authoritative; this is presentation staging only.
 	var player_actor := actor_by_id.get("player") as Node3D
 	var wren_actor := _opening_wren_actor()
 	if player_actor == null or wren_actor == null:
 		push_warning("Hollow Tankard opening could not stage the player and Wren at the table.")
+		return
+	var player_surface := _opening_sitting_surface_profile("taproom_left_south_bench")
+	var wren_surface := _opening_sitting_surface_profile("taproom_left_north_bench")
+	var player_anchor := _opening_sitting_surface_anchor(player_surface)
+	var wren_anchor := _opening_sitting_surface_anchor(wren_surface)
+	if player_anchor == null or wren_anchor == null:
+		push_warning("Hollow Tankard dining-set seat anchors are unavailable; opening seating was skipped.")
 		return
 	opening_tavern_saved_transforms = {
 		"player": player_actor.global_transform,
@@ -2648,12 +2658,20 @@ func _prepare_opening_tavern_scene() -> void:
 	dialogue_open = true
 	if movement_controller != null:
 		movement_controller.clear_path()
-	_position_opening_tavern_actor(player_actor, Vector3(-2.65, 0.0, 1.45), 0.0)
-	_position_opening_tavern_actor(wren_actor, Vector3(-2.65, 0.0, -1.45), PI)
+	var player_seat_position := to_local(player_anchor.global_position)
+	var wren_seat_position := to_local(wren_anchor.global_position)
+	# Actor roots use the same ground-level origin as normal world actors. Only
+	# the resolved sitting offset raises the authored animation seat point.
+	player_seat_position.y = 0.0
+	wren_seat_position.y = 0.0
+	_position_opening_tavern_actor(player_actor, player_seat_position, float(player_surface.get("facing_yaw", 0.0)))
+	_position_opening_tavern_actor(wren_actor, wren_seat_position, float(wren_surface.get("facing_yaw", PI)))
 	var player_model := player_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	var wren_model := wren_actor.get_node_or_null("CharacterModel") as AraCharacterActor
-	var player_sit := player_model.start_interaction_animation(["sit"]) if player_model != null else {"ok": false, "reason": "missing_player_model"}
-	var wren_sit := wren_model.start_interaction_animation(["sit"]) if wren_model != null else {"ok": false, "reason": "missing_wren_model"}
+	var player_sit_tokens := _opening_sitting_animation_tokens(player_surface)
+	var wren_sit_tokens := _opening_sitting_animation_tokens(wren_surface)
+	var player_sit := player_model.start_interaction_animation(player_sit_tokens) if player_model != null else {"ok": false, "reason": "missing_player_model"}
+	var wren_sit := wren_model.start_interaction_animation(wren_sit_tokens) if wren_model != null else {"ok": false, "reason": "missing_wren_model"}
 	if not bool(player_sit.get("ok", false)):
 		push_warning("Player Ara sit animation unavailable: %s" % player_sit)
 	if not bool(wren_sit.get("ok", false)):
@@ -2665,6 +2683,74 @@ func _prepare_opening_tavern_scene() -> void:
 		player_model.hold_current_animation_at_end(String(player_sit.get("clip", "")))
 	if wren_model != null and bool(wren_sit.get("ok", false)):
 		wren_model.hold_current_animation_at_end(String(wren_sit.get("clip", "")))
+	if bool(player_sit.get("ok", false)):
+		await _align_opening_tavern_sitter(player_actor, player_model, "taproom_left_south_bench")
+	if bool(wren_sit.get("ok", false)):
+		await _align_opening_tavern_sitter(wren_actor, wren_model, "taproom_left_north_bench")
+
+func _opening_sitting_surface_profile(surface_id: String) -> Dictionary:
+	var surfaces: Array = HOLLOW_TANKARD_LAYOUT.DEFINITION.get("taproom", {}).get("sitting_surfaces", [])
+	for candidate in surfaces:
+		if candidate is Dictionary and String(candidate.get("id", "")) == surface_id:
+			return candidate.duplicate(true)
+	return {}
+
+
+func _opening_sitting_surface_anchor(surface: Dictionary) -> Node3D:
+	if taproom_furniture == null:
+		return null
+	var anchor_path := String(surface.get("seat_anchor_path", "")).strip_edges()
+	if anchor_path.is_empty():
+		return null
+	return taproom_furniture.get_node_or_null(NodePath(anchor_path)) as Node3D
+
+
+func _opening_sitting_animation_tokens(surface: Dictionary) -> Array[String]:
+	var tokens: Array[String] = []
+	var authored: Variant = surface.get("animation_tokens", ["sit"])
+	if authored is Array:
+		for token in authored:
+			var cleaned := String(token).strip_edges()
+			if not cleaned.is_empty():
+				tokens.append(cleaned)
+	if tokens.is_empty():
+		tokens.append("sit")
+	return tokens
+
+
+func _align_opening_tavern_sitter(actor: Node3D, model: AraCharacterActor, surface_id: String) -> void:
+	if actor == null or model == null:
+		return
+	var surface := _opening_sitting_surface_profile(surface_id)
+	if surface.is_empty():
+		push_warning("Opening tavern sitting surface '%s' is not defined." % surface_id)
+		return
+	var seat_anchor := _opening_sitting_surface_anchor(surface)
+	if seat_anchor == null:
+		push_warning("Sitting surface '%s' has no imported seat anchor." % surface_id)
+		return
+	var surface_height_m := to_local(seat_anchor.global_position).y
+	var alignment: Dictionary = SITTING_SURFACE_PROFILE.resolve(
+		surface_height_m,
+		float(surface.get("animation_seat_height_m", 0.57)),
+		model.get_character_height_m(),
+		model.get_reference_character_height_m(),
+		float(surface.get("foot_forward_per_extra_m", 0.30)),
+		float(surface.get("max_foot_forward_m", 0.18))
+	)
+	if not bool(alignment.get("ok", false)):
+		push_warning("Could not resolve sitting surface '%s': %s" % [surface_id, alignment])
+		return
+	# The actor root is raised only enough to put the animation's authored seat
+	# point on the support surface. Feet are then solved independently to floor.
+	actor.global_position += global_transform.basis.y.normalized() * float(alignment.get("actor_vertical_offset_m", 0.0))
+	var floor_world_y := to_global(Vector3(0.0, float(surface.get("floor_height_m", 0.0)), 0.0)).y
+	var feet_result: Dictionary = await model.apply_sitting_foot_clearance(
+		floor_world_y,
+		float(alignment.get("foot_forward_offset_m", 0.0))
+	)
+	if not bool(feet_result.get("ok", false)):
+		push_warning("Sitting surface '%s' could not fully align the character's feet: %s" % [surface_id, feet_result])
 
 
 func _position_opening_tavern_actor(actor: Node3D, local_position: Vector3, facing_yaw: float) -> void:
@@ -2689,6 +2775,7 @@ func _finish_opening_tavern_scene() -> void:
 		var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 		if model == null:
 			continue
+		model.clear_sitting_surface_pose()
 		var stand_result := model.start_interaction_animation(["stand_from_sit", "stand_up", "get_up", "sit_to_stand", "rise_from_sit", "stand"])
 		if bool(stand_result.get("ok", false)):
 			transition_duration = maxf(transition_duration, float(stand_result.get("duration", 0.0)))
@@ -3820,11 +3907,27 @@ func _attempt_move(relative_step: int) -> void:
 	simulation.try_move_character_step(state.id, state.axial + HexGrid.DIRECTIONS[direction_index])
 
 func _find_valid_spawn_hex(preferred: Vector2i) -> Vector2i:
-	var placement := HEX_SPAWN_PLACEMENT.find_nearest_valid_hex(simulation, preferred)
-	if not bool(placement.get("ok", false)):
+	# Search outward from the authored staging position to avoid furniture
+	# and occupied cells as the blockout changes.
+	var candidates: Array[Vector2i] = []
+	for key in simulation.map_data.cells.keys():
+		var cell: Vector2i = key
+		if not simulation.map_data.is_walkable(cell):
+			continue
+		if simulation.is_hex_occupied(cell):
+			continue
+		candidates.append(cell)
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var da := simulation.hex_distance(preferred, a)
+		var db := simulation.hex_distance(preferred, b)
+		if da == db:
+			return a.x < b.x if a.x != b.x else a.y < b.y
+		return da < db
+	)
+	if candidates.is_empty():
 		push_error("No valid walkable spawn hex available near " + str(preferred))
 		return preferred
-	return placement["hex"]
+	return candidates[0]
 
 func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
 	var actor := actor_by_id.get(character_id) as Node3D
