@@ -2,7 +2,15 @@
 
 ## Status
 
-Architecture contract and implementation sequence. This document is the first step of PR #992 follow-up item 2. It does not claim that the runtime migration is complete.
+Architecture contract plus the first runtime performance slice for PR #992 follow-up item 2. The shared presentation migration remains outstanding.
+
+## Runtime implementation progress
+
+The first runtime slice now keeps a chunk-to-entity spatial index inside `WorldSimulation` and maintains it on registration, restore, movement, relocation, mount/dismount, recruitment, dismissal, and removal. The active set is rebuilt only when the player crosses a 24-hex chunk boundary or the registry/party is restored; ordinary entity changes update only that entity's memberships.
+
+Routine clock-driven time-point regeneration, status effects, spell-effect timers, and health regeneration iterate the active set rather than all registered characters. The active set covers the player's 3x3 chunk neighbourhood plus party members. Combat turn selection and initiative setup use that same bounded active population, so remote actors do not become accidental combatants merely because they are registered.
+
+Persistent remote entities remain in `characters`, the save data, and their spatial buckets. They are not deleted or updated just because they are outside the active neighbourhood. This first slice does not yet migrate every quest actor/creature presenter or add coarse offline catch-up; those remain separate work.
 
 ## Problem
 
@@ -49,7 +57,7 @@ Persistence must not imply per-frame or per-clock-tick work for every entity in 
 - **Combat and scripted exceptions are explicit.** All combat participants and entities directly involved in an active quest sequence are promoted into the active set and removed from it when the interaction ends. A remote quest actor is not continuously ticked merely because it is quest-relevant.
 - **Presentation has a separate budget.** Only entities in loaded presentation chunks get visual nodes, physics/animation processing, and interaction colliders. Releasing a visual node must not affect logical state.
 
-The existing `WorldSimulation._on_clock_ticked` currently iterates `characters.values()` to regenerate time points, advance status/spell effects, and regenerate health. The migration must replace this all-character hot-path with active-set iteration while preserving the existing rules for active entities. Until the active-set integration is complete, do not claim the performance requirement is met.
+`WorldSimulation._on_clock_ticked` now iterates the bounded active set for time-point regeneration, status effects, spell effects, and health regeneration. The same active population is used for combat turn selection. This removes the steady-state all-character clock scan; future entity behaviours must join the active-set contract rather than adding their own global per-tick loops.
 
 ## Chunk streaming contract
 
@@ -83,5 +91,6 @@ The existing `WorldSimulation._on_clock_ticked` currently iterates `characters.v
 - Quest actor state and creature state survive save/load and remain independent of visual node lifetime.
 - Chunk presentation is idempotent and does not register, duplicate, reset, or retire logical entities.
 - A creature can retain its own rig and animation implementation while sharing the same logical lifecycle contract as a humanoid quest actor.
+- Routine per-entity clock work and combat turn selection are bounded to the active neighbourhood plus party members; remote registered entities are not updated on each world tick.
 - Transient ambience is explicitly distinguished from persistent creatures and cannot accidentally become a quest/combat entity.
 - Existing world population, movement, combat, mounting, quest, and save/restore tests remain green.
