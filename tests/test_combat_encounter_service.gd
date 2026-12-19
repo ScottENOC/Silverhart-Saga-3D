@@ -363,7 +363,9 @@ func _test_dire_wolf_resolution_is_domain_owned() -> void:
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	simulation.register_character(player)
-	DIRE_WOLF_ENCOUNTER.create_dire_wolf(simulation, Vector2i(1, 0))
+	_add_farm_wolf_spawn_cells(simulation, Vector2i(1, 0))
+	var created: Dictionary = DIRE_WOLF_ENCOUNTER.create_dire_wolf(simulation, Vector2i(1, 0))
+	_check(bool(created.get("ok", false)), "The dire wolf should be created on a valid nearby map cell.")
 	var party_ids: Array[String] = ["player"]
 	var started: Dictionary = DIRE_WOLF_ENCOUNTER.start(simulation, party_ids)
 	_check(bool(started.get("ok", false)), "The dire wolf should start before domain resolution.")
