@@ -261,6 +261,22 @@ func _add_creatures_in_chunk(
 			actor_hex = state.axial
 		if not _contains_chunk(actor_hex, chunk_min, chunk_size):
 			continue
+		# A persistent animal may cross a chunk boundary while its previous
+		# presentation chunk is still loaded. Transfer its one visual rather than
+		# creating a duplicate body in the destination chunk.
+		var scene_tree := parent.get_tree()
+		if scene_tree != null:
+			for existing_actor in scene_tree.get_nodes_in_group("creature_actors"):
+				var existing_state: Variant = existing_actor.get("simulation_state")
+				if not existing_state is CharacterState or (existing_state as CharacterState).id != animal_id:
+					continue
+				if bool(existing_actor.get_meta("campaign2_streamed_entity", false)):
+					if existing_actor.get_parent() != parent:
+						existing_actor.reparent(parent)
+					existing_actor.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
+					existing_actor.set("axial_hex", actor_hex)
+					existing_actor.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0) if state != null else existing_actor.rotation.y
+				return
 		var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 		actor.name = creature_id
 		actor.creature_kind = creature_kind
