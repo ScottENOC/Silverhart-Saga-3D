@@ -146,7 +146,7 @@ try {
 }
 if (parts.length < (garmentKind === "skirt" ? 2 : (onlyTop || onlyBottom ? 1 : 3))) throw new Error("Garment builder returned too few parts");
 const materials = new Map<string, any>();
-const outputStem = garmentKind === "skirt" ? characterKey + "_Silverhart_Skirt_" + String(skirtLengthCm).replace(".", "p") + "cm" : onlyTop ? characterKey + "_Ara_Bikini_Top" : onlyBottom ? characterKey + (bottomCut === "brief" ? "_Ara_Traditional_Briefs" : "_Ara_Bikini_Bottom") : characterKey + "_Ara_Bikini";
+const outputStem = garmentKind === "skirt" ? characterKey + "_Silverhart_Skirt_" + String(skirtLengthCm).replace(".", "p") + "cm" : onlyTop ? characterKey + "_Ara_Bikini_Top" : onlyBottom ? characterKey + "_Ara_Traditional_Briefs" : characterKey + "_Ara_Bikini";
 const obj: string[] = ["# Ara 3D Gen garment source fitted to accepted " + characterName + " surface", "mtllib " + outputStem + ".mtl"];
 const mtl: string[] = [];
 let vertexOffset = 0, uvOffset = 0;
@@ -239,7 +239,7 @@ if (garmentKind === "skirt") {
     const panelParts = bottomParts.filter(x => panelMaterials.has(x.material));
     const unexpectedParts = partReport.filter(x => x.garment !== "briefs");
     if (!bottomParts.length || unexpectedParts.length || !panelParts.length)
-      throw new Error("Bikini-bottom-only output must contain fitted bottom-panel material and only briefs components; got " + JSON.stringify(partReport));
+      throw new Error("Briefs-only output must contain fitted lower-panel material and only briefs components; got " + JSON.stringify(partReport));
   }
   if (!onlyTop && !onlyBottom && (!partReport.some(x => x.garment === "briefs") || !partReport.some(x => x.garment === "bikini_top")))
     throw new Error("Generated bikini set did not contain both top and bottom garments");
