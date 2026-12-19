@@ -313,7 +313,7 @@ func _add_creatures_in_chunk(
 					push_warning("Could not register settlement animal %s: %s" % [creature_id, registration])
 					actor.free()
 					continue
-		actor.set_meta("campaign2_entity_id", state.id)
+		actor.set_meta("campaign2_entity_id", animal_id)
 		actor.set_meta("campaign2_streamed_entity", true)
 		actor.add_to_group("creature_actors")
 		parent.add_child(actor)
