@@ -57,6 +57,9 @@ func _test_active_simulation_set_is_chunk_bounded() -> void:
 	# changing the spatial radius or waking the rest of the world.
 	assert(simulation.set_character_simulation_active("remote", true), "Registered remote entities can be pinned for active quest work.")
 	assert(simulation._active_simulation_ids.has("remote"), "An explicitly active quest participant must join the active set.")
+	remote.axial = Vector2i(264, 240)
+	simulation._refresh_character_spatial_membership(remote)
+	assert(simulation._active_simulation_ids.has("remote"), "Quest activity pins must survive entity movement and index refresh.")
 	assert(simulation.set_character_simulation_active("remote", false), "Quest activity pins can be released.")
 	assert(not simulation._active_simulation_ids.has("remote"), "Releasing a remote quest pin must restore spatial culling.")
 
