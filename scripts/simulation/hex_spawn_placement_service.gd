@@ -6,7 +6,8 @@ extends RefCounted
 static func select_spawn_hexes(
 	simulation: WorldSimulation,
 	preferred_hexes: Array[Vector2i],
-	footprint_offsets: Array[Vector2i] = []
+	footprint_offsets: Array[Vector2i] = [],
+	max_distance: int = 6
 ) -> Dictionary:
 	if simulation == null or simulation.map_data == null:
 		return {"ok": false, "reason": "missing_world"}
@@ -16,7 +17,7 @@ static func select_spawn_hexes(
 	var reserved: Dictionary = {}
 	var resolved: Array[Vector2i] = []
 	for preferred in preferred_hexes:
-		var selected := find_nearest_valid_hex(simulation, preferred, footprint_offsets, reserved)
+		var selected := find_nearest_valid_hex(simulation, preferred, footprint_offsets, reserved, max_distance)
 		if not bool(selected.get("ok", false)):
 			return {
 				"ok": false,
@@ -36,13 +37,16 @@ static func find_nearest_valid_hex(
 	simulation: WorldSimulation,
 	preferred: Vector2i,
 	footprint_offsets: Array[Vector2i] = [],
-	reserved_hexes: Dictionary = {}
+	reserved_hexes: Dictionary = {},
+	max_distance: int = 6
 ) -> Dictionary:
 	if simulation == null or simulation.map_data == null:
 		return {"ok": false, "reason": "missing_world"}
 	var candidates: Array[Vector2i] = []
 	for cell_value in simulation.map_data.cells.keys():
 		var candidate: Vector2i = cell_value
+		if max_distance >= 0 and HexGrid.distance(preferred, candidate) > max_distance:
+			continue
 		if _is_footprint_available(simulation, candidate, footprint_offsets, reserved_hexes):
 			candidates.append(candidate)
 	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
