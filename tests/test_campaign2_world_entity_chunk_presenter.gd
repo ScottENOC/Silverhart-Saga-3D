@@ -14,7 +14,8 @@ func _initialize() -> void:
 	simulation.world_cell_loader.terrain_data = TERRAIN_DATA.new()
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
-	var npc := CharacterState.new("old_mac", "Old Mac", Vector2i(24, 0))
+	var npc := CharacterState.new("test_quest_actor", "Quest Actor", Vector2i(24, 0))
+	npc.tags.append("quest_actor")
 	var animal := AnimalCatalog.create_state("wolf", "animal_test_wolf", "Wolf", Vector2i(25, 0), 77)
 	simulation.register_character(player)
 	simulation.register_character(npc)
