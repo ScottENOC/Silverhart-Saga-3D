@@ -2,6 +2,7 @@ extends SceneTree
 
 const RESTORER := preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const CLOTHING_SERVICE := preload("res://scripts/simulation/campaign_clothing_service.gd")
 const QUEST_REGISTRY := preload("res://scripts/quests/campaign_quest_registry.gd")
 
 var failures := 0
@@ -212,6 +213,7 @@ func _run() -> void:
 	stale_dynamic_npc.side = "neutral"
 	previous_session.register_character(stale_dynamic_npc)
 	_check(previous_session.get_character("previous_session_only_npc") != null, "The previous session should contain its own dynamic actor for the lifecycle regression.")
+	CLOTHING_SERVICE.restore_sold_stock({"previous_session_only_stock": true})
 	var fresh_load_simulation := WorldSimulation.new()
 	for q in range(-2, 3):
 		for r in range(-2, 3):
@@ -221,6 +223,7 @@ func _run() -> void:
 	_check(previous_session.get_character("previous_session_only_npc") != null, "The previous simulation remains separate until its scene is replaced.")
 	_check(fresh_load_simulation.get_character("previous_session_only_npc") == null, "A dynamic actor that existed only in the previous session must not appear in the fresh load simulation.")
 	_check(fresh_load_simulation.get_character("dynamic_test_npc") != null, "The fresh load simulation must still recreate dynamic actors recorded in the save.")
+	_check(CLOTHING_SERVICE.sold_stock_to_dict().is_empty(), "Static clothing stock from the previous session must be replaced by the saved stock state.")
 	previous_session.free()
 	fresh_load_simulation.free()
 	simulation.free()
