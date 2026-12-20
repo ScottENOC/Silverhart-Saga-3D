@@ -104,6 +104,26 @@ Dialogue may expose actions such as talk options, trade, threaten, attack, cast 
 - Expose glyph/icon substitution through presentation, so a controller prompt can show the active platform's button label without changing action IDs or gameplay logic.
 - Preserve an accessible text label alongside icons; support scalable text and readable focus/selection states.
 
+## Current-dev audit snapshot (2026-12-20)
+
+The audit of current `dev` and PR #926 establishes:
+
+- `SpellRules`, `SpellEffectRules`, and `WorldSimulation.submit_action()` / `_submit_spell_cast()` already provide spell construction maths, character/hex target validation, resource handling and authoritative effect dispatch.
+- `CharacterPanel` on `dev` has Character, Skills and Inventory tabs; there is no `scripts/ui/spellbook_panel.gd` and no player-facing Magic tab.
+- `CampaignWorldObjectState` already stores stable object IDs and supports persistence, containers and basic object damage. It does not yet define a general material/capability reaction contract for fire, water, freezing, ignition, spreading or chained environmental effects.
+- `SpellEffectRules` currently centres on character targets and hex positions. It does not resolve spells against persistent world objects as first-class targets.
+- `CampaignHUD` and `CampaignDialoguePanel` are presentation/routing seams; neither should become the owner of spell resolution or environmental consequences.
+
+PR #926 is open and draft, based on merge-base `fa9ea2fe8df54dbd47b2bc97d469b6640edba92f`. Compared with current `dev`, its branch is 28 commits ahead and 225 behind, with diverged history. It changes `spell_rules.gd`, `world_simulation.gd` and `character_panel.gd`, adds `spellbook_panel.gd`, and changes spell tests/workflows. Its diff includes substantial rewrites/reformatting in shared files, so it must not be merged wholesale. Reconcile the new learned-spell validation, prepared-slot rules, UI workflow and tests as targeted ports onto current `dev`; preserve current-dev changes and rerun the relevant suites.
+
+Recommended implementation order after this audit:
+1. Port/reconcile learned-spell and prepared-variant validation with focused tests, without broad reformatting.
+2. Add the spell builder as a modular panel integrated into the current character-panel shell (or another reusable magic surface), not as a second character-sheet implementation.
+3. Define a stable world-target contract for objects and terrain, then extend spell validation/effects to use it.
+4. Add environmental material/capability responses and bounded local reaction events. Keep distant chunks and entities untouched.
+5. Add reusable targeting/presentation for character, object, terrain, area and no-target casts; then expose the same actions during dialogue.
+6. Add semantic input adapters and responsive touch/controller presentation.
+
 ## Relationship to existing code
 
 The current campaign HUD emits many UI signals and uses fixed-position controls; the dialogue panel renders choices; the world interaction controller routes physical world clicks; and WorldSimulation owns the authoritative simulation. These are useful existing seams, but the new system should not turn CampaignHUD into a god object.
