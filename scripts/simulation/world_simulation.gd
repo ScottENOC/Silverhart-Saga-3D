@@ -1445,8 +1445,6 @@ func _submit_spell_cast(request: SimulationActionRequest, random_seed: int = 0) 
     if not bool(prepared_validation.get("ok", false)):
         return {"ok": false, "reason": String(prepared_validation.get("reason", "invalid_prepared_spell"))}
     var spell_id := prepared.base_spell_id
-    if not caster.unlocked_base_spells.has(spell_id) and int(caster.skills.get("learn_%s" % spell_id, 0)) <= 0:
-        return {"ok": false, "reason": "spell_not_learned"}
     var exact_variant_prepared := false
     for saved_value in caster.prepared_spells:
         if not saved_value is Dictionary:
