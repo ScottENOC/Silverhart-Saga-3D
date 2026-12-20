@@ -13,17 +13,6 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	# An explicit no-clothing decision takes precedence over all special outfits.
 	if state.tags.has("clothing_intentionally_none") or CAMPAIGN_CHARACTER_FACTORY.profile_intentionally_unclothed(npc_profile):
 		return false
-	# Wren's explicitly requested canonical outfit is a deliberate migration/
-	# override path, not procedural clothing generation.
-	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		var wren_changed := CAMPAIGN_CHARACTER_FACTORY.ensure_wren_tight_pants_loadout(state)
-		var wren_rng := RandomNumberGenerator.new()
-		wren_rng.seed = _stable_seed(state.id)
-		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
-		wren_changed = _ensure_wren_standard_bra(state) or wren_changed
-		wren_changed = _ensure_wren_shirt(state, npc_profile) or wren_changed
-		var wren_override_changed := _apply_companion_overrides(state)
-		return wren_changed or wren_override_changed
 	# PR #821 could persist clothing_loadout_authored on every legacy Ara profile,
 	# including NPCs whose only clothing data was default "none". Migrate those
 	# empty saved states unless they carry the new explicit-unclothed marker.
@@ -70,72 +59,6 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 
 
 
-
-
-## Wren's first native-bra trial is deliberately fixed and deterministic. The
-## geometry is baked against her current body once; only the black material
-## appearance is applied at runtime.
-static func _ensure_wren_standard_bra(state: CharacterState) -> bool:
-	const INSTANCE_ID := "wren_start_standard_bra"
-	const BLACK := "#29292d"
-	# A restored equipped item is already owned and equipped. Do not recreate
-	# it in inventory during the NPC legacy-garment backfill pass.
-	var equipped: Variant = state.equipped_item_data.get("underTop", {})
-	if equipped is Dictionary and String(equipped.get("instance_id", "")) == INSTANCE_ID:
-		# Repair older snapshots that may already contain a second copy of the
-		# same unique instance in inventory, while keeping the equipped record.
-		for inventory_index in range(state.inventory.size() - 1, -1, -1):
-			if String(state.inventory[inventory_index].get("instance_id", "")) == INSTANCE_ID:
-				state.inventory.remove_at(inventory_index)
-		return false
-	var item: Dictionary = {}
-	for carried_value in state.inventory:
-		if not carried_value is Dictionary:
-			continue
-		var carried: Dictionary = carried_value
-		if String(carried.get("instance_id", "")) == INSTANCE_ID or String(carried.get("id", "")) == "bra":
-			item = carried.duplicate(true)
-			break
-	if item.is_empty():
-		item = ItemCatalog.create_instance("bra", INSTANCE_ID)
-	if item.is_empty():
-		push_error("Wren standard bra item definition is missing.")
-		return false
-	item["instance_id"] = INSTANCE_ID
-	item["garment_visual"] = "bra"
-	item["garment_style_id"] = "standard_bra"
-	item["npc_wear_category"] = "female"
-	var regions := {}
-	for region in ["cups", "band", "straps"]:
-		regions[region] = {"material_id": "solid", "colour_id": "black", "colour": BLACK, "opacity": 1.0}
-	item["garment_appearance"] = {
-		"material_id": "solid",
-		"colour_id": "black",
-		"colour": BLACK,
-		"opacity": 1.0,
-		"regions": regions,
-		"fit_sliders": {
-			"coverage": 0.78,
-			"support": 0.72,
-			"compression": 0.18,
-			"firmness": 0.55,
-			"strapless": false,
-			"shoulder_strap_cm": 2.0
-		}
-	}
-	var inventory_index := -1
-	for index in range(state.inventory.size()):
-		if String(state.inventory[index].get("instance_id", "")) == INSTANCE_ID:
-			inventory_index = index
-			break
-	if inventory_index >= 0:
-		state.inventory[inventory_index] = item.duplicate(true)
-	else:
-		if not state.add_inventory_item(item):
-			return false
-	if state.equipped_item_data.has("underTop") and not state.unequip_equipment_slot("underTop"):
-		return false
-	return state.equip_inventory_item(INSTANCE_ID)
 
 
 static func _randomize_outer_shirt_appearance(state: CharacterState) -> bool:
@@ -443,18 +366,21 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 	return appearance
 
 static func _companion_garment_override(wearer_id: String) -> Dictionary:
-	match _canonical_garment_wearer_id(wearer_id):
-		"companion_wren_talbot":
-			return {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9, "slider": 0.4}
-		"companion_mirabel_quill":
-			return {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1}
-		"companion_dagna":
-			return {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0, "slider": 0.7}
-		"companion_reyna_fletcher":
-			return {"material_id": "lace", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.8, "slider": 0.5}
-		"companion_ser_aldric_thorne":
-			return {"material_id": "solid", "colour_id": "white", "colour": "#E9E5D9", "opacity": 1.0}
-	return {}
+	const OVERRIDES_PATH := "res://data/characters/companion_garment_appearance_overrides.json"
+	if not FileAccess.file_exists(OVERRIDES_PATH):
+		return {}
+	var file := FileAccess.open(OVERRIDES_PATH, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary:
+		return {}
+	var aliases: Dictionary = parsed.get("aliases", {})
+	var canonical_id := String(aliases.get(wearer_id.to_lower(), wearer_id.to_lower().replace("-", "_")))
+	var characters: Dictionary = parsed.get("characters", {})
+	var override: Variant = characters.get(canonical_id, {})
+	return override.duplicate(true) if override is Dictionary else {}
 
 
 static func _apply_companion_overrides(state: CharacterState) -> bool:
@@ -551,17 +477,6 @@ static func _garment_identity_for_state(state: CharacterState) -> String:
 
 
 static func _canonical_garment_wearer_id(wearer_id: String) -> String:
-	match wearer_id.to_lower():
-		"wren", "wren_talbot", "wren_talbot_companion", "companion_wren_talbot":
-			return "companion_wren_talbot"
-		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
-			return "companion_dagna"
-		"reyna_fletcher", "companion_reyna_fletcher":
-			return "companion_reyna_fletcher"
-		"mirabel_quill", "companion_mirabel_quill":
-			return "companion_mirabel_quill"
-		"ser_aldric_thorne", "ser_aldric_thorne_human_male", "companion_ser_aldric_thorne":
-			return "companion_ser_aldric_thorne"
 	return wearer_id.to_lower().replace("-", "_")
 
 static func _stable_seed(value: String) -> int:
