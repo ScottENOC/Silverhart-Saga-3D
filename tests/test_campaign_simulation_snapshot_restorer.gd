@@ -118,6 +118,12 @@ func _run() -> void:
 	var malformed_multistory_result: Dictionary = RESTORER.restore(simulation, malformed_multistory_snapshot)
 	_check(not bool(malformed_multistory_result.get("ok", false)), "Invalid saved floor for an already-loaded location must be rejected during preflight.")
 	_check(simulation.get_character("player").display_name == "Original Hero" and simulation.clock.world_seconds == 0.0, "Invalid multi-story state must not mutate live campaign state.")
+var unloaded_multistory_snapshot := snapshot.duplicate(true)
+	unloaded_multistory_snapshot["multistory_locations"] = {"kragmoor": {"schema_version": 1, "location_id": "kragmoor", "current_floor": 99, "unlocked_transitions": [], "discovered_secrets": []}}
+	var unloaded_multistory_result: Dictionary = RESTORER.restore(simulation, unloaded_multistory_snapshot)
+	_check(not bool(unloaded_multistory_result.get("ok", false)), "Invalid saved floor for an unloaded authored location must be rejected during preflight.")
+	_check(not simulation.pending_multistory_location_saves.has("kragmoor"), "Rejected unloaded multi-story state must not be retained as pending live state.")
+	_check(simulation.get_character("player").display_name == "Original Hero" and simulation.clock.world_seconds == 0.0, "Invalid unloaded multi-story state must not mutate live campaign state.")
 	var unknown_quest_snapshot := snapshot.duplicate(true)
 	unknown_quest_snapshot["campaign_journal"]["quests"]["removed_quest_id"] = {"status": "completed", "objectives": {}, "decisions": {}, "started_at": 0.0, "completed_at": null, "failed_at": null, "failure_reason": ""}
 	var unknown_quest_result: Dictionary = RESTORER.restore(simulation, unknown_quest_snapshot)
