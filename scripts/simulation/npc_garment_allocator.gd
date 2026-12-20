@@ -432,7 +432,7 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 				"height_ratio": snappedf(rng.randf_range(0.2, 0.55), 0.01),
 				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
 			}]
-	elif String(garment.get("id", "")) == "briefs":
+	elif String(garment.get("id", "")) in ["briefs", "classic_briefs", "lace_briefs", "fishnet_briefs"]:
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
 			"front_coverage": _stable_slider(wearer_id, "front_coverage"),
