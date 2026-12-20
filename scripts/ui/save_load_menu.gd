@@ -139,6 +139,8 @@ func _on_slot_pressed(slot_id: String, occupied: bool) -> void:
 		status_label.text = "Could not load save: %s" % String(result.get("reason", "unknown error"))
 		return
 	save_manager.call("set_pending_load", result["snapshot"])
+	# Replace the campaign scene instead of restoring into its live simulation.
+	# WorldRoot consumes the pending snapshot while constructing a fresh world.
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 	_close()
 

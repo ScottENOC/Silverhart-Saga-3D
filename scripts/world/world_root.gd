@@ -273,6 +273,9 @@ func _on_character_created(profile: Dictionary) -> void:
 	)
 	await get_tree().process_frame
 
+	# A pending save is restored only after constructing a fresh campaign
+	# simulation. Snapshot restoration overlays saved changes on this campaign's
+	# authored baseline; it is not a cross-session reset operation.
 	# The campaign composition root owns the shared simulation. Location
 	# components are instantiated by the generic data-driven location loader.
 	simulation = WorldSimulation.new()
