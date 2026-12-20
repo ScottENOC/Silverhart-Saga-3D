@@ -70,6 +70,7 @@ def main():
     if vertical_axis != 1:
         raise RuntimeError(f"Expected Ara's exported Y-up body, found vertical axis {vertical_axis}")
     height_m = float(bounds[1])
+    centre_x = float((positions[:, 0].min() + positions[:, 0].max()) * 0.5)
     rng = random.Random(args.seed)
 
     if args.coverage == "wren":
@@ -153,15 +154,25 @@ def main():
             ]
             paint_clipped("landing_strip", tri, constraints)
         elif args.coverage == "reyna":
-            # Separate left/right axillae; keep the markings on the lateral
-            # upper torso rather than allowing a broad triangle to reach the
-            # chest or flank.
-            for side in (-1, 1):
-                paint_clipped("armpits", tri, band(0.82, 0.89, side * 0.19 if side < 0 else 0.075,
-                                                     side * 0.075 if side < 0 else 0.19, front=True))
-                paint_clipped("armpits", tri, band(0.82, 0.89, side * 0.19 if side < 0 else 0.075,
-                                                     side * 0.075 if side < 0 else 0.19, front=False))
-            paint_clipped("pubic", tri, band(0.28, 0.37, -0.045, 0.045))
+            # Reyna's accepted body uses a lower, more lateral axillary band.
+            # Keep each mask on the underarm surfaces (front and underside),
+            # not the upper abdomen or collarbone.
+            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x - 0.22, centre_x - 0.14, front=True))
+            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x + 0.14, centre_x + 0.22, front=True))
+            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x - 0.22, centre_x - 0.14, front=False))
+            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x + 0.14, centre_x + 0.22, front=False))
+            # Tapered mons mask: narrow at the lower edge, broadening upward.
+            y0, y1 = 0.44, 0.52
+            lower_half_width, upper_half_width = 0.018, 0.070
+            slope = (upper_half_width - lower_half_width) / (y1 - y0)
+            constraints = [
+                lambda p: y0 - yn_of(p),
+                lambda p: yn_of(p) - y1,
+                lambda p: p[0] - (centre_x + lower_half_width + slope * (yn_of(p) - y0)),
+                lambda p: (centre_x - lower_half_width - slope * (yn_of(p) - y0)) - p[0],
+                lambda p: 0.035 - p[2],
+            ]
+            paint_clipped("pubic", tri, constraints)
         elif args.coverage == "dagna":
             paint_clipped("pubic", tri, band(0.28, 0.37, -0.055, 0.055))
         elif args.coverage == "aldric":
