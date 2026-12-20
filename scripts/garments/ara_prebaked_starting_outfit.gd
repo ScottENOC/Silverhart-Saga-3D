@@ -67,9 +67,28 @@ static func attach(
 			missing.append(garment_id)
 			continue
 		var entry: Dictionary = entry_value
-		if String(entry.get("geometry_signature", "")) != String(geometry_signatures[garment_id]):
+		var expected_geometry_signature := String(entry.get("geometry_signature", ""))
+		if expected_geometry_signature != String(geometry_signatures[garment_id]):
 			missing.append(garment_id)
 			continue
+		var asset_manifest_path := String(entry.get("asset_manifest_path", "")).strip_edges()
+		if not asset_manifest_path.is_empty():
+			if not FileAccess.file_exists(asset_manifest_path):
+				missing.append(garment_id)
+				continue
+			var asset_manifest_file := FileAccess.open(asset_manifest_path, FileAccess.READ)
+			if asset_manifest_file == null:
+				missing.append(garment_id)
+				continue
+			var asset_manifest_value: Variant = JSON.parse_string(asset_manifest_file.get_as_text())
+			asset_manifest_file.close()
+			if not asset_manifest_value is Dictionary:
+				missing.append(garment_id)
+				continue
+			var asset_manifest: Dictionary = asset_manifest_value
+			if String(asset_manifest.get("body_sha256", "")).to_lower() != expected_body_hash.to_lower() or String(asset_manifest.get("geometry_signature", "")) != expected_geometry_signature or int(asset_manifest.get("mesh_parts", 0)) != int(entry.get("mesh_parts", 0)):
+				missing.append(garment_id)
+				continue
 		var garment_scene_path := String(entry.get("scene_path", "")).strip_edges()
 		var source_root: Node3D
 		var source_meshes: Array[MeshInstance3D] = []
