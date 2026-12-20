@@ -103,7 +103,7 @@ def main():
 
     def paint_clipped(region, tri, constraints):
         # Clip the actual UV triangle against the requested 3D body-space
-        # region. Painting whole UV triangles based on their centroid caused
+        # region. glTF UVs use the image top-left origin; do not invert V.\n        # Painting whole UV triangles based on their centroid caused
         # large stray patches on adjacent abdomen, chest and thigh surfaces.
         poly = []
         for vertex in tri:
@@ -114,7 +114,7 @@ def main():
             poly = clip_polygon(poly, constraint)
             if len(poly) < 3:
                 return False
-        uv_polygon = [(v[3] * (width - 1), (1.0 - v[4]) * (height - 1)) for v in poly]
+        uv_polygon = [(v[3] * (width - 1), v[4] * (height - 1)) for v in poly]
         draws[region].polygon(uv_polygon, fill=255)
         regions[region] += 1
         return True
@@ -138,7 +138,20 @@ def main():
 
     for tri in indices.reshape(-1, 3):
         if args.coverage == "wren":
-            paint_clipped("landing_strip", tri, band(0.49, 0.54, -0.0065, 0.0065))
+            # Keep the lower edge at the existing clitoral-hood start, shorten
+            # the strip by 40%, and flare only the upper edge by 75%.
+            y0, y1 = 0.49, 0.52
+            base_half_width = 0.0065
+            top_half_width = base_half_width * 1.75
+            slope = (top_half_width - base_half_width) / (y1 - y0)
+            constraints = [
+                lambda p: y0 - yn_of(p),
+                lambda p: yn_of(p) - y1,
+                lambda p: p[0] - (base_half_width + slope * (yn_of(p) - y0)),
+                lambda p: -p[0] - (base_half_width + slope * (yn_of(p) - y0)),
+                lambda p: 0.035 - p[2],
+            ]
+            paint_clipped("landing_strip", tri, constraints)
         elif args.coverage == "reyna":
             # Separate left/right axillae; keep the markings on the lateral
             # upper torso rather than allowing a broad triangle to reach the
@@ -148,17 +161,17 @@ def main():
                                                      side * 0.075 if side < 0 else 0.19, front=True))
                 paint_clipped("armpits", tri, band(0.82, 0.89, side * 0.19 if side < 0 else 0.075,
                                                      side * 0.075 if side < 0 else 0.19, front=False))
-            paint_clipped("pubic", tri, band(0.44, 0.53, -0.075, 0.075))
+            paint_clipped("pubic", tri, band(0.28, 0.37, -0.045, 0.045))
         elif args.coverage == "dagna":
-            paint_clipped("pubic", tri, band(0.36, 0.43, -0.065, 0.065))
+            paint_clipped("pubic", tri, band(0.28, 0.37, -0.055, 0.055))
         elif args.coverage == "aldric":
             # Keep axillary hair high and lateral. The previous 0.75-0.82
             # band selected the lower pectoral/rib area, not the armpit.
-            paint_clipped("armpits", tri, band(0.83, 0.90, -0.23, -0.14, front=True))
-            paint_clipped("armpits", tri, band(0.83, 0.90, 0.14, 0.23, front=True))
-            paint_clipped("snail_trail", tri, band(0.40, 0.49, -0.006, 0.006))
-            paint_clipped("pubic", tri, band(0.34, 0.49, -0.060, 0.060))
-            paint_clipped("scrotum", tri, band(0.265, 0.405, -0.125, 0.125))
+            paint_clipped("armpits", tri, band(0.82, 0.89, -0.23, -0.16, front=True))
+            paint_clipped("armpits", tri, band(0.82, 0.89, 0.16, 0.23, front=True))
+            paint_clipped("snail_trail", tri, band(0.38, 0.48, -0.004, 0.004))
+            paint_clipped("pubic", tri, band(0.28, 0.38, -0.045, 0.045))
+            paint_clipped("scrotum", tri, band(0.24, 0.34, -0.080, 0.080))
             # A true narrow diamond, clipped as two linear wedges.
             lower = [lambda p: 0.60 - yn_of(p), lambda p: yn_of(p) - 0.65,
                      lambda p: p[0] - 0.56 * p[1] + 0.336,
