@@ -159,7 +159,7 @@ func _run() -> void:
 
 	# Unequipping and re-equipping must refresh the visible body through the
 	# CharacterState equipment_changed signal for whichever fitted bottom style
-	# the current catalogue allocated (currently bikini_bottom).
+	# the current catalogue allocated (currently briefs).
 	var fitted_bottom: Dictionary = state.equipped_item_data.get("underBottom", {})
 	if not fitted_bottom.is_empty():
 		var bottom_instance := String(fitted_bottom.get("instance_id", ""))
