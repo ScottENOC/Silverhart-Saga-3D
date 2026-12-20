@@ -8,7 +8,7 @@ const TARGETS := [
 	{
 		"id": "companion_wren_talbot",
 		"name": "Wren Talbot",
-		"body": "res://art/characters/hollowmere/wren_talbot.glb",
+		"body": "res://art/characters/companions/wren.glb",
 		"fit": {"rise": 0.4, "front_coverage": 0.4, "back_coverage": 0.4, "leg_cut": 0.4, "fabric_tension": 0.6}
 	},
 	{
@@ -38,13 +38,13 @@ const TARGETS := [
 	{
 		"id": "companion_reyna_fletcher",
 		"name": "Reyna Fletcher",
-		"body": "res://art/characters/hollowmere/reyna_fletcher.glb",
+		"body": "res://art/characters/companions/reyna.glb",
 		"fit": {"rise": 0.5, "front_coverage": 0.5, "back_coverage": 0.5, "leg_cut": 0.5, "fabric_tension": 0.6}
 	},
 	{
 		"id": "companion_mirabel_quill",
 		"name": "Mirabel Quill",
-		"body": "res://art/characters/hollowmere/mirabel_quill.glb",
+		"body": "res://art/characters/companions/mirabel.glb",
 		"fit": {"rise": 0.1, "front_coverage": 0.1, "back_coverage": 0.1, "leg_cut": 0.1, "fabric_tension": 0.6}
 	},
 	{
