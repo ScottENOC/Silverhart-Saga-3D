@@ -30,9 +30,9 @@ static func attach(
 
 	var character_root := PREBAKED_ROOT.path_join(character_id)
 	var manifest_path := character_root.path_join("manifest.json")
-	var scene_path := character_root.path_join("starting_outfit.tscn")
-	if not FileAccess.file_exists(manifest_path) or not ResourceLoader.exists(scene_path):
-		return _failure("No prebaked starting outfit is installed for %s." % character_id)
+	var default_scene_path := character_root.path_join("starting_outfit.tscn")
+	if not FileAccess.file_exists(manifest_path):
+		return _failure("No prebaked starting-outfit manifest is installed for %s." % character_id)
 	var manifest_file := FileAccess.open(manifest_path, FileAccess.READ)
 	if manifest_file == null:
 		return _failure("Could not read starting-outfit manifest for %s." % character_id)
@@ -50,22 +50,16 @@ static func attach(
 	var garment_manifest: Variant = manifest.get("garments", {})
 	if not garment_manifest is Dictionary:
 		return _failure("Starting-outfit garment manifest is invalid for %s." % character_id)
-	var packed := load(scene_path) as PackedScene
-	if packed == null:
-		return _failure("Starting-outfit scene could not be loaded for %s." % character_id)
-	var source_root := packed.instantiate() as Node3D
-	if source_root == null:
-		return _failure("Starting-outfit scene has no Node3D root for %s." % character_id)
 	var reference_mesh := _find_anatomy_reference_mesh(model_root)
 	var skeleton := _find_skeleton(model_root)
 	if reference_mesh == null or reference_mesh.get_parent() == null or not reference_mesh.get_parent() is Node3D or skeleton == null:
-		source_root.free()
 		return _failure("Live character anatomy attachment frame or skeleton is unavailable for %s." % character_id)
 	var target_parent := reference_mesh.get_parent() as Node3D
-	var source_meshes: Array[MeshInstance3D] = []
-	_collect_skinned_meshes(source_root, source_meshes)
+	var default_source_root: Node3D
+	var default_source_meshes: Array[MeshInstance3D] = []
 	var attached_by_garment: Dictionary = {}
 	var missing: Array[String] = []
+	var sources_used: Dictionary = {}
 	for garment_value in geometry_signatures.keys():
 		var garment_id := String(garment_value)
 		var entry_value: Variant = garment_manifest.get(garment_id, {})
@@ -76,11 +70,45 @@ static func attach(
 		if String(entry.get("geometry_signature", "")) != String(geometry_signatures[garment_id]):
 			missing.append(garment_id)
 			continue
+		var garment_scene_path := String(entry.get("scene_path", "")).strip_edges()
+		var source_root: Node3D
+		var source_meshes: Array[MeshInstance3D] = []
+		if not garment_scene_path.is_empty():
+			if not ResourceLoader.exists(garment_scene_path):
+				missing.append(garment_id)
+				continue
+			var garment_packed := load(garment_scene_path) as PackedScene
+			if garment_packed == null:
+				missing.append(garment_id)
+				continue
+			source_root = garment_packed.instantiate() as Node3D
+			if source_root == null:
+				missing.append(garment_id)
+				continue
+			_collect_skinned_meshes(source_root, source_meshes)
+			sources_used[garment_id] = garment_scene_path
+		else:
+			if default_source_root == null:
+				if not ResourceLoader.exists(default_scene_path):
+					missing.append(garment_id)
+				continue
+			var default_packed := load(default_scene_path) as PackedScene
+			if default_packed == null:
+				missing.append(garment_id)
+				continue
+			default_source_root = default_packed.instantiate() as Node3D
+			if default_source_root == null:
+				missing.append(garment_id)
+				continue
+			_collect_skinned_meshes(default_source_root, default_source_meshes)
+			for candidate in default_source_meshes:
+				if String(candidate.get_meta("ara_runtime_garment", "")) == garment_id:
+					source_meshes.append(candidate)
+			sources_used[garment_id] = default_scene_path
+
 		var expected_parts := int(entry.get("mesh_parts", 0))
 		var attached: Array[MeshInstance3D] = []
 		for source_mesh in source_meshes:
-			if String(source_mesh.get_meta("ara_runtime_garment", "")) != garment_id:
-				continue
 			if source_mesh.mesh == null or source_mesh.skin == null:
 				continue
 			var instance := source_mesh.duplicate() as MeshInstance3D
@@ -95,18 +123,21 @@ static func attach(
 			instance.skeleton = instance.get_path_to(skeleton)
 			instance.visible = false
 			attached.append(instance)
+		if source_root != null:
+			source_root.free()
 		if expected_parts <= 0 or attached.size() != expected_parts:
 			for instance in attached:
 				instance.queue_free()
 			missing.append(garment_id)
 			continue
 		attached_by_garment[garment_id] = attached
-	source_root.free()
+	if default_source_root != null:
+		default_source_root.free()
 	return {
 		"ok": not attached_by_garment.is_empty(),
 		"attachments": attached_by_garment,
 		"missing": missing,
-		"source": scene_path
+		"source": default_scene_path if sources_used.values().has(default_scene_path) else (sources_used.values()[0] if not sources_used.is_empty() else "")
 	}
 
 
