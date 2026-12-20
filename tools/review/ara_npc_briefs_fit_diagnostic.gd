@@ -175,7 +175,7 @@ func _run() -> void:
 	if file == null:
 		_fail("Could not write NPC briefs diagnostic report.")
 		return
-	file.store_string(JSON.stringify(report, "\\t"))
+	file.store_string(JSON.stringify(report, "\t"))
 	file.close()
 	print("ARA_NPC_BRIEFS_DIAGNOSTIC_COMPLETE targets=%d" % reports.size())
 	quit(0)
@@ -246,6 +246,6 @@ func _fail(message: String) -> void:
 	push_error(message)
 	var file := FileAccess.open(output_dir.path_join("npc-briefs-diagnostic-report.json"), FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify({"status": "failed", "error": message}, "\\t"))
+		file.store_string(JSON.stringify({"status": "failed", "error": message}, "\t"))
 		file.close()
 	quit(1)
