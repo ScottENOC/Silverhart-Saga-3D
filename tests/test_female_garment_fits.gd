@@ -12,8 +12,9 @@ func _run() -> void:
 	var briefs := GarmentCatalog.get_garment("briefs")
 	assert(not briefs.is_empty(), "Canonical briefs catalogue entry is required")
 	assert(String(briefs.get("garment_visual", "")) == "briefs", "Canonical briefs must route to the shared runtime visual")
+	var brief_regions: Array = briefs.get("regions", [])
 	for required_region in ["front", "back", "gusset", "waistband"]:
-		assert((briefs.get("regions", []) as Array).has(required_region), "Canonical briefs must declare the %s component" % required_region)
+		assert(brief_regions.has(required_region), "Canonical briefs must declare the %s component" % required_region)
 
 	await _verify_character("Generic female player", PLAYER_BODY, "player")
 	var profile_file := FileAccess.open("res://art/characters/hollowmere/profiles.json", FileAccess.READ)
