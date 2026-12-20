@@ -11,6 +11,7 @@ const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
 const CHARACTER_PROFILES_PATH := "res://art/characters/hollowmere/profiles.json"
+const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
 const RUNTIME_GARMENTS := [
@@ -42,16 +43,32 @@ func _run() -> void:
 		return
 	var starting_loadouts: Dictionary = loadouts.get("characters", {})
 	var failures: Array[String] = []
-	for profile_value in profiles.get("characters", []):
-		if not profile_value is Dictionary:
-			continue
-		var profile: Dictionary = profile_value
-		var character_id := String(profile.get("game_id", profile.get("id", ""))).strip_edges()
-		if character_id.is_empty():
+	var character_registry: Campaign2CharacterDefinitionRegistry = CHARACTER_DEFINITION_REGISTRY_SCRIPT.new()
+	if not character_registry.validation_errors.is_empty():
+		_fail("Canonical character registry is invalid: " + "; ".join(character_registry.validation_errors))
+		return
+	var character_ids := character_registry.character_ids()
+	character_ids.sort()
+	for character_id in character_ids:
+		var profile := character_registry.get_character(character_id)
+		if profile.is_empty():
+			failures.append("%s: canonical registry returned an empty profile" % character_id)
 			continue
 		var result := await _bake_character(profile, character_id, starting_loadouts)
 		if not result.get("ok", false):
 			failures.append("%s: %s" % [character_id, String(result.get("error", "unknown bake error"))])
+	# The player avatar is intentionally not a world NPC definition. Bake it
+	# separately through the player-state factory, using its authored body profile.
+	for profile_value in profiles.get("characters", []):
+		if not profile_value is Dictionary:
+			continue
+		var player_profile: Dictionary = profile_value
+		if String(player_profile.get("role", "")) != "player avatar":
+			continue
+		var player_result := await _bake_character(player_profile, "player", starting_loadouts)
+		if not player_result.get("ok", false):
+			failures.append("player: %s" % String(player_result.get("error", "unknown bake error")))
+		break
 	if not failures.is_empty():
 		_fail("Starting outfit bake failures: " + "; ".join(failures))
 		return
