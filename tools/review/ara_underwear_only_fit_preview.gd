@@ -97,6 +97,10 @@ func _run() -> void:
 	
 	# Keep the diagnostic isolated to briefs so outer underwear cannot conceal the rear panel or gusset.
 	var collision_diagnostics: Array = actor.model_root.get_meta("ara_garment_collision_diagnostics", [])
+	var geometry_diagnostics: Dictionary = actor.model_root.get_meta("ara_garment_geometry_diagnostics", {})
+	if not geometry_diagnostics.has("briefs"):
+		_fail("Runtime briefs projection diagnostics were not exposed by the garment generator.")
+		return
 
 	_create_camera(stage)
 	var output := ProjectSettings.globalize_path(OUTPUT)
@@ -132,6 +136,7 @@ func _run() -> void:
 			"visual_review_required": true
 		},
 		"layers": layer_report,
+		"geometry_diagnostics": geometry_diagnostics,
 		"collision_correction": collision_diagnostics,
 		"side_profile_measurements": side_profile_measurements,
 		"renders": renders,
