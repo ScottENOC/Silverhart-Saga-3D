@@ -52,7 +52,8 @@ static func create_npc_state(
 	var is_numeric_female := gender_value is int or gender_value is float
 	var is_feminine := (is_numeric_female and int(gender_value) == 0) or gender_text in ["0", "female", "feminine", "woman", "she/her"] or body_variant == "female" or presentation in ["female", "feminine"]
 	state.gender_presentation = "Feminine" if is_feminine else "Masculine"
-	_apply_starting_loadout(state, npc_profile.get("starting_equipment", npc_profile.get("equipment", [])))
+	var starting_equipment: Variant = npc_profile.get("starting_equipment", npc_profile.get("equipment", starting_loadouts.get(state.id, [])))
+	_apply_starting_loadout(state, starting_equipment)
 	_apply_npc_clothing_loadout(state, npc_profile)
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"] and not state.tags.has("clothing_intentionally_none"):
 		ensure_wren_tight_pants_loadout(state)
