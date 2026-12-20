@@ -56,7 +56,7 @@ static func attach(
 	if reference_mesh == null or reference_mesh.get_parent() == null or not reference_mesh.get_parent() is Node3D or skeleton == null:
 		return _failure("Live character anatomy attachment frame or skeleton is unavailable for %s." % character_id)
 	var target_parent := reference_mesh.get_parent() as Node3D
-	var default_source_root: Node3D
+	var default_source_root: Node3D = null
 	var default_source_meshes: Array[MeshInstance3D] = []
 	var attached_by_garment: Dictionary = {}
 	var missing: Array[String] = []
@@ -91,7 +91,7 @@ static func attach(
 				missing.append(garment_id)
 				continue
 		var garment_scene_path := String(entry.get("scene_path", "")).strip_edges()
-		var source_root: Node3D
+		var source_root: Node3D = null
 		var source_meshes: Array[MeshInstance3D] = []
 		if not garment_scene_path.is_empty():
 			if not ResourceLoader.exists(garment_scene_path):
