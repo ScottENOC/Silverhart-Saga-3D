@@ -222,6 +222,28 @@ func _test_learned_modifiers_are_validated_at_cast_time() -> void:
 	_check(not bool(target_validation.get("ok", false)), "extra-target variant remains blocked until effect resolution exists")
 	_check(String(target_validation.get("reason", "")) == "spell_variant_effect_not_implemented", "unsupported target variant reports implementation gap")
 
+	var burst_variant := PreparedSpell.create("firebolt", {"burst": true})
+	var burst_validation := SpellRules.validate_prepared_spell(caster, burst_variant)
+	_check(not bool(burst_validation.get("ok", false)), "Burst requires the school's learned Burst skill")
+	caster.skills["arcane_burst"] = 1
+	burst_validation = SpellRules.validate_prepared_spell(caster, burst_variant)
+	_check(bool(burst_validation.get("ok", false)), "learned Firebolt Burst is supported")
+
+	var quickened_variant := PreparedSpell.create("firebolt", {"speed": "quickened"})
+	var quickened_validation := SpellRules.validate_prepared_spell(caster, quickened_variant)
+	_check(not bool(quickened_validation.get("ok", false)), "Quickened casting requires its learned school skill")
+	caster.skills["arcane_quickened"] = 1
+	quickened_validation = SpellRules.validate_prepared_spell(caster, quickened_variant)
+	_check(bool(quickened_validation.get("ok", false)), "Quickened casting is available after learning its school skill")
+
+	caster.unlocked_base_spells.append("summon_animal")
+	var boar_variant := PreparedSpell.create("summon_animal", {"summon_id": "boar"})
+	var boar_validation := SpellRules.validate_prepared_spell(caster, boar_variant)
+	_check(not bool(boar_validation.get("ok", false)), "Boar summoning requires the Boar Summoning skill")
+	caster.skills["learn_boar_summon"] = 1
+	boar_validation = SpellRules.validate_prepared_spell(caster, boar_variant)
+	_check(bool(boar_validation.get("ok", false)), "Boar summoning is available after learning its skill")
+
 	caster.skills["arcane_spell_slots"] = 1
 	caster.skills["divine_spell_slots"] = 1
 	_check(SpellRules.prepared_spell_capacity(caster) == 12, "each spell-slot mastery rank adds two prepared slots")
