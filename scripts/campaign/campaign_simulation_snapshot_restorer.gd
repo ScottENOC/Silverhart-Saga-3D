@@ -1,6 +1,9 @@
 class_name CampaignSimulationSnapshotRestorer
 extends RefCounted
 ## Restores serialised campaign-domain state into the authoritative WorldSimulation.
+## The caller must provide a newly constructed campaign simulation populated with
+## the current authored baseline. This applies a save over that baseline; it does
+## not replace an earlier session or remove state absent from the snapshot.
 ## Actor creation, appearance, camera, UI and scene choreography stay with the world adapter.
 
 const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")

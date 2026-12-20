@@ -24,6 +24,7 @@ var skeleton: Skeleton3D
 var rel := Transform3D.IDENTITY ## skeleton space -> actor space
 var id := {}
 var scale := 1.0
+var root_size := 1.0 ## actor root scale, distinct from skeleton-space prop scale
 var dims := {}
 var _grip_r := Vector3.ZERO
 var _blade_r := Vector3.UP
@@ -45,6 +46,7 @@ func setup(actor_root: Node3D, p_skeleton: Skeleton3D) -> bool:
 		id[bone_name] = index
 	rel = actor_root.global_transform.affine_inverse() * skeleton.global_transform
 	var root_scale := actor_root.global_transform.basis.get_scale().y
+	root_size = root_scale
 	scale = root_scale * rel.basis.get_scale().y ## world size of a skeleton unit, which props share
 
 	var weapon := skeleton.get_bone_rest(id["WeaponR"])
@@ -80,6 +82,12 @@ func setup(actor_root: Node3D, p_skeleton: Skeleton3D) -> bool:
 	return true
 
 
+## World position of the left fist centre (where a bowstring passes through the curled fingers),
+## from the skeleton's current pose.
+func left_fist_world() -> Vector3:
+	return skeleton.global_transform * (skeleton.get_bone_global_pose(id["LeftHand"]) * _grip_l)
+
+
 func save_pose() -> Array:
 	var out := []
 	for i in skeleton.get_bone_count():
@@ -104,7 +112,8 @@ func _rest(bone_name: String) -> Vector3:
 
 ## Writes the frame onto the skeleton, over whatever pose is there now.
 ## `actor_xform` is the actor root's world transform for this frame.
-func solve(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
+## Shared pelvis, spine and planted-foot solve for combat and paired interactions.
+func pose_base(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
 	var world := actor_xform * rel
 	var to_s := world.affine_inverse()
 	var turn := to_s.basis.orthonormalized()
@@ -165,11 +174,30 @@ func solve(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
 		_set_global_rotation(foot, Basis(up, rest_fwd.signed_angle_to(fwd, up)) * turned * rest_basis)
 		foot_error = maxf(foot_error, skeleton.get_bone_global_pose(foot).origin.distance_to(feet[side_name]) * scale)
 
-	var out := {"drop": drop * scale, "foot_error": foot_error}
+	return {"world": world, "to_s": to_s, "turn": turn, "yaw": yaw, "up": up, "fwd": fwd, "right": right, "drop": drop * scale, "foot_error": foot_error}
+
+
+func solve(frame: Dictionary, actor_xform: Transform3D) -> Dictionary:
+	var base := pose_base(frame, actor_xform)
+	var world: Transform3D = base.world
+	var to_s: Transform3D = base.to_s
+	var turn: Basis = base.turn
+	var yaw: float = base.yaw
+	var up: Vector3 = base.up
+	var fwd: Vector3 = base.fwd
+	var right: Vector3 = base.right
+	var twist: float = frame["twist"]
+	var out := {"drop": base.drop, "foot_error": base.foot_error}
+	var pole_r := up * -1.0 + right * 0.7 - fwd * 0.3
+	var pole_l := up * -1.0 - right * 0.5 + fwd * 0.1
+	if frame.has("pole_r"):
+		pole_r = (turn * (frame["pole_r"] as Vector3)).normalized()
+	if frame.has("pole_l"):
+		pole_l = (turn * (frame["pole_l"] as Vector3)).normalized()
 	var sword := _solve_arm("Right", to_s * (frame["grip"] as Vector3), (turn * (frame["blade"] as Vector3)).normalized(),
-		_grip_r, _blade_r, _finger_r, up * -1.0 + right * 0.7 - fwd * 0.3)
+		_grip_r, _blade_r, _finger_r, pole_r)
 	var off := _solve_arm("Left", to_s * (frame["fist"] as Vector3), (turn * (frame["normal"] as Vector3)).normalized(),
-		_grip_l, _dorsal_l, _finger_l, up * -1.0 - right * 0.5 + fwd * 0.1, true)
+		_grip_l, _dorsal_l, _finger_l, pole_l, true)
 
 	# Gaze: split between neck and head, within a comfortable range.
 	var to_look: Vector3 = (frame["look"] as Vector3) - actor_xform.origin

@@ -50,8 +50,8 @@ func _run() -> void:
 
 	var equipped := {
 		"underBottom": {
-			"id": "bikini_bottom",
-			"garment_visual": "bikini_bottom",
+			"id": "briefs",
+			"garment_visual": "briefs",
 			"garment_appearance": {
 				"colour": "#C75B72",
 				"fit_sliders": {"rise": 0.62, "front_coverage": 0.82, "back_coverage": 0.72, "leg_cut": 0.25, "fabric_tension": 0.55},
@@ -91,7 +91,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	var expected := ["bikini_bottom", "bra", "trousers", "shirt"]
+	var expected := ["briefs", "bra", "trousers", "shirt"]
 	var layer_report: Array[Dictionary] = []
 	for garment_id in expected:
 		var attachments: Array = actor.garment_attachments.get(garment_id, [])
@@ -153,7 +153,7 @@ func _run() -> void:
 	var report := {
 		"status": "rendered_four_layer_runtime_outfit",
 		"body": BODY_PATH,
-		"layer_order": ["bikini_bottom", "bra", "trousers", "shirt"],
+		"layer_order": ["briefs", "bra", "trousers", "shirt"],
 		"acceptance": {
 			"underwear_must_be_hidden_by_outer_layers": true,
 			"shirt_must_be_outermost_and_overlap_trouser_waist": true,
@@ -239,7 +239,7 @@ func _measure_side_profile_pixels() -> Dictionary:
 	var lower_fraction := 0.38
 	var upper_fraction := 0.72
 	var output := {}
-	for garment_id in ["bikini_bottom", "bra", "trousers", "shirt"]:
+	for garment_id in ["briefs", "bra", "trousers", "shirt"]:
 		var attachments: Array = actor.garment_attachments.get(garment_id, [])
 		var bands: Array[Dictionary] = []
 		for band_index in range(band_count):

@@ -81,7 +81,7 @@ func _run_male_briefs_support_preview(output_absolute: String) -> bool:
 		"underBottom": {
 			"id": "male_briefs_preview_fixture",
 			"instance_id": "male_briefs_preview_fixture",
-			"garment_visual": "bikini_bottom",
+			"garment_visual": "briefs",
 			"garment_style_id": "male_briefs_preview_fixture",
 			"garment_appearance": appearance
 		}
@@ -93,7 +93,7 @@ func _run_male_briefs_support_preview(output_absolute: String) -> bool:
 	if support_value <= 0.0:
 		_fail("Equipping the briefs fixture did not apply the supported anatomy morph.")
 		return false
-	var fitted_parts: Array = actor.garment_attachments.get("bikini_bottom", [])
+	var fitted_parts: Array = actor.garment_attachments.get("briefs", [])
 	if fitted_parts.is_empty():
 		_fail("Male briefs fixture produced no runtime-fitted geometry.")
 		return false

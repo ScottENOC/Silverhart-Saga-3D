@@ -271,11 +271,11 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		if body_variant == "female" and slot == "underTop":
 			preferred_style = "bikini_top"
 		elif body_variant == "female" and slot == "underBottom":
-			preferred_style = "bikini_bottom"
+			preferred_style = "briefs"
 		elif body_variant == "female" and slot == "skirt":
 			preferred_style = "skirt"
 		elif body_variant == "male" and slot == "underBottom":
-			preferred_style = "bikini_bottom"
+			preferred_style = "briefs"
 		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
 		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
 			return false
@@ -293,7 +293,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 			continue
 		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_top":
 			continue
-		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_bottom":
+		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "briefs":
 			continue
 		if body_variant == "female" and slot == "skirt" and String(item.get("garment_style_id", item.get("id", ""))) != "skirt":
 			continue
@@ -326,7 +326,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	var appearance := _make_appearance(selected, rng, _garment_identity_for_state(state))
 	if body_variant == "male" and slot == "pants":
 		_apply_male_pants_fit(appearance, String(selected.get("id", "")), _garment_identity_for_state(state))
-	if body_variant == "male" and String(selected.get("id", "")) == "bikini_bottom":
+	if body_variant == "male" and String(selected.get("id", "")) == "briefs":
 		var sliders: Dictionary = appearance.get("fit_sliders", {}).duplicate(true)
 		sliders["back_coverage"] = clampf(_stable_slider(_garment_identity_for_state(state), "back_coverage") + 0.15, 0.0, 1.0)
 		appearance["fit_sliders"] = sliders
@@ -432,7 +432,7 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 				"height_ratio": snappedf(rng.randf_range(0.2, 0.55), 0.01),
 				"width_ratio": snappedf(rng.randf_range(0.08, 0.18), 0.01)
 			}]
-	elif String(garment.get("id", "")) == "bikini_bottom":
+	elif String(garment.get("id", "")) in ["briefs", "classic_briefs", "lace_briefs", "fishnet_briefs"]:
 		appearance["fit_sliders"] = {
 			"rise": _stable_slider(wearer_id, "rise"),
 			"front_coverage": _stable_slider(wearer_id, "front_coverage"),
@@ -469,14 +469,14 @@ static func _apply_companion_overrides(state: CharacterState) -> bool:
 		if not item is Dictionary:
 			continue
 		var style_id := String(item.get("garment_style_id", item.get("id", "")))
-		if style_id not in ["bikini_top", "bikini_bottom"]:
+		if style_id not in ["bikini_top", "briefs"]:
 			continue
 		var appearance: Dictionary = item.get("garment_appearance", {}).duplicate(true)
 		appearance["material_id"] = String(override["material_id"])
 		appearance["colour_id"] = String(override["colour_id"])
 		appearance["colour"] = String(override["colour"])
 		appearance["opacity"] = float(override["opacity"])
-		if style_id == "bikini_bottom" and override.has("slider"):
+		if style_id == "briefs" and override.has("slider"):
 			var slider := float(override["slider"])
 			appearance["fit_sliders"] = {"rise": slider, "front_coverage": slider, "back_coverage": slider, "leg_cut": slider, "fabric_tension": slider}
 		var regions: Dictionary = appearance.get("regions", {}).duplicate(true)
@@ -537,7 +537,7 @@ static func _weighted_pick(entries: Array[Dictionary], rng: RandomNumberGenerato
 static func _stable_slider(wearer_id: String, slider_id: String) -> float:
 	var canonical_id := _canonical_garment_wearer_id(wearer_id)
 	var seed_value: int = 2166136261
-	for byte_value in (canonical_id + ":bikini_bottom:" + slider_id).to_utf8_buffer():
+	for byte_value in (canonical_id + ":briefs:" + slider_id).to_utf8_buffer():
 		seed_value = int((seed_value ^ int(byte_value)) * 16777619) & 0x7fffffff
 	return 0.4 + 0.3 * float(seed_value) / 2147483647.0
 

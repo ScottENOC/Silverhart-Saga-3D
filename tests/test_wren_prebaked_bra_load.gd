@@ -68,7 +68,7 @@ func _run() -> void:
 	male_state.progression_mode = "npc"
 	simulation.register_character(male_state)
 	var original_male_briefs: Dictionary = male_state.equipped_item_data.get("underBottom", {}).duplicate(true)
-	_check(String(original_male_briefs.get("garment_style_id", "")) == "bikini_bottom", "The male briefs allocation from PR #910 should be present before saving.")
+	_check(String(original_male_briefs.get("garment_style_id", "")) == "briefs", "The male briefs allocation from PR #910 should be present before saving.")
 
 	var save_manager := SAVE_MANAGER_SCRIPT.new()
 	root.add_child(save_manager)
@@ -213,7 +213,7 @@ func _run() -> void:
 		male_actor.apply_equipment_visuals({"underBottom": restored_male_state.equipped_item_data.get("underBottom", {})})
 		await process_frame
 		await process_frame
-		var runtime_briefs: Array = male_actor.garment_attachments.get("bikini_bottom", [])
+		var runtime_briefs: Array = male_actor.garment_attachments.get("briefs", [])
 		_check(not runtime_briefs.is_empty(), "A restored PR #910 briefs item should reconstruct its runtime-generated mesh attachment.")
 		_check(male_actor.has_meta("ara_runtime_garment_fitting_cache"), "Runtime-generated garment reconstruction should use the normal live fitting path, not saved geometry.")
 	male_actor.queue_free()

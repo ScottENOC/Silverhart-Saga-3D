@@ -5,8 +5,8 @@
 	"character_id": "oskar_vinn",
 	"display_name": "Oskar Vinn",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.821263947790146,\"fabric_tension\":0.665678844305537,\"front_coverage\":0.476773194864752,\"leg_cut\":0.451429699944067,\"rise\":0.53723142172081},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.821263947790146,\"fabric_tension\":0.665678844305537,\"front_coverage\":0.476773194864752,\"leg_cut\":0.451429699944067,\"rise\":0.53723142172081},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"long_tunic": {

@@ -5,8 +5,8 @@
 	"character_id": "yvette_marlow",
 	"display_name": "Yvette Marlow",
 	"garments": {
-		"bikini_bottom": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.542668174320212,\"fabric_tension\":0.53414187833394,\"front_coverage\":0.681215048293218,\"leg_cut\":0.552505878709492,\"rise\":0.565350634588558},\"garment\":\"bikini_bottom\"}",
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.542668174320212,\"fabric_tension\":0.53414187833394,\"front_coverage\":0.681215048293218,\"leg_cut\":0.552505878709492,\"rise\":0.565350634588558},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
 		"bra": {

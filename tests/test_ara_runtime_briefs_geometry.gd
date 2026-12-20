@@ -1,7 +1,7 @@
 extends SceneTree
 
 const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
-const BOTTOM = preload("res://scripts/garments/ara_runtime_bikini_bottom_geometry.gd")
+const BOTTOM = preload("res://scripts/garments/ara_runtime_briefs_geometry.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -86,7 +86,7 @@ func _run() -> void:
 		"leg_cut": 0.2,
 		"fabric_tension": 0.6
 	})
-	assert(result.ok, String(result.get("error", "bikini bottom build failed")))
+	assert(result.ok, String(result.get("error", "briefs build failed")))
 	assert(result.front_grid.size() == 20)
 	assert(result.back_grid.size() == 20)
 	assert(result.gusset_grid.size() == 15)
@@ -138,7 +138,7 @@ func _run() -> void:
 		"fabric_tension": 0.6,
 		"bottom_cut": "string"
 	})
-	assert(minimum_result.get("ok", false), String(minimum_result.get("error", "minimum bikini-bottom fit settings failed")))
+	assert(minimum_result.get("ok", false), String(minimum_result.get("error", "minimum briefs fit settings failed")))
 	for mesh in [minimum_result.front, minimum_result.back, minimum_result.gusset]:
 		for coordinate in mesh.positions:
 			assert(is_finite(coordinate), "minimum garment settings must not create NaN or infinite coordinates")
@@ -167,5 +167,5 @@ func _run() -> void:
 		for column in range(high_coverage.front_grid[row].size()):
 			tension_delta = maxf(tension_delta, high_coverage.front_grid[row][column].distance_to(tight_same_fit.front_grid[row][column]))
 	assert(tension_delta > 0.0001, "fabric tension must measurably change the panel drape")
-	print("ARA_NATIVE_BIKINI_BOTTOM_GEOMETRY_OK")
+	print("ARA_NATIVE_BRIEFS_GEOMETRY_OK")
 	quit(0)

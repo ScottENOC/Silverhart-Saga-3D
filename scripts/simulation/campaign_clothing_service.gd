@@ -4,7 +4,7 @@ extends RefCounted
 ## Catalogue-driven so additional garment definitions can be enabled without changing
 ## the shop/order transaction model or UI routing.
 
-const SUPPORTED_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "trousers", "shorts", "standard_bra", "lace_bra", "fishnet_bra", "corset"]
+const SUPPORTED_VISUALS := ["bikini_top", "briefs", "skirt", "trousers", "shorts", "standard_bra", "lace_bra", "fishnet_bra", "corset"]
 const ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
 const CORSET_DEFAULTS := {"cinch": 0.6, "busk": 0.7, "support": 0.6, "compression": 0.15, "bust_line": 0.35, "hip_length": 0.5, "lacing_gap_cm": 3.0}
 const SHOP_REFRESH_SECONDS := 3.0 * WorldClock.SECONDS_PER_DAY
@@ -188,7 +188,7 @@ static func validate_appearance(garment_id: String, appearance: Dictionary) -> D
 		canonical["fit_sliders"] = fit
 		canonical["elasticity"] = clampf(float(canonical.get("elasticity", 0.5)), 0.0, 1.0)
 		canonical["back_ruching"] = clampf(float(canonical.get("back_ruching", 0.0)), 0.0, 1.0)
-	elif garment_id == "bikini_bottom":
+	elif garment_id == "briefs":
 		var fit: Dictionary = canonical.get("fit_sliders", {})
 		for key in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 			fit[key] = clampf(float(fit.get(key, 0.5)), 0.0, 1.0)

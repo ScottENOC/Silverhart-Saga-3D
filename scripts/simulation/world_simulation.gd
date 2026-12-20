@@ -1441,6 +1441,9 @@ func _submit_spell_cast(request: SimulationActionRequest, random_seed: int = 0) 
     var prepared := PreparedSpell.from_dict(saved_spell)
     if prepared == null or not prepared.is_valid():
         return {"ok": false, "reason": "invalid_prepared_spell"}
+    var prepared_validation := SpellRules.validate_prepared_spell(caster, prepared)
+    if not bool(prepared_validation.get("ok", false)):
+        return {"ok": false, "reason": String(prepared_validation.get("reason", "invalid_prepared_spell"))}
     var spell_id := prepared.base_spell_id
     if not caster.unlocked_base_spells.has(spell_id) and int(caster.skills.get("learn_%s" % spell_id, 0)) <= 0:
         return {"ok": false, "reason": "spell_not_learned"}
@@ -1456,11 +1459,7 @@ func _submit_spell_cast(request: SimulationActionRequest, random_seed: int = 0) 
     if not exact_variant_prepared:
         return {"ok": false, "reason": "spell_not_prepared"}
 
-    var variant := SpellRules.compute_variant(spell_id, prepared.modifiers, caster.skills)
-    if not bool(variant.get("ok", false)):
-        return {"ok": false, "reason": String(variant.get("reason", "invalid_spell_variant"))}
-    if not SpellRules.supports_initial_cast(spell_id, variant):
-        return {"ok": false, "reason": "spell_variant_effect_not_implemented"}
+    var variant: Dictionary = prepared_validation.get("variant", {})
     var target_validation: Dictionary = _spell_effect_rules.validate(self, caster, target, prepared, variant, request)
     if not bool(target_validation.get("ok", false)):
         return {"ok": false, "reason": String(target_validation.get("reason", "invalid_spell_target"))}

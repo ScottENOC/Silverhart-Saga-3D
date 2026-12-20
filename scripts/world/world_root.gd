@@ -16,6 +16,7 @@ const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progres
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const COMBAT_ANIMATION_WORLD_SERVICE_SCRIPT = preload("res://scripts/presentation/combat_animation_world_service.gd")
+const INTERACTION_PLAYER_SCRIPT = preload("res://scripts/interaction_anim/interaction_player.gd")
 const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
 
 var simulation: WorldSimulation
@@ -272,6 +273,9 @@ func _on_character_created(profile: Dictionary) -> void:
 	)
 	await get_tree().process_frame
 
+	# A pending save is restored only after constructing a fresh campaign
+	# simulation. Snapshot restoration overlays saved changes on this campaign's
+	# authored baseline; it is not a cross-session reset operation.
 	# The campaign composition root owns the shared simulation. Location
 	# components are instantiated by the generic data-driven location loader.
 	simulation = WorldSimulation.new()
@@ -384,6 +388,13 @@ func _on_character_created(profile: Dictionary) -> void:
 	combat_encounter_controller.configure(simulation, shared_combat_hud)
 	combat_encounter_controller.resolution_check_requested.connect(Callable(tavern, "_check_encounter_resolution"))
 	tavern.call("configure_combat_controller", combat_encounter_controller)
+
+	# Paired interpersonal animations are world-owned presentation services.
+	var interaction_player := INTERACTION_PLAYER_SCRIPT.new()
+	interaction_player.name = "InteractionPlayer"
+	add_child(interaction_player)
+	if tavern.has_method("configure_interaction_player"):
+		tavern.call("configure_interaction_player", interaction_player)
 
 	# Combat animation is a world-level presentation service. The location
 	# publishes resolved simulation events; it does not own the animation player.

@@ -10,6 +10,15 @@ on:
       - "tools/review/ara_native_pants_preview.gd"
       - "tools/review/ara_layered_outfit_acceptance_preview.gd"
       - "tools/review/ara_underwear_only_fit_preview.gd"
+      - "tools/review/ara_npc_briefs_fit_diagnostic.gd"
+      - "art/characters/hollowmere/yvette.glb"
+      - "art/characters/hollowmere/hendra.glb"
+      - "art/characters/hollowmere/mira_ashbrook.glb"
+      - "art/characters/hollowmere/elder_marta.glb"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/companions/reyna.glb"
+      - "art/characters/companions/mirabel.glb"
+      - "art/characters/companions/dagna.glb"
       - "tools/review/ara_runtime_corset_preview.gd"
       - "scripts/simulation/campaign_clothing_service.gd"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
@@ -212,5 +221,37 @@ jobs:
         with:
           name: ara-underwear-only-fit-review-${{ github.run_number }}
           path: build/ara-native-garment-preview/underwear-only/
+          if-no-files-found: warn
+          retention-days: 30
+
+  render-actual-npc-briefs:
+    name: Render briefs on all supported female NPC bodies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Import accepted female NPC body GLBs
+        run: godot --headless --editor --path . --quit
+      - name: Generate and render briefs on all supported female NPC bodies
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/ara_npc_briefs_fit_diagnostic.gd
+      - name: Upload actual NPC briefs renders and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ara-actual-npc-briefs-diagnostic-${{ github.run_number }}
+          path: build/ara-native-garment-preview/npc-briefs/
           if-no-files-found: warn
           retention-days: 30
