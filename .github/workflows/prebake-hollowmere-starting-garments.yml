@@ -1,4 +1,4 @@
-name: Prebake all Hollowmere NPC starting garments
+name: Prebake all authored Ara character starting garments
 
 on:
   pull_request:
@@ -7,10 +7,13 @@ on:
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/garments/ara_prebaked_starting_outfit.gd"
       - "tools/bake_hollowmere_starting_garments.gd"
-      - "data/characters/hollowmere_npcs.json"
-      - "data/characters/hollowmere_loadouts.json"
+      - "scripts/world/campaign2_character_definition_registry.gd"
+      - "scripts/simulation/campaign_character_factory.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "data/characters/**"
       - "art/characters/hollowmere/**"
       - "art/characters/companions/**"
+      - "art/characters/ara_runtime/garments/characters/**"
       - ".github/workflows/prebake-hollowmere-starting-garments.yml"
   workflow_dispatch:
 
@@ -18,13 +21,13 @@ permissions:
   contents: write
 
 concurrency:
-  group: hollowmere-starting-garment-prebake-${{ github.ref }}
+  group: ara-character-starting-garment-prebake-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   prebake:
     if: ${{ !contains(github.event.pull_request.title, '[skip garment prebake]') }}
-    name: Generate and verify all authored NPC starting outfits
+    name: Generate and verify all authored Ara character starting outfits
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -39,10 +42,10 @@ jobs:
           use-dotnet: false
       - name: Import production character and garment assets
         run: godot --headless --editor --path . --quit
-      - name: Bake every authored Hollowmere NPC starting outfit and verify production attachment
+      - name: Bake every authored Ara character starting outfit and verify production attachment
         run: |
           set -o pipefail
-          timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
+          timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee ara-character-starting-garment-prebake.log
       - name: Commit generated prebakes for manually dispatched runs
         if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
@@ -55,14 +58,14 @@ jobs:
           if git diff --cached --quiet; then
             echo "All starting-outfit prebakes are already current."
           else
-            git commit -m "Prebake authored Hollowmere NPC starting outfits"
+            git commit -m "Prebake authored Ara character starting outfits"
             git push origin "HEAD:${TARGET_BRANCH}"
           fi
       - name: Upload prebaked outfit scenes and diagnostics
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: hollowmere-starting-garment-prebakes-${{ github.run_number }}
+          name: ara-character-starting-garment-prebakes-${{ github.run_number }}
           path: |
             art/characters/ara_runtime/garments/prebaked/
             hollowmere-starting-garment-prebake.log
