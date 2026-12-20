@@ -171,6 +171,51 @@ static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
 	return false
 
 
+static func _apply_profile_clothing_loadout(state: CharacterState, loadout: Dictionary) -> void:
+	for slot_value in loadout.keys():
+		var slot := String(slot_value)
+		if slot in ["mode", "intentionally_unclothed"]:
+			continue
+		var entry_value: Variant = loadout[slot_value]
+		var entry: Dictionary = entry_value.duplicate(true) if entry_value is Dictionary else {"item_id": String(entry_value)}
+		var item_id := String(entry.get("item_id", entry.get("id", ""))).strip_edges()
+		if item_id.is_empty():
+			continue
+		var instance_id := String(entry.get("instance_id", "start_%s_clothing_%s" % [state.id, slot]))
+		var item := ItemCatalog.create_instance(item_id, instance_id)
+		if item.is_empty():
+			push_error("NPC %s has an authored clothing loadout with unknown item '%s' in slot '%s'." % [state.id, item_id, slot])
+			continue
+		item["equipment_slot"] = slot
+		item["garment_visual"] = String(entry.get("garment_visual", item.get("garment_visual", item_id)))
+		item["garment_style_id"] = String(entry.get("style_id", entry.get("garment_style_id", item.get("garment_style_id", item_id))))
+		var appearance_value: Variant = entry.get("appearance", {})
+		if appearance_value is Dictionary:
+			item["garment_appearance"] = appearance_value.duplicate(true)
+		if entry.has("npc_wear_category"):
+			item["npc_wear_category"] = String(entry["npc_wear_category"])
+		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
+		if String(equipped.get("instance_id", "")) == instance_id:
+			state.equipped_item_data[slot] = item.duplicate(true)
+			continue
+		if state.equipped_item_data.has(slot) and not state.unequip_equipment_slot(slot):
+			push_error("Could not replace existing NPC clothing in slot '%s' for %s." % [slot, state.id])
+			continue
+		var inventory_index := -1
+		for index in range(state.inventory.size()):
+			if String(state.inventory[index].get("instance_id", "")) == instance_id:
+				inventory_index = index
+				break
+		if inventory_index >= 0:
+			state.inventory[inventory_index] = item.duplicate(true)
+		else:
+			if not state.add_inventory_item(item):
+				push_error("Could not add authored NPC clothing '%s' to %s." % [item_id, state.id])
+				continue
+		if not state.equip_inventory_item(instance_id):
+			push_error("Could not equip authored NPC clothing '%s' on %s." % [item_id, state.id])
+
+
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
 	var params: Dictionary = npc_profile.get("params", {})
 	# An intentionally unclothed NPC must opt in explicitly. Legacy Ara profiles
@@ -186,6 +231,10 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 		return
 	if profile_declares_authored_clothing(npc_profile) and not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
+	var authored_loadout: Variant = npc_profile.get("clothing_loadout", {})
+	if authored_loadout is Dictionary and not authored_loadout.is_empty():
+		_apply_profile_clothing_loadout(state, authored_loadout)
+		return
 	var clothing_parameters := [
 		{"parameter": "underTop", "slot": "underTop"},
 		{"parameter": "underBottom", "slot": "underBottom"},

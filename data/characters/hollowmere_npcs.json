@@ -95,7 +95,129 @@
       "extra_inventory": [
         "rucksack",
         "sword"
-      ]
+      ],
+      "clothing_loadout": {
+        "underTop": {
+          "item_id": "bra",
+          "garment_visual": "bra",
+          "style_id": "standard_bra",
+          "appearance": {
+            "colour": "#29292d",
+            "colour_id": "black",
+            "fit_sliders": {
+              "compression": 0.18,
+              "coverage": 0.78,
+              "firmness": 0.55,
+              "shoulder_strap_cm": 2,
+              "strapless": false,
+              "support": 0.72
+            },
+            "material_id": "solid",
+            "opacity": 1,
+            "regions": {
+              "band": {
+                "colour": "#29292d",
+                "colour_id": "black",
+                "material_id": "solid",
+                "opacity": 1
+              },
+              "cups": {
+                "colour": "#29292d",
+                "colour_id": "black",
+                "material_id": "solid",
+                "opacity": 1
+              },
+              "straps": {
+                "colour": "#29292d",
+                "colour_id": "black",
+                "material_id": "solid",
+                "opacity": 1
+              }
+            }
+          }
+        },
+        "underBottom": {
+          "item_id": "briefs",
+          "garment_visual": "briefs",
+          "style_id": "briefs",
+          "npc_wear_category": "female",
+          "appearance": {
+            "material_id": "solid",
+            "colour_id": "black",
+            "colour": "#080808",
+            "opacity": 1,
+            "regions": {
+              "body": {
+                "material_id": "solid",
+                "colour_id": "black",
+                "colour": "#080808",
+                "opacity": 1
+              },
+              "waistband": {
+                "material_id": "solid",
+                "colour_id": "black",
+                "colour": "#080808",
+                "opacity": 1
+              }
+            },
+            "fit_sliders": {
+              "rise": 0.4,
+              "front_coverage": 0.4,
+              "back_coverage": 0.4,
+              "leg_cut": 0.4,
+              "fabric_tension": 0.4
+            },
+            "bottom_cut": "string"
+          }
+        },
+        "shirt": {
+          "item_id": "fatigue_shirt",
+          "garment_visual": "fatigue_shirt",
+          "style_id": "fatigue_shirt",
+          "appearance": {
+            "material_id": "solid",
+            "colour_id": "black",
+            "colour": "#29292d",
+            "opacity": 1,
+            "regions": {
+              "body": {
+                "material_id": "solid",
+                "colour_id": "black",
+                "colour": "#29292d",
+                "opacity": 1
+              }
+            }
+          }
+        },
+        "pants": {
+          "item_id": "trousers",
+          "garment_visual": "trousers",
+          "style_id": "trousers",
+          "appearance": {
+            "material_id": "solid",
+            "colour_id": "black",
+            "colour": "#29292d",
+            "opacity": 1,
+            "regions": {
+              "body": {
+                "material_id": "solid",
+                "colour_id": "black",
+                "colour": "#29292d",
+                "opacity": 1
+              }
+            },
+            "fit_sliders": {
+              "top": 0.55,
+              "length": 1,
+              "seat_fit": 1,
+              "thigh_fit": 1,
+              "calf_fit": 1,
+              "hem_fit": 1
+            },
+            "elasticity": 1
+          }
+        }
+      }
     },
     {
       "id": "garrick_holt",

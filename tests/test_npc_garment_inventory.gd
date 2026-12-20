@@ -232,7 +232,7 @@ func _run() -> void:
 	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
 	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
 
-	var profiles_file := FileAccess.open("res://art/characters/hollowmere/profiles.json", FileAccess.READ)
+	var profiles_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
 	_check(profiles_file != null, "Authored NPC profiles should be readable for the game-loadout test")
 	var wren_profile: Dictionary = {}
 	if profiles_file != null:
@@ -358,7 +358,7 @@ func _has_inventory_instance(state: CharacterState, instance_id: String) -> bool
 
 
 func _test_all_female_profiles() -> void:
-	var profile_file := FileAccess.open("res://art/characters/hollowmere/profiles.json", FileAccess.READ)
+	var profile_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
 	_check(profile_file != null, "Authored Hollowmere NPC profiles should be readable")
 	if profile_file == null:
 		return
