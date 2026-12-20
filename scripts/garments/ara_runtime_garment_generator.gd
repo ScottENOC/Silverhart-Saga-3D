@@ -287,7 +287,7 @@ static func _build_garment_parts(
 			var expected_top_parts: int = top.get("cups", []).size() + top.get("piping", []).size() + top.get("strings", []).size()
 			if output.size() - top_part_start != expected_top_parts:
 				return _failure("Bikini top mesh assembly omitted one or more generated components.")
-		"briefs":
+		"briefs", "lace_briefs", "fishnet_briefs":
 			var bottom_part_start := output.size()
 			var fit: Dictionary = appearance.get("fit_sliders", {})
 			var options := {
@@ -472,7 +472,7 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 
 static func _garment_layer_order(garment_id: String) -> int:
 	match garment_id:
-		"briefs": return 10
+		"briefs", "lace_briefs", "fishnet_briefs": return 10
 		"bra", "bikini_top": return 12
 		"corset": return 16
 		"pants", "trousers", "shorts": return 20
