@@ -95,6 +95,11 @@
       "extra_inventory": [
         "rucksack",
         "sword"
+      ],
+      "starting_equipment": [
+        "hunting_bow",
+        "light_armor",
+        "wooden_shield"
       ]
     },
     {
@@ -158,7 +163,8 @@
         "legs": 0.68,
         "skinTint": "#DDAE8D"
       },
-      "dialogue_id": "garrick_holt"
+      "dialogue_id": "garrick_holt",
+      "starting_equipment": []
     },
     {
       "id": "mira_ashbrook",
@@ -207,7 +213,10 @@
         "breasts": 0.43,
         "skinTint": "#C99A75"
       },
-      "dialogue_id": "mira_ashbrook"
+      "dialogue_id": "mira_ashbrook",
+      "starting_equipment": [
+        "dagger"
+      ]
     },
     {
       "id": "oskar_vinn",
@@ -270,7 +279,10 @@
         "legs": 0.64,
         "skinTint": "#B98260"
       },
-      "dialogue_id": "oskar_vinn"
+      "dialogue_id": "oskar_vinn",
+      "starting_equipment": [
+        "sword"
+      ]
     },
     {
       "id": "wick_hallow",
@@ -331,7 +343,10 @@
         "legs": 0.4,
         "skinTint": "#70452F"
       },
-      "dialogue_id": "wick_hallow"
+      "dialogue_id": "wick_hallow",
+      "starting_equipment": [
+        "dagger"
+      ]
     },
     {
       "id": "dray",
@@ -398,7 +413,12 @@
         "legs": 0.74,
         "skinTint": "#8F6045"
       },
-      "dialogue_id": "dray_coltayne"
+      "dialogue_id": "dray_coltayne",
+      "starting_equipment": [
+        "sword",
+        "medium_armor",
+        "wooden_shield"
+      ]
     },
     {
       "id": "tomlin",
@@ -461,7 +481,11 @@
         "legs": 0.6,
         "skinTint": "#8F6045"
       },
-      "dialogue_id": "tomlin_brask"
+      "dialogue_id": "tomlin_brask",
+      "starting_equipment": [
+        "spear",
+        "light_armor"
+      ]
     },
     {
       "id": "hask",
@@ -526,7 +550,11 @@
         "legs": 0.7,
         "skinTint": "#B98260"
       },
-      "dialogue_id": "hask_greel"
+      "dialogue_id": "hask_greel",
+      "starting_equipment": [
+        "axe",
+        "light_armor"
+      ]
     },
     {
       "id": "yvette",
@@ -592,7 +620,10 @@
         "breasts": 0.58,
         "skinTint": "#D0A17D"
       },
-      "dialogue_id": "yvette_marlow"
+      "dialogue_id": "yvette_marlow",
+      "starting_equipment": [
+        "dagger"
+      ]
     },
     {
       "id": "hendra",
@@ -655,7 +686,11 @@
         "breasts": 0.66,
         "skinTint": "#E8C5A5"
       },
-      "dialogue_id": "hendra_wells"
+      "dialogue_id": "hendra_wells",
+      "starting_equipment": [
+        "bow",
+        "light_armor"
+      ]
     },
     {
       "id": "tavern_patron",
@@ -714,7 +749,10 @@
         "hairColor": "#241A16",
         "legs": 0.52,
         "skinTint": "#A87552"
-      }
+      },
+      "starting_equipment": [
+        "club"
+      ]
     },
     {
       "id": "elder_marta",
@@ -777,7 +815,10 @@
         "breasts": 0.4,
         "skinTint": "#E0B99B"
       },
-      "dialogue_id": "marta_wynfield"
+      "dialogue_id": "marta_wynfield",
+      "starting_equipment": [
+        "club"
+      ]
     },
     {
       "id": "rowan_fletcher",
@@ -843,7 +884,11 @@
         "legs": 0.68,
         "skinTint": "#A87552"
       },
-      "dialogue_id": "hollowmere_hunter"
+      "dialogue_id": "hollowmere_hunter",
+      "starting_equipment": [
+        "bow",
+        "light_armor"
+      ]
     },
     {
       "id": "player_avatar",
@@ -903,7 +948,8 @@
         "legs": 0.5,
         "breasts": 0.5,
         "skinTint": "#B98260"
-      }
+      },
+      "starting_equipment": []
     },
     {
       "id": "ser_aldric_thorne",
@@ -964,7 +1010,11 @@
         "skinTint": "#9A6D50"
       },
       "dialogue_id": "ser_aldric_captive",
-      "companion_dialogue_id": "companion_ser_aldric"
+      "companion_dialogue_id": "companion_ser_aldric",
+      "starting_equipment": [
+        "sword",
+        "wooden_shield"
+      ]
     },
     {
       "id": "nix_sharpear",
@@ -1026,7 +1076,11 @@
         "skinTint": "#B98260"
       },
       "dialogue_id": "nix_sharpear",
-      "companion_dialogue_id": "companion_nix_sharpear"
+      "companion_dialogue_id": "companion_nix_sharpear",
+      "starting_equipment": [
+        "dagger",
+        "light_armor"
+      ]
     },
     {
       "id": "warlord_grukk_ironhide",
@@ -1088,7 +1142,12 @@
         "skinTint": "#8F6045"
       },
       "dialogue_id": "orc_warlord",
-      "companion_dialogue_id": "companion_orc_warlord"
+      "companion_dialogue_id": "companion_orc_warlord",
+      "starting_equipment": [
+        "axe",
+        "heavy_armor",
+        "wooden_shield"
+      ]
     },
     {
       "id": "reyna_fletcher",
@@ -1146,7 +1205,10 @@
         "skinTint": "#5A3426"
       },
       "dialogue_id": "reyna_fletcher",
-      "companion_dialogue_id": "reyna_fletcher"
+      "companion_dialogue_id": "reyna_fletcher",
+      "starting_equipment": [
+        "bow"
+      ]
     },
     {
       "id": "mirabel_quill",
@@ -1203,7 +1265,10 @@
         "breasts": 0.7
       },
       "dialogue_id": "mirabel_quill",
-      "companion_dialogue_id": "mirabel_quill"
+      "companion_dialogue_id": "mirabel_quill",
+      "starting_equipment": [
+        "dagger"
+      ]
     },
     {
       "id": "fenn_oakheart",
@@ -1258,7 +1323,10 @@
         "skinTint": "#E0B99B"
       },
       "dialogue_id": "fenn_oakheart",
-      "companion_dialogue_id": "fenn_oakheart"
+      "companion_dialogue_id": "fenn_oakheart",
+      "starting_equipment": [
+        "club"
+      ]
     },
     {
       "id": "brother_alden",
@@ -1313,7 +1381,8 @@
         "skinTint": "#70452F"
       },
       "dialogue_id": "brother_alden",
-      "companion_dialogue_id": "brother_alden"
+      "companion_dialogue_id": "brother_alden",
+      "starting_equipment": []
     },
     {
       "id": "snik_fangtooth",
@@ -1372,7 +1441,10 @@
         "skinTint": "#D0A17D"
       },
       "dialogue_id": "snik_fangtooth",
-      "companion_dialogue_id": "snik_fangtooth"
+      "companion_dialogue_id": "snik_fangtooth",
+      "starting_equipment": [
+        "dagger"
+      ]
     }
   ]
 }
