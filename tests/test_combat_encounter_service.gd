@@ -51,7 +51,7 @@ func _test_begin_and_restore_all_participants() -> void:
 	companion.time_points = 73.0
 	companion.side = "neutral"
 	companion.combat_dormant = true
-	var wolf := CharacterState.new("wolf", "Wolf", Vector2i(2, 0))
+	var wolf := CharacterState.new("wolf", "Wolf", Vector2i(1000, 0))
 	wolf.side = "enemy"
 	wolf.time_points = 64.0
 	wolf.combat_dormant = true
