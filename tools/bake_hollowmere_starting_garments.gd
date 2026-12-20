@@ -1,5 +1,5 @@
 extends SceneTree
-## Builds exact-fit starting outfit scenes for every authored Hollowmere Ara NPC.
+## Builds exact-fit starting outfit scenes for every authored player, NPC and companion Ara character.
 ## Run after Godot imports the project:
 ## godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd
 
@@ -10,13 +10,13 @@ const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allo
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
-const NPC_PROFILES_PATH := "res://data/characters/hollowmere_npcs.json"
+const CHARACTER_PROFILES_PATH := "res://art/characters/hollowmere/profiles.json"
 const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
 const RUNTIME_GARMENTS := [
 	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
 	"shorts", "shirt", "tunic", "long_tunic", "uniform_shirt",
-	"fatigue_shirt", "tattered_shirt", "fatigue_pants", "dress"
+	"fatigue_shirt", "tattered_shirt", "dress"
 ]
 
 var _baked_characters := 0
@@ -32,10 +32,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_total_started_usec = Time.get_ticks_usec()
-	var profiles := _read_json(NPC_PROFILES_PATH)
+	var profiles := _read_json(CHARACTER_PROFILES_PATH)
 	var loadouts := _read_json(STARTING_LOADOUTS_PATH)
 	if profiles.is_empty() or not profiles.get("characters", []) is Array:
-		_fail("Hollowmere NPC profiles are missing or invalid.")
+		_fail("Canonical character profiles are missing or invalid.")
 		return
 	if loadouts.is_empty() or not loadouts.get("characters", {}) is Dictionary:
 		_fail("Hollowmere starting loadouts are missing or invalid.")
@@ -47,7 +47,7 @@ func _run() -> void:
 			continue
 		var profile: Dictionary = profile_value
 		var character_id := String(profile.get("game_id", profile.get("id", ""))).strip_edges()
-		if character_id.is_empty() or character_id in ["player", "player_avatar", "player_character", "main_character"]:
+		if character_id.is_empty():
 			continue
 		var result := await _bake_character(profile, character_id, starting_loadouts)
 		if not result.get("ok", false):
@@ -56,7 +56,7 @@ func _run() -> void:
 		_fail("Starting outfit bake failures: " + "; ".join(failures))
 		return
 	var elapsed_ms := float(Time.get_ticks_usec() - _total_started_usec) / 1000.0
-	print("HOLLOWMERE_STARTING_GARMENT_PREBAKE_OK " + JSON.stringify({
+	print("UNIVERSAL_CHARACTER_STARTING_GARMENT_PREBAKE_OK " + JSON.stringify({
 		"characters": _baked_characters,
 		"verified_actor_setup_ms": _total_actor_setup_ms,
 		"garments": _baked_garments,
@@ -74,14 +74,18 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	var model_path := ACTOR_FACTORY._resolve_character_model_path(character_id, profile, body_variant)
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		return _failure("Production body model is missing: " + model_path)
-	var state := CHARACTER_FACTORY.create_npc_state(
-		character_id,
-		display_name,
-		Vector2i.ZERO,
-		profile,
-		starting_loadouts
-	)
-	NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+	var state: CharacterState
+	if character_id in ["player", "player_avatar", "player_character", "main_character"]:
+		state = CHARACTER_FACTORY.create_player_state(profile, character_id, Vector2i.ZERO)
+	else:
+		state = CHARACTER_FACTORY.create_npc_state(
+			character_id,
+			display_name,
+			Vector2i.ZERO,
+			profile,
+			starting_loadouts
+		)
+		NPC_GARMENT_ALLOCATOR.apply_to_state(state)
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	actor.name = "StartingOutfitBake_" + character_id
 	actor.character_id = character_id
@@ -148,7 +152,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		# available and continue baking the rest of the authored NPC population.
 		actor.queue_free()
 		await process_frame
-		print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify({
+		print("CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify({
 			"character": character_id,
 			"reason": String(generated.get("error", "No supported starting garment geometry was produced.")),
 			"runtime_fallback_garments": runtime_requests.keys()
@@ -274,7 +278,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	_baked_characters += 1
 	_baked_garments += garment_manifest.size()
 	_baked_mesh_parts += character_mesh_parts
-	print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_BAKED " + JSON.stringify({
+	print("CHARACTER_STARTING_OUTFIT_BAKED " + JSON.stringify({
 		"character": character_id,
 		"body": model_path,
 		"garments": garment_manifest.keys(),
