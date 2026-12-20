@@ -123,8 +123,12 @@ func _run() -> void:
 		_fail("Production actor did not load all prebaked bra parts: expected %d, found %d." % [valid_parts, runtime_loaded.size()])
 		return
 	for loaded_value in runtime_loaded:
-		if not loaded_value is MeshInstance3D or not String((loaded_value as MeshInstance3D).name).begins_with("Prebaked_bra_"):
-			_fail("Production actor did not use the shared prebaked bra attachment path.")
+		if not loaded_value is MeshInstance3D:
+			_fail("Production actor attached a non-mesh bra resource.")
+			return
+		var loaded_mesh := loaded_value as MeshInstance3D
+		if not String(loaded_mesh.name).begins_with("Prebaked_bra_") or String(loaded_mesh.get_meta("ara_prebake_source_scene", "")) != OUTPUT_SCENE:
+			_fail("Production actor did not attach the dedicated bra prebake through the shared loader.")
 			return
 
 	var verify_packed := load(OUTPUT_SCENE) as PackedScene
