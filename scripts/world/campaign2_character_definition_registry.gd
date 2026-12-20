@@ -151,7 +151,7 @@ func _load_hollowmere_character_profiles() -> void:
 		var merged: Dictionary = (_characters[canonical_id] as Dictionary).duplicate(true)
 		merged["model_id"] = model_id
 		merged["game_id"] = canonical_id
-		for field in ["params", "party", "extra_inventory", "role", "faction_id", "dialogue_id", "side", "gender", "race", "class_levels", "skill_picks", "equipment", "title", "body_variant", "appearance", "seed"]:
+		for field in ["params", "party", "extra_inventory", "starting_equipment", "role", "faction_id", "dialogue_id", "side", "gender", "race", "class_levels", "skill_picks", "equipment", "title", "body_variant", "appearance", "seed"]:
 			if merged.has(field) or not normalized.has(field):
 				continue
 			var field_value: Variant = normalized[field]
