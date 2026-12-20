@@ -57,7 +57,7 @@ def main():
         raise RuntimeError("Could not identify Ara skin mesh")
 
     lo, hi = world_bounds(skin)
-    height, width = hi.y - lo.y, hi.x - lo.x
+    height, width = hi.z - lo.z, hi.x - lo.x
     if height <= 0 or width <= 0:
         raise RuntimeError("Invalid skin mesh bounds")
     world_matrix = skin.matrix_world
@@ -68,15 +68,15 @@ def main():
 
     # Raise the six-pack centre and tighten its vertical footprint. The lowest
     # muscle belly is now above the hip/pelvis transition.
-    centre_y = lo.y + height * 0.555
+    centre_z = lo.z + height * 0.555
     row_spacing = height * 0.052
-    row_centres = (centre_y + row_spacing, centre_y, centre_y - row_spacing)
+    row_centres = (centre_z + row_spacing, centre_z, centre_z - row_spacing)
     pad_x = width * 0.066
     sigma_x = width * 0.024
     sigma_y = height * 0.017
     front_limit = width * 0.155
-    top_y = lo.y + height * 0.655
-    bottom_y = lo.y + height * 0.455
+    top_z = lo.z + height * 0.655
+    bottom_z = lo.z + height * 0.455
 
     if skin.data.shape_keys is None:
         skin.shape_key_add(name="Basis", from_mix=False)
@@ -87,35 +87,35 @@ def main():
 
     moved, max_offset = 0, 0.0
     for index, (p, normal) in enumerate(zip(positions, normals)):
-        if p.y < bottom_y or p.y > top_y or abs(p.x) > front_limit:
+        if p.z < bottom_z or p.z > top_z or abs(p.x) > front_limit:
             continue
-        frontness = max(0.0, min(1.0, normal.z))
+        frontness = max(0.0, min(1.0, -normal.y))
         if frontness < 0.45:
             continue
 
-        vertical_gate = smoothstep(bottom_y, bottom_y + height * 0.025, p.y)
-        vertical_gate *= 1.0 - smoothstep(top_y - height * 0.025, top_y, p.y)
+        vertical_gate = smoothstep(bottom_z, bottom_z + height * 0.025, p.z)
+        vertical_gate *= 1.0 - smoothstep(top_z - height * 0.025, top_z, p.z)
         lateral_gate = 1.0 - smoothstep(front_limit * 0.82, front_limit, abs(p.x))
         mask = vertical_gate * lateral_gate * frontness
 
         pads = 0.0
         for row_y in row_centres:
-            vertical = gaussian(p.y - row_y, sigma_y)
+            vertical = gaussian(p.z - row_y, sigma_y)
             for side in (-1.0, 1.0):
                 pads = max(pads, vertical * gaussian(p.x - side * pad_x, sigma_x))
 
-        central = gaussian(p.x, width * 0.0045) * gaussian(p.y - centre_y, height * 0.088)
+        central = gaussian(p.x, width * 0.0045) * gaussian(p.z - centre_z, height * 0.088)
         horizontal = 0.0
-        for groove_y in (centre_y + row_spacing * 0.5, centre_y - row_spacing * 0.5):
+        for groove_z in (centre_z + row_spacing * 0.5, centre_z - row_spacing * 0.5):
             horizontal = max(horizontal,
-                             gaussian(p.y - groove_y, height * 0.0027)
+                             gaussian(p.z - groove_z, height * 0.0027)
                              * gaussian(p.x, width * 0.135))
 
         oblique = 0.0
         for side in (-1.0, 1.0):
             oblique = max(oblique,
                           gaussian(p.x - side * width * 0.124, width * 0.016)
-                          * gaussian(p.y - centre_y, height * 0.070))
+                          * gaussian(p.z - centre_z, height * 0.070))
 
         displacement = (pads * 0.0200 + oblique * 0.0032
                         - central * 0.0080 - horizontal * 0.0070) * args.strength * mask

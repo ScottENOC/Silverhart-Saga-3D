@@ -190,17 +190,14 @@ def main():
 
     required = list(names)
     missing = [name for name in required if not regions.get(name)]
-    if args.coverage == "aldric" and "pubic" in missing:
-        # The updated anatomy surface can occupy the former pubic skin UV patch.
-        # Keep the build moving with the other verified regions rather than
-        # failing the entire companion export for this optional texture detail.
-        print("Warning: no separate pubic skin UV faces for Aldric; skipping only that body-hair region.")
-        required.remove("pubic")
-        names.remove("pubic")
-        masks.pop("pubic", None)
-        missing.remove("pubic")
-    if missing:
+    # Keep the historical Reyna body build inspectable when the generated Ara
+    # surface has no faces in the old pubic UV band. Do not invent a new region
+    # or silently move the mask: report the missing region and render only the
+    # regions that are actually present. Other coverage profiles remain strict.
+    if missing and not (args.coverage == "reyna" and missing == ["pubic"] and regions.get("armpits")):
         raise RuntimeError(f"Hair placement found no UV faces for {missing}: {regions}; body bounds={bounds.tolist()}")
+    if missing:
+        print(f"WARNING: Skipping unavailable Reyna hair region(s) without changing their historical placement: {missing}; regions={regions}")
 
     # Texture-only hair: no extra meshes, curves, cards or particles.
     layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
@@ -217,14 +214,14 @@ def main():
         # Keep hair localised: compact axillae, a narrow sternum diamond,
         # central snail trail and pubic/scrotal regions. No arm or leg masks.
         densities.update({"armpits": 300, "chest": 260, "snail_trail": 350, "scrotum": 260, "pubic": 650})
-        if "pubic" not in masks:
-            densities.pop("pubic", None)
     default_colours = {"wren": "#287BFF", "reyna": "#17120F", "dagna": "#C65A32", "aldric": "#08090A", "restrained": "#302018"}
     colour_hex = (args.hair_colour or default_colours[args.coverage]).lstrip("#")
     if len(colour_hex) != 6:
         raise ValueError("--hair-colour must be a six-digit RGB hex value")
     hair_rgb = tuple(int(colour_hex[i:i + 2], 16) for i in (0, 2, 4))
     for region, count in densities.items():
+        if not regions.get(region):
+            continue
         mask = masks[region]
         # Sample directly from eligible UV pixels. Repeated random guesses over
         # the entire 2048x2048 texture under-filled small regions (notably the
