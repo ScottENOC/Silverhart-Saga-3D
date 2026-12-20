@@ -421,3 +421,26 @@ jobs:
 
       - name: Test party relocation clears stale movement paths
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_player_movement_controller.gd
+
+
+  world-character-registry-regression:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    name: World-character registry population regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Test unified world-character registry population and save counts
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_world_character_registry.gd
