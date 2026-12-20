@@ -170,6 +170,12 @@ func _run() -> void:
 	var malformed_stock_result: Dictionary = RESTORER.restore(simulation, malformed_stock_snapshot)
 	_check(not bool(malformed_stock_result.get("ok", false)), "Invalid sold-stock entries must be rejected rather than silently replacing the clothing economy state.")
 
+	var malformed_triad_snapshot := snapshot.duplicate(true)
+	malformed_triad_snapshot["companion_campaign_runtime"] = {"triad_conversations": {"pending": "invalid", "seen": {}, "history": []}}
+	var malformed_triad_result: Dictionary = RESTORER.restore(simulation, malformed_triad_snapshot)
+	_check(not bool(malformed_triad_result.get("ok", false)), "Malformed triad conversation state must fail campaign preflight instead of being silently discarded.")
+	_check(simulation.get_character("player").display_name == "Original Hero" and not simulation.has_meta("companion_triad_conversation_state"), "Rejected companion runtime state must not mutate the live simulation.")
+
 
 
 	simulation.map_data.persistent_cell_overrides.clear()
