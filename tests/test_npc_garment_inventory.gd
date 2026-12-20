@@ -264,6 +264,8 @@ func _run() -> void:
 		_check(is_equal_approx(float(wren_pants_fit.get(slider_name, -1.0)), 1.0), "Wren trousers should be tightly fitted at %s" % slider_name)
 	_check(is_equal_approx(float(wren_pants_appearance.get("elasticity", 0.0)), 1.0), "Wren trousers should use maximum elasticity for a close fit")
 	_check(not wren.tags.has("clothing_loadout_locked"), "The authored Wren outfit should not require a character-specific lock")
+	_check(NpcGarmentAllocator._companion_garment_override("companion_wren_talbot").is_empty(), "Wren must not need a character-specific allocator appearance override")
+	_check(String(NpcGarmentAllocator._companion_garment_override("mirabel_quill").get("colour", "")) == "#1646A0", "Companion appearance aliases should resolve through the shared data registry")
 
 	var companion_overrides := [
 		{"id": "companion_mirabel_quill", "name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1},
