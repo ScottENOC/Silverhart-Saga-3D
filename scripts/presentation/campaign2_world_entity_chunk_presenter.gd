@@ -84,7 +84,18 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 			continue
 		var npc_definition := character_registry.get_npc_definition(state.id)
 		if npc_definition.is_empty():
-			continue
+			# Dynamic quest actors have no authored placement/definition entry.
+			# Their registered CharacterState is still enough to rebuild a generic
+			# human presentation; the quest system remains the owner of their state.
+			if not state.tags.has("quest_actor") and not state.tags.has("persistent_world_actor"):
+				continue
+			npc_definition = {
+				"id": state.id,
+				"name": state.display_name,
+				"appearance": {
+					"gender_presentation": state.gender_presentation
+				}
+			}
 		npc_definition["id"] = state.id
 		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(npc_definition, world_position, state)
 		if actor == null:
