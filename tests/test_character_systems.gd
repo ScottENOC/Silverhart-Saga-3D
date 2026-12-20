@@ -368,7 +368,7 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.companion_recruitment_initialized and wren.progression_mode == "companion", "Factory should prevent starting Wren from being processed as a fresh recruit")
 	_check(wren.time_points == wren.max_time_points, "Factory should initialise NPC action points")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bra" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "briefs", "Factory should equip Wren's authored bra and briefs")
-	_check(not wren.equipped_item_data.has("shirt"), "Factory leaves Wren's outer shirt to the NPC garment allocation stage")
+	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt", "Factory should apply Wren's authored outer shirt through the shared clothing-loadout path")
 	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "trousers", "Wren should use the generated trousers garment")
 
 	# Wren's manifest entry intentionally has no progression block. Use Aldric,
