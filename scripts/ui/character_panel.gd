@@ -14,6 +14,7 @@ var character_id: String = "player"
 var active_tab: String = "character"
 var selected_skill_tree: String = ""
 var skill_feedback_message: String = ""
+var magic_feedback_message: String = ""
 var _body: VBoxContainer
 var _heading: Label
 var _panel: PanelContainer
@@ -50,7 +51,7 @@ func set_character(next_character_id: String) -> void:
 
 
 func set_tab(tab_id: String) -> void:
-    if tab_id != "character" and tab_id != "skills" and tab_id != "inventory":
+    if tab_id != "character" and tab_id != "skills" and tab_id != "inventory" and tab_id != "magic":
         return
     if active_tab == tab_id:
         return
@@ -101,6 +102,12 @@ func refresh(reset_scroll: bool = false) -> void:
     inventory_tab.disabled = active_tab == "inventory"
     inventory_tab.pressed.connect(set_tab.bind("inventory"))
     tabs.add_child(inventory_tab)
+    var magic_tab := Button.new()
+    magic_tab.text = "Magic"
+    magic_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    magic_tab.disabled = active_tab == "magic"
+    magic_tab.pressed.connect(set_tab.bind("magic"))
+    tabs.add_child(magic_tab)
 
     _scroll = ScrollContainer.new()
     _scroll.name = "CharacterContentScroll"
@@ -118,8 +125,14 @@ func refresh(reset_scroll: bool = false) -> void:
         _build_character_tab(content, state)
     elif active_tab == "skills":
         _build_skills_tab(content, state)
-    else:
+    elif active_tab == "inventory":
         _build_inventory_tab(content, state)
+    else:
+        var spellbook := SpellbookPanel.new()
+        spellbook.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        spellbook.feedback_changed.connect(_on_magic_feedback_changed)
+        content.add_child(spellbook)
+        spellbook.configure(simulation, character_id, magic_feedback_message)
 
 
 func _build_shell() -> void:
@@ -563,3 +576,8 @@ func _restore_scroll_position(value: int) -> void:
 
 func _on_combat_action_resolved(_result: Dictionary) -> void:
     refresh()
+
+
+
+func _on_magic_feedback_changed(message: String) -> void:
+    magic_feedback_message = message
