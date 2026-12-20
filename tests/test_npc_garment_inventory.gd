@@ -44,7 +44,7 @@ func _run() -> void:
 	_check(male.equipped_item_data.has("shirt"), "A supported male NPC should receive an equipped ordinary shirt or tunic")
 	var male_shirt_instance_id := String(male.equipped_item_data.get("shirt", {}).get("instance_id", ""))
 	_check(not male_shirt_instance_id.is_empty(), "A supported male NPC should have a stable equipped shirt instance")
-	_check(String(male.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "bikini_bottom", "Male NPC should receive the shared fitted briefs style")
+	_check(String(male.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "Male NPC should receive the shared fitted briefs style")
 	_check(male.equipped_item_data.has("pants"), "Male NPC should receive ordinary trousers or shorts as equipped clothing")
 	var male_pants: Dictionary = male.equipped_item_data.get("pants", {})
 	_check(String(male_pants.get("garment_style_id", "")) in ["trousers", "shorts"], "Male NPC should receive a supported native lower-body garment")
@@ -111,7 +111,7 @@ func _run() -> void:
 	var female_skirt: Dictionary = female.equipped_item_data.get("skirt", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
 	_check(String(female_top.get("id", "")) == "bikini_top", "Female NPC top garment should be the completed bikini top")
-	_check(String(female_bottom.get("id", "")) == "bikini_bottom", "Female NPC bottom garment should be fitted bikini briefs")
+	_check(String(female_bottom.get("id", "")) == "briefs", "Female NPC bottom garment should be fitted briefs")
 	var fit_sliders: Dictionary = female_bottom.get("garment_appearance", {}).get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut", "fabric_tension"]:
 		var slider_value := float(fit_sliders.get(slider_name, -1.0))
@@ -122,7 +122,7 @@ func _run() -> void:
 	dwarf_female.race = "dwarf"
 	dwarf_female.gender_presentation = "Feminine"
 	NpcGarmentAllocator.apply_to_state(dwarf_female)
-	_check(String(dwarf_female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Supported female dwarf bodies should receive fitted briefs")
+	_check(String(dwarf_female.equipped_item_data.get("underBottom", {}).get("id", "")) == "briefs", "Supported female dwarf bodies should receive fitted briefs")
 	var orc_female := CharacterState.new("orc_female_test", "Orc Test", Vector2i.ZERO)
 	orc_female.race = "orc"
 	orc_female.gender_presentation = "Feminine"
@@ -192,7 +192,7 @@ func _run() -> void:
 		"gender_presentation": "Feminine"
 	}, "player_start_test", Vector2i(6, 1))
 	_check(String(player_start.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female player should start with the bikini top equipped")
-	_check(String(player_start.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs equipped")
+	_check(String(player_start.equipped_item_data.get("underBottom", {}).get("id", "")) == "briefs", "Female player should start with fitted briefs equipped")
 	_check(String(player_start.equipped_item_data.get("skirt", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	var player_top_appearance: Dictionary = player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
 	var player_bottom_appearance: Dictionary = player_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {})
@@ -214,7 +214,7 @@ func _run() -> void:
 	var male_player_appearance: Dictionary = male_player_bottom.get("garment_appearance", {})
 	var male_player_fit: Dictionary = male_player_appearance.get("fit_sliders", {})
 	var female_player_fit: Dictionary = shared_female_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
-	_check(String(male_player_bottom.get("garment_style_id", "")) == "bikini_bottom", "Male player should start with the same fitted briefs style as female player")
+	_check(String(male_player_bottom.get("garment_style_id", "")) == "briefs", "Male player should start with the same fitted briefs style as female player")
 	_check(is_equal_approx(float(male_player_fit.get("back_coverage", -1.0)), float(female_player_fit.get("back_coverage", -1.0)) + 0.15), "Male player starting briefs should add exactly 0.15 rear coverage")
 	_check(String(male_player_appearance.get("material_id", "")) == String(shared_female_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("material_id", "")), "Male player starting briefs should retain the same baseline fabric selection")
 
@@ -224,7 +224,7 @@ func _run() -> void:
 	var aldric_profile := {"race": "human", "params": {"gender": 1, "top": "long_tunic", "bottom": "trousers"}}
 	NpcGarmentAllocator.apply_to_state(aldric, aldric_profile)
 	var aldric_briefs: Dictionary = aldric.equipped_item_data.get("underBottom", {})
-	_check(String(aldric_briefs.get("garment_style_id", "")) == "bikini_bottom", "Aldric should receive the shared fitted briefs style")
+	_check(String(aldric_briefs.get("garment_style_id", "")) == "briefs", "Aldric should receive the shared fitted briefs style")
 	_check(String(aldric_briefs.get("garment_appearance", {}).get("colour_id", "")) == "white", "Aldric should receive white briefs")
 	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
 	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
@@ -258,7 +258,7 @@ func _run() -> void:
 	_check(is_equal_approx(float(wren_pants_appearance.get("elasticity", 0.0)), 1.0), "Wren trousers should use maximum elasticity for a close fit")
 	_check(String(wren_shirt_appearance.get("material_id", "")) == "solid" and String(wren_shirt_appearance.get("colour", "")) == "#29292d" and is_equal_approx(float(wren_shirt_appearance.get("opacity", 0.0)), 1.0), "Wren's shirt should match her generated-trouser solid material, colour and opacity")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored outfit should be protected from bulk NPC allocation")
-	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive fitted bikini briefs during registration")
+	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "briefs", "Wren should receive fitted briefs during registration")
 	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt" and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "trousers" and not wren.equipped_item_data.has("skirt"), "Registering Wren should retain her matched fatigue shirt and tight trousers")
 
 	var companion_overrides := [
