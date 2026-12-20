@@ -5,7 +5,6 @@ on:
     branches: [dev]
     paths:
       - "scripts/simulation/npc_garment_allocator.gd"
-      - "scripts/garments/ara_prebaked_wren_bra.gd"
       - "tools/bake_wren_standard_bra.gd"
       - "tests/test_wren_prebaked_bra_load.gd"
       - "art/characters/companions/wren.glb"
