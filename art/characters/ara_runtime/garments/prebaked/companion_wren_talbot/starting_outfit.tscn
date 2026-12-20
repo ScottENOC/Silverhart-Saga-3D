@@ -5740,12 +5740,12 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_fatigue_pants_00" type="MeshInstance3D" parent="." unique_id=93733927]
+[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=93733927]
 visible = false
 mesh = SubResource("ArrayMesh_vvyat")
 skin = SubResource("Skin_bhf6p")
-metadata/ara_runtime_garment = "fatigue_pants"
-metadata/ara_source_garment = "fatigue_pants"
+metadata/ara_runtime_garment = "trousers"
+metadata/ara_source_garment = "trousers"
 metadata/garment_region = "body"
 
 [node name="Baked_bra_00" type="MeshInstance3D" parent="." unique_id=1718426289]

@@ -9,8 +9,8 @@
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.644796544916367,\"fabric_tension\":0.502470423980835,\"front_coverage\":0.496608683884427,\"leg_cut\":0.413891958032684,\"rise\":0.433594927626473},\"garment\":\"briefs\"}",
 			"mesh_parts": 11
 		},
-		"fatigue_pants": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"fatigue_pants\"}",
+		"trousers": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
 		},
 		"uniform_shirt": {
