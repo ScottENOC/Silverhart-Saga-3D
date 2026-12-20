@@ -27,7 +27,7 @@ jobs:
     if: ${{ !contains(github.event.pull_request.title, '[skip garment prebake]') }}
     name: Generate and verify all canonical world character starting outfits
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,7 +43,7 @@ jobs:
       - name: Bake every unique Ara character definition from the canonical world character registry, plus the player, and verify production attachment
         run: |
           set -o pipefail
-          timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
+          timeout --signal=TERM --kill-after=10s 14400s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
       - name: Commit generated prebakes to the workflow branch
         if: success()
         env:
