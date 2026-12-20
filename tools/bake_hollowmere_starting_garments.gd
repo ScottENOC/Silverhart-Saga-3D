@@ -1,5 +1,5 @@
 extends SceneTree
-## Builds exact-fit starting outfit scenes for every authored Hollowmere Ara NPC.
+## Builds exact-fit starting outfit scenes for every authored model-backed Ara character.
 ## Run after Godot imports the project:
 ## godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd
 
@@ -40,29 +40,38 @@ func _run() -> void:
 		_fail("Hollowmere starting equipment loadouts are missing or invalid.")
 		return
 	var failures: Array[String] = []
-	var hollowmere_character_ids: Array[String] = []
+	var authored_character_ids: Array[String] = []
 	for character_id in character_registry.character_ids():
-		var profile: Dictionary = character_registry.get_character(character_id)
-		# The unified registry includes every campaign NPC. Hollowmere's model_id
-		# crosswalk identifies the subset with authored Ara body assets to bake.
-		if String(profile.get("model_id", "")).is_empty():
-			continue
 		if character_id in ["player", "player_avatar", "player_character", "main_character"]:
 			continue
-		hollowmere_character_ids.append(character_id)
-	if hollowmere_character_ids.is_empty():
-		_fail("The canonical character registry contains no model-backed Hollowmere NPCs.")
+		var profile: Dictionary = character_registry.get_character(character_id)
+		# Bake every character with a dedicated authored Ara model: the Hollowmere
+		# model crosswalk, an explicit model path, or a registered companion asset.
+		# Generic campaign identities without an authored 3D body are not silently
+		# substituted with the player body and are outside this asset prebake pass.
+		var has_model_crosswalk := not String(profile.get("model_id", "")).strip_edges().is_empty()
+		var has_explicit_model := not String(profile.get("model_path", profile.get("model", ""))).strip_edges().is_empty()
+		var has_companion_model := not ACTOR_FACTORY._companion_asset_definition(character_id).is_empty()
+		if has_model_crosswalk or has_explicit_model or has_companion_model:
+			authored_character_ids.append(character_id)
+	if authored_character_ids.is_empty():
+		_fail("The canonical character registry contains no authored Ara character models.")
 		return
-	for character_id in hollowmere_character_ids:
+	var skipped_without_runtime_garments: Array[String] = []
+	for character_id in authored_character_ids:
 		var profile: Dictionary = character_registry.get_character(character_id)
 		var result := await _bake_character(profile, character_id, starting_loadouts)
 		if not result.get("ok", false):
 			failures.append("%s: %s" % [character_id, String(result.get("error", "unknown bake error"))])
+		elif bool(result.get("no_runtime_garments", false)):
+			skipped_without_runtime_garments.append(character_id)
 	if not failures.is_empty():
 		_fail("Starting outfit bake failures: " + "; ".join(failures))
 		return
 	var elapsed_ms := float(Time.get_ticks_usec() - _total_started_usec) / 1000.0
-	print("HOLLOWMERE_STARTING_GARMENT_PREBAKE_OK " + JSON.stringify({
+	print("ARA_CHARACTER_STARTING_GARMENT_PREBAKE_OK " + JSON.stringify({
+		"authored_characters_considered": authored_character_ids.size(),
+		"characters_without_runtime_garments": skipped_without_runtime_garments,
 		"characters": _baked_characters,
 		"verified_actor_setup_ms": _total_actor_setup_ms,
 		"garments": _baked_garments,
@@ -76,7 +85,13 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	var character_started_usec := Time.get_ticks_usec()
 	var display_name := String(profile.get("name", character_id))
 	var params: Dictionary = profile.get("params", {})
-	var body_variant := "male" if int(params.get("gender", 0)) == 1 else "female"
+	var body_variant := String(profile.get("body_variant", "")).strip_edges().to_lower()
+	if body_variant not in ["male", "female"]:
+		var gender_value: Variant = params.get("gender", profile.get("gender", 0))
+		if gender_value is String:
+			body_variant = "male" if String(gender_value).to_lower() in ["male", "masculine", "man"] else "female"
+		else:
+			body_variant = "male" if int(gender_value) == 1 else "female"
 	var model_path := ACTOR_FACTORY._resolve_character_model_path(character_id, profile, body_variant)
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		return _failure("Production body model is missing: " + model_path)
@@ -149,21 +164,23 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	var generation_ms := float(Time.get_ticks_usec() - generation_started) / 1000.0
 	var attachments: Dictionary = generated.get("attachments", {})
 	if attachments.is_empty():
-		# No currently supported starting garment could be baked for this actor.
-		# This is a valid partial-coverage result: keep the existing runtime path
-		# available and continue baking the rest of the authored NPC population.
+		# A character with equipped runtime garments must never be reported as baked
+		# when the generator produced nothing. Fail CI so missing coverage is visible.
 		actor.queue_free()
 		await process_frame
-		print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify({
-			"character": character_id,
-			"reason": String(generated.get("error", "No supported starting garment geometry was produced.")),
-			"runtime_fallback_garments": runtime_requests.keys()
-		}))
-		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no supported starting garments could be prebaked"}
+		return _failure("No equipped starting garments could be prebaked; requested: " + str(runtime_requests.keys()) + "; generator: " + String(generated.get("error", "no attachments")))
 	var deferred_garments: Array[String] = []
 	for garment_id in runtime_requests:
 		if not attachments.has(garment_id):
 			deferred_garments.append(String(garment_id))
+	if not deferred_garments.is_empty():
+		for garment_value in attachments.values():
+			for mesh_value in garment_value:
+				if is_instance_valid(mesh_value):
+					(mesh_value as Node).queue_free()
+		actor.queue_free()
+		await process_frame
+		return _failure("Starting outfit has garments without prebaked geometry: " + ", ".join(deferred_garments))
 
 	var baked_root := Node3D.new()
 	baked_root.name = "StartingOutfit_" + character_id
@@ -285,7 +302,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	_baked_characters += 1
 	_baked_garments += garment_manifest.size()
 	_baked_mesh_parts += character_mesh_parts
-	print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_BAKED " + JSON.stringify({
+	print("ARA_CHARACTER_STARTING_OUTFIT_BAKED " + JSON.stringify({
 		"character": character_id,
 		"body": model_path,
 		"garments": garment_manifest.keys(),
