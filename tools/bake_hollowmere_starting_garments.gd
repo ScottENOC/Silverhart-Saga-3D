@@ -11,7 +11,6 @@ const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
 const NPC_PROFILES_PATH := "res://data/characters/hollowmere_npcs.json"
-const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
 const RUNTIME_GARMENTS := [
 	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
@@ -33,14 +32,9 @@ func _initialize() -> void:
 func _run() -> void:
 	_total_started_usec = Time.get_ticks_usec()
 	var profiles := _read_json(NPC_PROFILES_PATH)
-	var loadouts := _read_json(STARTING_LOADOUTS_PATH)
 	if profiles.is_empty() or not profiles.get("characters", []) is Array:
 		_fail("Hollowmere NPC profiles are missing or invalid.")
 		return
-	if loadouts.is_empty() or not loadouts.get("characters", {}) is Dictionary:
-		_fail("Hollowmere starting loadouts are missing or invalid.")
-		return
-	var starting_loadouts: Dictionary = loadouts.get("characters", {})
 	var failures: Array[String] = []
 	for profile_value in profiles.get("characters", []):
 		if not profile_value is Dictionary:
@@ -49,7 +43,7 @@ func _run() -> void:
 		var character_id := String(profile.get("game_id", profile.get("id", ""))).strip_edges()
 		if character_id.is_empty() or character_id in ["player", "player_avatar", "player_character", "main_character"]:
 			continue
-		var result := await _bake_character(profile, character_id, starting_loadouts)
+		var result := await _bake_character(profile, character_id)
 		if not result.get("ok", false):
 			failures.append("%s: %s" % [character_id, String(result.get("error", "unknown bake error"))])
 	if not failures.is_empty():
@@ -66,7 +60,7 @@ func _run() -> void:
 	quit(0)
 
 
-func _bake_character(profile: Dictionary, character_id: String, starting_loadouts: Dictionary) -> Dictionary:
+func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	var character_started_usec := Time.get_ticks_usec()
 	var display_name := String(profile.get("name", character_id))
 	var params: Dictionary = profile.get("params", {})
@@ -79,7 +73,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		display_name,
 		Vector2i.ZERO,
 		profile,
-		starting_loadouts
+		{}
 	)
 	NPC_GARMENT_ALLOCATOR.apply_to_state(state)
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
