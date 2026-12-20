@@ -1,7 +1,8 @@
 class_name AraPrebakedStartingOutfit
 extends RefCounted
 ## Loads a character's complete starting runtime-generated outfit from a
-## body- and geometry-versioned PackedScene. Materials remain appearance-driven.
+## body- and geometry-versioned PackedScene. Manifest entries may select a dedicated
+## per-garment scene and asset manifest; all other garments use the shared outfit scene.
 
 const PREBAKED_ROOT := "res://art/characters/ara_runtime/garments/prebaked/"
 
