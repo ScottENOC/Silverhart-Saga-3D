@@ -64,8 +64,7 @@ func _run() -> void:
 				"garment_visual": "briefs",
 				"garment_appearance": {
 					"colour": "#C75B72",
-					"fit_sliders": target.fit,
-					"bottom_cut": "briefs"
+					"fit_sliders": target.fit
 				}
 			}
 		})
