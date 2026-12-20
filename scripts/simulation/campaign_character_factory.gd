@@ -152,9 +152,9 @@ static func ensure_wren_tight_pants_loadout(state: CharacterState) -> bool:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["trousers", "bikini_bottom"]:
+	for garment_id in ["trousers", "briefs"]:
 		var slot := "pants" if garment_id == "trousers" else "underBottom"
-		var appearance := _wren_trousers_appearance() if garment_id == "trousers" else _wren_bikini_appearance(garment_id)
+		var appearance := _wren_trousers_appearance() if garment_id == "trousers" else _wren_briefs_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
 			if equipped.get("garment_appearance", {}) != appearance:
@@ -220,7 +220,7 @@ static func _wren_trousers_appearance() -> Dictionary:
 	}
 
 
-static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
+static func _wren_briefs_appearance(garment_id: String) -> Dictionary:
 	var opacity := 0.9 if garment_id == "bikini_top" else 1.0
 	var regions: Dictionary = {}
 	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body", "waistband"]):
@@ -239,7 +239,7 @@ static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
 	}
 	if garment_id == "skirt":
 		appearance["skirt_length_cm"] = 45
-	elif garment_id == "bikini_bottom":
+	elif garment_id == "briefs":
 		appearance["fit_sliders"] = {
 			"rise": 0.4,
 			"front_coverage": 0.4,
