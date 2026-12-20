@@ -8,6 +8,7 @@ extends SceneTree
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+const CAMPAIGN_CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
@@ -44,17 +45,32 @@ func _run() -> void:
 
 	# Build a canonical Wren state, save it through the real save envelope,
 	# reload it, and restore it through WorldSimulation's normal data path.
+	var profile_file := FileAccess.open("res://art/characters/hollowmere/profiles.json", FileAccess.READ)
+	_check(profile_file != null, "Authored NPC profile data should be readable.")
+	var wren_profile: Dictionary = {}
+	if profile_file != null:
+		var profiles_value: Variant = JSON.parse_string(profile_file.get_as_text())
+		profile_file.close()
+		if profiles_value is Dictionary:
+			for profile_value in profiles_value.get("characters", []):
+				if profile_value is Dictionary and String(profile_value.get("game_id", "")) == "companion_wren_talbot":
+					wren_profile = profile_value.duplicate(true)
+					break
+	_check(not wren_profile.is_empty(), "Wren's authored game clothing loadout should be present in the normal NPC profile data.")
+	if wren_profile.is_empty():
+		_finish()
+		return
 	var simulation := WorldSimulation.new()
-	var wren_state := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i.ZERO)
+	var wren_state := CAMPAIGN_CHARACTER_FACTORY.create_npc_state(
+		"companion_wren_talbot", "Wren Talbot", Vector2i.ZERO, wren_profile, {}
+	)
 	wren_state.race = "human"
-	wren_state.gender_presentation = "Feminine"
 	wren_state.progression_mode = "npc"
 	wren_state.side = "player"
-	wren_state.tags.append("garment_fitting_supported")
-	_check(NPC_GARMENT_ALLOCATOR.apply_to_state(wren_state, {"race": "human", "params": {"gender": 0}}), "Wren's deterministic starting loadout should be allocated.")
 	var original_bra: Dictionary = wren_state.equipped_item_data.get("underTop", {})
 	_check(String(original_bra.get("garment_style_id", "")) == "standard_bra", "Wren should have the standard bra equipped before saving.")
 	_check(String(original_bra.get("garment_appearance", {}).get("colour", "")) == "#29292d", "Wren's saved bra should retain the black appearance.")
+	_check(original_bra.get("garment_appearance", {}) == appearance, "The authored standard-bra appearance must match the accepted prebake manifest exactly.")
 	simulation.register_character(wren_state)
 	# SaveManager's campaign schema requires the active character to belong to
 	# the serialized party roster. This test is about garment persistence, so
@@ -174,7 +190,7 @@ func _run() -> void:
 		_check(actor.configure(BODY_PATH), "Wren NPC %d should configure." % index)
 		await process_frame
 		var configure_ms := _elapsed_ms(configure_started)
-		actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, "female", {"bra": appearance})
+		actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, "female", {"bra": saved_bra.get("garment_appearance", {})})
 		var attach_started := Time.get_ticks_usec()
 		if restored_state != null:
 			actor.apply_equipment_visuals({"underTop": saved_bra})
@@ -187,9 +203,9 @@ func _run() -> void:
 		var valid := attached.size() == int(manifest_value.get("mesh_parts", -1))
 		for mesh_value in attached:
 			var mesh := mesh_value as MeshInstance3D
-			valid = valid and mesh != null and is_instance_valid(mesh) and mesh.skin != null and mesh.name.begins_with("PrebakedWrenBra_")
-		_check(valid, "Wren NPC %d should attach every saved skinned bra part from the repository asset." % index)
-		_check(not actor.has_meta("ara_runtime_garment_fitting_cache"), "Wren NPC %d must not invoke runtime garment geometry generation." % index)
+			valid = valid and mesh != null and is_instance_valid(mesh) and mesh.skin != null and mesh.name.begins_with("Prebaked_bra_")
+		_check(valid, "Wren NPC %d should attach every saved skinned bra part through the shared starting-outfit prebake loader." % index)
+		_check(not actor.has_meta("ara_runtime_garment_fitting_cache"), "Wren NPC %d should use the matching prebake without unnecessary runtime geometry generation." % index)
 		actor_results.append({
 			"npc_index": index,
 			"configure_ms": configure_ms,
@@ -199,6 +215,32 @@ func _run() -> void:
 		})
 		actor.queue_free()
 		await process_frame
+
+	# A changed fit must miss the prebake and use the ordinary runtime generator.
+	# This guards against any character-specific "generation disabled" policy.
+	var fallback_actor := ACTOR_SCRIPT.new() as AraCharacterActor
+	fallback_actor.name = "WrenBraRuntimeFallback"
+	fallback_actor.character_id = "companion_wren_talbot"
+	fallback_actor.body_variant = "female"
+	root.add_child(fallback_actor)
+	var fallback_configured := fallback_actor.configure(BODY_PATH)
+	_check(fallback_configured, "Wren body should configure for the generic runtime fallback test.")
+	if fallback_configured:
+		var mismatched_bra: Dictionary = original_bra.duplicate(true)
+		var mismatched_appearance: Dictionary = mismatched_bra.get("garment_appearance", {}).duplicate(true)
+		var mismatched_fit: Dictionary = mismatched_appearance.get("fit_sliders", {}).duplicate(true)
+		mismatched_fit["coverage"] = float(mismatched_fit.get("coverage", 0.78)) + 0.01
+		mismatched_appearance["fit_sliders"] = mismatched_fit
+		mismatched_bra["garment_appearance"] = mismatched_appearance
+		fallback_actor.body_shape_signature = BODY_SHAPING.refresh_model(fallback_actor.model_root, "female", {"bra": mismatched_appearance})
+		fallback_actor.apply_equipment_visuals({"underTop": mismatched_bra})
+		await process_frame
+		await process_frame
+		var fallback_meshes: Array = fallback_actor.garment_attachments.get("bra", [])
+		_check(not fallback_meshes.is_empty(), "A Wren bra fit that misses the prebake must still attach through runtime generation.")
+		_check(fallback_actor.has_meta("ara_runtime_garment_fitting_cache"), "A prebake signature mismatch must use the ordinary runtime fitting cache, not suppress generation.")
+	fallback_actor.queue_free()
+	await process_frame
 
 	# Male NPC briefs use the runtime-generated garment path. Rebuild the
 	# garment from restored item data rather than saving transient mesh geometry.
@@ -224,7 +266,7 @@ func _run() -> void:
 		"npc_count": NPC_COUNT,
 		"actors": actor_results,
 		"save_load_round_trip": restored_state != null,
-		"runtime_geometry_generation": false
+		"runtime_geometry_generation_fallback": true
 	}))
 	save_manager.delete_slot("test_slot", true)
 	save_manager.queue_free()
