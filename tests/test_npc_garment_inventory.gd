@@ -151,9 +151,9 @@ func _run() -> void:
 	_check(authored_none.tags.has("clothing_intentionally_none"), "An explicitly unclothed NPC should retain its deliberate-empty marker")
 	_check(authored_none.equipped_item_data.is_empty() and authored_none.inventory.is_empty(), "An explicitly unclothed NPC should remain without garments")
 
-	var unclothed_wren_profile := {"clothing_intentionally_none": true, "params": {"gender": 0, "top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none"}}
-	var unclothed_wren := CampaignCharacterFactory.create_npc_state("wren_talbot", "Wren Talbot", Vector2i.ZERO, unclothed_wren_profile, {})
-	_check(unclothed_wren.equipped_item_data.is_empty(), "An explicit no-clothing marker should override Wren's normal starting outfit")
+	var unclothed_named_profile := {"clothing_intentionally_none": true, "params": {"gender": 0, "top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none"}}
+	var unclothed_named := CampaignCharacterFactory.create_npc_state("unclothed_named_test", "Unclothed Named NPC", Vector2i.ZERO, unclothed_named_profile, {})
+	_check(unclothed_named.equipped_item_data.is_empty(), "An explicit no-clothing marker should override any default or authored clothing profile")
 
 	var default_none_profile := {"params": {"gender": 0, "top": "none", "underTop": "none", "underBottom": "none", "bottom": "none", "shoes": "none", "outfit": "none"}}
 	var default_none := CampaignCharacterFactory.create_npc_state("default_none_test", "Ordinary NPC", Vector2i.ZERO, default_none_profile, {})
@@ -383,16 +383,21 @@ func _test_all_female_profiles() -> void:
 		)
 		simulation.register_character(state)
 		_check(state.gender_presentation == "Feminine", "%s should retain female body presentation from its authored profile (got %s)" % [character_id, state.gender_presentation])
-		if character_id not in ["wren_talbot", "companion_wren_talbot"]:
-			var has_authored_clothing := CampaignCharacterFactory.profile_declares_authored_clothing(profile)
-			if has_authored_clothing:
-				_check(state.tags.has("clothing_loadout_authored"), "%s should record its specified outfit" % character_id)
-				for entry in [{"key": "top", "slot": "shirt"}, {"key": "underTop", "slot": "underTop"}, {"key": "underBottom", "slot": "underBottom"}, {"key": "bottom", "slot": "pants"}, {"key": "shoes", "slot": "shoes"}]:
-					var specified_id := String(params.get(entry.key, "none"))
-					if specified_id != "none" and not specified_id.is_empty():
-						_check(String(state.equipped_item_data.get(entry.slot, {}).get("id", "")) == specified_id, "%s should preserve its authored %s" % [character_id, entry.key])
-			else:
-				_check(state.equipped_item_data.has("underTop") and state.equipped_item_data.has("underBottom") and state.equipped_item_data.has("skirt"), "%s should receive backstop garments when its clothing fields are only defaults" % character_id)
+		var has_authored_clothing := CampaignCharacterFactory.profile_declares_authored_clothing(profile)
+		if has_authored_clothing:
+			_check(state.tags.has("clothing_loadout_authored"), "%s should record its specified outfit" % character_id)
+			for entry in [{"key": "top", "slot": "shirt"}, {"key": "underTop", "slot": "underTop"}, {"key": "underBottom", "slot": "underBottom"}, {"key": "bottom", "slot": "pants"}, {"key": "shoes", "slot": "shoes"}]:
+				var specified_id := String(params.get(entry.key, "none"))
+				if specified_id != "none" and not specified_id.is_empty():
+					_check(String(state.equipped_item_data.get(entry.slot, {}).get("id", "")) == specified_id, "%s should preserve its authored %s" % [character_id, entry.key])
+		else:
+			_check(state.equipped_item_data.has("underTop") and state.equipped_item_data.has("underBottom") and state.equipped_item_data.has("skirt"), "%s should receive backstop garments when its clothing fields are only defaults" % character_id)
+		if character_id == "companion_wren_talbot":
+			_check(String(state.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "standard_bra", "Wren's standard bra should come from the authored profile loadout")
+			_check(String(state.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "Wren's briefs should come from the authored profile loadout")
+			_check(String(state.equipped_item_data.get("shirt", {}).get("garment_style_id", "")) == "fatigue_shirt", "Wren's shirt should come from the authored profile loadout")
+			_check(String(state.equipped_item_data.get("pants", {}).get("garment_style_id", "")) == "trousers", "Wren's trousers should come from the authored profile loadout")
+			_check(not state.tags.has("clothing_loadout_locked"), "An authored profile should not need a character-specific clothing lock")
 		checked += 1
 	_check(checked >= 7, "All seven female Hollowmere/companion profiles should be covered by the allocator test")
 
