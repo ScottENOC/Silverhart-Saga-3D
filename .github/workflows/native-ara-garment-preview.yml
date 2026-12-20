@@ -13,6 +13,13 @@ on:
       - "tools/review/ara_npc_briefs_fit_diagnostic.gd"
       - "art/characters/hollowmere/yvette.glb"
       - "art/characters/hollowmere/hendra.glb"
+      - "art/characters/hollowmere/mira_ashbrook.glb"
+      - "art/characters/hollowmere/elder_marta.glb"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/companions/reyna.glb"
+      - "art/characters/companions/mirabel.glb"
+      - "art/characters/companions/dagna.glb"
+      - "art/characters/ara_runtime/ara_player_female_body.glb"
       - "tools/review/ara_runtime_corset_preview.gd"
       - "scripts/simulation/campaign_clothing_service.gd"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
@@ -219,7 +226,7 @@ jobs:
           retention-days: 30
 
   render-actual-npc-briefs:
-    name: Render briefs on actual Yvette and Hendra NPC bodies
+    name: Render briefs on all supported female NPC bodies
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -233,9 +240,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
-      - name: Import actual NPC body GLBs
+      - name: Import accepted female NPC body GLBs
         run: godot --headless --editor --path . --quit
-      - name: Generate and render briefs on Yvette and Hendra
+      - name: Generate and render briefs on all supported female NPC bodies
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
