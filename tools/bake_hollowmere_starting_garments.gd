@@ -259,6 +259,11 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 			await process_frame
 			return _failure("Production actor failed to attach prebaked starting garment " + garment_id)
 		for mesh_value in loaded_attachments:
+			# Equipment refreshes can queue-free the previous runtime attachments
+			# while a dictionary still holds their references. Ignore those stale
+			# references and validate only live production attachments.
+			if not is_instance_valid(mesh_value):
+				continue
 			var mesh := mesh_value as MeshInstance3D
 			if mesh == null or mesh.mesh == null or mesh.skin == null:
 				actor.queue_free()
