@@ -47,7 +47,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["corset", "bra", "bikini_top", "briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap"]:
+		if String(garment_variant) not in ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var cache_matches := (
@@ -93,6 +93,7 @@ static func attach_equipped_garments(
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
 	var collision_diagnostics: Array[Dictionary] = []
+	var geometry_diagnostics: Dictionary = {}
 	body.clear_layered_fit_surface()
 	var ordered_garments: Array[String] = []
 	for garment_variant in garment_appearances.keys():
@@ -106,7 +107,10 @@ static func attach_equipped_garments(
 		var built_parts: Array[Dictionary] = []
 		var appearance: Dictionary = garment_appearances[garment_id].duplicate(true)
 		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
-		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts)
+		var garment_geometry_diagnostics: Dictionary = {}
+		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts, garment_geometry_diagnostics)
+		if not garment_geometry_diagnostics.is_empty():
+			geometry_diagnostics[garment_id] = garment_geometry_diagnostics
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
 			continue
@@ -121,6 +125,7 @@ static func attach_equipped_garments(
 			part["mesh"] = collision.mesh
 			var collision_report: Dictionary = collision.diagnostics.duplicate(true)
 			collision_report["garment_id"] = garment_id
+			collision_report["component_region"] = String(part.get("region", "body"))
 			garment_collision_reports.append(collision_report)
 		if garment_collision_failed:
 			continue
@@ -179,6 +184,7 @@ static func attach_equipped_garments(
 
 	mesh_assembly_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 	model_root.set_meta("ara_garment_collision_diagnostics", collision_diagnostics.duplicate(true))
+	model_root.set_meta("ara_garment_geometry_diagnostics", geometry_diagnostics.duplicate(true))
 	var attachments: Dictionary = {}
 	stage_started = Time.get_ticks_usec()
 	var adapter := AraRuntimeGarmentMeshAdapter.new()
@@ -224,6 +230,7 @@ static func attach_equipped_garments(
 				"total": float(Time.get_ticks_usec() - total_started) / 1000.0
 			},
 			"skin_transfer": transferred,
+			"geometry": geometry_diagnostics,
 			"collision_correction": collision_diagnostics
 		}
 	}
@@ -237,9 +244,10 @@ static func build_garment_parts(
 	body_variant: String,
 	garment_id: String,
 	appearance: Dictionary,
-	output: Array[Dictionary]
+	output: Array[Dictionary],
+	geometry_diagnostics: Dictionary = {}
 ) -> Dictionary:
-	return _build_garment_parts(body, body_variant, garment_id, appearance, output)
+	return _build_garment_parts(body, body_variant, garment_id, appearance, output, geometry_diagnostics)
 
 
 static func _build_garment_parts(
@@ -247,7 +255,8 @@ static func _build_garment_parts(
 	body_variant: String,
 	garment_id: String,
 	appearance: Dictionary,
-	output: Array[Dictionary]
+	output: Array[Dictionary],
+	geometry_diagnostics: Dictionary = {}
 ) -> Dictionary:
 	match garment_id:
 		"corset":
@@ -278,7 +287,7 @@ static func _build_garment_parts(
 			var expected_top_parts: int = top.get("cups", []).size() + top.get("piping", []).size() + top.get("strings", []).size()
 			if output.size() - top_part_start != expected_top_parts:
 				return _failure("Bikini top mesh assembly omitted one or more generated components.")
-		"briefs":
+		"briefs", "lace_briefs", "fishnet_briefs":
 			var bottom_part_start := output.size()
 			var fit: Dictionary = appearance.get("fit_sliders", {})
 			var options := {
@@ -292,6 +301,15 @@ static func _build_garment_parts(
 				"bottom_cut": String(appearance.get("bottom_cut", "string"))
 			}
 			var bottom := AraRuntimeBriefsGeometry.build(body, options)
+			if bottom.get("ok", false) and bottom.has("diagnostics"):
+				geometry_diagnostics["projection"] = bottom.diagnostics.duplicate(true)
+				geometry_diagnostics["component_meshes"] = {
+					"front": _mesh_diagnostic(bottom.get("front", {})),
+					"back": _mesh_diagnostic(bottom.get("back", {})),
+					"gusset": _mesh_diagnostic(bottom.get("gusset", {})),
+					"front_waistband": _mesh_diagnostic(bottom.get("front_waistband", {})),
+					"back_waistband": _mesh_diagnostic(bottom.get("back_waistband", {}))
+				}
 			if not bottom.get("ok", false):
 				return bottom
 			_append_mesh(output, bottom.get("front", {}), "body", garment_id, PackedFloat32Array(), appearance)
@@ -454,7 +472,7 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 
 static func _garment_layer_order(garment_id: String) -> int:
 	match garment_id:
-		"briefs": return 10
+		"briefs", "lace_briefs", "fishnet_briefs": return 10
 		"bra", "bikini_top": return 12
 		"corset": return 16
 		"pants", "trousers", "shorts": return 20
@@ -472,6 +490,21 @@ static func _find_skeleton(node: Node) -> Skeleton3D:
 		if found != null:
 			return found
 	return null
+
+
+static func _mesh_diagnostic(mesh_data: Dictionary) -> Dictionary:
+	var positions: PackedFloat32Array = mesh_data.get("positions", PackedFloat32Array())
+	var face_sizes: PackedByteArray = mesh_data.get("face_sizes", PackedByteArray())
+	var face_verts: PackedInt32Array = mesh_data.get("face_verts", PackedInt32Array())
+	var triangle_count := 0
+	for face_size in face_sizes:
+		triangle_count += maxi(0, int(face_size) - 2)
+	return {
+		"vertex_count": int(positions.size() / 3),
+		"face_count": face_sizes.size(),
+		"index_count": face_verts.size(),
+		"triangle_count": triangle_count
+	}
 
 
 static func _failure(message: String) -> Dictionary:

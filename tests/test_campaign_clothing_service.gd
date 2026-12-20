@@ -22,7 +22,7 @@ func _run_tests() -> void:
 	var supported_ids: Array[String] = []
 	for garment in supported_garments:
 		supported_ids.append(String(garment.get("id", "")))
-	for expected_id in ["bikini_top", "bikini_bottom", "skirt", "standard_bra", "lace_bra", "fishnet_bra", "trousers", "shorts", "corset"]:
+	for expected_id in ["bikini_top", "briefs", "skirt", "standard_bra", "lace_bra", "fishnet_bra", "trousers", "shorts", "corset"]:
 		assert(supported_ids.has(expected_id), "Tailoring should offer %s." % expected_id)
 	assert(supported_ids.size() == 9, "The three base garments, three bra styles, trousers, shorts and corset should be available to tailoring.")
 	var village_stock := CLOTHING.stock_for("wick_hallow", "village", 0.0)
@@ -107,7 +107,7 @@ func _run_tests() -> void:
 	assert(is_equal_approx(float(exact_appearance.get("skirt_length_ratio", 0.0)), 0.21))
 	assert(CLOTHING.collect_ready(simulation, player).is_empty(), "Collected orders must not duplicate garments.")
 
-	var free_order := CLOTHING.commission(simulation, player, "bikini_bottom", CLOTHING.default_tailor_appearance("bikini_bottom"), true)
+	var free_order := CLOTHING.commission(simulation, player, "briefs", CLOTHING.default_tailor_appearance("briefs"), true)
 	assert(bool(free_order.get("ok", false)))
 	assert(int(free_order.get("price", -1)) == 0)
 	assert(float(free_order.get("completed_at", -1.0)) == simulation.clock.world_seconds)
