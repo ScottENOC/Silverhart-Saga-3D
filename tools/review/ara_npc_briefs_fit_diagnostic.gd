@@ -1,10 +1,22 @@
 extends SceneTree
-## Render canonical briefs against the actual Yvette and Hendra NPC body GLBs.
-## Uses the successful canonical game-ID fit settings recorded in their manifests.
+## Render canonical briefs against every supported female campaign body with an authored fit manifest.
+## Uses the canonical game-ID fit settings recorded in each wearer's manifest.
 const ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const OUTPUT := "res://build/ara-native-garment-preview/npc-briefs"
 const SIZE := Vector2i(1100, 1200)
 const TARGETS := [
+	{
+		"id": "companion_wren_talbot",
+		"name": "Wren Talbot",
+		"body": "res://art/characters/hollowmere/wren_talbot.glb",
+		"fit": {"rise": 0.4, "front_coverage": 0.4, "back_coverage": 0.4, "leg_cut": 0.4, "fabric_tension": 0.6}
+	},
+	{
+		"id": "mira_ashbrook",
+		"name": "Mira Ashbrook",
+		"body": "res://art/characters/hollowmere/mira_ashbrook.glb",
+		"fit": {"rise": 0.6198871373291533, "front_coverage": 0.5179556422484832, "back_coverage": 0.4478640973790847, "leg_cut": 0.5862706112611437, "fabric_tension": 0.6}
+	},
 	{
 		"id": "yvette_marlow",
 		"name": "Yvette Marlow",
@@ -16,6 +28,36 @@ const TARGETS := [
 		"name": "Hendra Wells",
 		"body": "res://art/characters/hollowmere/hendra.glb",
 		"fit": {"rise": 0.6145517696694247, "front_coverage": 0.5684945250714638, "back_coverage": 0.6473417959396457, "leg_cut": 0.5535946403413986, "fabric_tension": 0.6}
+	},
+	{
+		"id": "marta_wynfield",
+		"name": "Elder Marta Wynfield",
+		"body": "res://art/characters/hollowmere/elder_marta.glb",
+		"fit": {"rise": 0.6730384593238302, "front_coverage": 0.6257973025673057, "back_coverage": 0.735834742307586, "leg_cut": 0.6064811577119311, "fabric_tension": 0.6}
+	},
+	{
+		"id": "companion_reyna_fletcher",
+		"name": "Reyna Fletcher",
+		"body": "res://art/characters/hollowmere/reyna_fletcher.glb",
+		"fit": {"rise": 0.5, "front_coverage": 0.5, "back_coverage": 0.5, "leg_cut": 0.5, "fabric_tension": 0.6}
+	},
+	{
+		"id": "companion_mirabel_quill",
+		"name": "Mirabel Quill",
+		"body": "res://art/characters/hollowmere/mirabel_quill.glb",
+		"fit": {"rise": 0.1, "front_coverage": 0.1, "back_coverage": 0.1, "leg_cut": 0.1, "fabric_tension": 0.6}
+	},
+	{
+		"id": "companion_dagna",
+		"name": "Dagna Stoneward",
+		"body": "res://art/characters/companions/dagna.glb",
+		"fit": {"rise": 0.8, "front_coverage": 0.8, "back_coverage": 0.8, "leg_cut": 0.8, "fabric_tension": 0.6}
+	},
+	{
+		"id": "player",
+		"name": "Female Player Base",
+		"body": "res://art/characters/ara_runtime/ara_player_female_body.glb",
+		"fit": {"rise": 0.5598667322471118, "front_coverage": 0.440646039713475, "back_coverage": 0.6121506691966908, "leg_cut": 0.7119358527995348, "fabric_tension": 0.6}
 	}
 ]
 var actor: AraCharacterActor
@@ -96,9 +138,9 @@ func _run() -> void:
 				"surface_count": mesh.mesh.get_surface_count(),
 				"local_bounds": {"position": mesh.get_aabb().position, "size": mesh.get_aabb().size}
 			})
-		_create_or_reposition_camera(stage)
+		_create_or_reposition_camera(stage, attachments)
 		var renders: Array[String] = []
-		for view in ["front", "right", "back"]:
+		for view in ["front", "right", "back", "underside"]:
 			_position_camera(view)
 			for frame in range(3):
 				await process_frame
@@ -127,7 +169,7 @@ func _run() -> void:
 	var report := {
 		"status": "rendered_actual_npc_briefs_diagnostics",
 		"targets": reports,
-		"note": "Each target uses its actual Hollowmere body GLB, canonical game-ID fit settings and runtime AraCharacterActor briefs generation. Review front, right and rear renders alongside projection and collision diagnostics."
+		"note": "Each target uses its actual production body GLB, canonical game-ID fit settings and runtime AraCharacterActor briefs generation. Review full-body front/right/rear renders and the close underside view alongside projection and collision diagnostics."
 	}
 	var file := FileAccess.open(output_dir.path_join("npc-briefs-diagnostic-report.json"), FileAccess.WRITE)
 	if file == null:
@@ -138,27 +180,48 @@ func _run() -> void:
 	print("ARA_NPC_BRIEFS_DIAGNOSTIC_COMPLETE targets=%d" % reports.size())
 	quit(0)
 
-func _create_or_reposition_camera(stage: Node3D) -> void:
+func _create_or_reposition_camera(stage: Node3D, attachments: Array) -> void:
 	if camera == null:
 		camera = Camera3D.new()
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.current = true
 		stage.add_child(camera)
-	var bounds := _world_bounds(actor.model_root)
-	camera.set_meta("centre", bounds.get_center())
-	camera.set_meta("distance", maxf(maxf(bounds.size.y, bounds.size.x), bounds.size.z) * 2.5)
-	camera.size = maxf(bounds.size.y * 1.12, 1.5)
+	var body_bounds := _world_bounds(actor.model_root)
+	var garment_bounds := _attachment_bounds(attachments)
+	camera.set_meta("body_centre", body_bounds.get_center())
+	camera.set_meta("body_distance", maxf(maxf(body_bounds.size.y, body_bounds.size.x), body_bounds.size.z) * 2.5)
+	camera.set_meta("body_size", maxf(body_bounds.size.y * 1.12, 1.5))
+	camera.set_meta("garment_centre", garment_bounds.get_center())
+	camera.set_meta("garment_distance", maxf(maxf(garment_bounds.size.x, garment_bounds.size.y), garment_bounds.size.z) * 3.0)
+	camera.set_meta("garment_size", maxf(maxf(garment_bounds.size.x, garment_bounds.size.z) * 1.8, 0.35))
+	camera.size = float(camera.get_meta("body_size"))
 
 func _position_camera(view: String) -> void:
-	var centre: Vector3 = camera.get_meta("centre")
-	var distance: float = camera.get_meta("distance")
+	var underside := view == "underside"
+	var centre: Vector3 = camera.get_meta("garment_centre") if underside else camera.get_meta("body_centre")
+	var distance: float = float(camera.get_meta("garment_distance")) if underside else float(camera.get_meta("body_distance"))
+	camera.size = float(camera.get_meta("garment_size")) if underside else float(camera.get_meta("body_size"))
 	var offset := Vector3(0.0, 0.0, -distance)
 	if view == "right":
 		offset = Vector3(distance, 0.0, 0.0)
 	elif view == "back":
 		offset = Vector3(0.0, 0.0, distance)
+	elif underside:
+		offset = Vector3(0.0, -distance, -distance * 0.65)
 	camera.global_position = centre + offset
-	camera.look_at(centre, Vector3.UP)
+	camera.look_at(centre, Vector3.FORWARD if underside else Vector3.UP)
+
+func _attachment_bounds(attachments: Array) -> AABB:
+	var result := AABB()
+	var found := false
+	for value in attachments:
+		var mesh := value as MeshInstance3D
+		if mesh == null or mesh.mesh == null:
+			continue
+		var bounds := mesh.global_transform * mesh.get_aabb()
+		result = bounds if not found else result.merge(bounds)
+		found = true
+	return result if found else AABB(Vector3(-0.2, 0.7, -0.2), Vector3(0.4, 0.3, 0.4))
 
 func _world_bounds(node: Node) -> AABB:
 	var meshes: Array[MeshInstance3D] = []
