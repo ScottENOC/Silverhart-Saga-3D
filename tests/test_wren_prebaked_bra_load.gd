@@ -7,7 +7,6 @@ extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
-const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const CAMPAIGN_CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
