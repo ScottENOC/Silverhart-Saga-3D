@@ -915,7 +915,7 @@ func _weapon_prop_id(item_id: String) -> String:
 		"dagger", "featherweight_dagger": return "knife"
 		"axe", "hatchet": return "axe"
 		"spear", "stormcaller_spear": return "spear"
-		"bow", "nightowl_bow": return "bow"
+		"bow", "nightowl_bow", "hunting_bow": return "silverhart_bow"
 		"club", "ashenwood_club": return "club"
 		"mace": return "mace"
 		_: return ""

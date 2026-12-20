@@ -8,6 +8,8 @@ signal finished
 
 const DuelBody := preload("res://scripts/combat_anim/duel_body.gd")
 const DuelExchange := preload("res://scripts/combat_anim/duel_exchange.gd")
+const BowExchange := preload("res://scripts/combat_anim/bow_exchange.gd")
+const BowRig := preload("res://scripts/combat_anim/bow_rig.gd")
 const DuelModifier := preload("res://scripts/combat_anim/duel_modifier.gd")
 const OWNER := &"combat_exchange"
 const GUARD_CLIP := "Sword idle (guard)"
@@ -17,6 +19,8 @@ var elapsed := 0.0
 var playing := false
 var _sides := {}
 var _fired := {}
+var _rig: Node ## BowRig for the current archer, if any
+var _rig_owner := 0 ## instance id of the archer the rig belongs to
 var _held := {} ## actors still standing in the ready stance: instance id -> {spec, origin, yaw}
 
 
@@ -62,11 +66,13 @@ func play(attacker: Node3D, defender: Node3D, result: Dictionary, options: Dicti
 	for who in _sides:
 		var node: Node3D = _sides[who].node
 		centres[who] = node.global_transform.origin
-	exchange = DuelExchange.new()
+	var is_bow := String(options.get("attacker_weapon", "sword")) == "bow"
+	exchange = BowExchange.new() if is_bow else DuelExchange.new()
 	exchange.plan(
 		{"body": _sides.a.body, "centre": centres.a, "yaw": _yaw(_sides.a.node), "has_shield": bool(options.get("attacker_has_shield", false))},
 		{"body": _sides.d.body, "centre": centres.d, "yaw": _yaw(_sides.d.node), "has_shield": bool(options.get("defender_has_shield", false))},
 		result, options)
+	_set_up_bow(is_bow)
 	elapsed = 0.0
 	_fired.clear()
 	playing = true
@@ -119,6 +125,8 @@ func _process(delta: float) -> void:
 		node.set_choreography_root_transform(OWNER, xf)
 		spec.modifier.actor_xform = node.global_transform
 		spec.modifier.frame = frame
+	if _rig != null:
+		_rig.set_time(t)
 	for i in exchange.events.size():
 		var event: Dictionary = exchange.events[i]
 		if t >= float(event.t) and not _fired.has(i):
@@ -133,10 +141,41 @@ func _on_event(event: Dictionary) -> void:
 		var clip: Array[String] = [String(event.clip)]
 		_sides[event.who].ara.start_interaction_animation(clip, 0.1)
 		return
-	contact.emit(event)
+	if event.type == "contact":
+		contact.emit(event)
+	# "nock" and "release" belong to the bow rig, which reads the clock itself.
+
+
+## Gives the attacker a BowRig for a bow shot, and drops a leftover rig when they are not shooting.
+func _set_up_bow(is_bow: bool) -> void:
+	var attacker: Dictionary = _sides.get("a", {})
+	if _rig != null and (not is_bow or _rig_owner != attacker.get("node").get_instance_id()):
+		_drop_rig()
+	if not is_bow or attacker.is_empty():
+		return
+	if _rig == null:
+		var rig: Node = BowRig.new()
+		var skeleton: Skeleton3D = attacker.body.skeleton
+		if not rig.setup(skeleton, attacker.body, self):
+			rig.free()
+			return
+		add_child(rig)
+		_rig = rig
+		_rig_owner = attacker.node.get_instance_id()
+	_rig.begin(exchange)
+
+
+func _drop_rig() -> void:
+	if _rig != null:
+		_rig.teardown()
+		_rig.queue_free()
+	_rig = null
+	_rig_owner = 0
 
 
 func _finish() -> void:
+	if _rig != null:
+		_rig.finish()
 	playing = false
 	var fallen := {}
 	for event in exchange.events:
@@ -166,6 +205,7 @@ func _finish() -> void:
 func release_all() -> void:
 	for key in _held.keys():
 		_release(key)
+	_drop_rig()
 
 
 func _release(key: int) -> void:

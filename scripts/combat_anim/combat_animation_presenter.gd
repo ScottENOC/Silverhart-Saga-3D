@@ -7,6 +7,7 @@ signal contact(event: Dictionary)
 signal finished
 
 const DuelPlayer := preload("res://scripts/combat_anim/duel_player.gd")
+const BOW_ITEMS := ["bow", "nightowl_bow", "hunting_bow"]
 
 var player: Node
 var _simulation: Object
@@ -55,6 +56,9 @@ func present(result: Dictionary, actor_by_id: Dictionary, simulation: Object) ->
 			result["target_defeated"] = true
 	if source != null:
 		options["attacker_has_shield"] = int(source.get("shield_reduction")) > 0
+		if String(source.equipment.get("weapon", "")) in BOW_ITEMS or String(result.get("weapon_id", "")) == "bow":
+			options["attacker_weapon"] = "bow"
+			options["attacker_has_shield"] = false
 	if not player.play(attacker, defender, result, options):
 		return 0.0
 	return player.duration()
