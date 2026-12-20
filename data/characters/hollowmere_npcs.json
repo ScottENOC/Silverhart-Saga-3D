@@ -216,6 +216,10 @@
             },
             "elasticity": 1
           }
+        },
+        "shoes": {
+          "item_id": "combat_boots",
+          "garment_visual": "combat_boots"
         }
       }
     },
