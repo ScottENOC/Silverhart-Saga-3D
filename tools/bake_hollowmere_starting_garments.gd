@@ -102,7 +102,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		profile,
 		starting_loadouts
 	)
-	NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+	NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile)
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	actor.name = "StartingOutfitBake_" + character_id
 	actor.character_id = character_id
@@ -139,7 +139,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	if runtime_requests.is_empty():
 		actor.queue_free()
 		await process_frame
-		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no runtime-generated starting garments"}
+		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "no_runtime_garments": true}
 
 	var body_morph_required := BODY_SHAPING._has_active_body_morph(body_variant, appearances)
 	actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, body_variant, appearances)
