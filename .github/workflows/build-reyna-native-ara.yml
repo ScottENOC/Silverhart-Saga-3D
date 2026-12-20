@@ -105,6 +105,17 @@ jobs:
             --hair-gamma 0.28
           test -s build/reyna-native/Reyna.glb
 
+      - name: Add moderate abdominal muscle definition
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python-exit-code 1 \
+            --python tools/blender/add_abdominal_definition.py -- \
+            --input build/reyna-native/Reyna.glb \
+            --output build/reyna-native/Reyna-defined.glb \
+            --strength 0.85
+          test -s build/reyna-native/Reyna-defined.glb
+          mv build/reyna-native/Reyna-defined.glb build/reyna-native/Reyna.glb
+
       - name: Add restrained armpit and pubic hair detail
         run: |
           set -euo pipefail
