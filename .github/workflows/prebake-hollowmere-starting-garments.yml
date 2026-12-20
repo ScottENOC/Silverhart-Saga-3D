@@ -1,4 +1,4 @@
-name: Prebake all Hollowmere NPC starting garments
+name: Prebake all authored character starting garments
 
 on:
   pull_request:
@@ -7,6 +7,7 @@ on:
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/garments/ara_prebaked_starting_outfit.gd"
       - "tools/bake_hollowmere_starting_garments.gd"
+      - "art/characters/hollowmere/profiles.json"
       - "data/characters/hollowmere_npcs.json"
       - "data/characters/hollowmere_loadouts.json"
       - "art/characters/hollowmere/**"
@@ -18,13 +19,13 @@ permissions:
   contents: write
 
 concurrency:
-  group: hollowmere-starting-garment-prebake-${{ github.ref }}
+  group: character-starting-garment-prebake-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   prebake:
     if: ${{ !contains(github.event.pull_request.title, '[skip garment prebake]') }}
-    name: Generate and verify all authored NPC starting outfits
+    name: Generate and verify all authored player, NPC and companion starting outfits
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -39,7 +40,7 @@ jobs:
           use-dotnet: false
       - name: Import production character and garment assets
         run: godot --headless --editor --path . --quit
-      - name: Bake every authored Hollowmere NPC starting outfit and verify production attachment
+      - name: Bake every authored character starting outfit and verify production attachment
         run: |
           set -o pipefail
           timeout --signal=TERM --kill-after=10s 3600s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd 2>&1 | tee hollowmere-starting-garment-prebake.log
@@ -55,14 +56,14 @@ jobs:
           if git diff --cached --quiet; then
             echo "All starting-outfit prebakes are already current."
           else
-            git commit -m "Prebake authored Hollowmere NPC starting outfits"
+            git commit -m "Prebake all authored character starting outfits"
             git push origin "HEAD:${TARGET_BRANCH}"
           fi
       - name: Upload prebaked outfit scenes and diagnostics
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: hollowmere-starting-garment-prebakes-${{ github.run_number }}
+          name: character-starting-garment-prebakes-${{ github.run_number }}
           path: |
             art/characters/ara_runtime/garments/prebaked/
             hollowmere-starting-garment-prebake.log
