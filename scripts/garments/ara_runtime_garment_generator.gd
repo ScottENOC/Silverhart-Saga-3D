@@ -492,12 +492,17 @@ static func _find_skeleton(node: Node) -> Skeleton3D:
 
 
 static func _mesh_diagnostic(mesh_data: Dictionary) -> Dictionary:
-	var vertices: PackedVector3Array = mesh_data.get("vertices", PackedVector3Array())
-	var indices: PackedInt32Array = mesh_data.get("indices", PackedInt32Array())
+	var positions: PackedFloat32Array = mesh_data.get("positions", PackedFloat32Array())
+	var face_sizes: PackedByteArray = mesh_data.get("face_sizes", PackedByteArray())
+	var face_verts: PackedInt32Array = mesh_data.get("face_verts", PackedInt32Array())
+	var triangle_count := 0
+	for face_size in face_sizes:
+		triangle_count += maxi(0, int(face_size) - 2)
 	return {
-		"vertex_count": vertices.size(),
-		"index_count": indices.size(),
-		"triangle_count": int(indices.size() / 3)
+		"vertex_count": int(positions.size() / 3),
+		"face_count": face_sizes.size(),
+		"index_count": face_verts.size(),
+		"triangle_count": triangle_count
 	}
 
 
