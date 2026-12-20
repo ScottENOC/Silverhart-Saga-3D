@@ -111,7 +111,7 @@ func _run() -> void:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
 		if visual in ["bikini_top", "briefs", "lace_briefs", "fishnet_briefs"]:
-			assert(attachments.has(visual), "Settlement actor ignored the runtime-generated %s item" % slot)
+			assert(attachments.has(visual) and not attachments[visual].is_empty(), "Settlement actor ignored the runtime-generated %s item" % slot)
 			for mesh in attachments[visual]:
 				assert(is_instance_valid(mesh) and mesh.visible, "Settlement actor did not display runtime-generated %s item" % slot)
 			continue
@@ -157,7 +157,7 @@ func _run() -> void:
 		var item: Dictionary = male_state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
 		if visual == "briefs":
-			assert(male_attachments.has(visual), "Male settlement actor ignored runtime-generated briefs")
+			assert(male_attachments.has(visual) and not male_attachments[visual].is_empty(), "Male settlement actor ignored runtime-generated briefs")
 			for mesh in male_attachments[visual]:
 				assert(is_instance_valid(mesh) and mesh.visible, "Male settlement actor did not display runtime-generated briefs")
 			continue
@@ -183,7 +183,8 @@ func _run() -> void:
 		assert(state.equip_inventory_item(bottom_instance), "Could not re-equip NPC fitted bottom")
 		await process_frame
 		refreshed = model.get("garment_attachments")
-		assert(refreshed.has(bottom_visual) and refreshed[bottom_visual][0].visible, "Equipment-changed signal did not restore the runtime-generated fitted briefs")
+		assert(refreshed.has(bottom_visual) and not refreshed[bottom_visual].is_empty(), "Equipment-changed signal did not recreate runtime-generated fitted briefs")
+		assert(refreshed[bottom_visual][0].visible, "Equipment-changed signal did not restore visible fitted briefs")
 	print("CHARACTER_EQUIPMENT_RENDERING_TEST: PASS")
 	actor.queue_free()
 	male_actor.queue_free()
