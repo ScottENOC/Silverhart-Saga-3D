@@ -54,6 +54,14 @@ static func begin(
 		enemy.side = "enemy"
 		enemy.combat_dormant = false
 
+	# Encounter rosters are authoritative participants even when their world
+	# positions are outside the player's active simulation neighbourhood.
+	# Pin them before start_combat rebuilds its active set.
+	var pinned_ids: Array[String] = party_ids.duplicate()
+	pinned_ids.append_array(enemy_ids)
+	for character_id in pinned_ids:
+		simulation.set_character_simulation_active(character_id, true)
+
 	var party_time_point_penalty := maxf(0.0, float(start_modifiers.get("party_time_point_penalty", 0.0)))
 	if party_time_point_penalty > 0.0:
 		for character_id in party_ids:
@@ -74,7 +82,8 @@ static func begin(
 			"party_ids": party_ids.duplicate(),
 			"enemy_ids": enemy_ids.duplicate(),
 			"controlled_ids": player_controlled_ids(simulation, party_ids),
-			"previous_states": previous_states
+			"previous_states": previous_states,
+			"pinned_ids": pinned_ids
 		}
 	}
 
@@ -95,6 +104,10 @@ static func finish(simulation: WorldSimulation, session: Dictionary) -> Dictiona
 		var previous: Dictionary = previous_states[character_id_value]
 		state.side = String(previous.get("side", state.side))
 		state.combat_dormant = bool(previous.get("combat_dormant", state.combat_dormant))
+	var pinned_ids: Variant = session.get("pinned_ids", [])
+	if pinned_ids is Array:
+		for character_id_value in pinned_ids:
+			simulation.set_character_simulation_active(String(character_id_value), false)
 	return {"ok": true}
 
 
