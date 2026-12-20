@@ -20,6 +20,10 @@ func register_object(location_id: String, object_id: String, object_type: String
 	if location_objects.has(object_key):
 		var existing: Dictionary = location_objects[object_key]
 		return String(existing.get("object_type", "")) == kind
+	var material_tags: Variant = initial_state.get("material_tags", [])
+	var capabilities: Variant = initial_state.get("interaction_capabilities", [])
+	if not _valid_string_list(material_tags) or not _valid_string_list(capabilities):
+		return false
 	var max_health := maxi(0, int(initial_state.get("max_health", 0)))
 	var state := {
 		"object_type": kind,
@@ -29,8 +33,8 @@ func register_object(location_id: String, object_id: String, object_type: String
 		"max_health": max_health,
 		"container_items": [],
 		"material_id": String(initial_state.get("material_id", "unknown")),
-		"material_tags": initial_state.get("material_tags", []).duplicate(),
-		"interaction_capabilities": initial_state.get("interaction_capabilities", []).duplicate(),
+		"material_tags": material_tags.duplicate(true),
+		"interaction_capabilities": capabilities.duplicate(true),
 		"environmental_state": {
 			"heat": 0,
 			"wetness": 0,
