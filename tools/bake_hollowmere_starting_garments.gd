@@ -10,8 +10,7 @@ const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allo
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
-const NPC_PROFILES_PATH := "res://data/characters/hollowmere_npcs.json"
-const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
+const CHARACTER_DEFINITION_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
 const RUNTIME_GARMENTS := [
 	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
@@ -32,23 +31,30 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_total_started_usec = Time.get_ticks_usec()
-	var profiles := _read_json(NPC_PROFILES_PATH)
-	var loadouts := _read_json(STARTING_LOADOUTS_PATH)
-	if profiles.is_empty() or not profiles.get("characters", []) is Array:
-		_fail("Hollowmere NPC profiles are missing or invalid.")
+	var character_registry := CHARACTER_DEFINITION_REGISTRY.new()
+	if not character_registry.validation_errors.is_empty():
+		_fail("Canonical character registry is invalid: " + str(character_registry.validation_errors))
 		return
-	if loadouts.is_empty() or not loadouts.get("characters", {}) is Dictionary:
-		_fail("Hollowmere starting loadouts are missing or invalid.")
+	var starting_loadouts := CHARACTER_FACTORY.load_starting_loadouts()
+	if starting_loadouts.is_empty():
+		_fail("Hollowmere starting equipment loadouts are missing or invalid.")
 		return
-	var starting_loadouts: Dictionary = loadouts.get("characters", {})
 	var failures: Array[String] = []
-	for profile_value in profiles.get("characters", []):
-		if not profile_value is Dictionary:
+	var hollowmere_character_ids: Array[String] = []
+	for character_id in character_registry.character_ids():
+		var profile: Dictionary = character_registry.get_character(character_id)
+		# The unified registry includes every campaign NPC. Hollowmere's model_id
+		# crosswalk identifies the subset with authored Ara body assets to bake.
+		if String(profile.get("model_id", "")).is_empty():
 			continue
-		var profile: Dictionary = profile_value
-		var character_id := String(profile.get("game_id", profile.get("id", ""))).strip_edges()
-		if character_id.is_empty() or character_id in ["player", "player_avatar", "player_character", "main_character"]:
+		if character_id in ["player", "player_avatar", "player_character", "main_character"]:
 			continue
+		hollowmere_character_ids.append(character_id)
+	if hollowmere_character_ids.is_empty():
+		_fail("The canonical character registry contains no model-backed Hollowmere NPCs.")
+		return
+	for character_id in hollowmere_character_ids:
+		var profile: Dictionary = character_registry.get_character(character_id)
 		var result := await _bake_character(profile, character_id, starting_loadouts)
 		if not result.get("ok", false):
 			failures.append("%s: %s" % [character_id, String(result.get("error", "unknown bake error"))])
