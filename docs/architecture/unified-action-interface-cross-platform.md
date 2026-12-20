@@ -65,6 +65,27 @@ Targeting is described by the action/spell, not implemented separately in each U
 
 Target selection should provide a preview, legal/illegal feedback, range and line-of-sight feedback where relevant, affected-entity highlighting, and explicit cancellation. Area previews must show friendly-fire consequences before confirmation. The simulation revalidates every submitted target and effect.
 
+### World objects and environmental effects
+
+A target is not limited to a character or an empty hex. The targeting contract must distinguish:
+- character/entity targets;
+- world-object targets with stable object IDs;
+- terrain/material targets where the map exposes a meaningful surface or feature;
+- ground positions/areas that may contain zero or more objects and entities.
+
+A spell's effect definition describes what it attempts to do (for example, heat, ignite, damage, freeze, push, illuminate or create an area effect). The targeted world object or terrain exposes its material, tags, capabilities and current state, and a shared environmental interaction resolver determines the outcome. The spell UI must not contain object-specific rules.
+
+For example, a fire spell aimed at a wooden door may ignite or damage it; dry vegetation may catch fire; water may quench or transform the effect; a barrel may be damaged and invoke its own contents/reaction behaviour; stone may only be scorched. These are examples of desired systemic behaviour, not claims that these reactions already exist.
+
+Requirements:
+- Use stable world-object IDs and typed interaction data; never use node names as identity.
+- Resolve effects only against the targeted object, affected area and relevant nearby simulation state. Do not scan or update distant chunks/entities just because a spell was cast.
+- Objects opt into supported interaction capabilities/material responses; unknown objects fail safely with a clear no-effect or generic-impact result.
+- Resolve chains (fire spread, destruction, secondary reactions) through bounded, deterministic simulation events with explicit range/area limits.
+- Keep presentation feedback separate from authoritative state changes.
+- Revalidate object existence, reach/range, line of sight and current state at dispatch time.
+- The same resolver should be reusable by spells, weapons, environmental hazards and scripted world events where appropriate.
+
 ### Dialogue
 
 Dialogue may expose actions such as talk options, trade, threaten, attack, cast spell, or use an item when the relevant rules permit them. Casting or another committed action must be submitted through the shared action execution path. The conversation controller receives the resulting event and decides whether the current conversation continues, changes, or ends. Do not make the dialogue panel own spell rules or simulation consequences.
