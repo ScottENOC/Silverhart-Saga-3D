@@ -256,8 +256,9 @@ static func _apply_profile_clothing_loadout(state: CharacterState, loadout: Dict
 		item["equipment_slot"] = slot
 		item["garment_visual"] = String(entry.get("garment_visual", item.get("garment_visual", item_id)))
 		item["garment_style_id"] = String(entry.get("style_id", entry.get("garment_style_id", item.get("garment_style_id", item_id))))
-		if entry.get("appearance", {}) is Dictionary:
-			item["garment_appearance"] = (entry.get("appearance", {}) as Dictionary).duplicate(true)
+		var appearance_value: Variant = entry.get("appearance", {})
+		if appearance_value is Dictionary:
+			item["garment_appearance"] = appearance_value.duplicate(true)
 		if entry.has("npc_wear_category"):
 			item["npc_wear_category"] = String(entry["npc_wear_category"])
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
