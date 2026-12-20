@@ -19,7 +19,6 @@ on:
       - "art/characters/companions/reyna.glb"
       - "art/characters/companions/mirabel.glb"
       - "art/characters/companions/dagna.glb"
-      - "art/characters/ara_runtime/ara_player_female_body.glb"
       - "tools/review/ara_runtime_corset_preview.gd"
       - "scripts/simulation/campaign_clothing_service.gd"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
