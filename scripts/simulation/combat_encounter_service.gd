@@ -41,7 +41,8 @@ static func begin(
 	for state in simulation.character_states():
 		previous_states[state.id] = {
 			"side": state.side,
-			"combat_dormant": state.combat_dormant
+			"combat_dormant": state.combat_dormant,
+			"simulation_pinned": simulation._explicitly_active_character_ids.has(state.id)
 		}
 		state.combat_dormant = true
 
@@ -104,10 +105,10 @@ static func finish(simulation: WorldSimulation, session: Dictionary) -> Dictiona
 		var previous: Dictionary = previous_states[character_id_value]
 		state.side = String(previous.get("side", state.side))
 		state.combat_dormant = bool(previous.get("combat_dormant", state.combat_dormant))
-	var pinned_ids: Variant = session.get("pinned_ids", [])
-	if pinned_ids is Array:
-		for character_id_value in pinned_ids:
-			simulation.set_character_simulation_active(String(character_id_value), false)
+		# Established encounter adapters may pass only previous_states to finish().
+		# Restore each entity prior pin state here so no encounter pin leaks.
+		if previous.has("simulation_pinned"):
+			simulation.set_character_simulation_active(character_id, bool(previous.get("simulation_pinned", false)))
 	return {"ok": true}
 
 
