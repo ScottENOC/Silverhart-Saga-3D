@@ -52,6 +52,23 @@ func _run_tests() -> void:
 	assert(npc_actor.position == HexGrid.axial_to_world(npc.axial, HexGrid.DEFAULT_RADIUS_M), "NPC visual should use its persistent logical position.")
 	assert(creature_actor.position == HexGrid.axial_to_world(animal.axial, HexGrid.DEFAULT_RADIUS_M), "Creature visual should use its persistent logical position.")
 
+	# Presentation is disposable: a simulation round-trip must retain the same
+	# logical NPC and creature IDs, positions, and chunk-index membership.
+	var saved_state: Dictionary = simulation.to_dict()
+	var restored := WorldSimulation.new()
+	restored.world_cell_loader.terrain_data = TERRAIN_DATA.new()
+	restored.load_dict(saved_state)
+	var restored_npc := restored.get_character(npc.id)
+	var restored_animal := restored.get_character(animal.id)
+	assert(restored_npc != null, "Quest actor logical state must survive simulation save/load.")
+	assert(restored_animal != null, "Creature logical state must survive simulation save/load.")
+	assert(restored_npc.axial == npc.axial, "Quest actor position must survive simulation save/load.")
+	assert(restored_animal.axial == animal.axial, "Creature position must survive simulation save/load.")
+	var restored_chunk_ids := restored.get_character_ids_in_spatial_chunk(Vector2i(1, 0))
+	assert(restored_chunk_ids.has(npc.id), "Restored spatial index must include the quest actor.")
+	assert(restored_chunk_ids.has(animal.id), "Restored spatial index must include the creature.")
+
+	restored.free()
 	simulation.free()
 	print("Campaign 2 world entity chunk presenter tests passed.")
 	quit(0)
