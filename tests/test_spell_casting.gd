@@ -107,6 +107,7 @@ func _test_burst_firebolt_uses_area_effect() -> void:
 	target.health = 30
 	nearby.health = 30
 	caster.unlocked_base_spells.append("firebolt")
+	caster.skills["arcane_burst"] = 1
 	simulation.map_data.add_cell(Vector2i(2, 0))
 	for hex in HexGrid.neighbors(Vector2i(2, 0)):
 		simulation.map_data.add_cell(hex)
@@ -178,7 +179,8 @@ func _test_combat_ai_heals_ally() -> void:
 	var ally := _new_character("ai_ally", "enemy", Vector2i(1, 0))
 	var target := _new_character("player_target_2", "player", Vector2i(3, 0))
 	caster.unlocked_base_spells.append("heal")
-	ally.health = 40
+	ally.max_health = 50
+	ally.health = 20
 	simulation.register_character(caster)
 	simulation.register_character(ally)
 	simulation.register_character(target)
@@ -188,7 +190,7 @@ func _test_combat_ai_heals_ally() -> void:
 	var enemy_ids: Array[String] = ["ai_healer", "ai_ally"]
 	var party_ids: Array[String] = ["player_target_2"]
 	CombatAI.take_turn(simulation, caster, enemy_ids, party_ids)
-	_check(ally.health == 45, "Combat AI should heal a nearby injured ally")
+	_check(ally.health == 25, "Combat AI should heal a nearby injured ally")
 	_check(caster.current_mana == 14, "AI Heal must use the same mana payment")
 	_check(is_equal_approx(caster.time_points, 80.0), "AI should end its turn after paying Heal costs")
 
@@ -221,6 +223,28 @@ func _test_learned_modifiers_are_validated_at_cast_time() -> void:
 	var target_validation := SpellRules.validate_prepared_spell(caster, unsupported_targets)
 	_check(not bool(target_validation.get("ok", false)), "extra-target variant remains blocked until effect resolution exists")
 	_check(String(target_validation.get("reason", "")) == "spell_variant_effect_not_implemented", "unsupported target variant reports implementation gap")
+
+	var burst_variant := PreparedSpell.create("firebolt", {"burst": true})
+	var burst_validation := SpellRules.validate_prepared_spell(caster, burst_variant)
+	_check(not bool(burst_validation.get("ok", false)), "Burst requires the school's learned Burst skill")
+	caster.skills["arcane_burst"] = 1
+	burst_validation = SpellRules.validate_prepared_spell(caster, burst_variant)
+	_check(bool(burst_validation.get("ok", false)), "learned Firebolt Burst is supported")
+
+	var quickened_variant := PreparedSpell.create("firebolt", {"speed": "quickened"})
+	var quickened_validation := SpellRules.validate_prepared_spell(caster, quickened_variant)
+	_check(not bool(quickened_validation.get("ok", false)), "Quickened casting requires its learned school skill")
+	caster.skills["arcane_quickened"] = 1
+	quickened_validation = SpellRules.validate_prepared_spell(caster, quickened_variant)
+	_check(bool(quickened_validation.get("ok", false)), "Quickened casting is available after learning its school skill")
+
+	caster.unlocked_base_spells.append("summon_animal")
+	var boar_variant := PreparedSpell.create("summon_animal", {"summon_id": "boar"})
+	var boar_validation := SpellRules.validate_prepared_spell(caster, boar_variant)
+	_check(not bool(boar_validation.get("ok", false)), "Boar summoning requires the Boar Summoning skill")
+	caster.skills["learn_boar_summon"] = 1
+	boar_validation = SpellRules.validate_prepared_spell(caster, boar_variant)
+	_check(bool(boar_validation.get("ok", false)), "Boar summoning is available after learning its skill")
 
 	caster.skills["arcane_spell_slots"] = 1
 	caster.skills["divine_spell_slots"] = 1
