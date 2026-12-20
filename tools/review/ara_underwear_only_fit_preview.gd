@@ -54,8 +54,7 @@ func _run() -> void:
 			"garment_visual": "briefs",
 			"garment_appearance": {
 				"colour": "#C75B72",
-				"fit_sliders": {"rise": 0.62, "front_coverage": 0.82, "back_coverage": 0.72, "leg_cut": 0.25, "fabric_tension": 0.55},
-				"bottom_cut": "briefs"
+				"fit_sliders": {"rise": 0.62, "front_coverage": 0.82, "back_coverage": 0.72, "leg_cut": 0.25, "fabric_tension": 0.55}
 			}
 		},
 
