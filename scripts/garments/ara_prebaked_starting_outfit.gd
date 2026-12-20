@@ -139,6 +139,7 @@ static func attach(
 			instance.set_meta("ara_runtime_generated_garment", true)
 			instance.set_meta("ara_runtime_garment", garment_id)
 			instance.set_meta("ara_source_garment", garment_id)
+			instance.set_meta("ara_prebake_source_scene", String(sources_used.get(garment_id, default_scene_path)))
 			target_parent.add_child(instance)
 			instance.skeleton = instance.get_path_to(skeleton)
 			instance.visible = false
