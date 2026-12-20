@@ -18,6 +18,21 @@ func _initialize() -> void:
 		push_error("The Bone Trader must have one canonical registry identity, not two profile entries.")
 		quit(1)
 		return
+	var wren := registry.get_character("wren_talbot")
+	var dray := registry.get_character("dray_coltayne")
+	var garrick := registry.get_character("garrick_holt")
+	if wren.get("starting_equipment", []) != ["hunting_bow", "light_armor", "wooden_shield"]:
+		push_error("Wren's starting equipment must be owned by her canonical character definition.")
+		quit(1)
+		return
+	if dray.get("starting_equipment", []) != ["sword", "medium_armor", "wooden_shield"]:
+		push_error("Dray's starting equipment must be owned by his canonical character definition.")
+		quit(1)
+		return
+	if garrick.get("starting_equipment", null) != []:
+		push_error("An explicitly empty starting loadout must remain distinct from missing equipment data.")
+		quit(1)
+		return
 	var bone_appearance: Dictionary = bone_trader.get("appearance", {})
 	if String(bone_appearance.get("hair_style", "")) != "long01" or String(bone_appearance.get("eye_colour", "")) != "green":
 		push_error("Merging the Bone Trader alias must preserve the complete source-authored appearance.")
