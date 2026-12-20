@@ -124,7 +124,7 @@ def main():
     def yn_of(p):
         return (p[1] - y_min) / height_m
 
-    def band(y0, y1, x0, x1, front=True):
+    def band(y0, y1, x0, x1, front=True, front_threshold=0.035, back_threshold=-0.035):
         constraints = [
             lambda p, y0=y0: y0 - yn_of(p),
             lambda p, y1=y1: yn_of(p) - y1,
@@ -132,9 +132,9 @@ def main():
             lambda p, x1=x1: p[0] - x1,
         ]
         if front is True:
-            constraints.append(lambda p: 0.035 - p[2])
+            constraints.append(lambda p, threshold=front_threshold: threshold - p[2])
         elif front is False:
-            constraints.append(lambda p: p[2] + 0.035)
+            constraints.append(lambda p, threshold=back_threshold: p[2] - threshold)
         return constraints
 
     for tri in indices.reshape(-1, 3):
@@ -157,10 +157,10 @@ def main():
             # Reyna's accepted body uses a lower, more lateral axillary band.
             # Keep each mask on the underarm surfaces (front and underside),
             # not the upper abdomen or collarbone.
-            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x - 0.22, centre_x - 0.14, front=True))
-            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x + 0.14, centre_x + 0.22, front=True))
-            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x - 0.22, centre_x - 0.14, front=False))
-            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x + 0.14, centre_x + 0.22, front=False))
+            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x - 0.22, centre_x - 0.14, front=True, front_threshold=0.055, back_threshold=-0.015))
+            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x + 0.14, centre_x + 0.22, front=True, front_threshold=0.055, back_threshold=-0.015))
+            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x - 0.22, centre_x - 0.14, front=False, front_threshold=0.055, back_threshold=-0.015))
+            paint_clipped("armpits", tri, band(0.69, 0.77, centre_x + 0.14, centre_x + 0.22, front=False, front_threshold=0.055, back_threshold=-0.015))
             # Use the upper-pelvis Y-up band (not the lower-leg band). Keep a
             # gently flared, asymmetric silhouette so Reyna's pattern is
             # distinct. The mask stays above the vulvar centre rather than
