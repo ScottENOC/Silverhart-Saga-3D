@@ -9,6 +9,7 @@ func _initialize() -> void:
     _test_rejected_cast_does_not_spend_resources()
     _test_burst_firebolt_uses_area_effect()
     _test_armour_penalty_and_blood_magic()
+    _test_learned_modifiers_are_validated_at_cast_time()
     _test_combat_ai_casts_firebolt()
     _test_combat_ai_heals_ally()
     if _failures > 0:
@@ -190,3 +191,37 @@ func _test_combat_ai_heals_ally() -> void:
     _check(ally.health == 45, "Combat AI should heal a nearby injured ally")
     _check(caster.current_mana == 14, "AI Heal must use the same mana payment")
     _check(is_equal_approx(caster.time_points, 80.0), "AI should end its turn after paying Heal costs")
+
+
+
+func _test_learned_modifiers_are_validated_at_cast_time() -> void:
+    var simulation := WorldSimulation.new()
+    var caster := _new_character("spell_builder", "player", Vector2i.ZERO)
+    var target := _new_character("spell_target", "enemy", Vector2i(2, 0))
+    caster.unlocked_base_spells.append("firebolt")
+    var unlearned_variant := PreparedSpell.create("firebolt", {"magnitude_bonus": 1})
+    caster.prepared_spells.append(unlearned_variant.to_dict())
+    simulation.register_character(caster)
+    simulation.register_character(target)
+
+    var rejected := simulation.submit_action(
+        SimulationActionRequest.cast_spell(caster.id, target.id, unlearned_variant)
+    )
+    _check(not bool(rejected.get("ok", false)), "cast resolver rejects a prepared variant with an unlearned modifier")
+    _check(String(rejected.get("reason", "")) == "spell_modifier_not_learned", "unlearned modifier rejection is explicit")
+    _check(caster.current_mana == 20, "unlearned modifier rejection does not spend mana")
+    _check(is_equal_approx(caster.time_points, 100.0), "unlearned modifier rejection does not spend Time Points")
+
+    caster.skills["arcane_magnitude"] = 1
+    var learned_validation := SpellRules.validate_prepared_spell(caster, unlearned_variant)
+    _check(bool(learned_validation.get("ok", false)), "learned magnitude modifier validates")
+
+    var unsupported_targets := PreparedSpell.create("firebolt", {"target_bonus": 1})
+    caster.skills["arcane_targets"] = 1
+    var target_validation := SpellRules.validate_prepared_spell(caster, unsupported_targets)
+    _check(not bool(target_validation.get("ok", false)), "extra-target variant remains blocked until effect resolution exists")
+    _check(String(target_validation.get("reason", "")) == "spell_variant_effect_not_implemented", "unsupported target variant reports implementation gap")
+
+    caster.skills["arcane_spell_slots"] = 1
+    caster.skills["divine_spell_slots"] = 1
+    _check(SpellRules.prepared_spell_capacity(caster) == 12, "each spell-slot mastery rank adds two prepared slots")
