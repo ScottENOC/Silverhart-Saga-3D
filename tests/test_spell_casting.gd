@@ -107,6 +107,7 @@ func _test_burst_firebolt_uses_area_effect() -> void:
 	target.health = 30
 	nearby.health = 30
 	caster.unlocked_base_spells.append("firebolt")
+	caster.skills["arcane_burst"] = 1
 	simulation.map_data.add_cell(Vector2i(2, 0))
 	for hex in HexGrid.neighbors(Vector2i(2, 0)):
 		simulation.map_data.add_cell(hex)
@@ -178,7 +179,8 @@ func _test_combat_ai_heals_ally() -> void:
 	var ally := _new_character("ai_ally", "enemy", Vector2i(1, 0))
 	var target := _new_character("player_target_2", "player", Vector2i(3, 0))
 	caster.unlocked_base_spells.append("heal")
-	ally.health = 40
+	ally.max_health = 50
+	ally.health = 20
 	simulation.register_character(caster)
 	simulation.register_character(ally)
 	simulation.register_character(target)
@@ -188,7 +190,7 @@ func _test_combat_ai_heals_ally() -> void:
 	var enemy_ids: Array[String] = ["ai_healer", "ai_ally"]
 	var party_ids: Array[String] = ["player_target_2"]
 	CombatAI.take_turn(simulation, caster, enemy_ids, party_ids)
-	_check(ally.health == 45, "Combat AI should heal a nearby injured ally")
+	_check(ally.health == 25, "Combat AI should heal a nearby injured ally")
 	_check(caster.current_mana == 14, "AI Heal must use the same mana payment")
 	_check(is_equal_approx(caster.time_points, 80.0), "AI should end its turn after paying Heal costs")
 
