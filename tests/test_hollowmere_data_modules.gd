@@ -90,16 +90,19 @@ func _initialize() -> void:
 	assert(not PLACEMENTS.CHARACTER_STARTS.has("snik_fangtooth"))
 	assert(PLACEMENTS.DEFERRED_COMPANIONS.size() == 8, "Non-local companions must not be assigned fabricated Hollowmere starts")
 	assert(PLACEMENTS.DEFERRED_COMPANIONS.get("reyna_fletcher", "") == "placed_at_old_mac_farmstead", "Reyna is authored at Old Mac’s Farmstead, not in Hollowmere")
-	var manifest_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
-	assert(manifest_file != null, "Hollowmere character manifest must be readable")
-	var manifest: Dictionary = JSON.parse_string(manifest_file.get_as_text())
-	for profile_value in manifest.get("characters", []):
-		var profile: Dictionary = profile_value
-		if String(profile.get("role", "")) == "player avatar":
+	# Validate Hollowmere's model-backed characters through the unified
+	# character-definition registry, not by maintaining a second NPC roster.
+	var character_registry := Campaign2CharacterDefinitionRegistry.new()
+	assert(character_registry.validation_errors.is_empty(), "Unified character registry must validate before checking Hollowmere placements: " + str(character_registry.validation_errors))
+	var hollowmere_model_count := 0
+	for character_id in character_registry.character_ids():
+		var profile: Dictionary = character_registry.get_character(character_id)
+		if String(profile.get("model_id", "")).is_empty():
 			continue
-		var model_id := String(profile.get("id", ""))
-		assert(PLACEMENTS.CHARACTER_STARTS.has(model_id) or PLACEMENTS.DEFERRED_COMPANIONS.has(model_id),
-			"Every manifested character must be explicitly placed locally or deferred: " + model_id)
+		hollowmere_model_count += 1
+		assert(PLACEMENTS.CHARACTER_STARTS.has(character_id) or PLACEMENTS.DEFERRED_COMPANIONS.has(character_id),
+			"Every model-backed Hollowmere character must be explicitly placed locally or deferred: " + character_id)
+	assert(hollowmere_model_count > 0, "Unified character registry must expose the model-backed Hollowmere NPC population")
 	for companion_id in PLACEMENTS.DEFERRED_COMPANIONS:
 		assert(not PLACEMENTS.CHARACTER_STARTS.has(companion_id), "Deferred companions cannot also have local coordinates")
 
