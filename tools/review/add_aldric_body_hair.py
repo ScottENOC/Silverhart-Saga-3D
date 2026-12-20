@@ -161,9 +161,12 @@ def main():
             paint_clipped("armpits", tri, band(0.69, 0.77, centre_x + 0.14, centre_x + 0.22, front=True))
             paint_clipped("armpits", tri, band(0.69, 0.77, centre_x - 0.22, centre_x - 0.14, front=False))
             paint_clipped("armpits", tri, band(0.69, 0.77, centre_x + 0.14, centre_x + 0.22, front=False))
-            # Tapered mons mask: narrow at the lower edge, broadening upward.
-            y0, y1 = 0.44, 0.52
-            lower_half_width, upper_half_width = 0.018, 0.070
+            # Follow Dagna's proven lower mons placement, but use a
+            # gently flared, asymmetric silhouette so Reyna's pattern is
+            # distinct. The mask stays above the vulvar centre rather than
+            # extending down across it.
+            y0, y1 = 0.28, 0.37
+            lower_half_width, upper_half_width = 0.038, 0.062
             slope = (upper_half_width - lower_half_width) / (y1 - y0)
             constraints = [
                 lambda p: y0 - yn_of(p),
