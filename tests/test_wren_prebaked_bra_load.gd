@@ -203,6 +203,8 @@ func _run() -> void:
 		for mesh_value in attached:
 			var mesh := mesh_value as MeshInstance3D
 			valid = valid and mesh != null and is_instance_valid(mesh) and mesh.skin != null and mesh.name.begins_with("Prebaked_bra_")
+			if mesh != null:
+				valid = valid and String(mesh.get_meta("ara_prebake_source_scene", "")) == "res://art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/standard_bra.tscn"
 		_check(valid, "Wren NPC %d should attach every saved skinned bra part through the shared starting-outfit prebake loader." % index)
 		_check(not actor.has_meta("ara_runtime_garment_fitting_cache"), "Wren NPC %d should use the matching prebake without unnecessary runtime geometry generation." % index)
 		actor_results.append({
