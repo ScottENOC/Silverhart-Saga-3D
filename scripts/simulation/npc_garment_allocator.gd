@@ -2,6 +2,9 @@ class_name NpcGarmentAllocator
 extends RefCounted
 
 const CAMPAIGN_CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
+
+static var _companion_garment_appearance_data: Dictionary = {}
+static var _companion_garment_appearance_data_loaded := false
 ## Idempotently equips NPC underwear through the ordinary CharacterState inventory.
 ## Player equipment is never filtered by this allocator.
 
@@ -297,19 +300,19 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 	return appearance
 
 static func _companion_garment_override(wearer_id: String) -> Dictionary:
-	const OVERRIDES_PATH := "res://data/characters/companion_garment_appearance_overrides.json"
-	if not FileAccess.file_exists(OVERRIDES_PATH):
-		return {}
-	var file := FileAccess.open(OVERRIDES_PATH, FileAccess.READ)
-	if file == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
-	if not parsed is Dictionary:
-		return {}
-	var aliases: Dictionary = parsed.get("aliases", {})
+	if not _companion_garment_appearance_data_loaded:
+		const OVERRIDES_PATH := "res://data/characters/companion_garment_appearance_overrides.json"
+		if FileAccess.file_exists(OVERRIDES_PATH):
+			var file := FileAccess.open(OVERRIDES_PATH, FileAccess.READ)
+			if file != null:
+				var parsed: Variant = JSON.parse_string(file.get_as_text())
+				file.close()
+				if parsed is Dictionary:
+					_companion_garment_appearance_data = parsed
+		_companion_garment_appearance_data_loaded = true
+	var aliases: Dictionary = _companion_garment_appearance_data.get("aliases", {})
 	var canonical_id := String(aliases.get(wearer_id.to_lower(), wearer_id.to_lower().replace("-", "_")))
-	var characters: Dictionary = parsed.get("characters", {})
+	var characters: Dictionary = _companion_garment_appearance_data.get("characters", {})
 	var override: Variant = characters.get(canonical_id, {})
 	return override.duplicate(true) if override is Dictionary else {}
 
