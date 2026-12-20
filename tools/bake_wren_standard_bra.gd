@@ -102,9 +102,9 @@ func _run() -> void:
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
 
-	# Exercise the same production actor path used in-game. Remove the temporary
-	# generated meshes first; apply_equipment_visuals must attach only the
-	# repository-backed scene and must not call the runtime generator again.
+	# Exercise the same production actor path used in-game. The actor must use
+	# the shared starting-outfit prebake loader; this bake tool does not install
+	# a character-specific attachment path or suppress runtime fallback.
 	for source_value in attachments:
 		if source_value is MeshInstance3D and is_instance_valid(source_value):
 			(source_value as MeshInstance3D).queue_free()
@@ -123,8 +123,8 @@ func _run() -> void:
 		_fail("Production actor did not load all prebaked bra parts: expected %d, found %d." % [valid_parts, runtime_loaded.size()])
 		return
 	for loaded_value in runtime_loaded:
-		if not loaded_value is MeshInstance3D or not String((loaded_value as MeshInstance3D).name).begins_with("PrebakedWrenBra_"):
-			_fail("Production actor attached a non-prebaked bra mesh.")
+		if not loaded_value is MeshInstance3D or not String((loaded_value as MeshInstance3D).name).begins_with("Prebaked_bra_"):
+			_fail("Production actor did not use the shared prebaked bra attachment path.")
 			return
 
 	var verify_packed := load(OUTPUT_SCENE) as PackedScene
