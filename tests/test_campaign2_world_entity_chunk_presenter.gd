@@ -52,6 +52,23 @@ func _run_tests() -> void:
 	assert(npc_actor.position == HexGrid.axial_to_world(npc.axial, HexGrid.DEFAULT_RADIUS_M), "NPC visual should use its persistent logical position.")
 	assert(creature_actor.position == HexGrid.axial_to_world(animal.axial, HexGrid.DEFAULT_RADIUS_M), "Creature visual should use its persistent logical position.")
 
+	# Retire the entire chunk presentation, then rebuild from the same logical
+	# states. Dynamic quest actors must not depend on a prior visual or authored
+	# placement node to become visible again.
+	new_chunk.queue_free()
+	await process_frame
+	var reloaded_chunk := Node3D.new()
+	root.add_child(reloaded_chunk)
+	var reload_result: Dictionary = presenter.present_chunk(reloaded_chunk, simulation, Vector2i(1, 0), 24)
+	assert(bool(reload_result.get("ok", false)), "A reloaded chunk should reconcile persistent entities.")
+	assert(int(reload_result.get("created_characters", 0)) == 1, "A dynamic quest actor should receive a fresh presentation after chunk reload.")
+	assert(int(reload_result.get("created_creatures", 0)) == 1, "A persistent creature should receive a fresh presentation after chunk reload.")
+	var reloaded_npc_found := false
+	for actor in get_nodes_in_group("campaign2_npc"):
+		if String(actor.get_meta("campaign2_npc_id", "")) == npc.id:
+			reloaded_npc_found = true
+	assert(reloaded_npc_found, "The reloaded dynamic quest actor visual should retain its stable logical ID.")
+
 	# Presentation is disposable: a simulation round-trip must retain the same
 	# logical NPC and creature IDs, positions, and chunk-index membership.
 	var saved_state: Dictionary = simulation.to_dict()
