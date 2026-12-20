@@ -2,7 +2,7 @@ name: Prebake all authored Ara character starting garments
 
 on:
   pull_request:
-    branches: [dev]
+    branches: [dev, fix/data-driven-npc-garment-loadouts]
     paths:
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/garments/ara_prebaked_starting_outfit.gd"
