@@ -31,10 +31,10 @@ func _run() -> void:
 	var result: Dictionary = registry.populate_simulation(simulation)
 
 	_check(bool(result.get("ok", false)), "world character registry should populate without validation errors: %s" % str(result.get("errors", [])))
-	_check(int(result.get("placement_count", 0)) == 93, "expected 93 unique named world-character placements, got %d" % int(result.get("placement_count", 0)))
-	_check(int(result.get("registered_count", 0)) == 93, "fresh simulation should register all 93 world characters, got %d" % int(result.get("registered_count", 0)))
-	_check(simulation.characters.size() == 93, "simulation should own all 93 world CharacterState records")
-	_check(registry.get_character_ids().size() == 93, "registry should expose all 93 stable world-character IDs")
+	_check(int(result.get("placement_count", 0)) == 94, "expected 94 unique named world-character placements, got %d" % int(result.get("placement_count", 0)))
+	_check(int(result.get("registered_count", 0)) == 94, "fresh simulation should register all 94 world characters, got %d" % int(result.get("registered_count", 0)))
+	_check(simulation.characters.size() == 94, "simulation should own all 94 world CharacterState records")
+	_check(registry.get_character_ids().size() == 94, "registry should expose all 94 stable world-character IDs")
 	_check(int(result.get("resolved_conflicts", []).size()) == 3, "campaign-owned placements should resolve the three known legacy placement conflicts")
 	_check(simulation.world_cell_loader.loaded_chunk_count() == 0, "registering logical world population must not load presentation chunks")
 	var marta: CharacterState = simulation.get_character("marta_wynfield")
@@ -123,7 +123,7 @@ func _run() -> void:
 	_check(saved_result.get("already_present_ids", []).has("old_mac"), "existing Old Mac state should be recognised")
 	_check(saved_result.get("position_mismatches", []).size() == 1, "existing moved Old Mac should be reported as a preserved saved position")
 	_check(saved_simulation.get_character("old_mac").axial == Vector2i(500, 500), "world population must not reset a saved character to the authored start")
-	_check(int(saved_result.get("registered_count", 0)) == 92, "only the 92 missing world characters should be added to this save")
+	_check(int(saved_result.get("registered_count", 0)) == 93, "only the 93 missing world characters should be added to this save")
 	saved_simulation.free()
 
 	if failures > 0:
