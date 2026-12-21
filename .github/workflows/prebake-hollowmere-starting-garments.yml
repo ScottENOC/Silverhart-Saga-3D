@@ -53,6 +53,15 @@ jobs:
           CHARACTER_FILTER: ${{ inputs.characters }}
         run: |
           set -o pipefail
+          # A PR commit can request a narrow diagnostic bake without waiting
+          # for workflow_dispatch access. Format: [garment-targets:id1,id2,player]
+          if [[ -z "$CHARACTER_FILTER" ]]; then
+            COMMIT_MESSAGE="$(git log -1 --pretty=%B)"
+            if [[ "$COMMIT_MESSAGE" =~ \\[garment-targets:([^]]+)\\] ]]; then
+              CHARACTER_FILTER="${BASH_REMATCH[1]}"
+              echo "Using targeted garment bake from commit message: $CHARACTER_FILTER"
+            fi
+          fi
           GODOT_ARGS=()
           if [[ -n "$CHARACTER_FILTER" ]]; then
             GODOT_ARGS+=(-- "--characters=$CHARACTER_FILTER")
