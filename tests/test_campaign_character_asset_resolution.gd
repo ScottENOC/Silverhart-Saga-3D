@@ -1,6 +1,7 @@
 extends SceneTree
 
 const FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 func _initialize() -> void:
 	var expected_companions := {
@@ -11,6 +12,10 @@ func _initialize() -> void:
 		"mirabel_quill": "res://art/characters/companions/mirabel.glb",
 		"companion_mirabel_quill": "res://art/characters/companions/mirabel.glb"
 	}
+	var reyna_underwear := NPC_GARMENT_ALLOCATOR._companion_garment_override("companion_reyna_fletcher")
+	if String(reyna_underwear.get("material_id", "")) != "lace" or String(reyna_underwear.get("colour_id", "")) != "white" or String(reyna_underwear.get("colour", "")) != "#F2F0EA" or not is_equal_approx(float(reyna_underwear.get("opacity", 0.0)), 0.8):
+		_fail("Reyna must retain the approved white lace underwear appearance")
+		return
 	if not FACTORY._companion_asset_definition("reyna_fletcher").is_empty():
 		_fail("Legacy Reyna character ID must not select a second companion model identity")
 		return
