@@ -1891,7 +1891,6 @@ func _create_dialogue_panel() -> void:
 	conversation_controller.conversation_finished.connect(_on_campaign_conversation_finished)
 	if conversation_controller.session != null:
 		conversation_controller.session.prompt_changed.connect(_on_campaign_conversation_prompt_changed)
-	conversation_controller.line_presented.connect(_on_campaign_dialogue_line_presented)
 
 
 func _show_dialogue(speaker: String, body: String, choices: Array, expression: String = "neutral") -> void:
@@ -1923,11 +1922,6 @@ func _show_conversation(
 
 func _on_campaign_conversation_finished(_conversation_id: String, _reason: String) -> void:
 	dialogue_open = false
-
-
-func _on_campaign_dialogue_line_presented(speaker: String, dialogue: String, _conversation_id: String) -> void:
-	if campaign_hud != null:
-		campaign_hud.add_dialogue_log_line(speaker, dialogue)
 
 
 func _on_campaign_conversation_prompt_changed(_prompt: Dictionary) -> void:
@@ -4085,23 +4079,32 @@ func _on_combat_action_resolved(result: Dictionary) -> void:
 	var actor_name := actor.display_name if actor != null else actor_id
 	var target_name := target.display_name if target != null else target_id
 	var payload: Dictionary = result
+	var summary := ""
 	if action_type == "attack":
 		var damage := int(payload.get("damage", 0))
 		if bool(payload.get("parried", false)):
-			combat_hud.add_combat_log_entry("%s's attack was parried by %s." % [actor_name, target_name])
+			summary = "%s's attack was parried by %s." % [actor_name, target_name]
 		elif bool(payload.get("hit", false)):
-			combat_hud.add_combat_log_entry("%s hits %s for %d damage." % [actor_name, target_name, damage])
+			summary = "%s hits %s for %d damage." % [actor_name, target_name, damage]
 		else:
-			combat_hud.add_combat_log_entry("%s misses %s." % [actor_name, target_name])
+			summary = "%s misses %s." % [actor_name, target_name]
 	elif action_type == "cast_spell":
-		var spell_id := String(payload.get("spell_id", payload.get("effect", "spell")) )
+		var spell_id := String(payload.get("spell_id", payload.get("effect", "spell")))
 		var damage := int(payload.get("damage", 0))
 		if bool(payload.get("hit", false)):
-			combat_hud.add_combat_log_entry("%s casts %s on %s (%d damage)." % [actor_name, spell_id.capitalize(), target_name, damage])
+			summary = "%s casts %s on %s (%d damage)." % [actor_name, spell_id.capitalize(), target_name, damage]
 		else:
-			combat_hud.add_combat_log_entry("%s casts %s." % [actor_name, spell_id.capitalize()])
+			summary = "%s casts %s." % [actor_name, spell_id.capitalize()]
 	elif action_type == "move":
-		combat_hud.add_combat_log_entry("%s moves." % actor_name)
+		summary = "%s moves." % actor_name
+	if not summary.is_empty():
+		var actual_rolls: Array[String] = []
+		for key in ["attack_roll", "defense_roll", "parry_roll", "roll", "total", "critical"]:
+			if payload.has(key):
+				actual_rolls.append("%s: %s" % [key.replace("_", " "), str(payload[key])])
+		if not actual_rolls.is_empty():
+			summary += " (%s)" % ", ".join(actual_rolls)
+		combat_hud.add_combat_log_entry(summary)
 
 
 func _refresh_combat_target_highlights() -> void:
