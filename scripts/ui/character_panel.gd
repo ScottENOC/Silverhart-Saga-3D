@@ -264,7 +264,7 @@ func _build_skills_tab(parent: VBoxContainer, state: CharacterState) -> void:
 		_add_label_to(parent, "No purchasable skill trees were found in the catalogue.")
 		return
 
-	if not tree_names.has(selected_skill_tree):
+	if not tree_names.has(selected_skill_tree) or (show_purchaseable_skills_only and not _tree_has_purchaseable_skill(state, selected_skill_tree)):
 		selected_skill_tree = ""
 		for candidate_tree in tree_names:
 			if _tree_has_purchaseable_skill(state, candidate_tree):
