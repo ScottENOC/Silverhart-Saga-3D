@@ -151,8 +151,12 @@ func _load_hollowmere_character_profiles() -> void:
 		var merged: Dictionary = (_characters[canonical_id] as Dictionary).duplicate(true)
 		merged["model_id"] = model_id
 		merged["game_id"] = canonical_id
-		for field in ["params", "party", "extra_inventory", "role", "faction_id", "dialogue_id", "side", "gender", "race", "class_levels", "skill_picks", "equipment", "title", "body_variant", "appearance", "seed"]:
-			if merged.has(field) or not normalized.has(field):
+		for field in ["params", "party", "extra_inventory", "starting_equipment", "role", "faction_id", "dialogue_id", "side", "gender", "race", "class_levels", "skill_picks", "equipment", "title", "body_variant", "appearance", "seed"]:
+			if not normalized.has(field):
+				continue
+			# Starting equipment is owned by the Hollowmere character manifest.
+			# An existing empty or stale canonical value must not mask that loadout.
+			if merged.has(field) and field != "starting_equipment":
 				continue
 			var field_value: Variant = normalized[field]
 			if field_value is Array or field_value is Dictionary:
