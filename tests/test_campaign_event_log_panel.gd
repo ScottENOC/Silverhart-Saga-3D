@@ -1,6 +1,8 @@
 extends SceneTree
 
 const EVENT_LOG = preload("res://scripts/ui/campaign_event_log_panel.gd")
+const CONVERSATION_CONTROLLER = preload("res://scripts/presentation/campaign_conversation_controller.gd")
+const DIALOGUE_PANEL = preload("res://scripts/ui/campaign_dialogue_panel.gd")
 
 var failures := 0
 
@@ -9,6 +11,7 @@ func _initialize() -> void:
 	await process_frame
 	_test_tabs_dialogue_and_chronology()
 	_test_simulation_event_formatting()
+	await _test_shared_conversation_line_signal()
 	_test_bounded_history()
 	if failures > 0:
 		push_error("%d campaign event log test(s) failed." % failures)
@@ -69,6 +72,31 @@ func _test_simulation_event_formatting() -> void:
 	var movement_text := EVENT_LOG.format_simulation_event(movement, "Wren")
 	_check(movement_text.contains("time point cost: 1"), "Actual movement cost must be shown.")
 	_check(not movement_text.contains("roll"), "Events without roll data must not invent dice results.")
+
+
+func _test_shared_conversation_line_signal() -> void:
+	var dialogue_panel := DIALOGUE_PANEL.new() as CampaignDialoguePanel
+	root.add_child(dialogue_panel)
+	var controller := CONVERSATION_CONTROLLER.new() as CampaignConversationController
+	root.add_child(controller)
+	await process_frame
+	var captured: Array[Dictionary] = []
+	controller.line_presented.connect(func(speaker: String, dialogue: String, conversation_id: String):
+		captured.append({"speaker": speaker, "dialogue": dialogue, "conversation_id": conversation_id})
+	)
+	var configuration := controller.configure(dialogue_panel)
+	_check(bool(configuration.get("ok", false)), "Shared conversation controller must configure with the campaign dialogue panel.")
+	var choices: Array[Dictionary] = [{"id": "continue", "label": "Continue"}]
+	controller.present_prompt("Wren", "A private scene-setting note.", "Hi, I'm Wren.", choices)
+	_check(captured.size() == 1, "A spoken prompt line must be emitted once.")
+	if captured.size() == 1:
+		_check(String(captured[0].get("speaker", "")) == "Wren", "Dialogue signal must retain its speaker.")
+		_check(String(captured[0].get("dialogue", "")) == "Hi, I'm Wren.", "Dialogue signal must contain the exact spoken line, not context.")
+	controller.present_prompt("Wren", "A context-only update.", "", choices)
+	_check(captured.size() == 1, "Context-only prompts must not be logged as spoken dialogue.")
+	controller.queue_free()
+	dialogue_panel.queue_free()
+	await process_frame
 
 
 func _test_bounded_history() -> void:
