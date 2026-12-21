@@ -5,6 +5,7 @@ on:
     branches: [dev]
     paths:
       - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
       - "scripts/garments/ara_prebaked_starting_outfit.gd"
       - "tools/bake_hollowmere_starting_garments.gd"
       - "art/characters/hollowmere/profiles.json"
