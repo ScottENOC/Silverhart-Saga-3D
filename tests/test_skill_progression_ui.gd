@@ -95,6 +95,11 @@ func _run() -> void:
 	_check(is_equal_approx(derived_character.time_points_per_tick, 1.0), "Removing Time Point Rate should restore the base tick rate")
 
 	_check(SKILL_CATALOG_SCRIPT.get_skill("iron_grip").get("name", "") == "Iron Grip", "The UI catalogue should expose skill display metadata")
+	for removed_id in ["learn_haste", "learn_slow", "learn_barkskin_spell", "learn_blink", "learn_call_of_the_wild", "learn_camouflage", "learn_chain_lightning", "learn_command", "learn_condemn", "learn_curse", "learn_divine_wrath", "learn_energy_shield", "learn_excommunicate", "learn_force_push", "learn_gravity_well", "learn_mark_of_guilt", "learn_natures_vigor", "learn_root", "learn_spore_cloud", "arcane_quickened", "arcane_slowed", "divine_quickened", "divine_slowed", "nature_quickened", "nature_slowed"]:
+		_check(SKILL_CATALOG_SCRIPT.get_skill(removed_id).is_empty(), "Removed spell skill %s should not remain in the catalogue" % removed_id)
+	for summon_id in ["learn_summon_animal", "learn_boar_summon", "learn_tiger_summon", "learn_eagle_summon", "learn_unicorn_summon"]:
+		_check(not SKILL_CATALOG_SCRIPT.get_skill(summon_id).is_empty(), "Summon variation skill %s should remain available" % summon_id)
+
 
 	if _failures > 0:
 		push_error("%d skill progression test assertion(s) failed." % _failures)
