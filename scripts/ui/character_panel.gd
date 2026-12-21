@@ -184,6 +184,7 @@ func _build_character_tab(parent: VBoxContainer, state: CharacterState) -> void:
 	_add_stat(parent, "Condition", status)
 	_add_stat(parent, "Faction", state.side.capitalize())
 	_add_stat(parent, "Health", "%d / %d" % [state.health, state.max_health])
+	_add_stat(parent, "Mana", "%d / %d" % [state.current_mana, state.max_mana])
 	_add_stat(parent, "Time Points", "%.1f / %.0f" % [state.time_points, state.max_time_points])
 
 	_add_section(parent, "COMBAT")
