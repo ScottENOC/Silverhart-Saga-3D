@@ -82,7 +82,7 @@ func _test_character_round_trip() -> void:
 
 func _test_skill_catalogue_and_progression() -> void:
 	var definitions := SkillCatalog.definitions()
-	_check(definitions.size() == 257, "The source skill catalogue should contain all 186 unique entries")
+	_check(definitions.size() == 232, "The reduced source skill catalogue should contain 232 remaining entries")
 	_check(int(SkillCatalog.get_skill("health").get("max_ranks", -1)) == 0, "A zero rank cap means unlimited ranks")
 
 	var character := CharacterState.new("skill_test", "Skill Test")
