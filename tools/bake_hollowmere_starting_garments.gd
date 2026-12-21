@@ -281,14 +281,19 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 			return _failure("Production actor failed to attach prebaked starting garment " + garment_id)
 		for mesh_value in loaded_attachments:
 			var mesh := mesh_value as MeshInstance3D
-			if mesh == null or mesh.mesh == null or mesh.skin == null:
+			if not is_instance_valid(mesh):
+				actor.queue_free()
+				await process_frame
+				return _failure("Production actor retained a freed garment attachment for " + garment_id)
+			var mesh_name := String(mesh.name)
+			if mesh.mesh == null or mesh.skin == null:
 				actor.queue_free()
 				await process_frame
 				return _failure("Production actor attached an invalid or unskinned prebaked mesh for " + garment_id)
-			if not String(mesh.name).begins_with("Prebaked_") and not String(mesh.name).begins_with("PrebakedWrenBra_"):
+			if not mesh_name.begins_with("Prebaked_") and not mesh_name.begins_with("PrebakedWrenBra_"):
 				actor.queue_free()
 				await process_frame
-				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh.name])
+				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh_name])
 
 	actor.queue_free()
 	await process_frame
