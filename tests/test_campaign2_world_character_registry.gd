@@ -62,11 +62,25 @@ func _run() -> void:
 		_check(old_mac.axial == Vector2i(1, 194), "Old Mac must use the canonical Old Mac Farmstead placement")
 		_check(old_mac.gender_presentation == "Masculine", "String-authored male gender must normalize to the male character-state code")
 
-	var reyna: CharacterState = simulation.get_character("reyna_fletcher")
+	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
 	_check(reyna != null, "Reyna must exist in the world simulation before her farmstead chunk loads")
+	_check(not simulation.characters.has("reyna_fletcher"), "The legacy Reyna ID must not be registered as a second character")
+	_check(simulation.get_character("reyna_fletcher") == reyna, "Legacy save lookups must resolve to the canonical Reyna state")
 	if reyna != null:
 		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
 		_check(reyna.gender_presentation == "Feminine", "String-authored female gender must normalize to the female character-state code")
+
+	var legacy_save_simulation: WorldSimulation = WORLD_SIMULATION.new()
+	var legacy_saved_reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(200, 200))
+	_check(legacy_save_simulation.restore_character_states([legacy_saved_reyna]), "Legacy Reyna character saves must restore successfully")
+	_check(legacy_saved_reyna.id == "companion_reyna_fletcher" and legacy_save_simulation.characters.has("companion_reyna_fletcher") and not legacy_save_simulation.characters.has("reyna_fletcher"), "Character save restoration must canonicalize Reyna without duplicating her")
+	var duplicate_save_simulation: WorldSimulation = WORLD_SIMULATION.new()
+	var duplicate_legacy_reyna := CharacterState.new("reyna_fletcher", "Legacy Reyna", Vector2i(201, 200))
+	var duplicate_canonical_reyna := CharacterState.new("companion_reyna_fletcher", "Reyna Fletcher", Vector2i(202, 200))
+	_check(duplicate_save_simulation.restore_character_states([duplicate_legacy_reyna, duplicate_canonical_reyna]), "A save containing both Reyna IDs must collapse to one canonical character")
+	_check(duplicate_save_simulation.characters.size() == 1 and duplicate_save_simulation.get_character("companion_reyna_fletcher") == duplicate_canonical_reyna, "Canonical save data must win when legacy and canonical Reyna records coexist")
+	legacy_save_simulation.restore_party_members(["reyna_fletcher"])
+	_check(legacy_save_simulation.is_party_member("companion_reyna_fletcher") and legacy_save_simulation.get_party_member_ids() == ["companion_reyna_fletcher"], "Legacy saved party membership must migrate to the canonical Reyna ID")
 
 	var mirabel: CharacterState = simulation.get_character("mirabel_quill")
 	var mirabel_placement: Dictionary = registry.get_placement("mirabel_quill")

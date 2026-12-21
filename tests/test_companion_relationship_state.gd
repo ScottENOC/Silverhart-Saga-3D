@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_test_wren_source_events()
 	_test_relationship_progression_and_agreements()
 	_test_save_load()
+	_test_legacy_reyna_relationship_save_migration()
 	if _failures > 0:
 		push_error("%d companion relationship assertion(s) failed." % _failures)
 		quit(1)
@@ -58,7 +59,7 @@ func _test_hard_caps_and_companion_styles() -> void:
 	_check(String(fenn_style.get("romantic_exclusivity", "")) == "open")
 	_check(bool(fenn_style.get("group_relationships", false)), "Fenn's authored relationship style permits group relationships")
 	_check(int(relationships.profile_for("brother_alden").get("strong_physical_desire_threshold", 0)) == 101, "Alden’s physical-desire threshold remains unreachable")
-	var reyna_profile := relationships.profile_for("reyna_fletcher")
+	var reyna_profile := relationships.profile_for("companion_reyna_fletcher")
 	var reyna_caps: Dictionary = reyna_profile.get("attraction_caps", {})
 	_check(float(reyna_caps.get("masculine", 100.0)) == 5.0, "Reyna's authored attraction cap is preserved")
 
@@ -155,3 +156,14 @@ func _test_save_load() -> void:
 	var agreement: Dictionary = restored.snapshot("fenn_oakheart").get("agreement", {})
 	_check(String(agreement.get("state", "")) == "committed")
 	_check(float(agreement.get("established_world_seconds", 0.0)) == 1234.0)
+
+
+func _test_legacy_reyna_relationship_save_migration() -> void:
+	var relationships := CompanionRelationshipState.new()
+	relationships.load_dict({"companions": {"reyna_fletcher": {"friendship": 73.0, "trust": 64.0, "presentation": "feminine"}}})
+	_check(relationships.states.has("companion_reyna_fletcher"), "Legacy Reyna relationship saves must migrate to the canonical companion ID")
+	_check(not relationships.states.has("reyna_fletcher"), "Legacy Reyna relationship keys must not remain as a second relationship identity")
+	_check(float(relationships.snapshot("companion_reyna_fletcher").get("friendship", 0.0)) == 73.0, "Reyna relationship progress must survive the ID migration")
+	var merged_relationships := CompanionRelationshipState.new()
+	merged_relationships.load_dict({"companions": {"reyna_fletcher": {"friendship": 11.0}, "companion_reyna_fletcher": {"friendship": 88.0}}})
+	_check(float(merged_relationships.snapshot("companion_reyna_fletcher").get("friendship", 0.0)) == 88.0, "Canonical relationship save data must win when both Reyna keys exist")

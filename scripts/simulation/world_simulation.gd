@@ -1,6 +1,8 @@
 class_name WorldSimulation
 extends Node
 
+const CHARACTER_IDENTITY_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
@@ -264,6 +266,9 @@ func advance_world_seconds(delta_seconds: float) -> int:
     return clock.advance_world_seconds(delta_seconds)
 
 func register_character(state: CharacterState) -> void:
+    if state == null:
+        return
+    state.id = CHARACTER_IDENTITY_REGISTRY.canonical_character_id(state.id)
     if state.id.is_empty():
         push_error("Character IDs must have stable, non-empty IDs.")
         return
@@ -309,9 +314,19 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
     var candidate_characters: Dictionary = characters.duplicate()
     var replacement_ids: Dictionary = {}
     for state in states:
-        if state == null or state.id.is_empty() or replacement_ids.has(state.id):
+        if state == null:
             return false
+        var source_id := state.id
+        state.id = CHARACTER_IDENTITY_REGISTRY.canonical_character_id(state.id)
+        if state.id.is_empty():
+            return false
+        if replacement_ids.has(state.id) and source_id != state.id:
+            continue
         replacement_ids[state.id] = true
+        for existing_id_value in candidate_characters.keys():
+            var existing_id := String(existing_id_value)
+            if existing_id != state.id and CHARACTER_IDENTITY_REGISTRY.canonical_character_id(existing_id) == state.id:
+                candidate_characters.erase(existing_id)
         candidate_characters[state.id] = state
 
     var rebuilt_occupancy: Dictionary = {}
@@ -355,6 +370,7 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
 ## Remove a character through the simulation so listeners and occupancy are released.
 ## Mounted participants must be dismounted before they can be removed.
 func unregister_character(character_id: String) -> bool:
+    character_id = CHARACTER_IDENTITY_REGISTRY.canonical_character_id(character_id)
     var state := get_character(character_id)
     if state == null or not state.mounted_animal_id.is_empty() or not state.mounted_by_id.is_empty():
         return false
@@ -538,6 +554,7 @@ func build_and_register_npc(state: CharacterState, options: Dictionary) -> Dicti
 
 ## Recruitment is a one-time progression transition; rejoining only restores party membership.
 func recruit_companion(character_id: String, preferred_skills: Dictionary = {}, seed: String = "") -> Dictionary:
+    character_id = CHARACTER_IDENTITY_REGISTRY.canonical_character_id(character_id)
     var state := get_character(character_id)
     if state == null:
         return {"ok": false, "reason": "unknown_character"}
@@ -558,6 +575,7 @@ func recruit_companion(character_id: String, preferred_skills: Dictionary = {}, 
 
 ## Leaving the active party never deletes or rebuilds the character's progression state.
 func dismiss_companion(character_id: String, player_initiated: bool = false) -> Dictionary:
+    character_id = CHARACTER_IDENTITY_REGISTRY.canonical_character_id(character_id)
     if character_id == player_character_id:
         return {"ok": false, "reason": "cannot_dismiss_player"}
     var state := get_character(character_id)
@@ -572,6 +590,7 @@ func dismiss_companion(character_id: String, player_initiated: bool = false) -> 
     return {"ok": true, "reason": "companion_dismissed"}
 
 func is_party_member(character_id: String) -> bool:
+    character_id = CHARACTER_IDENTITY_REGISTRY.canonical_character_id(character_id)
     return party_member_ids.has(character_id)
 
 func party_members() -> Array[CharacterState]:
@@ -601,7 +620,7 @@ func get_party_member_ids() -> Array[String]:
 func restore_party_members(member_ids: Array) -> void:
     party_member_ids.clear()
     for value in member_ids:
-        var character_id := String(value)
+        var character_id := CHARACTER_IDENTITY_REGISTRY.canonical_character_id(String(value))
         if characters.has(character_id) and not party_member_ids.has(character_id):
             party_member_ids.append(character_id)
     if party_member_ids.is_empty() and characters.has(player_character_id):
@@ -626,6 +645,7 @@ func reset_transient_combat_state() -> void:
     turn_scheduler.clear()
 
 func get_character(character_id: String) -> CharacterState:
+    character_id = CHARACTER_IDENTITY_REGISTRY.canonical_character_id(character_id)
     return characters.get(character_id) as CharacterState
 
 

@@ -15,7 +15,7 @@ const COMPANION_NAMES := {
 	"ser_aldric_thorne": "Ser Aldric Thorne",
 	"mirabel_quill": "Mirabel Quill",
 	"fenn_oakheart": "Fenn Oakheart",
-	"reyna_fletcher": "Reyna Fletcher",
+	"companion_reyna_fletcher": "Reyna Fletcher",
 	"brother_alden": "Brother Alden"
 }
 

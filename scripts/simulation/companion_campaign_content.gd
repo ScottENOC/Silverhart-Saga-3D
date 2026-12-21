@@ -23,7 +23,6 @@ const PROFILES := {
 	"companion_nix_sharpear":{"name":"Nix Sharpear","quest":"goblin_threat"},
 	"warlord_grukk_ironhide":{"name":"Warlord Grukk Ironhide","quest":"orc_stronghold_trust"},
 	"companion_warlord_grukk":{"name":"Warlord Grukk Ironhide","quest":"orc_stronghold_trust"},
-	"reyna_fletcher":{"name":"Reyna Fletcher","quest":"reyna_dire_wolf_hunt"},
 	"companion_reyna_fletcher":{"name":"Reyna Fletcher","quest":"reyna_dire_wolf_hunt"},
 	"mirabel_quill":{"name":"Mirabel Quill","quest":"mirabel_spider_ruin"},
 	"companion_mirabel_quill":{"name":"Mirabel Quill","quest":"mirabel_spider_ruin"},
@@ -40,7 +39,8 @@ const CANONICAL_IDS := {
 	"companion_ser_aldric_thorne":"ser_aldric_thorne",
 	"companion_nix_sharpear":"nix_sharpear",
 	"companion_warlord_grukk":"warlord_grukk_ironhide",
-	"companion_reyna_fletcher":"reyna_fletcher",
+	"reyna_fletcher":"companion_reyna_fletcher",
+	"companion_reyna_fletcher":"companion_reyna_fletcher",
 	"companion_mirabel_quill":"mirabel_quill",
 	"companion_fenn_oakheart":"fenn_oakheart",
 	"companion_brother_alden":"brother_alden",
@@ -48,7 +48,7 @@ const CANONICAL_IDS := {
 }
 
 static func is_companion_id(character_id: String) -> bool:
-	return PROFILES.has(character_id)
+	return PROFILES.has(character_id) or CANONICAL_IDS.has(character_id)
 
 static func register_quest_definitions(journal: CampaignJournal) -> void:
 	if journal == null:
@@ -99,13 +99,13 @@ static func _choice(id: String, label: String, available: bool = true, reason: S
 	return {"id":id,"label":label,"available":available,"unavailable_reason":reason}
 
 static func conversation(character_id: String, journal: CampaignJournal, inventory: Array[Dictionary], party_ids: Array[String]) -> Dictionary:
-	var profile: Dictionary = PROFILES.get(character_id, {})
+	var canonical_id := String(CANONICAL_IDS.get(character_id, character_id))
+	var profile: Dictionary = PROFILES.get(canonical_id, {})
 	if profile.is_empty():
 		return {}
 	var name := String(profile.name)
 	var quest_id := String(profile.quest)
-	var canonical_id := String(CANONICAL_IDS.get(character_id, character_id))
-	var reyna_is_in_party := canonical_id == "reyna_fletcher" and (party_ids.has(character_id) or party_ids.has(canonical_id))
+	var reyna_is_in_party := canonical_id == "companion_reyna_fletcher" and (party_ids.has(character_id) or party_ids.has(canonical_id))
 	if (party_ids.has(character_id) or party_ids.has(canonical_id)) and not reyna_is_in_party:
 		return {"speaker":name,"text":"Good to have you with us. What do you need?","choices":[_choice("continue","Carry on.")]}
 	var state := _state(journal, quest_id)
@@ -144,7 +144,7 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 			else:
 				body = "Humans don't usually walk in here and expect to walk out. Something's been picking off our scouts and cattle east of the stockade — a troll, denned in the rocks. Kill it, and maybe you're worth talking to."
 				choices.append(_choice("start:"+quest_id,"I'll deal with the troll."))
-		"reyna_fletcher":
+		"companion_reyna_fletcher":
 			recruit_ready = _completed(journal, quest_id)
 			if reyna_is_in_party:
 				recruit_ready = false
