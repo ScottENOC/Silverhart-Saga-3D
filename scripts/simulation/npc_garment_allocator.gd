@@ -8,6 +8,7 @@ const CHARACTERS_WITHOUT_STARTING_PANTS := [
 	"companion_nix_sharpear", "companion_snik_fangtooth",
 	"nix_the_cutpurse", "snik_fangtooth"
 ]
+const CHARACTERS_WITHOUT_STARTING_TUNIC := CHARACTERS_WITHOUT_STARTING_PANTS
 ## Idempotently equips NPC underwear through the ordinary CharacterState inventory.
 ## Player equipment is never filtered by this allocator.
 
@@ -39,8 +40,15 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	# exception applies even to authored/locked loadouts, and recognises both
 	# canonical registry IDs and the factory's runtime aliases.
 	var garment_identity := _garment_identity_for_state(state)
+	var has_no_starting_tunic := state.id.to_lower() in CHARACTERS_WITHOUT_STARTING_TUNIC or garment_identity in CHARACTERS_WITHOUT_STARTING_TUNIC
 	if state.id.to_lower() in CHARACTERS_WITHOUT_STARTING_PANTS or garment_identity in CHARACTERS_WITHOUT_STARTING_PANTS:
 		state.unequip_equipment_slot("pants")
+	if has_no_starting_tunic:
+		var top_value: Variant = state.equipped_item_data.get("shirt", {})
+		if top_value is Dictionary:
+			var top_style := String(top_value.get("garment_style_id", top_value.get("garment_visual", top_value.get("id", ""))))
+			if top_style in ["tunic", "long_tunic"]:
+				state.unequip_equipment_slot("shirt")
 	# Locked loadouts are otherwise explicit gameplay decisions and must not be altered.
 	if state.tags.has("clothing_loadout_locked"):
 		return false
@@ -74,7 +82,7 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 			changed = _ensure_slot(state, "pants", "unisex", "male", rng) or changed
 	# This call runs after the underwear backstop, so the outer shirt is layered
 	# over it and remains an ordinary owned/equipped inventory item.
-	if not state.equipped_item_data.has("shirt"):
+	if not has_no_starting_tunic and not state.equipped_item_data.has("shirt"):
 		changed = _ensure_slot(state, "shirt", "unisex", body_variant, rng) or changed
 	changed = _randomize_outer_shirt_appearance(state) or changed
 	return _apply_companion_overrides(state) or changed
