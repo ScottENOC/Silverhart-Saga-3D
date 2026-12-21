@@ -9,7 +9,7 @@ const VOICE_LINES := {
 	"wren_talbot": {"love_desire_conflict": "I know what I feel for you. Knowing what to do with it is the difficult part.", "close_friend": "You’re stuck with me. Friendship has its hazards.", "romantic": "I’m here because I choose you. Don’t make me regret saying that out loud."},
 	"ser_aldric_thorne": {"restrained_attraction": "Finding someone attractive is not the same thing as making them a promise. I try not to confuse the two.", "close_friend": "I trust you at my back. That is not a small thing to me.", "romantic": "If I give you my heart, I mean to do it honestly and without keeping another in reserve."},
 	"fenn_oakheart": {"casual_hookup": "We can enjoy a night without asking it to become a lifetime.", "friends_with_benefits": "We’re friends, we want each other, and nobody needs to pretend that makes the friendship less real.", "romantic": "Love doesn’t become smaller because it isn’t fenced in.", "close_friend": "You’re easy company. I mean that as a much bigger compliment than it sounds."},
-	"reyna_fletcher": {"casual_hookup": "One night doesn’t have to become a ballad. Sometimes it can just be a very good night.", "friends_with_benefits": "We’re friends. We fancy each other. I don’t see why either fact needs to make the other complicated.", "romantic": "I’m serious about you. Serious doesn’t mean I own you.", "close_friend": "You’re one of the few people I’d choose beside me when the arrows start flying."},
+	"companion_reyna_fletcher": {"casual_hookup": "One night doesn’t have to become a ballad. Sometimes it can just be a very good night.", "friends_with_benefits": "We’re friends. We fancy each other. I don’t see why either fact needs to make the other complicated.", "romantic": "I’m serious about you. Serious doesn’t mean I own you.", "close_friend": "You’re one of the few people I’d choose beside me when the arrows start flying."},
 	"mirabel_quill": {"casual_hookup": "Desire is simple. It’s all the things people decide it has to mean afterwards that get tedious.", "friends_with_benefits": "I can stay for this without promising forever. Apparently I’m learning.", "romantic": "I always thought leaving was the easy part. You’ve made staying considerably more dangerous.", "close_friend": "I keep telling myself I travel light. You’re becoming inconvenient evidence to the contrary."},
 	"brother_alden": {"asexual_romance": "I don’t desire you sexually. I do choose you. Neither statement makes the other less true.", "close_friend": "Peace is easier around some people. I’ve noticed it is easier around you.", "romantic": "What I want is closeness, constancy, and a life shared honestly. I have never needed desire to know love."}
 }
@@ -71,7 +71,7 @@ const PROFILES := {
 		"romantic_caps": {"masculine": 100, "feminine": 100, "androgynous": 100, "unknown": 95},
 		"relationship_style": {"romantic_exclusivity": "open", "sexual_exclusivity": "open", "casual_sex": true, "friends_with_benefits": true, "group_relationships": true, "breach_response": "cnm"}
 	},
-	"reyna_fletcher": {
+	"companion_reyna_fletcher": {
 		"name": "Reyna Fletcher",
 		"orientation_label": "lesbian",
 		"affinity_mode": "full",
@@ -169,16 +169,23 @@ const WREN_DIALOGUE_EVENTS := {
 var states: Dictionary = {}
 
 
+static func canonical_companion_id(companion_id: String) -> String:
+	return "companion_reyna_fletcher" if companion_id == "reyna_fletcher" else companion_id
+
+
 func has_profile(companion_id: String) -> bool:
+	companion_id = canonical_companion_id(companion_id)
 	return PROFILES.has(companion_id)
 
 
 func profile_for(companion_id: String) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var profile: Dictionary = PROFILES.get(companion_id, {})
 	return profile.duplicate(true)
 
 
 func ensure(companion_id: String, presentation: String = "masculine") -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	if not PROFILES.has(companion_id):
 		return {}
 	if states.has(companion_id):
@@ -225,6 +232,7 @@ func ensure(companion_id: String, presentation: String = "masculine") -> Diction
 
 
 func snapshot(companion_id: String) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {}
@@ -237,6 +245,7 @@ func snapshot(companion_id: String) -> Dictionary:
 
 
 func set_presentation(companion_id: String, presentation: String) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -251,6 +260,7 @@ func set_presentation(companion_id: String, presentation: String) -> Dictionary:
 ## changes, this bypasses orientation/presentation caps so tests can exercise
 ## otherwise unreachable combinations. It is unavailable outside Dev Mode.
 func set_developer_values(companion_id: String, values: Dictionary, reason: String = "developer override") -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	if not OS.is_debug_build() or not DEV_MODE_ACCESS.is_enabled():
 		return {"ok": false, "reason": "developer_mode_disabled"}
 	var state := ensure(companion_id)
@@ -271,6 +281,7 @@ func set_developer_values(companion_id: String, values: Dictionary, reason: Stri
 
 
 func adjust(companion_id: String, changes: Dictionary, reason: String = "") -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -312,6 +323,7 @@ func apply_wren_authored_event(event_key: String) -> Dictionary:
 
 
 func note_conversation(companion_id: String, conversation_key: String, familiarity_gain: float = 2.0) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -331,6 +343,7 @@ func note_conversation(companion_id: String, conversation_key: String, familiari
 
 
 func record_event(companion_id: String, event_key: String, changes: Dictionary, reason: String = "") -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -350,6 +363,7 @@ func record_event(companion_id: String, event_key: String, changes: Dictionary, 
 
 
 func record_trust_event(companion_id: String, event_key: String, trust_delta: float, reason: String = "") -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -369,6 +383,7 @@ func record_trust_event(companion_id: String, event_key: String, trust_delta: fl
 
 
 func set_agreement(companion_id: String, updates: Dictionary, world_seconds: float = 0.0) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -388,6 +403,7 @@ func set_agreement(companion_id: String, updates: Dictionary, world_seconds: flo
 
 
 func set_romance_state(companion_id: String, romance_state: String, reason: String = "") -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -408,6 +424,7 @@ func set_romance_state(companion_id: String, romance_state: String, reason: Stri
 
 
 func note_personal_dialogue(companion_id: String, dialogue_key: String) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -417,6 +434,7 @@ func note_personal_dialogue(companion_id: String, dialogue_key: String) -> Dicti
 
 
 func record_relationship_moment(companion_id: String, world_seconds: float) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -435,6 +453,7 @@ func record_relationship_moment(companion_id: String, world_seconds: float) -> D
 
 
 func tick_shared_familiarity(companion_id: String, day_index: int) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -455,6 +474,7 @@ func tick_shared_familiarity(companion_id: String, day_index: int) -> Dictionary
 	return adjust(companion_id, {"familiarity": gain}, "shared_time:" + str(day_index))
 
 func commit_relationship(companion_id: String, relationship_state: String = "committed", world_seconds: float = 0.0) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var profile: Dictionary = PROFILES.get(companion_id, {})
 	if profile.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -468,6 +488,7 @@ func commit_relationship(companion_id: String, relationship_state: String = "com
 
 
 func record_outside_connection(companion_id: String, other_name: String, connection_kind: String, disclosed: bool = true, world_seconds: float = 0.0, wren_security: float = 0.0) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {"ok": false, "reason": "unknown_companion"}
@@ -526,6 +547,7 @@ func record_outside_connection(companion_id: String, other_name: String, connect
 
 
 func interpret_relationship(companion_id: String) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := ensure(companion_id)
 	if state.is_empty():
 		return {}
@@ -569,6 +591,7 @@ func interpret_relationship(companion_id: String) -> Dictionary:
 
 
 func get_relationship_state(companion_id: String) -> Dictionary:
+	companion_id = canonical_companion_id(companion_id)
 	var state := snapshot(companion_id)
 	if state.is_empty():
 		return {}
@@ -590,7 +613,7 @@ func load_dict(data: Dictionary) -> void:
 	if not saved is Dictionary:
 		return
 	for companion_id_value in saved.keys():
-		var companion_id := String(companion_id_value)
+		var companion_id := canonical_companion_id(String(companion_id_value))
 		if not PROFILES.has(companion_id) or not saved[companion_id_value] is Dictionary:
 			continue
 		var state: Dictionary = saved[companion_id_value].duplicate(true)
@@ -603,6 +626,7 @@ func load_dict(data: Dictionary) -> void:
 
 
 func _apply_caps(companion_id: String, state: Dictionary) -> void:
+	companion_id = canonical_companion_id(companion_id)
 	var profile: Dictionary = PROFILES[companion_id]
 	var presentation := _normalise_presentation(String(state.get("presentation", "unknown")))
 	var attraction_caps: Dictionary = profile["attraction_caps"]

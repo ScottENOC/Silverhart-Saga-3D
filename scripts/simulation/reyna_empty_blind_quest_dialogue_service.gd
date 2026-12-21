@@ -49,7 +49,7 @@ static func record_tamsin_spawned(simulation: WorldSimulation) -> Dictionary:
 
 
 static func ensure_reyna_authored_start(simulation: WorldSimulation) -> void:
-	if simulation == null or not _is_party_companion(simulation, "reyna_fletcher"):
+	if simulation == null or not _is_party_companion(simulation, "companion_reyna_fletcher"):
 		return
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if relationships == null:
@@ -58,7 +58,7 @@ static func ensure_reyna_authored_start(simulation: WorldSimulation) -> void:
 	var presentation := String(player.gender_presentation).to_lower() if player != null else "unknown"
 	if not ["masculine", "feminine", "androgynous"].has(presentation):
 		presentation = "unknown"
-	var current := relationships.ensure("reyna_fletcher", presentation)
+	var current := relationships.ensure("companion_reyna_fletcher", presentation)
 	if current.is_empty():
 		return
 	var history: Array = current.get("history", [])
@@ -70,7 +70,7 @@ static func ensure_reyna_authored_start(simulation: WorldSimulation) -> void:
 	)
 	if untouched_generic:
 		relationships.record_event(
-			"reyna_fletcher",
+			"companion_reyna_fletcher",
 			"authored_start:reyna_bear_hunt_recruitment",
 			{"familiarity":6,"trust":10,"approval":5},
 			"applied Reyna's authored post-recruitment relationship baseline"
@@ -89,7 +89,7 @@ static func _reyna_border_context_ready(simulation: WorldSimulation) -> bool:
 static func dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
 	if companion_id != "reyna_fletcher" or simulation == null or simulation.campaign_journal == null:
 		return {}
-	if not _is_party_companion(simulation, "reyna_fletcher"):
+	if not _is_party_companion(simulation, "companion_reyna_fletcher"):
 		return {}
 	var journal := simulation.campaign_journal
 	var quest_state := journal.quest_state(REYNA_EMPTY_BLIND_QUEST_ID)
@@ -270,7 +270,7 @@ static func _reyna_companion_view_lines(simulation: WorldSimulation) -> Array[Di
 static func _reyna_aftermath_mode(relationships: CompanionRelationshipState) -> String:
 	if relationships == null:
 		return "guarded"
-	var state := relationships.snapshot("reyna_fletcher")
+	var state := relationships.snapshot("companion_reyna_fletcher")
 	var friendship := float(state.get("friendship", 0.0))
 	var romance := float(state.get("romantic_bond", 0.0))
 	var attraction := float(state.get("attraction", 0.0))
@@ -334,7 +334,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	var journal := simulation.campaign_journal
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	var companion_id := "reyna_fletcher"
+	var companion_id := "companion_reyna_fletcher"
 	if choice_id == "reyna_empty_blind_start":
 		var party_ids: Array[String] = []
 		for member_id_value in simulation.get_party_member_ids():
@@ -467,21 +467,21 @@ static func _apply_reyna_aftermath_choice(
 	var response := "Reyna gives you a small, thoughtful nod."
 	match choice_id:
 		"reyna_empty_blind_commitment":
-			relationships.record_event("reyna_fletcher", "reyna_aftermath:commitment", {"friendship":3,"romantic_bond":5}, "affirmed Reyna’s non-possessive commitment")
-			relationships.set_romance_state("reyna_fletcher", "mutual_interest_open", "Reyna and the player acknowledged a serious consensually non-monogamous romantic bond")
+			relationships.record_event("companion_reyna_fletcher", "reyna_aftermath:commitment", {"friendship":3,"romantic_bond":5}, "affirmed Reyna’s non-possessive commitment")
+			relationships.set_romance_state("companion_reyna_fletcher", "mutual_interest_open", "Reyna and the player acknowledged a serious consensually non-monogamous romantic bond")
 			response = "Reyna’s shoulders ease. “Good. That is all I wanted to know.”"
 		"reyna_empty_blind_limits":
-			relationships.record_event("reyna_fletcher", "reyna_aftermath:limits", {"friendship":2,"romantic_bond":-3}, "answered Reyna honestly about limits")
-			relationships.set_romance_state("reyna_fletcher", "friends_by_choice", "player chose not to deepen romance with Reyna")
+			relationships.record_event("companion_reyna_fletcher", "reyna_aftermath:limits", {"friendship":2,"romantic_bond":-3}, "answered Reyna honestly about limits")
+			relationships.set_romance_state("companion_reyna_fletcher", "friends_by_choice", "player chose not to deepen romance with Reyna")
 			response = "Reyna nods. “Thank you for saying it plainly.”"
 		"reyna_empty_blind_fwb_yes":
-			relationships.set_romance_state("reyna_fletcher", "friends_with_benefits_open", "Reyna and the player agreed to an open friends-with-benefits relationship")
+			relationships.set_romance_state("companion_reyna_fletcher", "friends_with_benefits_open", "Reyna and the player agreed to an open friends-with-benefits relationship")
 		"reyna_empty_blind_fwb_no":
-			relationships.set_romance_state("reyna_fletcher", "friends_by_choice", "player kept Reyna relationship platonic")
+			relationships.set_romance_state("companion_reyna_fletcher", "friends_by_choice", "player kept Reyna relationship platonic")
 		"reyna_empty_blind_casual_yes":
-			relationships.set_romance_state("reyna_fletcher", "casual_interest", "Reyna and the player acknowledged casual attraction")
+			relationships.set_romance_state("companion_reyna_fletcher", "casual_interest", "Reyna and the player acknowledged casual attraction")
 		"reyna_empty_blind_friendship":
-			relationships.record_event("reyna_fletcher", "reyna_aftermath:friendship", {"friendship":3}, "affirmed close friendship with Reyna")
+			relationships.record_event("companion_reyna_fletcher", "reyna_aftermath:friendship", {"friendship":3}, "affirmed close friendship with Reyna")
 		_:
 			return {"handled":false}
 	return {

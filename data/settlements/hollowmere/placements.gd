@@ -32,7 +32,7 @@ const DEFERRED_COMPANIONS := {
 	"fenn_oakheart": "awaiting_recruitment_region",
 	"brother_alden": "awaiting_recruitment_region",
 	"snik_fangtooth": "awaiting_recruitment_region",
-	"companion_reyna_fletcher": "placed_at_old_mac_farmstead"
+	"reyna_fletcher": "placed_at_old_mac_farmstead"
 }
 ## Farmstead quest coordinates use the canonical global world frame.
 ## Offsets preserve the original authored relationship to Old Mac: rescue +1q,

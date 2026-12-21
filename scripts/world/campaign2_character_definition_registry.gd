@@ -12,8 +12,7 @@ const CHARACTER_ID_ALIASES := {
 	"the_bone_trader_human_male": "bone_trader",
 	"petra_voss": "guildmaster_petra_voss_human_female",
 	"baron_corwin_aldervale": "baron_corwin_aldervale_human_male",
-	"high_cleric_adelram": "high_cleric_adelram_human_male",
-	"reyna_fletcher": "companion_reyna_fletcher"
+	"high_cleric_adelram": "high_cleric_adelram_human_male"
 }
 
 var _characters: Dictionary = {}
