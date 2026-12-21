@@ -61,7 +61,8 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		# Existing authored trousers are preserved; an absent pants slot is filled.
 		if not state.equipped_item_data.has("underBottom"):
 			changed = _ensure_slot(state, "underBottom", "male", "male", rng) or changed
-		if state.id in CHARACTERS_WITHOUT_STARTING_PANTS:
+		var garment_identity := _garment_identity_for_state(state)
+		if state.id in CHARACTERS_WITHOUT_STARTING_PANTS or garment_identity in CHARACTERS_WITHOUT_STARTING_PANTS:
 			changed = state.unequip_equipment_slot("pants") or changed
 		elif not state.equipped_item_data.has("pants"):
 			changed = _ensure_slot(state, "pants", "unisex", "male", rng) or changed
