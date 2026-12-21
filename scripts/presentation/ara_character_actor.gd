@@ -604,10 +604,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_attachments.erase("bra")
 			garment_attachment_signatures.erase("bra")
 		runtime_requests.erase("bra")
-	# Authored NPC starting outfits are baked once against their exact body GLB,
-	# body shape and per-garment geometry signatures. Player-created outfits remain
-	# dynamic; unmatched NPC garments retain the existing runtime fallback.
-	if not runtime_requests.is_empty() and character_id != "player":
+	# Authored character starting outfits, including the authored player avatar,
+	# are baked against their exact body GLB, body shape and per-garment signatures.
+	# Any unmatched or subsequently changed garments retain the runtime fallback.
+	if not runtime_requests.is_empty():
 		var starting_geometry_signatures: Dictionary = {}
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
