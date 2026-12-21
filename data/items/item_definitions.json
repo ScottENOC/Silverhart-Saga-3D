@@ -1100,27 +1100,27 @@
 			"garment_visual": "leather_cap",
 			"garment_appearance": {
 				"material_id": "leather",
-				"colour": "#80502F",
+				"colour": "#76543B",
 				"opacity": 1,
 				"regions": {
 					"cap_crown": {
 						"material_id": "leather",
-						"colour": "#80502F",
+						"colour": "#76543B",
 						"opacity": 1
 					},
 					"cap_brow_band": {
-						"material_id": "leather",
-						"colour": "#59351F",
+						"material_id": "hide",
+						"colour": "#4A2F1C",
 						"opacity": 1
 					},
 					"cap_cheek_flaps": {
 						"material_id": "leather",
-						"colour": "#80502F",
+						"colour": "#76543B",
 						"opacity": 1
 					},
 					"body": {
 						"material_id": "leather",
-						"colour": "#80502F",
+						"colour": "#76543B",
 						"opacity": 1
 					}
 				}
