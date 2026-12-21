@@ -25,6 +25,8 @@ func _initialize() -> void:
 
 func _test_mana_skills_regenerate_and_persist() -> void:
 	var caster := _new_character("mana_progression", "player", Vector2i.ZERO)
+	caster.current_mana = 0
+	caster.max_mana = 0
 	caster.attributes["arcane"] = 2
 	var capacity_purchase := SKILL_PROGRESSION.purchase(caster, "arcane_mana")
 	_check(bool(capacity_purchase.get("ok", false)), "Arcane Mana should be purchasable with an Arcane point")
