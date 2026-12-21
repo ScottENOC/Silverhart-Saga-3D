@@ -661,9 +661,12 @@ func present_narrative_cutscene(cutscene: Dictionary) -> void:
 	for choice_value in cutscene.get("choices", []):
 		if choice_value is Dictionary:
 			choices.append(choice_value.duplicate(true))
+	var speaker := String(cutscene.get("speaker", "Companion"))
+	var dialogue := String(cutscene.get("text", ""))
+	add_dialogue_log_line(speaker, dialogue)
 	dialogue_panel.present(
-		String(cutscene.get("speaker", "Companion")),
-		String(cutscene.get("text", "")),
+		speaker,
+		dialogue,
 		choices,
 		null,
 		null,
@@ -707,9 +710,18 @@ func _on_simulation_action_committed_for_log(event: SimulationEvent) -> void:
 	if not target_name.is_empty():
 		line += " — %s" % target_name
 	var details: Array[String] = []
-	for key in ["damage", "healing", "amount", "time_point_cost", "reason", "result"]:
-		if event.payload.has(key):
-			details.append("%s: %s" % [key.replace("_", " "), str(event.payload[key])])
+	for key in [
+		"hit", "critical", "damage", "healing", "amount",
+		"attack_roll", "defense_roll", "parry_roll", "roll", "total",
+		"mana_cost", "time_point_cost", "caster_mana_remaining",
+		"reason", "effect"
+	]:
+		if not event.payload.has(key):
+			continue
+		var value: Variant = event.payload[key]
+		if value is Dictionary or value is Array or String(value).is_empty():
+			continue
+		details.append("%s: %s" % [key.replace("_", " "), str(value)])
 	if not details.is_empty():
 		line += " (%s)" % ", ".join(details)
 	event_log.add_effect_text(line)
