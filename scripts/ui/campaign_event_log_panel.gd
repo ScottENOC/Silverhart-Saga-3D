@@ -103,10 +103,12 @@ static func format_simulation_event(event: SimulationEvent, actor_name: String =
 		line += " — %s" % target_label
 	var details: Array[String] = []
 	for key in [
-		"hit", "parried", "critical", "damage", "healing", "amount", "spell_id",
-		"attack_roll", "defense_roll", "parry_roll", "roll", "total",
-		"mana_cost", "time_point_cost", "caster_mana_remaining",
-		"reason", "effect"
+		"hit", "parried", "critical", "damage", "raw_damage", "reduction",
+		"healing", "amount", "hit_chance", "target_health", "target_defeated",
+		"target_unconscious", "spell_id", "attack_roll", "defense_roll",
+		"parry_roll", "roll", "total", "mana_cost", "core_mana_cost",
+		"armour_mana_penalty", "blood_magic_hp_cost", "time_point_cost",
+		"caster_mana_remaining", "reason", "effect"
 	]:
 		if not event.payload.has(key):
 			continue
