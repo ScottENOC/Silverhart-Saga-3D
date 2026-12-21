@@ -255,7 +255,6 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	combat_hud.attack_requested.connect(func(): combat_attack_requested.emit())
 	combat_hud.end_turn_requested.connect(func(): combat_end_turn_requested.emit())
 	combat_hud.wait_requested.connect(func(): combat_wait_requested.emit())
-	combat_hud.log_entry_added.connect(_on_combat_log_entry_added)
 
 	var facing_panel := HBoxContainer.new()
 	facing_panel.position = Vector2(22.0, 194.0)
@@ -684,11 +683,6 @@ func _disable_button_focus_navigation(node: Node) -> void:
 func add_dialogue_log_line(speaker: String, dialogue: String) -> void:
 	if event_log != null:
 		event_log.add_dialogue_line(speaker, dialogue)
-
-
-func _on_combat_log_entry_added(entry: String) -> void:
-	if event_log != null:
-		event_log.add_effect_text(entry)
 
 
 func _on_simulation_action_committed_for_log(event: SimulationEvent) -> void:
