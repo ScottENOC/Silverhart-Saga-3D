@@ -34,6 +34,7 @@ var _target_selector: OptionButton
 var _cast_button: Button
 var _unprepare_button: Button
 var _feedback_label: Label
+var _last_displayed_mana: int = -1
 
 
 static func _default_modifiers() -> Dictionary:
@@ -57,8 +58,11 @@ func configure(world_simulation: WorldSimulation, requested_character_id: String
 	character_id = requested_character_id
 	_feedback_message = initial_feedback
 	_effect_rules = SPELL_EFFECT_RULES.new()
-	if simulation != null and not simulation.action_committed.is_connected(_on_simulation_action_committed):
-		simulation.action_committed.connect(_on_simulation_action_committed)
+	if simulation != null:
+		if not simulation.action_committed.is_connected(_on_simulation_action_committed):
+			simulation.action_committed.connect(_on_simulation_action_committed)
+		if not simulation.world_tick.is_connected(_on_world_tick):
+			simulation.world_tick.connect(_on_world_tick)
 	refresh()
 
 
@@ -80,6 +84,7 @@ func refresh() -> void:
 		_add_label("Character data unavailable.")
 		return
 	add_theme_constant_override("separation", 10)
+	_last_displayed_mana = state.current_mana
 	var heading := Label.new()
 	heading.text = "SPELLBOOK & SPELLCRAFT"
 	heading.add_theme_font_size_override("font_size", 17)
@@ -101,6 +106,12 @@ func refresh() -> void:
 
 func _on_simulation_action_committed(_event: SimulationEvent) -> void:
 	refresh()
+
+
+func _on_world_tick(_tick_index: int, _world_seconds: float) -> void:
+	var state := _state()
+	if state != null and state.current_mana != _last_displayed_mana:
+		refresh()
 
 
 func _state() -> CharacterState:
