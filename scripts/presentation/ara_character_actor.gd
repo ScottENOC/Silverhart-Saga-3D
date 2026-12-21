@@ -524,7 +524,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	if model_root != null and is_instance_valid(model_root):
 		var body_morph_required := AraRuntimeBodyShaping._has_active_body_morph(body_variant, garment_appearances)
 		body_shape_signature = AraRuntimeBodyShaping.refresh_model(model_root, body_variant, garment_appearances)
-		if body_shape_signature.is_empty() and not body_morph_required and character_id != "player":
+		if body_shape_signature.is_empty() and not body_morph_required:
 			body_shape_signature = ARA_PREBAKED_STARTING_OUTFIT.base_body_shape_signature(body_variant)
 		if body_variant == "male" and model_root != null and is_instance_valid(model_root):
 			# Male anatomy support is a single body-shape adjustment shared by all
