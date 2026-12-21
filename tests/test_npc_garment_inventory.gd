@@ -46,15 +46,15 @@ func _run() -> void:
 	_check(not male_shirt_instance_id.is_empty(), "A supported male NPC should have a stable equipped shirt instance")
 	_check(String(male.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "Male NPC should receive the shared fitted briefs style")
 
-	# Nix and Snik are awaiting full model rebuilds, so their starting outfits
-	# intentionally omit trousers while retaining the normal upper-body outfit.
+	# Nix and Snik are intentionally without outer clothing while their replacement
+	# models are pending. Neither a tunic/shirt nor trousers should be allocated.
 	for character_id in ["companion_nix_sharpear", "companion_snik_fangtooth"]:
 		var rebuild_pending := CharacterState.new(character_id, character_id, Vector2i(4, 1))
 		rebuild_pending.race = "human"
 		rebuild_pending.gender_presentation = "Masculine"
 		rebuild_pending.progression_mode = "npc"
 		NpcGarmentAllocator.apply_to_state(rebuild_pending)
-		_check(rebuild_pending.equipped_item_data.has("shirt"), "%s should retain its starting shirt/tunic" % character_id)
+		_check(not rebuild_pending.equipped_item_data.has("shirt"), "%s should not receive a starting shirt/tunic pending its model rebuild" % character_id)
 		_check(not rebuild_pending.equipped_item_data.has("pants"), "%s should not be assigned starting trousers pending its model rebuild" % character_id)
 		_check(String(rebuild_pending.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "%s should retain the ordinary underwear allocation" % character_id)
 	# The factory may assign legacy runtime IDs and lock an authored outfit.
