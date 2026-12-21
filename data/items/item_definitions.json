@@ -990,16 +990,6 @@
 			"weight": 0.3,
 			"description": "A fine fishnet halter bra."
 		},
-		"bikini_top": {
-			"id": "bikini_top",
-			"name": "Bikini Top",
-			"type": "clothing",
-			"equipment_slot": "underTop",
-			"garment_visual": "bikini_top",
-			"npc_wear_category": "female",
-			"weight": 0.4,
-			"description": "A fitted two-piece swim top."
-		},
 		"rucksack": {
 			"id": "rucksack",
 			"name": "Adventurer's Rucksack",
