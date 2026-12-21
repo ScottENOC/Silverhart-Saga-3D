@@ -62,7 +62,7 @@ func _test_item_catalog_and_hollowmere_loadouts() -> void:
 	_check(loadouts.get("dray_coltayne", []) == ["sword", "medium_armor", "wooden_shield"], "Dray's canonical starting_equipment should match the original campaign")
 	_check(loadouts.get("tomlin_brask", []) == ["spear", "light_armor"], "Tomlin's canonical starting_equipment should match the original campaign")
 	_check(loadouts.get("hask_greel", []) == ["axe", "light_armor"], "Hask's canonical starting_equipment should match the original campaign")
-	_check(loadouts.get("companion_wren_talbot", []) == ["hunting_bow", "light_armor", "wooden_shield"], "Wren should start with the hunting bow and the same lowest-tier Leather item as the player")
+	_check(loadouts.get("companion_wren_talbot", []) == ["hunting_bow", "light_armor"], "Wren should start with her hunting bow and the same lowest-tier Leather item as the player; no offhand shield")
 	_check(loadouts.get("player", []).is_empty(), "Player starting equipment should remain owned by player creation rules")
 
 	# Exercise the real factories, not just the source JSON: both the player
