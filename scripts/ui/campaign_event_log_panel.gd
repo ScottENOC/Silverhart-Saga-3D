@@ -95,7 +95,7 @@ static func format_simulation_event(event: SimulationEvent, actor_name: String =
 		line += " — %s" % target_label
 	var details: Array[String] = []
 	for key in [
-		"hit", "critical", "damage", "healing", "amount",
+		"hit", "parried", "critical", "damage", "healing", "amount", "spell_id",
 		"attack_roll", "defense_roll", "parry_roll", "roll", "total",
 		"mana_cost", "time_point_cost", "caster_mana_remaining",
 		"reason", "effect"
