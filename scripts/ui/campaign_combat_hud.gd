@@ -6,7 +6,6 @@ signal attack_requested
 signal end_turn_requested
 signal wait_requested
 signal parley_requested
-signal log_entry_added(entry: String)
 
 var attack_button: Button
 var end_turn_button: Button
@@ -80,11 +79,4 @@ func present(combat_visible: bool, can_end_turn: bool, can_attack: bool, status_
 func set_status_text(status_text: String) -> void:
 	status_label.text = status_text
 
-
-
-func add_combat_log_entry(entry: String) -> void:
-	var clean_entry := entry.strip_edges()
-	if clean_entry.is_empty():
-		return
-	log_entry_added.emit(clean_entry)
 
