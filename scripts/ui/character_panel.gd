@@ -15,6 +15,7 @@ var active_tab: String = "character"
 var selected_skill_tree: String = ""
 var skill_feedback_message: String = ""
 var magic_feedback_message: String = ""
+var _last_displayed_mana: int = -1
 var _body: VBoxContainer
 var _heading: Label
 var _panel: PanelContainer
@@ -81,6 +82,7 @@ func refresh(reset_scroll: bool = false) -> void:
 		return
 
 	_heading.text = state.display_name
+	_last_displayed_mana = state.current_mana
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	_body.add_child(tabs)
@@ -566,8 +568,10 @@ func _on_action_committed(_event: SimulationEvent) -> void:
 
 
 func _on_world_tick(_tick_index: int, _world_seconds: float) -> void:
-	# Rebuilding controls every simulation tick destroys active tab buttons and resets scrolling.
-	pass
+	# Only rebuild when mana actually changes; rebuilding every tick disrupts input and scrolling.
+	var state := simulation.get_character(character_id) if simulation != null else null
+	if state != null and state.current_mana != _last_displayed_mana:
+		refresh()
 
 
 func _restore_scroll_position(value: int) -> void:
