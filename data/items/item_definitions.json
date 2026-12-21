@@ -158,7 +158,7 @@
 					}
 				}
 			},
-			"description": "A fitted leather cuirass with leather and hide protection. The lightest of the three common armour grades."
+			"description": "A fitted leather cuirass with layered shoulder, arm, leg and hip protection. The lightest of the three common armour grades."
 		},
 		"medium_armor": {
 			"id": "medium_armor",
