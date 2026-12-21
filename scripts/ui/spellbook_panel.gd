@@ -219,14 +219,18 @@ func _build_prepared_section(state: CharacterState) -> void:
 		return
 	var validation := SPELL_RULES.validate_prepared_spell(state, prepared)
 	var variant: Dictionary = validation.get("variant", {})
+	var resources_affordable := false
 	if not bool(validation.get("ok", false)):
 		_add_label("This spell cannot currently be cast: " + _reason_text(String(validation.get("reason", "invalid_prepared_spell"))))
 	else:
 		_add_label(_variant_summary(state, variant))
 		var mana_cost := int(variant.get("mana_cost", 0)) + SPELL_RULES.armour_mana_penalty(state, String(variant.get("school", "")))
 		var affordability := SPELL_RULES.cast_affordability(state, mana_cost)
+		resources_affordable = bool(affordability.get("ok", false)) and state.can_spend_time_points(float(variant.get("time_point_cost", 0)))
 		if not bool(affordability.get("ok", false)):
 			_add_label("Cannot cast: " + _reason_text(String(affordability.get("reason", "insufficient_mana"))))
+		elif not state.can_spend_time_points(float(variant.get("time_point_cost", 0))):
+			_add_label("Cannot cast: not enough Time Points.")
 		_build_target_selector(state, prepared, variant)
 
 	var actions := HBoxContainer.new()
@@ -235,7 +239,7 @@ func _build_prepared_section(state: CharacterState) -> void:
 	_cast_button.name = "CastSpellButton"
 	_cast_button.text = "Cast selected spell"
 	_cast_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_cast_button.disabled = not bool(validation.get("ok", false)) or not _can_manage_spells(state) or not _can_cast_now(state) or _target_selector == null or _target_selector.item_count == 0
+	_cast_button.disabled = not bool(validation.get("ok", false)) or not resources_affordable or not _can_manage_spells(state) or not _can_cast_now(state) or _target_selector == null or _target_selector.item_count == 0
 	_cast_button.pressed.connect(_cast_selected_spell)
 	actions.add_child(_cast_button)
 	_unprepare_button = Button.new()
