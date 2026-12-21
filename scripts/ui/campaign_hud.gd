@@ -40,6 +40,7 @@ const MERCHANT_PANEL_SCRIPT = preload("res://scripts/ui/campaign_merchant_panel.
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 const DEV_TAILOR_SCRIPT = preload("res://scripts/ui/dev_tailor_panel.gd")
+const CAMPAIGN_EVENT_LOG_SCRIPT = preload("res://scripts/ui/campaign_event_log_panel.gd")
 
 var location_label: Label
 var world_clock_label: Label
@@ -76,6 +77,7 @@ var combat_hud: CampaignCombatHud
 var dialogue_panel: CampaignDialoguePanel
 var nearby_interaction_panel: NearbyInteractionPanel
 var merchant_panel: CampaignMerchantPanel
+var event_log: CampaignEventLogPanel
 
 var _configured: bool = false
 var _simulation: WorldSimulation
@@ -94,6 +96,8 @@ func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_c
 		return {"ok": false, "reason": "campaign_hud_requires_simulation_and_camera"}
 	_simulation = simulation
 	_world_clock = simulation.clock
+	if not simulation.action_committed.is_connected(_on_simulation_action_committed_for_log):
+		simulation.action_committed.connect(_on_simulation_action_committed_for_log)
 	_create_interface(simulation, camera_rig, active_character_id)
 	_configured = true
 	return {"ok": true}
@@ -251,6 +255,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	combat_hud.attack_requested.connect(func(): combat_attack_requested.emit())
 	combat_hud.end_turn_requested.connect(func(): combat_end_turn_requested.emit())
 	combat_hud.wait_requested.connect(func(): combat_wait_requested.emit())
+	combat_hud.log_entry_added.connect(_on_combat_log_entry_added)
 
 	var facing_panel := HBoxContainer.new()
 	facing_panel.position = Vector2(22.0, 194.0)
@@ -360,6 +365,10 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dialogue_panel.choice_selected.connect(func(choice: Dictionary): narrative_cutscene_choice_selected.emit(choice))
 	layer.add_child(dialogue_panel)
 	dialogue_panel.configure_dev_relationship_inspector(simulation)
+
+	event_log = CAMPAIGN_EVENT_LOG_SCRIPT.new() as CampaignEventLogPanel
+	event_log.name = "CampaignEventLog"
+	layer.add_child(event_log)
 
 	nearby_interaction_panel = NearbyInteractionPanel.new()
 	nearby_interaction_panel.name = "NearbyInteractions"
@@ -667,3 +676,40 @@ func _disable_button_focus_navigation(node: Node) -> void:
 		if child is Button:
 			(child as Button).focus_mode = Control.FOCUS_NONE
 		_disable_button_focus_navigation(child)
+
+
+func add_dialogue_log_line(speaker: String, dialogue: String) -> void:
+	if event_log != null:
+		event_log.add_dialogue_line(speaker, dialogue)
+
+
+func _on_combat_log_entry_added(entry: String) -> void:
+	if event_log != null:
+		event_log.add_effect_text(entry)
+
+
+func _on_simulation_action_committed_for_log(event: SimulationEvent) -> void:
+	if event_log == null or event == null:
+		return
+	var actor_name := event.actor_id
+	var target_name := event.target_id
+	if _simulation != null:
+		var actor := _simulation.get_character(event.actor_id)
+		var target := _simulation.get_character(event.target_id) if not event.target_id.is_empty() else null
+		if actor != null:
+			actor_name = actor.display_name
+		if target != null:
+			target_name = target.display_name
+	var label := event.event_type.replace("_", " ").capitalize()
+	var line := label
+	if not actor_name.is_empty():
+		line = "%s: %s" % [actor_name, label]
+	if not target_name.is_empty():
+		line += " — %s" % target_name
+	var details: Array[String] = []
+	for key in ["damage", "healing", "amount", "time_point_cost", "reason", "result"]:
+		if event.payload.has(key):
+			details.append("%s: %s" % [key.replace("_", " "), str(event.payload[key])])
+	if not details.is_empty():
+		line += " (%s)" % ", ".join(details)
+	event_log.add_effect_text(line)
