@@ -4,6 +4,8 @@ extends RefCounted
 ## Keys are stable location/object IDs; presentation nodes never own contents or damage.
 
 const SCHEMA_VERSION := 1
+const ENVIRONMENTAL_FLAGS := ["burning", "frozen", "illuminated"]
+const ENVIRONMENTAL_VALUES := ["heat", "wetness"]
 
 var objects: Dictionary = {}
 
@@ -18,6 +20,10 @@ func register_object(location_id: String, object_id: String, object_type: String
 	if location_objects.has(object_key):
 		var existing: Dictionary = location_objects[object_key]
 		return String(existing.get("object_type", "")) == kind
+	var material_tags: Variant = initial_state.get("material_tags", [])
+	var capabilities: Variant = initial_state.get("interaction_capabilities", [])
+	if not _valid_string_list(material_tags) or not _valid_string_list(capabilities):
+		return false
 	var max_health := maxi(0, int(initial_state.get("max_health", 0)))
 	var state := {
 		"object_type": kind,
@@ -25,10 +31,28 @@ func register_object(location_id: String, object_id: String, object_type: String
 		"destroyed": false,
 		"health": max_health,
 		"max_health": max_health,
-		"container_items": []
+		"container_items": [],
+		"material_id": String(initial_state.get("material_id", "unknown")),
+		"material_tags": material_tags.duplicate(true),
+		"interaction_capabilities": capabilities.duplicate(true),
+		"environmental_state": {
+			"heat": 0,
+			"wetness": 0,
+			"burning": false,
+			"frozen": false,
+			"illuminated": false
+		}
 	}
 	for field in initial_state:
+		if field in ["material_tags", "interaction_capabilities", "environmental_state"]:
+			continue
 		state[String(field)] = initial_state[field].duplicate(true) if initial_state[field] is Array or initial_state[field] is Dictionary else initial_state[field]
+	if initial_state.has("environmental_state"):
+		if not _valid_environmental_state(initial_state["environmental_state"]):
+			return false
+		state["environmental_state"].merge(initial_state["environmental_state"], true)
+	if not _valid_string_list(state["material_tags"]) or not _valid_string_list(state["interaction_capabilities"]):
+		return false
 	if not _valid_container_items(state.get("container_items", [])):
 		return false
 	if int(state.get("max_health", 0)) < 0 or int(state.get("health", 0)) < 0 or int(state.get("health", 0)) > int(state.get("max_health", 0)):
@@ -44,6 +68,19 @@ func get_object(location_id: String, object_id: String) -> Dictionary:
 		return {}
 	var state: Variant = location_objects.get(object_id, {})
 	return state.duplicate(true) if state is Dictionary else {}
+
+
+func update_environmental_state(location_id: String, object_id: String, patch: Dictionary) -> bool:
+	if not _valid_environmental_state_patch(patch):
+		return false
+	var state := _mutable_object(location_id, object_id)
+	if state.is_empty():
+		return false
+	var environmental: Dictionary = state.get("environmental_state", {})
+	for key in patch:
+		environmental[String(key)] = patch[key]
+	state["environmental_state"] = environmental
+	return true
 
 
 func set_container_opened(location_id: String, object_id: String, opened: bool) -> bool:
@@ -124,6 +161,10 @@ func from_dict(data: Dictionary) -> bool:
 				return false
 			if not _valid_container_items(state.get("container_items", [])):
 				return false
+			if not _valid_string_list(state.get("material_tags", [])) or not _valid_string_list(state.get("interaction_capabilities", [])):
+				return false
+			if not _valid_environmental_state(state.get("environmental_state", {})):
+				return false
 			validated_location[object_id] = state.duplicate(true)
 		validated[location_id] = validated_location
 	objects = validated
@@ -135,6 +176,35 @@ func _mutable_object(location_id: String, object_id: String) -> Dictionary:
 	if not location_objects is Dictionary or not location_objects.has(object_id):
 		return {}
 	return location_objects[object_id]
+
+
+static func _valid_string_list(value: Variant) -> bool:
+	if not value is Array:
+		return false
+	var seen: Dictionary = {}
+	for item in value:
+		var entry := String(item).strip_edges()
+		if entry.is_empty() or seen.has(entry):
+			return false
+		seen[entry] = true
+	return true
+
+
+static func _valid_environmental_state(value: Variant) -> bool:
+	if not value is Dictionary:
+		return false
+	for key in value:
+		if key not in ENVIRONMENTAL_FLAGS and key not in ENVIRONMENTAL_VALUES:
+			return false
+		if key in ENVIRONMENTAL_FLAGS and not value[key] is bool:
+			return false
+		if key in ENVIRONMENTAL_VALUES and (not value[key] is int or int(value[key]) < 0 or int(value[key]) > 100):
+			return false
+	return true
+
+
+static func _valid_environmental_state_patch(value: Dictionary) -> bool:
+	return not value.is_empty() and _valid_environmental_state(value)
 
 
 static func _valid_container_items(items: Variant) -> bool:
