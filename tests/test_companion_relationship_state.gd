@@ -164,3 +164,6 @@ func _test_legacy_reyna_relationship_save_migration() -> void:
 	_check(relationships.states.has("companion_reyna_fletcher"), "Legacy Reyna relationship saves must migrate to the canonical companion ID")
 	_check(not relationships.states.has("reyna_fletcher"), "Legacy Reyna relationship keys must not remain as a second relationship identity")
 	_check(float(relationships.snapshot("companion_reyna_fletcher").get("friendship", 0.0)) == 73.0, "Reyna relationship progress must survive the ID migration")
+	var merged_relationships := CompanionRelationshipState.new()
+	merged_relationships.load_dict({"companions": {"reyna_fletcher": {"friendship": 11.0}, "companion_reyna_fletcher": {"friendship": 88.0}}})
+	_check(float(merged_relationships.snapshot("companion_reyna_fletcher").get("friendship", 0.0)) == 88.0, "Canonical relationship save data must win when both Reyna keys exist")
