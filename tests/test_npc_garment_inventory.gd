@@ -262,7 +262,7 @@ func _run() -> void:
 	_check(String(wren_pants_appearance.get("material_id", "")) == String(wren_shirt_appearance.get("material_id", "")), "Wren trousers should share the authored shirt material")
 	_check(String(wren_pants_appearance.get("colour", "")) == String(wren_shirt_appearance.get("colour", "")), "Wren trousers should share the authored shirt colour")
 	_check(is_equal_approx(float(wren_shirt_appearance.get("opacity", -1.0)), 0.9), "Wren's fatigue shirt should retain its authored ten-percent transparency")
-	_check(is_equal_approx(float(wren_pants_appearance.get("opacity", -1.0)), 1.0), "Wren's trousers should remain opaque rather than inheriting shirt transparency")
+	_check(is_equal_approx(float(wren_pants_appearance.get("opacity", -1.0)), 0.9), "Wren's trousers should retain their authored ten-percent transparency")
 	var wren_pants_fit: Dictionary = wren_pants_appearance.get("fit_sliders", {})
 	for slider_name in ["seat_fit", "thigh_fit", "calf_fit", "hem_fit"]:
 		_check(is_equal_approx(float(wren_pants_fit.get(slider_name, -1.0)), 1.0), "Wren trousers should be tightly fitted at %s" % slider_name)
