@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
+
 var _failures: int = 0
 
 
@@ -12,12 +14,31 @@ func _initialize() -> void:
 	_test_learned_modifiers_are_validated_at_cast_time()
 	_test_combat_ai_casts_firebolt()
 	_test_combat_ai_heals_ally()
+	_test_mana_skills_regenerate_and_persist()
 	if _failures > 0:
 		push_error("%d spell casting assertion(s) failed." % _failures)
 		quit(1)
 		return
 	print("Spell casting and AI tests passed.")
 	quit(0)
+
+
+func _test_mana_skills_regenerate_and_persist() -> void:
+	var caster := _new_character("mana_progression", "player", Vector2i.ZERO)
+	caster.attributes["arcane"] = 2
+	var capacity_purchase := SKILL_PROGRESSION.purchase(caster, "arcane_mana")
+	_check(bool(capacity_purchase.get("ok", false)), "Arcane Mana should be purchasable with an Arcane point")
+	_check(caster.max_mana == 10 and caster.current_mana == 10, "Arcane Mana should add ten maximum and current mana per rank")
+	var regen_purchase := SKILL_PROGRESSION.purchase(caster, "arcane_regen")
+	_check(bool(regen_purchase.get("ok", false)), "Arcane Regeneration should be purchasable with an Arcane point")
+	caster.current_mana = 0
+	_check(caster.regenerate_mana(5.0) == 0, "Half a mana point should be retained as a fractional regeneration remainder")
+	_check(caster.regenerate_mana(5.0) == 1, "Arcane Regeneration should restore one mana per ten gained Time Points")
+	_check(caster.current_mana == 1, "Mana regeneration should update current mana")
+	var restored := CharacterState.from_dict(caster.to_dict())
+	_check(restored.max_mana == 10 and restored.current_mana == 1, "Mana capacity and current mana should survive character save/load")
+	_check(restored.regenerate_mana(10.0) == 1, "Fractional mana regeneration should survive save/load")
+	_check(restored.current_mana == 2, "Restored character should continue regenerating mana without reapplying capacity")
 
 
 func _check(condition: bool, message: String) -> void:
