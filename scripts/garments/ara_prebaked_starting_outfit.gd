@@ -21,8 +21,8 @@ static func attach(
 ) -> Dictionary:
 	if model_root == null or not is_instance_valid(model_root):
 		return _failure("Character model is unavailable.")
-	if character_id.is_empty() or character_id == "player":
-		return _failure("Player and unidentified actors do not use NPC starting-outfit prebakes.")
+	if character_id.is_empty():
+		return _failure("Unidentified actors do not use starting-outfit prebakes.")
 	if body_asset_path.is_empty() or not FileAccess.file_exists(body_asset_path):
 		return _failure("Character source body asset is missing.")
 	if body_shape_signature.is_empty() or geometry_signatures.is_empty():
