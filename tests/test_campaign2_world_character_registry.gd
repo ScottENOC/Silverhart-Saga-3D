@@ -70,6 +70,13 @@ func _run() -> void:
 		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
 		_check(reyna.gender_presentation == "Feminine", "String-authored female gender must normalize to the female character-state code")
 
+	var legacy_save_simulation: WorldSimulation = WORLD_SIMULATION.new()
+	var legacy_saved_reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(200, 200))
+	_check(legacy_save_simulation.restore_character_states([legacy_saved_reyna]), "Legacy Reyna character saves must restore successfully")
+	_check(legacy_saved_reyna.id == "companion_reyna_fletcher" and legacy_save_simulation.characters.has("companion_reyna_fletcher") and not legacy_save_simulation.characters.has("reyna_fletcher"), "Character save restoration must canonicalize Reyna without duplicating her")
+	legacy_save_simulation.restore_party_members(["reyna_fletcher"])
+	_check(legacy_save_simulation.is_party_member("companion_reyna_fletcher") and legacy_save_simulation.get_party_member_ids() == ["companion_reyna_fletcher"], "Legacy saved party membership must migrate to the canonical Reyna ID")
+
 	var mirabel: CharacterState = simulation.get_character("mirabel_quill")
 	var mirabel_placement: Dictionary = registry.get_placement("mirabel_quill")
 	_check(mirabel != null, "Mirabel must exist in the world simulation at her authored recruitment location")

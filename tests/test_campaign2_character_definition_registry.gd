@@ -94,13 +94,12 @@ func _initialize() -> void:
 		push_error("Mirabel identity, dialogue and long hairstyle must be preserved at the Reddale ruin.")
 		quit(1)
 		return
-	var reyna_appearance: Dictionary = reyna.get("appearance", {})
 	if registry.character_ids().count("companion_reyna_fletcher") != 1 or registry.character_ids().has("reyna_fletcher") or registry.get_character("reyna_fletcher") != reyna:
 		push_error("Reyna must have one canonical registry identity while the legacy lookup resolves to it.")
 		quit(1)
 		return
 	if String(reyna.get("id", "")) != "companion_reyna_fletcher" or String(reyna.get("dialogue_id", "")) != "reyna_fletcher":
-		push_error("Reyna identity, dialogue and braid hairstyle must be preserved at Old Mac’s Farmstead.")
+		push_error("Reyna must keep her canonical companion identity and established dialogue route at Old Mac’s Farmstead.")
 		quit(1)
 		return
 	var brokk := registry.get_character("ambassador_brokk_stonehammer")

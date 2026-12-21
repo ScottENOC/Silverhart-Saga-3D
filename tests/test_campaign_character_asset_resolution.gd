@@ -31,6 +31,18 @@ func _initialize() -> void:
 		if resolved != expected_path or not ResourceLoader.exists(resolved):
 			_fail("Approved companion asset was not selected for %s (got %s)" % [character_id, resolved])
 			return
+	var npc_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/hollowmere_npcs.json"))
+	var reyna_profile: Dictionary = {}
+	for profile_value in npc_manifest.get("characters", []):
+		var profile: Dictionary = profile_value
+		if String(profile.get("game_id", "")) == "companion_reyna_fletcher":
+			reyna_profile = profile
+			break
+	var reyna_params: Dictionary = reyna_profile.get("params", {})
+	var reyna_modifiers: Dictionary = reyna_params.get("modifiers", {})
+	if String(reyna_profile.get("id", "")) != "companion_reyna_fletcher" or not is_equal_approx(float(reyna_params.get("muscle", 0.0)), 0.9) or not is_equal_approx(float(reyna_modifiers.get("stomach/stomach-tone", 0.0)), 0.72):
+		_fail("Reyna's canonical profile must retain the accepted AB-sculpt parameters")
+		return
 	var reyna_body_path := "res://art/characters/companions/reyna.glb"
 	var hash_context := HashingContext.new()
 	if hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(FileAccess.get_file_as_bytes(reyna_body_path)) != OK:
