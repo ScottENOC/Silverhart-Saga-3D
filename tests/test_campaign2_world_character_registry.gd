@@ -62,8 +62,10 @@ func _run() -> void:
 		_check(old_mac.axial == Vector2i(1, 194), "Old Mac must use the canonical Old Mac Farmstead placement")
 		_check(old_mac.gender_presentation == "Masculine", "String-authored male gender must normalize to the male character-state code")
 
-	var reyna: CharacterState = simulation.get_character("reyna_fletcher")
+	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
 	_check(reyna != null, "Reyna must exist in the world simulation before her farmstead chunk loads")
+	_check(not simulation.characters.has("reyna_fletcher"), "The legacy Reyna ID must not be registered as a second character")
+	_check(simulation.get_character("reyna_fletcher") == reyna, "Legacy save lookups must resolve to the canonical Reyna state")
 	if reyna != null:
 		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
 		_check(reyna.gender_presentation == "Feminine", "String-authored female gender must normalize to the female character-state code")

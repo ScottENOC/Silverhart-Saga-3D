@@ -7,14 +7,16 @@ func _initialize() -> void:
 		"companion_wren_talbot": "res://art/characters/companions/wren.glb",
 		"companion_ser_aldric_thorne": "res://art/characters/companions/aldric.glb",
 		"companion_dagna_stoneward": "res://art/characters/companions/dagna.glb",
-		"reyna_fletcher": "res://art/characters/companions/reyna.glb",
 		"companion_reyna_fletcher": "res://art/characters/companions/reyna.glb",
 		"mirabel_quill": "res://art/characters/companions/mirabel.glb",
 		"companion_mirabel_quill": "res://art/characters/companions/mirabel.glb"
 	}
+	if not FACTORY._companion_asset_definition("reyna_fletcher").is_empty():
+		_fail("Legacy Reyna character ID must not select a second companion model identity")
+		return
 	for character_id in expected_companions:
 		var expected_path := String(expected_companions[character_id])
-		if character_id in ["reyna_fletcher", "companion_reyna_fletcher", "mirabel_quill", "companion_mirabel_quill"]:
+		if character_id in ["companion_reyna_fletcher", "mirabel_quill", "companion_mirabel_quill"]:
 			var definition := FACTORY._companion_asset_definition(character_id)
 			if String(definition.get("path", "")) != expected_path:
 				_fail("Accepted companion mapping is wrong for %s" % character_id)
@@ -29,6 +31,21 @@ func _initialize() -> void:
 		if resolved != expected_path or not ResourceLoader.exists(resolved):
 			_fail("Approved companion asset was not selected for %s (got %s)" % [character_id, resolved])
 			return
+	var reyna_body_path := "res://art/characters/companions/reyna.glb"
+	var hash_context := HashingContext.new()
+	if hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(FileAccess.get_file_as_bytes(reyna_body_path)) != OK:
+		_fail("Could not hash the authoritative Reyna companion body")
+		return
+	var actual_body_hash := hash_context.finish().hex_encode()
+	var prebake_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/characters/ara_runtime/garments/prebaked/companion_reyna_fletcher/manifest.json"))
+	var fit_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/characters/ara_runtime/garments/characters/companion_reyna_fletcher/fit-manifest.json"))
+	if actual_body_hash != String(prebake_manifest.get("body_sha256", "")) or actual_body_hash != String(fit_manifest.get("garments", {}).get("briefs", {}).get("body_sha256", "")) or actual_body_hash != String(fit_manifest.get("garments", {}).get("bikini_top", {}).get("body_sha256", "")):
+		_fail("Reyna's existing prebake is not built against the exact authoritative body hash")
+		return
+	var outfit_scene := FileAccess.get_file_as_string("res://art/characters/ara_runtime/garments/prebaked/companion_reyna_fletcher/starting_outfit.tscn")
+	if not outfit_scene.contains("Baked_briefs_00") or not outfit_scene.contains("Baked_bikini_top_00"):
+		_fail("Reyna's existing approved underwear prebake geometry must remain installed")
+		return
 	var authored_npcs := {
 		"garrick_holt": "res://art/characters/hollowmere/garrick_holt.glb",
 		"mira_ashbrook": "res://art/characters/hollowmere/mira_ashbrook.glb"

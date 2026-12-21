@@ -31,7 +31,8 @@
       "build": 82,
       "accepted_source_commit": "89f67d1aab3b33bed7c146b742a3a583ac92340f",
       "size_bytes": 28093548,
-      "sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07"
+      "sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
+      "character_id": "companion_reyna_fletcher"
     },
     "mirabel.glb": {
       "character": "Mirabel Quill",

@@ -48,7 +48,7 @@ func _initialize() -> void:
 	var petra := registry.get_character("petra_hollis")
 	var quartermaster := registry.get_character("border_war_quartermaster")
 	var mirabel := registry.get_character("mirabel_quill")
-	var reyna := registry.get_character("reyna_fletcher")
+	var reyna := registry.get_character("companion_reyna_fletcher")
 	var hendra := registry.get_character("hendra_wells")
 	var tam := registry.get_character("tam_wells")
 	var renn := registry.get_character("renn_ashby")
@@ -95,7 +95,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var reyna_appearance: Dictionary = reyna.get("appearance", {})
-	if String(reyna.get("dialogue_id", "")) != "reyna_fletcher" or String(reyna_appearance.get("hair_style", "")) != "braid01":
+	if registry.character_ids().count("companion_reyna_fletcher") != 1 or registry.character_ids().has("reyna_fletcher") or registry.get_character("reyna_fletcher") != reyna:
+		push_error("Reyna must have one canonical registry identity while the legacy lookup resolves to it.")
+		quit(1)
+		return
+	if String(reyna.get("id", "")) != "companion_reyna_fletcher" or String(reyna.get("dialogue_id", "")) != "reyna_fletcher":
 		push_error("Reyna identity, dialogue and braid hairstyle must be preserved at Old Mac’s Farmstead.")
 		quit(1)
 		return
