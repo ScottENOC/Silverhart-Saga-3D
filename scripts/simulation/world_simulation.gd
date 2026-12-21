@@ -2418,6 +2418,8 @@ func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
             var previous_tp := state.time_points
             state.regenerate_time_points(camp_simulation.time_point_regeneration_multiplier(state.id))
             var gained_tp := maxf(0.0, state.time_points - previous_tp)
+            if gained_tp > 0.0:
+                state.regenerate_mana(gained_tp)
             # The source engine advances poison and withering only while the
             # entity is below the 150 TP cap, using gained TP as the duration.
             if gained_tp > 0.0 and previous_tp < 150.0:
