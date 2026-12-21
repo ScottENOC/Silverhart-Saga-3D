@@ -9,10 +9,10 @@ var failures := 0
 
 func _initialize() -> void:
 	await process_frame
-	_test_tabs_dialogue_and_chronology()
+	await _test_tabs_dialogue_and_chronology()
 	_test_simulation_event_formatting()
 	await _test_shared_conversation_line_signal()
-	_test_bounded_history()
+	await _test_bounded_history()
 	if failures > 0:
 		push_error("%d campaign event log test(s) failed." % failures)
 		quit(1)
