@@ -7,19 +7,9 @@ const ARMOUR_APPEARANCE = preload("res://scripts/simulation/armour_appearance_se
 
 
 static func load_starting_loadouts() -> Dictionary:
-	var file := FileAccess.open("res://data/characters/hollowmere_loadouts.json", FileAccess.READ)
-	if file == null:
-		push_error("Hollowmere starting loadouts are missing.")
-		return {}
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if not parsed is Dictionary:
-		push_error("Hollowmere starting loadouts are not valid JSON.")
-		return {}
-	var characters: Variant = parsed.get("characters", {})
-	if characters is Dictionary:
-		return characters
+	# Compatibility shim for older scene callers. Starting equipment now lives
+	# on each canonical character definition as starting_equipment.
 	return {}
-
 
 static func create_player_state(profile: Dictionary, character_id: String, spawn_hex: Vector2i) -> CharacterState:
 	var state := CHARACTER_CREATION_RULES.create_player_state(profile, character_id, spawn_hex)
@@ -62,7 +52,8 @@ static func create_npc_state(
 	var is_numeric_female := gender_value is int or gender_value is float
 	var is_feminine := (is_numeric_female and int(gender_value) == 0) or gender_text in ["0", "female", "feminine", "woman", "she/her"] or body_variant == "female" or presentation in ["female", "feminine"]
 	state.gender_presentation = "Feminine" if is_feminine else "Masculine"
-	_apply_starting_loadout(state, starting_loadouts)
+	var starting_equipment: Variant = npc_profile.get("starting_equipment", npc_profile.get("equipment", starting_loadouts.get(state.id, [])))
+	_apply_starting_loadout(state, starting_equipment)
 	_apply_npc_clothing_loadout(state, npc_profile)
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"] and not state.tags.has("clothing_intentionally_none"):
 		ensure_wren_tight_pants_loadout(state)
@@ -102,10 +93,9 @@ static func create_npc_state(
 	return state
 
 
-static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Dictionary) -> void:
-	var item_ids: Variant = starting_loadouts.get(state.id, [])
+static func _apply_starting_loadout(state: CharacterState, item_ids: Variant) -> void:
 	if not item_ids is Array:
-		push_error("Starting loadout for %s is not an array." % state.id)
+		push_error("Starting equipment for %s is not an array." % state.id)
 		return
 	for index in range(item_ids.size()):
 		var item_id := String(item_ids[index])
@@ -134,7 +124,6 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 				push_warning("Starting off-hand item '%s' remains in %s's inventory while the two-handed weapon is equipped." % [item_id, state.id])
 			else:
 				push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
-
 
 static func ensure_wren_tight_pants_loadout(state: CharacterState) -> bool:
 	if state == null or state.id.to_lower() not in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
