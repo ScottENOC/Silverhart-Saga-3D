@@ -140,6 +140,22 @@ func _test_prepared_spell_round_trip() -> void:
     _check(is_equal_approx(restored_character.to_hit_spell, 12.5), "Spell accuracy should survive character save data")
 
 
+func _test_summon_variation_unlocks() -> void:
+	var caster = CHARACTER_STATE.new("summoner", "Summoner")
+	caster.skills = {"learn_summon_animal": 1}
+	var base_limits: Dictionary = SPELL_RULES.modifier_limits(caster, "summon_animal")
+	_check(base_limits.get("summon_choices", []) == ["wolf"], "Wolf should be the default summon before variation skills are learned")
+	for variation in ["boar", "tiger", "eagle", "unicorn"]:
+		caster.skills["learn_%s_summon" % variation] = 1
+	var unlocked_limits: Dictionary = SPELL_RULES.modifier_limits(caster, "summon_animal")
+	for variation in ["boar", "tiger", "eagle", "unicorn"]:
+		_check(unlocked_limits.get("summon_choices", []).has(variation), "Learning %s should unlock that Summon Animal variation" % variation)
+	var unicorn_only = CHARACTER_STATE.new("unicorn_summoner", "Unicorn Summoner")
+	unicorn_only.skills = {"learn_summon_animal": 1, "learn_unicorn_summon": 1}
+	var unicorn_limits: Dictionary = SPELL_RULES.modifier_limits(unicorn_only, "summon_animal")
+	_check(unicorn_limits.get("summon_choices", []).has("unicorn"), "Unicorn variation should not require the separate Animal Companion skill")
+
+
 func _check(condition: bool, message: String) -> void:
     if condition:
         return
