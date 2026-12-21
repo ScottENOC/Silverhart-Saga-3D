@@ -178,14 +178,20 @@
             "material_id": "solid",
             "colour_id": "black",
             "colour": "#29292d",
-            "opacity": 1,
+            "opacity": 0.9,
             "regions": {
               "body": {
                 "material_id": "solid",
                 "colour_id": "black",
                 "colour": "#29292d",
-                "opacity": 1
+                "opacity": 0.9
               }
+            },
+            "top_params": {
+              "sleeve_length": 1,
+              "sleeve_ease": 0.05,
+              "looseness": 0,
+              "stretch": 1
             }
           }
         },
