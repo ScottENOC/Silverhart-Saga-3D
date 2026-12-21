@@ -387,7 +387,6 @@ func _configure_location_simulation() -> void:
 		return
 	simulation.building_registry.door_state_changed.connect(_on_building_door_state_changed)
 	simulation.character_moved.connect(_on_character_moved)
-	simulation.combat_action_resolved.connect(_on_combat_action_resolved)
 	simulation.reaction_requested.connect(_on_reaction_requested)
 	simulation.reaction_resolved.connect(_on_reaction_resolved)
 	simulation.movement_reaction_resolved.connect(_on_movement_reaction_resolved)
@@ -3995,10 +3994,6 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 	if simulation != null and character_id == simulation.player_character_id:
 		_check_denning_troll_proximity(to_hex)
 		call_deferred("_check_denning_troll_proximity_after_stream", to_hex)
-	if simulation != null and simulation.is_in_combat and combat_hud != null:
-		var moved_state := simulation.get_character(character_id)
-		if moved_state != null:
-			combat_hud.add_combat_log_entry("%s moves." % moved_state.display_name)
 
 
 func _check_denning_troll_proximity_after_stream(requested_player_hex: Vector2i) -> void:
@@ -4066,45 +4061,6 @@ func configure_combat_controller(controller: CombatEncounterController) -> void:
 ## Read-only bridge for the world-owned combat animation service.
 func get_combat_animation_actor_registry() -> Dictionary:
 	return actor_by_id
-
-
-func _on_combat_action_resolved(result: Dictionary) -> void:
-	if combat_hud == null or result.is_empty():
-		return
-	var action_type := String(result.get("action_type", result.get("type", "")))
-	var actor_id := String(result.get("actor_id", ""))
-	var target_id := String(result.get("target_id", ""))
-	var actor := simulation.get_character(actor_id) if simulation != null else null
-	var target := simulation.get_character(target_id) if simulation != null and not target_id.is_empty() else null
-	var actor_name := actor.display_name if actor != null else actor_id
-	var target_name := target.display_name if target != null else target_id
-	var payload: Dictionary = result
-	var summary := ""
-	if action_type == "attack":
-		var damage := int(payload.get("damage", 0))
-		if bool(payload.get("parried", false)):
-			summary = "%s's attack was parried by %s." % [actor_name, target_name]
-		elif bool(payload.get("hit", false)):
-			summary = "%s hits %s for %d damage." % [actor_name, target_name, damage]
-		else:
-			summary = "%s misses %s." % [actor_name, target_name]
-	elif action_type == "cast_spell":
-		var spell_id := String(payload.get("spell_id", payload.get("effect", "spell")))
-		var damage := int(payload.get("damage", 0))
-		if bool(payload.get("hit", false)):
-			summary = "%s casts %s on %s (%d damage)." % [actor_name, spell_id.capitalize(), target_name, damage]
-		else:
-			summary = "%s casts %s." % [actor_name, spell_id.capitalize()]
-	elif action_type == "move":
-		summary = "%s moves." % actor_name
-	if not summary.is_empty():
-		var actual_rolls: Array[String] = []
-		for key in ["attack_roll", "defense_roll", "parry_roll", "roll", "total", "critical"]:
-			if payload.has(key):
-				actual_rolls.append("%s: %s" % [key.replace("_", " "), str(payload[key])])
-		if not actual_rolls.is_empty():
-			summary += " (%s)" % ", ".join(actual_rolls)
-		combat_hud.add_combat_log_entry(summary)
 
 
 func _refresh_combat_target_highlights() -> void:
