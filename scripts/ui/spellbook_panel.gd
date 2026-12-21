@@ -85,6 +85,7 @@ func refresh() -> void:
 	heading.add_theme_font_size_override("font_size", 17)
 	add_child(heading)
 	var capacity := SPELL_RULES.prepared_spell_capacity(state)
+	_add_label("Mana: %d / %d" % [state.current_mana, state.max_mana])
 	_add_label("Prepared slots: %d / %d" % [state.prepared_spells.size(), capacity])
 	_feedback_label = Label.new()
 	_feedback_label.name = "SpellbookFeedback"
@@ -222,6 +223,10 @@ func _build_prepared_section(state: CharacterState) -> void:
 		_add_label("This spell cannot currently be cast: " + _reason_text(String(validation.get("reason", "invalid_prepared_spell"))))
 	else:
 		_add_label(_variant_summary(state, variant))
+		var mana_cost := int(variant.get("mana_cost", 0)) + SPELL_RULES.armour_mana_penalty(state, String(variant.get("school", "")))
+		var affordability := SPELL_RULES.cast_affordability(state, mana_cost)
+		if not bool(affordability.get("ok", false)):
+			_add_label("Cannot cast: " + _reason_text(String(affordability.get("reason", "insufficient_mana"))))
 		_build_target_selector(state, prepared, variant)
 
 	var actions := HBoxContainer.new()
@@ -589,6 +594,10 @@ func _reason_text(reason: String) -> String:
 			return "that target cannot be calmed"
 		"insufficient_mana":
 			return "not enough mana"
+		"insufficient_blood_magic_health":
+			return "Blood Magic would reduce health below 1 HP"
+		"caster_unavailable":
+			return "the caster is unable to act"
 		"insufficient_time_points":
 			return "not enough Time Points"
 		"reaction_pending":
