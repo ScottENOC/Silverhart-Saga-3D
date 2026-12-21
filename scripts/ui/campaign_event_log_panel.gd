@@ -83,6 +83,33 @@ func add_effect_text(message: String) -> void:
 		return
 	_add_entry(TAB_EFFECTS, clean_message)
 
+static func format_simulation_event(event: SimulationEvent, actor_name: String = "", target_name: String = "") -> String:
+	if event == null:
+		return ""
+	var actor_label := actor_name.strip_edges() if not actor_name.strip_edges().is_empty() else event.actor_id
+	var target_label := target_name.strip_edges() if not target_name.strip_edges().is_empty() else event.target_id
+	var line := event.event_type.replace("_", " ").capitalize()
+	if not actor_label.is_empty():
+		line = "%s: %s" % [actor_label, line]
+	if not target_label.is_empty():
+		line += " — %s" % target_label
+	var details: Array[String] = []
+	for key in [
+		"hit", "critical", "damage", "healing", "amount",
+		"attack_roll", "defense_roll", "parry_roll", "roll", "total",
+		"mana_cost", "time_point_cost", "caster_mana_remaining",
+		"reason", "effect"
+	]:
+		if not event.payload.has(key):
+			continue
+		var value: Variant = event.payload[key]
+		if value is Dictionary or value is Array or String(value).is_empty():
+			continue
+		details.append("%s: %s" % [key.replace("_", " "), str(value)])
+	if not details.is_empty():
+		line += " (%s)" % ", ".join(details)
+	return line
+
 func get_entries(tab_id: String = TAB_ALL) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in _entries:
