@@ -243,6 +243,8 @@ func _build_prepared_section(state: CharacterState) -> void:
 		elif not state.can_spend_time_points(float(variant.get("time_point_cost", 0))):
 			_add_label("Cannot cast: not enough Time Points.")
 		_build_target_selector(state, prepared, variant)
+	if not _can_cast_now(state):
+		_add_label("Casting is unavailable right now. During combat, wait until this character has the active turn.")
 
 	var actions := HBoxContainer.new()
 	add_child(actions)
