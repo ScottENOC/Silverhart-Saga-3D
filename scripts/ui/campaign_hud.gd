@@ -277,11 +277,13 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dev_menu_button.name = "DevMenuButton"
 	dev_menu_button.text = "DEV"
 	dev_menu_button.tooltip_text = "Developer options"
+	dev_menu_button.anchor_left = 1.0
+	dev_menu_button.anchor_right = 1.0
 	dev_menu_button.anchor_top = 1.0
 	dev_menu_button.anchor_bottom = 1.0
-	dev_menu_button.offset_left = 22.0
+	dev_menu_button.offset_left = -82.0
 	dev_menu_button.offset_top = -58.0
-	dev_menu_button.offset_right = 82.0
+	dev_menu_button.offset_right = -22.0
 	dev_menu_button.offset_bottom = -18.0
 	dev_menu_button.visible = OS.is_debug_build()
 	dev_menu_button.pressed.connect(_toggle_dev_options)
