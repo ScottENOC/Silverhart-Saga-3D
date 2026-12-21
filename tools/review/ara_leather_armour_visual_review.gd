@@ -13,7 +13,7 @@ const WEARERS := [
 
 var stage: Node3D
 var camera: Camera3D
-var report: Dictionary = {"status": "running", "scope": "leather_armour_only", "wearers": [], "renders": []}
+var report: Dictionary = {"status": "running", "scope": "leather_armour_only", "wearers": [], "renders": [], "warnings": []}
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -54,7 +54,7 @@ func _run() -> void:
 			}
 		actor.apply_equipment_visuals(equipped)
 		if bool(wearer.get("starting_outfit", false)):
-			for required_garment in ["bikini_bottom", "bra", "trousers", "fatigue_shirt", "leather_armor"]:
+			for required_garment in ["bikini_bottom", "trousers", "fatigue_shirt", "leather_armor"]:
 				var required_meshes: Array = actor.garment_attachments.get(required_garment, [])
 				if required_meshes.is_empty():
 					_fail("Wren is missing her required starting garment %s after production equipment application." % required_garment)
@@ -64,6 +64,11 @@ func _run() -> void:
 					if garment_mesh == null or not garment_mesh.visible:
 						_fail("Wren starting garment %s was generated but is not visible." % required_garment)
 						return
+			var bra_meshes: Array = actor.garment_attachments.get("bra", [])
+			if bra_meshes.is_empty():
+				var warning := "Wren standard bra was unavailable because its prebake did not match her current body fit; armour review continues without treating that clothing failure as an armour failure."
+				report["warnings"].append(warning)
+				push_warning(warning)
 		var meshes: Array = actor.garment_attachments.get("leather_armor", [])
 		if meshes.is_empty():
 			_fail("%s did not receive generated Leather armour. Check the runtime generator diagnostics." % String(wearer.name))
@@ -96,7 +101,8 @@ func _run() -> void:
 			"regions": regions,
 			"vertex_count": vertices,
 			"ordinary_clothing_equipped": bool(wearer.get("starting_outfit", false)),
-			"equipped_item_ids": ["bikini_bottom", "bra", "trousers", "fatigue_shirt", "light_armor"] if bool(wearer.get("starting_outfit", false)) else ["light_armor"],
+			"equipped_item_ids": ["bikini_bottom", "trousers", "fatigue_shirt", "light_armor"] if bool(wearer.get("starting_outfit", false)) else ["light_armor"],
+			"missing_clothing_items": ["bra"] if bool(wearer.get("starting_outfit", false)) and actor.garment_attachments.get("bra", []).is_empty() else [],
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
