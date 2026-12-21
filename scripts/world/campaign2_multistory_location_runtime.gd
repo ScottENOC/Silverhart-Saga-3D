@@ -89,7 +89,11 @@ func _register_persistent_world_objects() -> void:
 					container_items.append(item)
 			var initial_state := {
 				"container_items": container_items,
-				"max_health": durability
+				"max_health": durability,
+				"position": object_data.get("position", {}),
+				"material_id": String(object_data.get("material_id", "unknown")),
+				"material_tags": object_data.get("material_tags", []),
+				"interaction_capabilities": object_data.get("interaction_capabilities", [])
 			}
 			if not simulation.world_objects.register_object(location_id, object_id, object_type, initial_state):
 				push_warning("Could not register persistent world object %s/%s." % [location_id, object_id])
