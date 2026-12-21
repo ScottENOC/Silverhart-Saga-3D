@@ -19,9 +19,8 @@ func _ready() -> void:
 	anchor_right = 0.0
 	anchor_top = 1.0
 	anchor_bottom = 1.0
-	position = Vector2(18.0, -224.0)
-	size = Vector2(520.0, 202.0)
-	custom_minimum_size = Vector2(360.0, 170.0)
+	_layout_for_viewport()
+	get_viewport().size_changed.connect(_layout_for_viewport)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.035, 0.03, 0.025, 0.91)
@@ -55,6 +54,15 @@ func _ready() -> void:
 	_content.add_theme_color_override("default_color", Color(0.95, 0.9, 0.8))
 	scroll.add_child(_content)
 	_refresh()
+
+func _layout_for_viewport() -> void:
+	var viewport_size := get_viewport_rect().size
+	var panel_width := maxf(1.0, viewport_size.x - 24.0)
+	var panel_height := minf(202.0, maxf(140.0, viewport_size.y * 0.32))
+	position = Vector2(12.0, -panel_height - 12.0)
+	size = Vector2(panel_width, panel_height)
+	custom_minimum_size = Vector2(minf(360.0, panel_width), minf(150.0, panel_height))
+
 
 func _add_tab(label: String, tab_id: String) -> void:
 	var button := Button.new()
