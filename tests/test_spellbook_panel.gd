@@ -61,6 +61,7 @@ func _run() -> void:
 	_check(caster.current_mana == 15, "the Magic tab uses the shared spell mana payment")
 	_check(caster.prepared_spells.size() == 1, "casting does not consume the prepared spell slot")
 	_check(panel.magic_feedback_message.contains("Cast submitted"), "the Magic tab reports the cast result")
+	spellbook = _find_named(panel, "SpellbookPanel")
 	_check(_has_label_text(spellbook, "Mana: 15 / 20"), "the Magic tab refreshes its mana display after casting")
 	caster.current_mana = 0
 	spellbook.refresh()
