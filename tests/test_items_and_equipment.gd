@@ -39,25 +39,37 @@ func _test_item_catalog_and_hollowmere_loadouts() -> void:
 	_check(String(shield.get("type", "")) == "shield", "Offhand shield must retain shield type for Shield Other")
 	_check(String(shield.get("equipment_slot", "")) == "offhand", "Shield should map to the offhand slot")
 
-	var loadout_file := FileAccess.open("res://data/characters/hollowmere_loadouts.json", FileAccess.READ)
-	_check(loadout_file != null, "Hollowmere loadout data should exist")
-	if loadout_file == null:
+	var profiles_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
+	_check(profiles_file != null, "Canonical Hollowmere character definitions should exist")
+	if profiles_file == null:
 		return
-	var parsed: Variant = JSON.parse_string(loadout_file.get_as_text())
-	_check(parsed is Dictionary, "Hollowmere loadout data should parse")
+	var parsed: Variant = JSON.parse_string(profiles_file.get_as_text())
+	profiles_file.close()
+	_check(parsed is Dictionary, "Canonical Hollowmere character definitions should parse")
 	if not parsed is Dictionary:
 		return
-	var loadouts: Dictionary = parsed.get("characters", {})
-	_check(loadouts.get("dray_coltayne", []) == ["sword", "medium_armor", "wooden_shield"], "Dray's loadout should match the original campaign")
-	_check(loadouts.get("tomlin_brask", []) == ["spear", "light_armor"], "Tomlin's loadout should match the original campaign")
-	_check(loadouts.get("hask_greel", []) == ["axe", "light_armor"], "Hask's loadout should match the original campaign")
-	_check(loadouts.get("companion_wren_talbot", []) == ["hunting_bow", "light_armor", "wooden_shield"], "Wren should start with the hunting bow and the same lowest-tier Leather item as the player")
-	_check(not loadouts.has("player"), "Do not invent a player class kit before class selection exists")
+	var loadouts: Dictionary = {}
+	var profiles_by_game_id: Dictionary = {}
+	for profile_value in parsed.get("characters", []):
+		if not profile_value is Dictionary:
+			continue
+		var profile: Dictionary = profile_value
+		var game_id := String(profile.get("game_id", profile.get("id", "")))
+		if game_id.is_empty():
+			continue
+		profiles_by_game_id[game_id] = profile
+		loadouts[game_id] = profile.get("starting_equipment", [])
+	_check(loadouts.get("dray_coltayne", []) == ["sword", "medium_armor", "wooden_shield"], "Dray's canonical starting_equipment should match the original campaign")
+	_check(loadouts.get("tomlin_brask", []) == ["spear", "light_armor"], "Tomlin's canonical starting_equipment should match the original campaign")
+	_check(loadouts.get("hask_greel", []) == ["axe", "light_armor"], "Hask's canonical starting_equipment should match the original campaign")
+	_check(loadouts.get("companion_wren_talbot", []) == ["hunting_bow", "light_armor"], "Wren should start with her hunting bow and the same lowest-tier Leather item as the player; no offhand shield")
+	_check(loadouts.get("player", []).is_empty(), "Player starting equipment should remain owned by player creation rules")
 
 	# Exercise the real factories, not just the source JSON: both the player
 	# Fighter and Wren must receive the same canonical Leather item instance.
+	var wren_profile: Dictionary = profiles_by_game_id.get("companion_wren_talbot", {})
 	var wren := CampaignCharacterFactory.create_npc_state(
-		"companion_wren_talbot", "Wren Talbot", Vector2i.ZERO, {}, loadouts
+		"companion_wren_talbot", "Wren Talbot", Vector2i.ZERO, wren_profile, {}
 	)
 	var wren_armour: Dictionary = wren.equipped_item_data.get("armour", {})
 	_check(String(wren_armour.get("id", "")) == "light_armor", "Wren's runtime factory must equip canonical Leather armour")
@@ -80,8 +92,9 @@ func _test_item_catalog_and_hollowmere_loadouts() -> void:
 		_check(fighter.get("starting_equipment", []).has("light_armor"), "Fighters should start with the shared Leather item")
 		_check(not fighter.get("starting_equipment", []).has("reinforced_leather_armor"), "Fighters must not receive a separate reinforced leather item")
 
+	var dray_profile: Dictionary = profiles_by_game_id.get("dray_coltayne", {})
+	var dray_items: Array = dray_profile.get("starting_equipment", [])
 	var dray := CharacterState.new("dray_coltayne", "Dray Coltayne", Vector2i.ZERO)
-	var dray_items: Array = loadouts.get("dray_coltayne", [])
 	for index in range(dray_items.size()):
 		var item_id := String(dray_items[index])
 		var instance_id := "test_dray_%s_%02d" % [item_id, index]
