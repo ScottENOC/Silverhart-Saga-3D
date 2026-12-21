@@ -203,13 +203,13 @@
             "material_id": "solid",
             "colour_id": "black",
             "colour": "#29292d",
-            "opacity": 1,
+            "opacity": 0.9,
             "regions": {
               "body": {
                 "material_id": "solid",
                 "colour_id": "black",
                 "colour": "#29292d",
-                "opacity": 1
+                "opacity": 0.9
               }
             },
             "fit_sliders": {
