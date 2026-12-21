@@ -34,6 +34,7 @@ var _target_selector: OptionButton
 var _cast_button: Button
 var _unprepare_button: Button
 var _feedback_label: Label
+var _last_displayed_mana: int = -1
 
 
 static func _default_modifiers() -> Dictionary:
@@ -57,8 +58,11 @@ func configure(world_simulation: WorldSimulation, requested_character_id: String
 	character_id = requested_character_id
 	_feedback_message = initial_feedback
 	_effect_rules = SPELL_EFFECT_RULES.new()
-	if simulation != null and not simulation.action_committed.is_connected(_on_simulation_action_committed):
-		simulation.action_committed.connect(_on_simulation_action_committed)
+	if simulation != null:
+		if not simulation.action_committed.is_connected(_on_simulation_action_committed):
+			simulation.action_committed.connect(_on_simulation_action_committed)
+		if not simulation.world_tick.is_connected(_on_world_tick):
+			simulation.world_tick.connect(_on_world_tick)
 	refresh()
 
 
@@ -80,11 +84,13 @@ func refresh() -> void:
 		_add_label("Character data unavailable.")
 		return
 	add_theme_constant_override("separation", 10)
+	_last_displayed_mana = state.current_mana
 	var heading := Label.new()
 	heading.text = "SPELLBOOK & SPELLCRAFT"
 	heading.add_theme_font_size_override("font_size", 17)
 	add_child(heading)
 	var capacity := SPELL_RULES.prepared_spell_capacity(state)
+	_add_label("Mana: %d / %d" % [state.current_mana, state.max_mana])
 	_add_label("Prepared slots: %d / %d" % [state.prepared_spells.size(), capacity])
 	_feedback_label = Label.new()
 	_feedback_label.name = "SpellbookFeedback"
@@ -100,6 +106,12 @@ func refresh() -> void:
 
 func _on_simulation_action_committed(_event: SimulationEvent) -> void:
 	refresh()
+
+
+func _on_world_tick(_tick_index: int, _world_seconds: float) -> void:
+	var state := _state()
+	if state != null and state.current_mana != _last_displayed_mana:
+		refresh()
 
 
 func _state() -> CharacterState:
@@ -218,11 +230,21 @@ func _build_prepared_section(state: CharacterState) -> void:
 		return
 	var validation := SPELL_RULES.validate_prepared_spell(state, prepared)
 	var variant: Dictionary = validation.get("variant", {})
+	var resources_affordable := false
 	if not bool(validation.get("ok", false)):
 		_add_label("This spell cannot currently be cast: " + _reason_text(String(validation.get("reason", "invalid_prepared_spell"))))
 	else:
 		_add_label(_variant_summary(state, variant))
+		var mana_cost := int(variant.get("mana_cost", 0)) + SPELL_RULES.armour_mana_penalty(state, String(variant.get("school", "")))
+		var affordability := SPELL_RULES.cast_affordability(state, mana_cost)
+		resources_affordable = bool(affordability.get("ok", false)) and state.can_spend_time_points(float(variant.get("time_point_cost", 0)))
+		if not bool(affordability.get("ok", false)):
+			_add_label("Cannot cast: " + _reason_text(String(affordability.get("reason", "insufficient_mana"))))
+		elif not state.can_spend_time_points(float(variant.get("time_point_cost", 0))):
+			_add_label("Cannot cast: not enough Time Points.")
 		_build_target_selector(state, prepared, variant)
+	if not _can_cast_now(state):
+		_add_label("Casting is unavailable right now. During combat, wait until this character has the active turn.")
 
 	var actions := HBoxContainer.new()
 	add_child(actions)
@@ -230,7 +252,7 @@ func _build_prepared_section(state: CharacterState) -> void:
 	_cast_button.name = "CastSpellButton"
 	_cast_button.text = "Cast selected spell"
 	_cast_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_cast_button.disabled = not bool(validation.get("ok", false)) or not _can_manage_spells(state) or not _can_cast_now(state) or _target_selector == null or _target_selector.item_count == 0
+	_cast_button.disabled = not bool(validation.get("ok", false)) or not resources_affordable or not _can_manage_spells(state) or not _can_cast_now(state) or _target_selector == null or _target_selector.item_count == 0
 	_cast_button.pressed.connect(_cast_selected_spell)
 	actions.add_child(_cast_button)
 	_unprepare_button = Button.new()
@@ -589,6 +611,10 @@ func _reason_text(reason: String) -> String:
 			return "that target cannot be calmed"
 		"insufficient_mana":
 			return "not enough mana"
+		"insufficient_blood_magic_health":
+			return "Blood Magic would reduce health below 1 HP"
+		"caster_unavailable":
+			return "the caster is unable to act"
 		"insufficient_time_points":
 			return "not enough Time Points"
 		"reaction_pending":

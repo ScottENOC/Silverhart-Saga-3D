@@ -27,6 +27,8 @@ func _run() -> void:
 	root.add_child(panel)
 	await process_frame
 	panel.configure(simulation, caster.id)
+	_check(_has_label_text(panel, "Mana"), "Character tab displays a Mana stat row")
+	_check(_has_label_text(panel, "20 / 20"), "Character tab displays current and maximum mana")
 	panel.set_tab("magic")
 	panel.visible = true
 	await process_frame
@@ -59,6 +61,13 @@ func _run() -> void:
 	_check(caster.current_mana == 15, "the Magic tab uses the shared spell mana payment")
 	_check(caster.prepared_spells.size() == 1, "casting does not consume the prepared spell slot")
 	_check(panel.magic_feedback_message.contains("Cast submitted"), "the Magic tab reports the cast result")
+	spellbook = _find_named(panel, "SpellbookPanel")
+	_check(_has_label_text(spellbook, "Mana: 15 / 20"), "the Magic tab refreshes its mana display after casting")
+	caster.current_mana = 0
+	spellbook.refresh()
+	var empty_mana_cast_button := _find_named(spellbook, "CastSpellButton") as Button
+	_check(empty_mana_cast_button != null and empty_mana_cast_button.disabled, "the Cast button is disabled when the caster cannot afford the spell")
+	_check(_has_label_text(spellbook, "Cannot cast: not enough mana"), "the Magic tab explains why casting is unavailable")
 
 	_finish()
 
@@ -73,6 +82,17 @@ func _find_named(node: Node, requested_name: String) -> Node:
 		if found != null:
 			return found
 	return null
+
+
+func _has_label_text(node: Node, expected: String) -> bool:
+	if node == null:
+		return false
+	if node is Label and String((node as Label).text).contains(expected):
+		return true
+	for child in node.get_children():
+		if _has_label_text(child, expected):
+			return true
+	return false
 
 
 func _check(condition: bool, message: String) -> void:
