@@ -59,7 +59,11 @@ func _test_simulation_event_formatting() -> void:
 		"hit": true,
 		"damage": 4,
 		"attack_roll": 17,
-		"defense_roll": 12
+		"defense_roll": 12,
+		"roll": 24,
+		"hit_chance": 65,
+		"raw_damage": 6,
+		"reduction": 2
 	})
 	var formatted := EVENT_LOG.format_simulation_event(attack, "Wren", "Garrick")
 	_check(formatted.begins_with("Wren: Attack resolved — Garrick"), "Event formatting must use readable actor and target names.")
@@ -67,6 +71,9 @@ func _test_simulation_event_formatting() -> void:
 	_check(formatted.contains("damage: 4"), "Actual damage must be shown.")
 	_check(formatted.contains("attack roll: 17"), "Actual attack roll must be shown.")
 	_check(formatted.contains("defense roll: 12"), "Actual defence roll must be shown.")
+	_check(formatted.contains("roll: 24"), "Actual combat roll must be shown.")
+	_check(formatted.contains("hit chance: 65"), "Actual hit chance must be shown.")
+	_check(formatted.contains("raw damage: 6") and formatted.contains("reduction: 2"), "Actual damage reduction details must be shown.")
 
 	var movement := SimulationEvent.new("character_moved", "wren", "", {"time_point_cost": 1})
 	var movement_text := EVENT_LOG.format_simulation_event(movement, "Wren")
