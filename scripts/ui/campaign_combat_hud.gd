@@ -6,6 +6,7 @@ signal attack_requested
 signal end_turn_requested
 signal wait_requested
 signal parley_requested
+signal log_entry_added(entry: String)
 
 var attack_button: Button
 var end_turn_button: Button
@@ -96,7 +97,7 @@ func present(combat_visible: bool, can_end_turn: bool, can_attack: bool, status_
 	if not combat_visible:
 		combat_log.visible = false
 		return
-	combat_log.visible = true
+	combat_log.visible = false
 	end_turn_button.disabled = not can_end_turn
 	wait_button.disabled = not can_end_turn
 	attack_button.disabled = not can_attack
@@ -114,6 +115,7 @@ func add_combat_log_entry(entry: String) -> void:
 	var clean_entry := entry.strip_edges()
 	if clean_entry.is_empty():
 		return
+	log_entry_added.emit(clean_entry)
 	combat_log_entries.append(clean_entry)
 	while combat_log_entries.size() > 8:
 		combat_log_entries.pop_front()
