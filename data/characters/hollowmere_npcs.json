@@ -94,7 +94,8 @@
       },
       "extra_inventory": [
         "rucksack",
-        "sword"
+        "sword",
+        "wooden_shield"
       ],
       "starting_equipment": [
         "hunting_bow",
