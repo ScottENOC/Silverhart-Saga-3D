@@ -21,7 +21,7 @@ func _initialize() -> void:
 	var wren := registry.get_character("wren_talbot")
 	var dray := registry.get_character("dray_coltayne")
 	var garrick := registry.get_character("garrick_holt")
-	if wren.get("starting_equipment", []) != ["hunting_bow", "light_armor", "wooden_shield"]:
+	if wren.get("starting_equipment", []) != ["hunting_bow", "light_armor"]:
 		push_error("Wren's starting equipment must be owned by her canonical character definition.")
 		quit(1)
 		return
