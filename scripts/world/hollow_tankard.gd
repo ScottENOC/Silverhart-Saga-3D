@@ -1891,6 +1891,7 @@ func _create_dialogue_panel() -> void:
 	conversation_controller.conversation_finished.connect(_on_campaign_conversation_finished)
 	if conversation_controller.session != null:
 		conversation_controller.session.prompt_changed.connect(_on_campaign_conversation_prompt_changed)
+	conversation_controller.line_presented.connect(_on_campaign_dialogue_line_presented)
 
 
 func _show_dialogue(speaker: String, body: String, choices: Array, expression: String = "neutral") -> void:
@@ -1922,6 +1923,11 @@ func _show_conversation(
 
 func _on_campaign_conversation_finished(_conversation_id: String, _reason: String) -> void:
 	dialogue_open = false
+
+
+func _on_campaign_dialogue_line_presented(speaker: String, dialogue: String, _conversation_id: String) -> void:
+	if campaign_hud != null:
+		campaign_hud.add_dialogue_log_line(speaker, dialogue)
 
 
 func _on_campaign_conversation_prompt_changed(_prompt: Dictionary) -> void:
