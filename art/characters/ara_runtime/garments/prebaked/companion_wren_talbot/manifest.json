@@ -1,23 +1,23 @@
 {
-  "body_asset": "res://art/characters/companions/wren.glb",
-  "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-  "body_shape_signature": "1037892524",
-  "character_id": "companion_wren_talbot",
-  "display_name": "Wren Talbot",
-  "garments": {
-    "briefs": {
-      "geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.4,\"fabric_tension\":0.4,\"front_coverage\":0.4,\"leg_cut\":0.4,\"rise\":0.4},\"garment\":\"briefs\"}",
-      "mesh_parts": 11
-    },
-    "bra": {
-      "geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"fit_sliders\":{\"compression\":0.18,\"coverage\":0.78,\"firmness\":0.55,\"shoulder_strap_cm\":2.0,\"strapless\":false,\"support\":0.72},\"garment\":\"bra\"}",
-      "mesh_parts": 10
-    },
-    "fatigue_shirt": {
-      "geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"garment\":\"fatigue_shirt\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":48.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
-      "mesh_parts": 3
-    }
-  },
-  "generator": "AraRuntimeGarmentGenerator",
-  "schema": 1
+	"body_asset": "res://art/characters/companions/wren.glb",
+	"body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
+	"body_shape_signature": "1037892524",
+	"character_id": "companion_wren_talbot",
+	"display_name": "Wren Talbot",
+	"garments": {
+		"bra": {
+			"geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"fit_sliders\":{\"compression\":0.18,\"coverage\":0.78,\"firmness\":0.55,\"shoulder_strap_cm\":2.0,\"strapless\":false,\"support\":0.72},\"garment\":\"bra\"}",
+			"mesh_parts": 10
+		},
+		"fatigue_shirt": {
+			"geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"garment\":\"fatigue_shirt\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":48.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
+			"mesh_parts": 3
+		},
+		"trousers": {
+			"geometry_signature": "{\"body_shape_signature\":\"1037892524\",\"elasticity\":1.0,\"fit_sliders\":{\"calf_fit\":1.0,\"hem_fit\":1.0,\"length\":1.0,\"seat_fit\":1.0,\"thigh_fit\":1.0,\"top\":0.55},\"garment\":\"trousers\"}",
+			"mesh_parts": 1
+		}
+	},
+	"generator": "AraRuntimeGarmentGenerator",
+	"schema": 1
 }
