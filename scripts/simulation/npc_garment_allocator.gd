@@ -2,6 +2,9 @@ class_name NpcGarmentAllocator
 extends RefCounted
 
 const CAMPAIGN_CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
+# Nix and Snik are awaiting full character-model rebuilds. Keep their starting
+# lower-body appearance clear until those replacement models are ready.
+const CHARACTERS_WITHOUT_STARTING_PANTS := ["companion_nix_sharpear", "companion_snik_fangtooth"]
 ## Idempotently equips NPC underwear through the ordinary CharacterState inventory.
 ## Player equipment is never filtered by this allocator.
 
@@ -58,7 +61,9 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		# Existing authored trousers are preserved; an absent pants slot is filled.
 		if not state.equipped_item_data.has("underBottom"):
 			changed = _ensure_slot(state, "underBottom", "male", "male", rng) or changed
-		if not state.equipped_item_data.has("pants"):
+		if state.id in CHARACTERS_WITHOUT_STARTING_PANTS:
+			changed = state.unequip_equipment_slot("pants") or changed
+		elif not state.equipped_item_data.has("pants"):
 			changed = _ensure_slot(state, "pants", "unisex", "male", rng) or changed
 	# This call runs after the underwear backstop, so the outer shirt is layered
 	# over it and remains an ordinary owned/equipped inventory item.
