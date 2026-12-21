@@ -427,6 +427,9 @@ func _on_character_created(profile: Dictionary) -> void:
 		tavern.apply_player_profile(profile)
 
 	var conversation_controller := tavern.get("conversation_controller") as CampaignConversationController
+	if conversation_controller != null and campaign_hud != null:
+		if not conversation_controller.line_presented.is_connected(campaign_hud.add_dialogue_log_line):
+			conversation_controller.line_presented.connect(campaign_hud.add_dialogue_log_line)
 	if conversation_controller == null:
 		push_warning("Campaign location has no shared conversation controller; physical world-object clicks are disabled.")
 	else:
