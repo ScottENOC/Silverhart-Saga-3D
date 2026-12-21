@@ -5,7 +5,7 @@ extends Node3D
 
 const ACTOR_FACTORY := preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CHARACTER_STATE := preload("res://scripts/simulation/character_state.gd")
-const NPC_GARMENT_ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
+const CAMPAIGN_CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
 const GARMENT_EXTRACTOR := preload("res://scripts/garments/ara_runtime_garment_surface_extractor.gd")
 const BODY_ASSEMBLER := preload("res://scripts/garments/ara_runtime_body_surface_assembler.gd")
 const BODY_MODEL := preload("res://scripts/garments/ara_runtime_body.gd")
@@ -98,14 +98,28 @@ func _build_status() -> void:
 
 func _run_sequence() -> void:
 	_status("Creating Wren with her real NPC starting loadout...")
-	_state = CHARACTER_STATE.new("companion_wren_talbot", "Wren Talbot", Vector2i.ZERO)
-	_state.race = "human"
-	_state.gender_presentation = "Feminine"
-	_state.progression_mode = "npc"
-	_state.tags.append("garment_fitting_supported")
-	if not NPC_GARMENT_ALLOCATOR.apply_to_state(_state, {"race": "human", "params": {"gender": 0}}):
-		_fail("Could not allocate Wren's authored starting garments.")
+	var profile_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
+	if profile_file == null:
+		_fail("Could not load the authored Hollowmere NPC profiles.")
 		return
+	var profile_data: Variant = JSON.parse_string(profile_file.get_as_text())
+	profile_file.close()
+	if not profile_data is Dictionary:
+		_fail("The authored Hollowmere NPC profile data is invalid.")
+		return
+	var wren_profile: Dictionary = {}
+	for candidate_value in profile_data.get("characters", []):
+		if candidate_value is Dictionary and String(candidate_value.get("game_id", "")) == "companion_wren_talbot":
+			wren_profile = candidate_value
+			break
+	if wren_profile.is_empty():
+		_fail("Wren's authored NPC profile was not found.")
+		return
+	_state = CAMPAIGN_CHARACTER_FACTORY.create_npc_state(
+		"companion_wren_talbot", "Wren Talbot", Vector2i.ZERO,
+		wren_profile, CAMPAIGN_CHARACTER_FACTORY.load_starting_loadouts()
+	)
+	_state.tags.append("garment_fitting_supported")
 
 	_actor_root = ACTOR_FACTORY.create_actor(
 		_state, Vector3.ZERO, false, {},
