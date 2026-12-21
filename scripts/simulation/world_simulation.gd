@@ -36,6 +36,16 @@ var characters: Dictionary = {}
 var occupied_hexes: Dictionary = {}
 var player_character_id: String = "player"
 var party_member_ids: Array[String] = []
+## Persistent entities remain in `characters`; these indexes bound routine simulation work.
+const ENTITY_SPATIAL_CHUNK_SIZE: int = 24
+const ACTIVE_SIMULATION_CHUNK_RADIUS: int = 1
+var _entity_ids_by_chunk: Dictionary = {}
+var _entity_chunks_by_id: Dictionary = {}
+var _active_simulation_chunk_keys: Dictionary = {}
+var _active_simulation_ids: Dictionary = {}
+## Explicit pins are reserved for active quest sequences and scripted encounters.
+var _explicitly_active_character_ids: Dictionary = {}
+var _active_simulation_centre_chunk: Vector2i = Vector2i(999999, 999999)
 var clock: WorldClock = WorldClock.new()
 var weather_state: WorldWeatherState = WorldWeatherState.new()
 var turn_scheduler: CombatTurnScheduler = CombatTurnScheduler.new()
@@ -242,7 +252,7 @@ func advance_real_time(real_delta: float) -> int:
             return 0
         if turn_scheduler.has_active_turn():
             return 0
-        if turn_scheduler.select_next_ready(characters) != null:
+        if turn_scheduler.select_next_ready(_active_character_states()) != null:
             clock.accumulator = 0.0
             return 0
     if camp_simulation.phase in ["evening", "morning"]:
@@ -256,7 +266,7 @@ func advance_world_seconds(delta_seconds: float) -> int:
             return 0
         if turn_scheduler.has_active_turn():
             return 0
-        if turn_scheduler.select_next_ready(characters) != null:
+        if turn_scheduler.select_next_ready(_active_character_states()) != null:
             clock.accumulator = 0.0
             return 0
     if camp_simulation.phase in ["evening", "morning"] and delta_seconds > 0.0:
@@ -286,6 +296,9 @@ func register_character(state: CharacterState) -> void:
         if not party_member_ids.has(state.id):
             party_member_ids.append(state.id)
     _attach_character_lifecycle(state)
+    _refresh_character_spatial_membership(state)
+    if state.id == player_character_id:
+        _refresh_active_simulation_set()
 
 
 func _claim_character_occupancy(state: CharacterState, anchor: Vector2i) -> void:
@@ -301,6 +314,137 @@ func _release_character_occupancy(state: CharacterState, anchor: Vector2i) -> vo
     for occupied_hex in state.occupied_hexes_at(anchor):
         if String(occupied_hexes.get(occupied_hex, "")) == state.id:
             occupied_hexes.erase(occupied_hex)
+
+
+## Spatial membership is updated only when an entity is registered, moved or restored.
+## The clock tick reads the active ID set directly and never scans the world population.
+func _spatial_chunk_key_for_hex(hex: Vector2i) -> String:
+    var chunk := world_cell_loader.terrain_data.chunk_for_hex(hex, ENTITY_SPATIAL_CHUNK_SIZE)
+    return "%d,%d" % [chunk.x, chunk.y]
+
+
+func _spatial_chunks_for_state(state: CharacterState) -> Array[String]:
+    var result: Array[String] = []
+    if state == null:
+        return result
+    for hex in state.occupied_hexes_at(state.axial):
+        var key := _spatial_chunk_key_for_hex(hex)
+        if not result.has(key):
+            result.append(key)
+    if result.is_empty():
+        result.append(_spatial_chunk_key_for_hex(state.axial))
+    return result
+
+
+func _remove_character_spatial_membership(character_id: String) -> void:
+    var old_chunks: Variant = _entity_chunks_by_id.get(character_id, [])
+    if old_chunks is Array:
+        for key_value in old_chunks:
+            var key := String(key_value)
+            var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
+            bucket.erase(character_id)
+            if bucket.is_empty():
+                _entity_ids_by_chunk.erase(key)
+            else:
+                _entity_ids_by_chunk[key] = bucket
+    _entity_chunks_by_id.erase(character_id)
+    _active_simulation_ids.erase(character_id)
+
+
+func _refresh_character_spatial_membership(state: CharacterState) -> void:
+    if state == null:
+        return
+    _remove_character_spatial_membership(state.id)
+    var chunk_keys := _spatial_chunks_for_state(state)
+    _entity_chunks_by_id[state.id] = chunk_keys
+    for key in chunk_keys:
+        var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
+        bucket[state.id] = true
+        _entity_ids_by_chunk[key] = bucket
+    _refresh_character_activity(state)
+
+
+func _refresh_character_activity(state: CharacterState) -> void:
+    if state == null:
+        return
+    _active_simulation_ids.erase(state.id)
+    var chunk_keys: Variant = _entity_chunks_by_id.get(state.id, [])
+    if chunk_keys is Array:
+        for key_value in chunk_keys:
+            if _active_simulation_chunk_keys.has(String(key_value)):
+                _active_simulation_ids[state.id] = true
+                break
+    # Small standalone simulations and unit-test harnesses may not register a
+    # player. In that mode every registered state is an explicit simulation
+    # participant; the first player registration switches to spatial culling.
+    if get_character(player_character_id) == null:
+        _active_simulation_ids[state.id] = true
+    if party_member_ids.has(state.id) or _explicitly_active_character_ids.has(state.id):
+        _active_simulation_ids[state.id] = true
+
+
+## Pins one registered entity into routine simulation while a quest sequence or
+## encounter explicitly depends on it. This does not load a visual actor.
+func set_character_simulation_active(character_id: String, active: bool) -> bool:
+    if not characters.has(character_id):
+        return false
+    if active:
+        _explicitly_active_character_ids[character_id] = true
+    else:
+        _explicitly_active_character_ids.erase(character_id)
+    _refresh_character_activity(get_character(character_id))
+    return true
+
+
+func _refresh_active_simulation_set() -> void:
+    var player := get_character(player_character_id)
+    if player == null:
+        _active_simulation_chunk_keys.clear()
+        _active_simulation_ids.clear()
+        for character_id_value in characters.keys():
+            _active_simulation_ids[String(character_id_value)] = true
+        return
+    var centre := world_cell_loader.terrain_data.chunk_for_hex(player.axial, ENTITY_SPATIAL_CHUNK_SIZE)
+    if centre == _active_simulation_centre_chunk and not _active_simulation_chunk_keys.is_empty():
+        return
+    _active_simulation_centre_chunk = centre
+    _active_simulation_chunk_keys.clear()
+    _active_simulation_ids.clear()
+    for dq in range(-ACTIVE_SIMULATION_CHUNK_RADIUS, ACTIVE_SIMULATION_CHUNK_RADIUS + 1):
+        for dr in range(-ACTIVE_SIMULATION_CHUNK_RADIUS, ACTIVE_SIMULATION_CHUNK_RADIUS + 1):
+            var key := "%d,%d" % [centre.x + dq, centre.y + dr]
+            _active_simulation_chunk_keys[key] = true
+            var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
+            for character_id in bucket:
+                _active_simulation_ids[String(character_id)] = true
+    for character_id in party_member_ids:
+        if characters.has(character_id):
+            _active_simulation_ids[character_id] = true
+    for character_id_value in _explicitly_active_character_ids.keys():
+        var character_id := String(character_id_value)
+        if characters.has(character_id):
+            _active_simulation_ids[character_id] = true
+
+
+func _active_character_states() -> Dictionary:
+    var result: Dictionary = {}
+    for character_id_value in _active_simulation_ids.keys():
+        var character_id := String(character_id_value)
+        var state := get_character(character_id)
+        if state != null:
+            result[character_id] = state
+    return result
+
+
+func _rebuild_entity_spatial_index() -> void:
+    _entity_ids_by_chunk.clear()
+    _entity_chunks_by_id.clear()
+    _active_simulation_ids.clear()
+    _active_simulation_chunk_keys.clear()
+    _active_simulation_centre_chunk = Vector2i(999999, 999999)
+    for value in characters.values():
+        _refresh_character_spatial_membership(value as CharacterState)
+    _refresh_active_simulation_set()
 
 
 ## Replace or add a batch of restored states while preserving registry ownership.
@@ -349,6 +493,7 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
     occupied_hexes.clear()
     for hex in rebuilt_occupancy:
         occupied_hexes[hex] = rebuilt_occupancy[hex]
+    _rebuild_entity_spatial_index()
     return true
 
 
@@ -359,6 +504,8 @@ func unregister_character(character_id: String) -> bool:
     if state == null or not state.mounted_animal_id.is_empty() or not state.mounted_by_id.is_empty():
         return false
     _detach_character_lifecycle(state)
+    _remove_character_spatial_membership(character_id)
+    _explicitly_active_character_ids.erase(character_id)
     characters.erase(character_id)
     _release_character_occupancy(state, state.axial)
     party_member_ids.erase(character_id)
@@ -426,6 +573,7 @@ func mount_animal(rider_id: String, animal_id: String, time_point_cost: float = 
     rider.mounted_animal_id = mount.id
     rider.axial = mount.axial
     rider.facing_direction = mount.facing_direction
+    _refresh_character_spatial_membership(rider)
     mount.mounted_by_id = rider.id
     mount.mounted_original_side = mount.side
     mount.mounted_original_combat_dormant = mount.combat_dormant
@@ -480,6 +628,8 @@ func dismount_animal(rider_id: String, time_point_cost: float = 5.0) -> Dictiona
     mount.is_rider = false
     mount.side = mount.mounted_original_side
     mount.combat_dormant = mount.mounted_original_combat_dormant
+    _refresh_character_spatial_membership(rider)
+    _refresh_character_spatial_membership(mount)
     action_committed.emit(SimulationEvent.new("animal_dismounted", rider.id, mount.id, {
         "rider_id": rider.id, "mount_id": mount.id, "from_hex": origin,
         "to_hex": destination, "time_point_cost": time_point_cost
@@ -511,6 +661,8 @@ func _force_dismount_pair(rider: CharacterState, mount: CharacterState, reason: 
             occupied_hexes[origin] = rider.id
         else:
             occupied_hexes[origin] = mount.id
+    _refresh_character_spatial_membership(rider)
+    _refresh_character_spatial_membership(mount)
     action_committed.emit(SimulationEvent.new("animal_forced_dismount", rider.id, mount.id, {
         "rider_id": rider.id, "mount_id": mount.id, "hex": rider.axial, "reason": reason
     }))
@@ -552,6 +704,7 @@ func recruit_companion(character_id: String, preferred_skills: Dictionary = {}, 
     state.side = "player"
     state.combat_dormant = false
     state.time_points = 100.0
+    _refresh_character_spatial_membership(state)
     if reason == "already_recruited_once":
         return {"ok": true, "reason": "rejoined_existing_companion", "remaining": SkillProgression.available_points(state)}
     return result
@@ -569,6 +722,7 @@ func dismiss_companion(character_id: String, player_initiated: bool = false) -> 
     if index < 0:
         return {"ok": false, "reason": "not_in_party"}
     party_member_ids.remove_at(index)
+    _refresh_character_spatial_membership(state)
     return {"ok": true, "reason": "companion_dismissed"}
 
 func is_party_member(character_id: String) -> bool:
@@ -606,6 +760,7 @@ func restore_party_members(member_ids: Array) -> void:
             party_member_ids.append(character_id)
     if party_member_ids.is_empty() and characters.has(player_character_id):
         party_member_ids.append(player_character_id)
+    _rebuild_entity_spatial_index()
 
 
 func is_hex_occupied(hex: Vector2i) -> bool:
@@ -624,6 +779,18 @@ func reset_transient_combat_state() -> void:
     pending_attack_context.clear()
     pending_move_context.clear()
     turn_scheduler.clear()
+
+## Read-only chunk query used by streamed presentation. This reads one spatial bucket,
+## never the full persistent character registry.
+func get_character_ids_in_spatial_chunk(chunk: Vector2i) -> Array[String]:
+    var key := "%d,%d" % [chunk.x, chunk.y]
+    var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
+    var result: Array[String] = []
+    for character_id_value in bucket.keys():
+        result.append(String(character_id_value))
+    result.sort()
+    return result
+
 
 func get_character(character_id: String) -> CharacterState:
     return characters.get(character_id) as CharacterState
@@ -734,6 +901,9 @@ func relocate_character(character_id: String, destination: Vector2i) -> bool:
     _release_character_occupancy(state, origin)
     state.axial = destination
     _claim_character_occupancy(state, destination)
+    _refresh_character_spatial_membership(state)
+    if character_id == player_character_id:
+        _refresh_active_simulation_set()
     character_moved.emit(character_id, origin, destination)
     return true
 
@@ -890,6 +1060,7 @@ func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
         for state in assignment["states"]:
             var previous_hex: Vector2i = state.axial
             state.axial = arrival
+            _refresh_character_spatial_membership(state)
             if not state.mounted_animal_id.is_empty():
                 var mount_state := get_character(state.mounted_animal_id)
                 if mount_state != null:
@@ -909,6 +1080,7 @@ func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
             movement_event["to_hex"]
         )
 
+    _refresh_active_simulation_set()
     var player_state := get_character(player_character_id)
     if player_state != null:
         party_relocated.emit(player_state.axial)
@@ -938,8 +1110,9 @@ func grant_character_level(character_id: String, class_id: String, grant_id: Str
 func start_combat() -> void:
     if is_in_combat:
         return
+    _refresh_active_simulation_set()
     is_in_combat = true
-    for value in characters.values():
+    for value in _active_character_states().values():
         var state := value as CharacterState
         if state != null and state.alive:
             state.time_points += 5.0 * float(maxi(0, int(state.skills.get("initiativeBonus", 0))))
@@ -2410,8 +2583,8 @@ func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
     # _process freeze: no TP or world tick work occurs during an active turn.
     if is_in_combat and (turn_scheduler.has_active_turn() or not pending_reaction.is_empty()):
         return
-    for value in characters.values():
-        var state := value as CharacterState
+    for character_id_value in _active_simulation_ids.keys():
+        var state := get_character(String(character_id_value))
         if state != null and state.alive:
             if _suppress_time_point_regeneration:
                 continue
@@ -2666,17 +2839,22 @@ func _commit_move(state: CharacterState, destination: Vector2i) -> void:
             _release_character_occupancy(occupant, occupant_origin)
             occupant.axial = sidestep
             _claim_character_occupancy(occupant, sidestep)
+            _refresh_character_spatial_membership(occupant)
             character_moved.emit(occupant.id, occupant_origin, sidestep)
     ensure_resource_at(destination)
     _release_character_occupancy(state, origin)
     state.axial = destination
     _claim_character_occupancy(state, destination)
+    _refresh_character_spatial_membership(state)
     if not state.mounted_by_id.is_empty():
         var mounted_rider := get_character(state.mounted_by_id)
         if mounted_rider != null and mounted_rider.mounted_animal_id == state.id:
             mounted_rider.axial = destination
             mounted_rider.facing_direction = state.facing_direction
+            _refresh_character_spatial_membership(mounted_rider)
             character_moved.emit(mounted_rider.id, origin, destination)
+    if state.id == player_character_id:
+        _refresh_active_simulation_set()
     character_moved.emit(state.id, origin, destination)
 func to_dict() -> Dictionary:
     var character_data: Dictionary = {}
@@ -2708,6 +2886,7 @@ func load_dict(data: Dictionary) -> void:
     characters.clear()
     occupied_hexes.clear()
     party_member_ids.clear()
+    _explicitly_active_character_ids.clear()
     player_character_id = String(data.get("player_character_id", "player"))
     camp_shared_axe_provisioned = bool(data.get("camp_shared_axe_provisioned", false))
     clock.load_dict(data.get("world_clock", {}))
@@ -2803,6 +2982,7 @@ func load_dict(data: Dictionary) -> void:
     for value in characters.values():
         _attach_character_lifecycle(value as CharacterState)
     turn_scheduler.clear()
+    _rebuild_entity_spatial_index()
 
 func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
     var result := camp_simulation.skip_to_morning(hours)
@@ -2819,8 +2999,8 @@ func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictio
     # granted as free TP regeneration during the interrupted segment.
     if encounter_interrupted_sleep:
         return result
-    for state_variant in characters.values():
-        var state := state_variant as CharacterState
+    for character_id_value in _active_simulation_ids.keys():
+        var state := get_character(String(character_id_value))
         if state == null or not state.alive:
             continue
         var recovery_multiplier := camp_simulation.time_point_regeneration_multiplier(state.id)

@@ -51,7 +51,7 @@ func _test_begin_and_restore_all_participants() -> void:
 	companion.time_points = 73.0
 	companion.side = "neutral"
 	companion.combat_dormant = true
-	var wolf := CharacterState.new("wolf", "Wolf", Vector2i(2, 0))
+	var wolf := CharacterState.new("wolf", "Wolf", Vector2i(1000, 0))
 	wolf.side = "enemy"
 	wolf.time_points = 64.0
 	wolf.combat_dormant = true
@@ -71,6 +71,7 @@ func _test_begin_and_restore_all_participants() -> void:
 	_check(wolf.side == "enemy" and not wolf.combat_dormant, "Enemies should be active on the enemy side.")
 	_check(player.time_points == 151.0 and companion.time_points == 73.0 and wolf.time_points == 64.0, "Encounter activation must preserve each participant’s existing initiative TP.")
 	_check(bystander.combat_dormant, "Non-participants should be dormant during the encounter.")
+	_check(simulation._active_simulation_ids.has(wolf.id), "A remote encounter enemy should be pinned into the active simulation set.")
 
 	var finish_result: Dictionary = ENCOUNTER_SERVICE.finish(simulation, result.get("session", {}))
 	_check(bool(finish_result.get("ok", false)), "A valid encounter session should finish.")
@@ -79,6 +80,7 @@ func _test_begin_and_restore_all_participants() -> void:
 	_check(companion.side == "neutral" and companion.combat_dormant, "A companion's original state should be restored.")
 	_check(wolf.side == "enemy" and wolf.combat_dormant, "An enemy's original state should be restored.")
 	_check(bystander.side == "neutral" and not bystander.combat_dormant, "Unrelated characters should not remain dormant after combat.")
+	_check(not simulation._active_simulation_ids.has(wolf.id), "Finishing the encounter should release its temporary activity pin.")
 	simulation.free()
 
 
