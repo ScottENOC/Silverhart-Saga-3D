@@ -10,7 +10,6 @@ const LEG_RIG_BUILDER = preload("res://scripts/posing/leg_rig_builder.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
 const ARA_RUNTIME_GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const ARA_RUNTIME_TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
-const ARA_PREBAKED_WREN_BRA = preload("res://scripts/garments/ara_prebaked_wren_bra.gd")
 const ARA_PREBAKED_STARTING_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
@@ -586,24 +585,6 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
-	# Wren's standard bra is a one-off, versioned prebake. Never fall back to
-	# the expensive runtime generator when its body/fit manifest does not match:
-	# fail visibly and require an explicit rebake instead.
-	if runtime_requests.has("bra") and character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		var bra_appearance: Dictionary = runtime_requests["bra"]
-		var prebaked := ARA_PREBAKED_WREN_BRA.attach(model_root, loaded_asset_path, String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", body_shape_signature)), bra_appearance)
-		if prebaked.get("ok", false):
-			garment_attachments["bra"] = prebaked.meshes
-			garment_attachment_signatures["bra"] = _runtime_garment_geometry_signature("bra", bra_appearance)
-			print("[Ara prebaked garment] character=%s garment=bra source=repository_asset" % character_id)
-		else:
-			push_error("Wren's prebaked standard bra was not loaded; runtime generation is disabled for this trial: %s" % String(prebaked.get("error", "unknown prebake error")))
-			for stale_value in garment_attachments.get("bra", []):
-				if is_instance_valid(stale_value):
-					(stale_value as Node).queue_free()
-			garment_attachments.erase("bra")
-			garment_attachment_signatures.erase("bra")
-		runtime_requests.erase("bra")
 	# Authored character starting outfits, including the authored player avatar,
 	# are baked against their exact body GLB, body shape and per-garment signatures.
 	# Any unmatched or subsequently changed garments retain the runtime fallback.

@@ -1,4 +1,4 @@
-name: Compare Wren startup on dev and prebaked-bra PR
+name: Compare Wren startup on dev and runtime-generation PR
 
 on:
   pull_request:
@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: wren-startup-comparison-${{ github.event.pull_request.number }}
+  group: wren-runtime-startup-comparison-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
@@ -56,7 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: wren-startup-dev-vs-prebake-${{ github.run_number }}
+          name: wren-startup-dev-vs-runtime-${{ github.run_number }}
           path: |
             wren-startup-baseline.log
             wren-startup-candidate.log

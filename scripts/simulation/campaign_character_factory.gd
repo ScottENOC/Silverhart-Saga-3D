@@ -64,8 +64,6 @@ static func create_npc_state(
 	state.gender_presentation = "Feminine" if is_feminine else "Masculine"
 	_apply_starting_loadout(state, starting_loadouts)
 	_apply_npc_clothing_loadout(state, npc_profile)
-	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"] and not state.tags.has("clothing_intentionally_none"):
-		ensure_wren_tight_pants_loadout(state)
 
 	var progression: Dictionary = npc_profile.get("progression", {})
 	if not progression.is_empty():
@@ -136,110 +134,6 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 				push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
 
 
-static func ensure_wren_tight_pants_loadout(state: CharacterState) -> bool:
-	if state == null or state.id.to_lower() not in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		return false
-	var changed := false
-	var signal_emitted := false
-	if not state.tags.has("clothing_loadout_locked"):
-		state.tags.append("clothing_loadout_locked")
-	if not state.tags.has("clothing_loadout_authored"):
-		state.tags.append("clothing_loadout_authored")
-		changed = true
-	# Wren wears her authored shirt with generated fitted trousers and briefs.
-	# Replaced garments remain in inventory.
-	for slot in ["helmet", "shirt", "pants", "skirt", "shoes"]:
-		var unequipped := state.unequip_equipment_slot(slot)
-		changed = unequipped or changed
-		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["trousers", "briefs"]:
-		var slot := "pants" if garment_id == "trousers" else "underBottom"
-		var appearance := _wren_trousers_appearance() if garment_id == "trousers" else _wren_briefs_appearance()
-		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
-		if String(equipped.get("id", "")) == garment_id:
-			if equipped.get("garment_appearance", {}) != appearance:
-				equipped["garment_visual"] = garment_id
-				equipped["garment_style_id"] = garment_id
-				equipped["garment_appearance"] = appearance
-				state.equipped_item_data[slot] = equipped
-				changed = true
-			continue
-		var instance_id := "wren_start_%s" % garment_id
-		var item: Dictionary = {}
-		for index in range(state.inventory.size()):
-			var carried: Dictionary = state.inventory[index]
-			if String(carried.get("instance_id", "")) == instance_id or String(carried.get("id", "")) == garment_id:
-				item = carried.duplicate(true)
-				item["equipment_slot"] = slot
-				item["garment_visual"] = garment_id
-				item["garment_style_id"] = garment_id
-				item["garment_appearance"] = appearance
-				instance_id = String(item.get("instance_id", instance_id))
-				state.inventory[index] = item.duplicate(true)
-				break
-		if item.is_empty():
-			item = ItemCatalog.create_instance(garment_id, instance_id)
-			if item.is_empty():
-				push_error("Wren starting garment item definition is missing: %s" % garment_id)
-				continue
-			item["garment_visual"] = garment_id
-			item["garment_style_id"] = garment_id
-			item["garment_appearance"] = appearance
-			if not state.add_inventory_item(item):
-				push_error("Could not add Wren's %s to inventory." % garment_id)
-				continue
-		if not state.equip_inventory_item(instance_id):
-			push_error("Could not equip Wren's %s." % garment_id)
-		else:
-			changed = true
-			signal_emitted = true
-	if changed and not signal_emitted:
-		state.equipment_changed.emit()
-	return changed
-
-
-## Compatibility entry point for older callers.
-static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
-	return ensure_wren_tight_pants_loadout(state)
-
-
-static func _wren_trousers_appearance() -> Dictionary:
-	const MATERIAL := "solid"
-	const COLOUR := "#29292d"
-	const OPACITY := 1.0
-	var region := {"material_id": MATERIAL, "colour_id": "black", "colour": COLOUR, "opacity": OPACITY}
-	return {
-		"recipe_id": "",
-		"material_id": MATERIAL,
-		"colour_id": "black",
-		"colour": COLOUR,
-		"opacity": OPACITY,
-		"regions": {"body": region.duplicate(true)},
-		"fit_sliders": {"top": 0.55, "length": 1.0, "seat_fit": 1.0, "thigh_fit": 1.0, "calf_fit": 1.0, "hem_fit": 1.0},
-		"elasticity": 1.0
-	}
-
-
-static func _wren_briefs_appearance() -> Dictionary:
-	return {
-		"material_id": "solid",
-		"colour_id": "black",
-		"colour": "#080808",
-		"opacity": 1.0,
-		"regions": {
-			"body": {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 1.0},
-			"waistband": {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 1.0}
-		},
-		"fit_sliders": {
-			"rise": 0.4,
-			"front_coverage": 0.4,
-			"back_coverage": 0.4,
-			"leg_cut": 0.4,
-			"fabric_tension": 0.4
-		}
-	}
-
-
 static func profile_intentionally_unclothed(npc_profile: Dictionary) -> bool:
 	if bool(npc_profile.get("clothing_intentionally_none", false)):
 		return true
@@ -277,6 +171,51 @@ static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
 	return false
 
 
+static func _apply_profile_clothing_loadout(state: CharacterState, loadout: Dictionary) -> void:
+	for slot_value in loadout.keys():
+		var slot := String(slot_value)
+		if slot in ["mode", "intentionally_unclothed"]:
+			continue
+		var entry_value: Variant = loadout[slot_value]
+		var entry: Dictionary = entry_value.duplicate(true) if entry_value is Dictionary else {"item_id": String(entry_value)}
+		var item_id := String(entry.get("item_id", entry.get("id", ""))).strip_edges()
+		if item_id.is_empty():
+			continue
+		var instance_id := String(entry.get("instance_id", "start_%s_clothing_%s" % [state.id, slot]))
+		var item := ItemCatalog.create_instance(item_id, instance_id)
+		if item.is_empty():
+			push_error("NPC %s has an authored clothing loadout with unknown item '%s' in slot '%s'." % [state.id, item_id, slot])
+			continue
+		item["equipment_slot"] = slot
+		item["garment_visual"] = String(entry.get("garment_visual", item.get("garment_visual", item_id)))
+		item["garment_style_id"] = String(entry.get("style_id", entry.get("garment_style_id", item.get("garment_style_id", item_id))))
+		var appearance_value: Variant = entry.get("appearance", {})
+		if appearance_value is Dictionary:
+			item["garment_appearance"] = appearance_value.duplicate(true)
+		if entry.has("npc_wear_category"):
+			item["npc_wear_category"] = String(entry["npc_wear_category"])
+		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
+		if String(equipped.get("instance_id", "")) == instance_id:
+			state.equipped_item_data[slot] = item.duplicate(true)
+			continue
+		if state.equipped_item_data.has(slot) and not state.unequip_equipment_slot(slot):
+			push_error("Could not replace existing NPC clothing in slot '%s' for %s." % [slot, state.id])
+			continue
+		var inventory_index := -1
+		for index in range(state.inventory.size()):
+			if String(state.inventory[index].get("instance_id", "")) == instance_id:
+				inventory_index = index
+				break
+		if inventory_index >= 0:
+			state.inventory[inventory_index] = item.duplicate(true)
+		else:
+			if not state.add_inventory_item(item):
+				push_error("Could not add authored NPC clothing '%s' to %s." % [item_id, state.id])
+				continue
+		if not state.equip_inventory_item(instance_id):
+			push_error("Could not equip authored NPC clothing '%s' on %s." % [item_id, state.id])
+
+
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
 	var params: Dictionary = npc_profile.get("params", {})
 	# An intentionally unclothed NPC must opt in explicitly. Legacy Ara profiles
@@ -292,6 +231,10 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 		return
 	if profile_declares_authored_clothing(npc_profile) and not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
+	var authored_loadout: Variant = npc_profile.get("clothing_loadout", {})
+	if authored_loadout is Dictionary and not authored_loadout.is_empty():
+		_apply_profile_clothing_loadout(state, authored_loadout)
+		return
 	var clothing_parameters := [
 		{"parameter": "underTop", "slot": "underTop"},
 		{"parameter": "underBottom", "slot": "underBottom"},
