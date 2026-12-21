@@ -323,6 +323,10 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
         if replacement_ids.has(state.id) and source_id != state.id:
             continue
         replacement_ids[state.id] = true
+        for existing_id_value in candidate_characters.keys():
+            var existing_id := String(existing_id_value)
+            if existing_id != state.id and CHARACTER_IDENTITY_REGISTRY.canonical_character_id(existing_id) == state.id:
+                candidate_characters.erase(existing_id)
         candidate_characters[state.id] = state
 
     var rebuilt_occupancy: Dictionary = {}

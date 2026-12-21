@@ -394,7 +394,7 @@ func _test_all_female_profiles() -> void:
 			else:
 				_check(state.equipped_item_data.has("underTop") and state.equipped_item_data.has("underBottom") and state.equipped_item_data.has("skirt"), "%s should receive backstop garments when its clothing fields are only defaults" % character_id)
 		checked += 1
-	_check(checked >= 7, "All seven female Hollowmere/companion profiles should be covered by the allocator test")
+	_check(checked >= 6, "All six female Hollowmere/companion profiles should be covered by the allocator test after Reyna identity consolidation")
 
 	var dagna_file := FileAccess.open("res://character-preview/dagna-ara.json", FileAccess.READ)
 	_check(dagna_file != null, "Accepted Dagna companion profile should be readable")

@@ -1115,6 +1115,7 @@
       "params": {
         "name": "Reyna Fletcher",
         "gender": 0,
+        "age": 0.34,
         "muscle": 0.9,
         "weight": 0.18,
         "height": 0.56,
