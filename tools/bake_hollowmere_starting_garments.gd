@@ -49,7 +49,10 @@ func _run() -> void:
 		return
 	var character_ids := character_registry.character_ids()
 	character_ids.sort()
+	var selected_ids := _selected_character_ids()
 	for character_id in character_ids:
+		if not selected_ids.is_empty() and character_id not in selected_ids:
+			continue
 		var profile := character_registry.get_character(character_id)
 		if profile.is_empty():
 			failures.append("%s: canonical registry returned an empty profile" % character_id)
@@ -60,6 +63,8 @@ func _run() -> void:
 	# The player avatar is intentionally not a world NPC definition. Bake it
 	# separately through the player-state factory, using its authored body profile.
 	for profile_value in profiles.get("characters", []):
+		if not selected_ids.is_empty() and "player" not in selected_ids:
+			break
 		if not profile_value is Dictionary:
 			continue
 		var player_profile: Dictionary = profile_value
@@ -102,6 +107,9 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 			profile,
 			starting_loadouts
 		)
+		# Preserve the canonical registry identity for deterministic allocation
+		# and exceptions even when the factory's runtime state ID is a display alias.
+		state.tags.append("garment_identity:" + character_id)
 		NPC_GARMENT_ALLOCATOR.apply_to_state(state)
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	actor.name = "StartingOutfitBake_" + character_id
@@ -153,6 +161,50 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	for garment_id in runtime_requests:
 		geometry_signatures[garment_id] = actor._runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
 
+	# Fast path: let the production actor validate and attach the saved scene.
+	# A complete signature match skips expensive garment geometry generation.
+	actor.apply_equipment_visuals(state.equipped_item_data)
+	await process_frame
+	await process_frame
+	var cache_complete := true
+	for garment_id in runtime_requests:
+		var cached_attachments: Array = actor.garment_attachments.get(garment_id, [])
+		if cached_attachments.is_empty():
+			cache_complete = false
+			break
+		for cached_value in cached_attachments:
+			var cached_mesh := cached_value as MeshInstance3D
+			if not is_instance_valid(cached_mesh) or not String(cached_mesh.name).begins_with("Prebaked_"):
+				cache_complete = false
+				break
+		if not cache_complete:
+			break
+	if cache_complete:
+		var cached_garments := runtime_requests.size()
+		var cached_parts := 0
+		for cached_list in actor.garment_attachments.values():
+			cached_parts += cached_list.size()
+		actor.queue_free()
+		await process_frame
+		_baked_characters += 1
+		_baked_garments += cached_garments
+		_baked_mesh_parts += cached_parts
+		var cache_ms := float(Time.get_ticks_usec() - character_started_usec) / 1000.0
+		print("CHARACTER_STARTING_OUTFIT_CACHE_HIT " + JSON.stringify({
+			"character": character_id,
+			"garments": cached_garments,
+			"mesh_parts": cached_parts,
+			"total_character_ms": cache_ms
+		}))
+		return {"ok": true, "character": character_id, "garments": cached_garments, "mesh_parts": cached_parts, "cached": true}
+	# A stale or partial cache is not trusted. Remove anything the production
+	# path attached/generated, then rebuild this character's complete outfit.
+	for attachment_list in actor.garment_attachments.values():
+		for attachment_value in attachment_list:
+			if is_instance_valid(attachment_value):
+				(attachment_value as Node).queue_free()
+	actor.garment_attachments.clear()
+	await process_frame
 	var generation_started := Time.get_ticks_usec()
 	var fitting_cache: Dictionary = {}
 	var generated := GARMENT_GENERATOR.attach_equipped_garments(
@@ -333,3 +385,16 @@ func _failure(message: String) -> Dictionary:
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
+
+
+func _selected_character_ids() -> Array[String]:
+	var selected: Array[String] = []
+	for argument in OS.get_cmdline_user_args():
+		if not String(argument).begins_with("--characters="):
+			continue
+		var values := String(argument).trim_prefix("--characters=").split(",", false)
+		for value in values:
+			var character_id := String(value).strip_edges()
+			if not character_id.is_empty() and character_id not in selected:
+				selected.append(character_id)
+	return selected
