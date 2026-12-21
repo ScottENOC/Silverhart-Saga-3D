@@ -1,6 +1,8 @@
 class_name WorldSimulation
 extends Node
 
+const CHARACTER_IDENTITY_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
