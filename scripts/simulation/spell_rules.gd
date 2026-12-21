@@ -90,7 +90,7 @@ static func modifier_limits(caster: CharacterState, spell_id: String, burst_sele
 		summon_choices.append("tiger")
 	if int(skills.get("learn_eagle_summon", 0)) > 0:
 		summon_choices.append("eagle")
-	if int(skills.get("learn_unicorn_summon", 0)) > 0 and int(skills.get("animal_companion", 0)) > 0:
+	if int(skills.get("learn_unicorn_summon", 0)) > 0:
 		summon_choices.append("unicorn")
 	var burst_skill_rank := int(skills.get("%s_burst" % school, 0))
 	return {
