@@ -613,7 +613,10 @@ func load_dict(data: Dictionary) -> void:
 	if not saved is Dictionary:
 		return
 	for companion_id_value in saved.keys():
-		var companion_id := canonical_companion_id(String(companion_id_value))
+		var raw_companion_id := String(companion_id_value)
+		var companion_id := canonical_companion_id(raw_companion_id)
+		if raw_companion_id != companion_id and saved.has(companion_id):
+			continue
 		if not PROFILES.has(companion_id) or not saved[companion_id_value] is Dictionary:
 			continue
 		var state: Dictionary = saved[companion_id_value].duplicate(true)

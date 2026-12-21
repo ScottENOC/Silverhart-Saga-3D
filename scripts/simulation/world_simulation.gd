@@ -313,13 +313,18 @@ func _release_character_occupancy(state: CharacterState, anchor: Vector2i) -> vo
 func restore_character_states(states: Array[CharacterState]) -> bool:
     var candidate_characters: Dictionary = characters.duplicate()
     var replacement_ids: Dictionary = {}
+    var replacement_sources: Dictionary = {}
     for state in states:
         if state == null:
             return false
+        var source_id := state.id
         state.id = CHARACTER_IDENTITY_REGISTRY.canonical_character_id(state.id)
-        if state.id.is_empty() or replacement_ids.has(state.id):
+        if state.id.is_empty():
             return false
+        if replacement_ids.has(state.id) and source_id != state.id:
+            continue
         replacement_ids[state.id] = true
+        replacement_sources[state.id] = source_id
         candidate_characters[state.id] = state
 
     var rebuilt_occupancy: Dictionary = {}
