@@ -13,6 +13,7 @@ var simulation: WorldSimulation
 var character_id: String = "player"
 var active_tab: String = "character"
 var selected_skill_tree: String = ""
+var show_purchaseable_skills_only: bool = true
 var skill_feedback_message: String = ""
 var magic_feedback_message: String = ""
 var _last_displayed_mana: int = -1
@@ -250,8 +251,6 @@ func _build_skills_tab(parent: VBoxContainer, state: CharacterState) -> void:
 		_add_stat(parent, String(pool_name).capitalize(), "%d left  ·  %d / %d spent" % [remaining, spent, budget])
 
 	_add_section(parent, "SKILL TREES")
-	var tree_selector := OptionButton.new()
-	tree_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tree_names: Array[String] = []
 	for skill_id in SKILL_CATALOG.all_skill_ids():
 		var definition := SKILL_CATALOG.get_skill(skill_id)
@@ -264,18 +263,38 @@ func _build_skills_tab(parent: VBoxContainer, state: CharacterState) -> void:
 	if tree_names.is_empty():
 		_add_label_to(parent, "No purchasable skill trees were found in the catalogue.")
 		return
-	if not tree_names.has(selected_skill_tree):
-		selected_skill_tree = tree_names[0]
-	var selected_tree_index := 0
-	for index in range(tree_names.size()):
-		tree_selector.add_item(tree_names[index].capitalize())
-		tree_selector.set_item_metadata(index, tree_names[index])
-		if tree_names[index] == selected_skill_tree:
-			selected_tree_index = index
-	tree_selector.select(selected_tree_index)
-	tree_selector.item_selected.connect(_on_skill_tree_selected.bind(tree_selector))
-	parent.add_child(tree_selector)
 
+	if not tree_names.has(selected_skill_tree):
+		selected_skill_tree = ""
+		for candidate_tree in tree_names:
+			if _tree_has_purchaseable_skill(state, candidate_tree):
+				selected_skill_tree = candidate_tree
+				break
+		if selected_skill_tree.is_empty():
+			selected_skill_tree = tree_names[0]
+
+	var tree_navigation := HFlowContainer.new()
+	tree_navigation.add_theme_constant_override("h_separation", 6)
+	tree_navigation.add_theme_constant_override("v_separation", 6)
+	parent.add_child(tree_navigation)
+	for tree_name in tree_names:
+		var tree_button := Button.new()
+		tree_button.text = tree_name.capitalize()
+		tree_button.toggle_mode = true
+		tree_button.button_pressed = tree_name == selected_skill_tree
+		tree_button.disabled = tree_name == selected_skill_tree
+		tree_button.pressed.connect(_on_skill_tree_button_pressed.bind(tree_name))
+		tree_navigation.add_child(tree_button)
+
+	var filter_row := HBoxContainer.new()
+	parent.add_child(filter_row)
+	var purchaseable_filter := CheckButton.new()
+	purchaseable_filter.text = "Show purchaseable skills only"
+	purchaseable_filter.button_pressed = show_purchaseable_skills_only
+	purchaseable_filter.toggled.connect(_on_purchaseable_filter_toggled)
+	filter_row.add_child(purchaseable_filter)
+
+	_add_section(parent, selected_skill_tree.capitalize() + " SKILLS")
 	if not skill_feedback_message.is_empty():
 		_add_label_to(parent, skill_feedback_message)
 
@@ -284,11 +303,14 @@ func _build_skills_tab(parent: VBoxContainer, state: CharacterState) -> void:
 		var skill := SKILL_CATALOG.get_skill(skill_id)
 		if String(skill.get("tree", "")) != selected_skill_tree:
 			continue
+		var eligibility := SKILL_PROGRESSION.can_purchase(state, skill_id)
+		var can_buy := bool(eligibility.get("ok", false)) or String(eligibility.get("reason", "")) == "funding_pool_choice_required"
+		if show_purchaseable_skills_only and not can_buy:
+			continue
 		found_skill = true
 		_add_skill_card(parent, state, skill_id, skill)
 	if not found_skill:
-		_add_label_to(parent, "This tree currently has no skill definitions.")
-
+		_add_label_to(parent, "No skills match this view. Turn off the purchaseable-only filter to inspect learned, locked and max-rank skills.")
 
 func _add_skill_card(parent: VBoxContainer, state: CharacterState, skill_id: String, skill: Dictionary) -> void:
 	var card := PanelContainer.new()
@@ -398,11 +420,26 @@ func _on_skill_character_selected(index: int, selector: OptionButton) -> void:
 		refresh(true)
 
 
-func _on_skill_tree_selected(index: int, selector: OptionButton) -> void:
-	if index < 0 or index >= selector.item_count:
-		return
-	selected_skill_tree = String(selector.get_item_metadata(index))
+
+func _tree_has_purchaseable_skill(state: CharacterState, tree_name: String) -> bool:
+	for skill_id in SKILL_CATALOG.all_skill_ids():
+		var skill := SKILL_CATALOG.get_skill(skill_id)
+		if String(skill.get("tree", "")) != tree_name:
+			continue
+		var eligibility := SKILL_PROGRESSION.can_purchase(state, skill_id)
+		if bool(eligibility.get("ok", false)) or String(eligibility.get("reason", "")) == "funding_pool_choice_required":
+			return true
+	return false
+
+
+func _on_skill_tree_button_pressed(tree_name: String) -> void:
+	selected_skill_tree = tree_name
 	skill_feedback_message = ""
+	refresh(true)
+
+
+func _on_purchaseable_filter_toggled(enabled: bool) -> void:
+	show_purchaseable_skills_only = enabled
 	refresh(true)
 
 
