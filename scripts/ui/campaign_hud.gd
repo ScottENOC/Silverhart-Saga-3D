@@ -694,34 +694,13 @@ func _on_combat_log_entry_added(entry: String) -> void:
 func _on_simulation_action_committed_for_log(event: SimulationEvent) -> void:
 	if event_log == null or event == null:
 		return
-	var actor_name := event.actor_id
-	var target_name := event.target_id
+	var actor_name := ""
+	var target_name := ""
 	if _simulation != null:
-		var actor := _simulation.get_character(event.actor_id)
+		var actor := _simulation.get_character(event.actor_id) if not event.actor_id.is_empty() else null
 		var target := _simulation.get_character(event.target_id) if not event.target_id.is_empty() else null
 		if actor != null:
 			actor_name = actor.display_name
 		if target != null:
 			target_name = target.display_name
-	var label := event.event_type.replace("_", " ").capitalize()
-	var line := label
-	if not actor_name.is_empty():
-		line = "%s: %s" % [actor_name, label]
-	if not target_name.is_empty():
-		line += " — %s" % target_name
-	var details: Array[String] = []
-	for key in [
-		"hit", "critical", "damage", "healing", "amount",
-		"attack_roll", "defense_roll", "parry_roll", "roll", "total",
-		"mana_cost", "time_point_cost", "caster_mana_remaining",
-		"reason", "effect"
-	]:
-		if not event.payload.has(key):
-			continue
-		var value: Variant = event.payload[key]
-		if value is Dictionary or value is Array or String(value).is_empty():
-			continue
-		details.append("%s: %s" % [key.replace("_", " "), str(value)])
-	if not details.is_empty():
-		line += " (%s)" % ", ".join(details)
-	event_log.add_effect_text(line)
+	event_log.add_effect_text(CampaignEventLogPanel.format_simulation_event(event, actor_name, target_name))
