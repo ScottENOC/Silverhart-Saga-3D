@@ -37,6 +37,7 @@ var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
 var equipment_stowed: Dictionary = {}
 var _equipment_transfer_tweens: Dictionary = {}
+var _weapon_combat_drawn: bool = false
 var body_variant: String = "female"
 ## Stable simulation identity for diagnostics and appearance allocation; native garments fit the live body GLB.
 var character_id: String = ""
@@ -66,6 +67,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	add_to_group("ara_equipment_actor")
 	var settings := DEV_MODE_ACCESS.settings_node()
 	if settings == null:
 		return
@@ -721,6 +723,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	equipment_stowed.clear()
 	for slot in equipment_prop_ids:
 		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
+	# Weapons are carried stowed outside combat. Rebuilds preserve combat mode.
+	if not _weapon_combat_drawn and not String(equipment_prop_ids.get("weapon", "")).is_empty():
+		set_equipment_stowed("weapon", true, 0.0)
 	refresh_portrait()
 	if profile_garment_startup:
 		print("[GarmentStartupProfile] character=%s stage=total ms=%.2f garments=%d" % [character_id, float(Time.get_ticks_usec() - garment_profile_started_usec) / 1000.0, visible_garments.size()])
@@ -770,7 +775,7 @@ func set_equipment_stowed(slot: String, stowed: bool, duration: float = 0.25) ->
 	var prop_id := String(equipment_prop_ids[slot])
 	if prop_id.is_empty() or not is_finite(duration) or duration < 0.0:
 		return false
-	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile(prop_id) if stowed else {}
+	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile_for_item(prop_id) if stowed else {}
 	if stowed and stow_profile.is_empty():
 		return false
 	var skeleton := _find_skeleton(model_root) if model_root != null else null
@@ -810,6 +815,17 @@ func set_equipment_stowed(slot: String, stowed: bool, duration: float = 0.25) ->
 		return false
 	equipment_stowed[slot] = stowed
 	return true
+
+
+## Switch the weapon presentation between its carry profile and right-hand grip.
+## This never changes CharacterState or inventory; callers drive it from the encounter lifecycle.
+func set_weapon_combat_ready(ready_for_combat: bool, duration: float = 0.35) -> bool:
+	_weapon_combat_drawn = ready_for_combat
+	if not equipment_prop_ids.has("weapon") or String(equipment_prop_ids.get("weapon", "")).is_empty():
+		return true
+	if bool(equipment_stowed.get("weapon", false)) == (not ready_for_combat):
+		return true
+	return set_equipment_stowed("weapon", not ready_for_combat, duration)
 
 
 ## Transfer the existing visual prop between already-created attachment sockets.
@@ -942,7 +958,7 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String, sto
 	var skeleton := _find_skeleton(model_root) if model_root != null else null
 	if skeleton == null:
 		return
-	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile(prop_id) if stowed else {}
+	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile_for_item(prop_id) if stowed else {}
 	var candidates: Array = stow_profile.get("bone_aliases", [])
 	if candidates.is_empty():
 		match socket_name:

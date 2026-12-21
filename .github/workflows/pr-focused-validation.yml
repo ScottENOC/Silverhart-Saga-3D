@@ -33,6 +33,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+
+  weapon-sheathing-regressions:
+    name: Weapon sheathing regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Run weapon sheathing profile regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_weapon_sheathing_profiles.gd
+      - name: Run equipment prop transfer regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_presentation_equipment_prop_transfer.gd
+      - name: Run combat encounter controller regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_encounter_controller.gd
   static-checks:
     name: Fast static checks
     runs-on: ubuntu-latest
@@ -272,6 +294,7 @@ jobs:
         run: |
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_presentation_equipment_prop_transfer.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_weapon_sheathing_profiles.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
 
       - name: Run campaign content and quest service regressions

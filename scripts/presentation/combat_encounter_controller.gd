@@ -8,6 +8,7 @@ const COMBAT_AI_SCRIPT = preload("res://scripts/simulation/combat_ai.gd")
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 
 signal resolution_check_requested
+signal weapon_presentation_changed(ready_for_combat: bool)
 
 var simulation: WorldSimulation
 var hud: CampaignCombatHud
@@ -46,12 +47,14 @@ func begin_encounter(
 	if simulation != null:
 		player_controlled_ids = COMBAT_ENCOUNTER_SERVICE.player_controlled_ids(simulation, encounter_party_ids)
 	active = true
+	weapon_presentation_changed.emit(true)
 	enemy_turn_processed = false
 	enemy_turn_waiting_for_reaction = false
 
 
 func end_encounter() -> void:
 	active = false
+	weapon_presentation_changed.emit(false)
 	enemy_ids.clear()
 	party_ids.clear()
 	player_controlled_ids.clear()

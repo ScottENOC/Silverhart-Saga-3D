@@ -387,6 +387,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	combat_encounter_controller = COMBAT_ENCOUNTER_CONTROLLER_SCRIPT.new() as CombatEncounterController
 	combat_encounter_controller.configure(simulation, shared_combat_hud)
 	combat_encounter_controller.resolution_check_requested.connect(Callable(tavern, "_check_encounter_resolution"))
+	combat_encounter_controller.weapon_presentation_changed.connect(_set_weapon_presentation_ready)
 	tavern.call("configure_combat_controller", combat_encounter_controller)
 
 	# Paired interpersonal animations are world-owned presentation services.
@@ -553,3 +554,9 @@ func _on_narrative_cutscene_choice_selected(choice: Dictionary) -> void:
 		campaign_hud.present_narrative_cutscene(dialogue)
 	elif bool(result.get("close", false)) and campaign_hud != null and campaign_hud.dialogue_panel != null:
 		campaign_hud.dialogue_panel.dismiss()
+
+
+func _set_weapon_presentation_ready(ready_for_combat: bool) -> void:
+	for actor in get_tree().get_nodes_in_group("ara_equipment_actor"):
+		if is_instance_valid(actor) and actor.has_method("set_weapon_combat_ready"):
+			actor.call("set_weapon_combat_ready", ready_for_combat)
