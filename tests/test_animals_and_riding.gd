@@ -23,7 +23,7 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 func _test_animal_catalog_and_state() -> void:
     var expected_kinds := PackedStringArray([
         "cow", "sheep", "bull", "horse", "donkey", "alpaca", "wolf",
-        "fox", "deer", "stag", "husky", "shiba_inu"
+        "fox", "deer", "stag", "husky", "shiba_inu", "unicorn"
     ])
     var supported := AnimalCatalog.supported_kinds()
     _check(supported.size() == expected_kinds.size(), "Every currently modelled animal must have a gameplay profile")
