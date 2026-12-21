@@ -1,7 +1,7 @@
 {
 	"body_asset": "res://art/characters/hollowmere/player_avatar.glb",
 	"body_sha256": "6fd10b3c3d2f9fc16813a51874ad77e13a948424451531f3e55dd8aa2e29e259",
-	"body_shape_signature": "",
+	"body_shape_signature": "base-v1:female",
 	"character_id": "player",
 	"display_name": "Player Character",
 	"garments": {
