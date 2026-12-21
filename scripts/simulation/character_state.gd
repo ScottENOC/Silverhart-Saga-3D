@@ -37,6 +37,7 @@ var npc_unspent_skill_points: int = 0
 var companion_recruitment_budget_by_pool: Dictionary = {}
 var current_mana: int = 0
 var max_mana: int = 0
+var mana_regen_remainder: float = 0.0
 ## Explicit opt-in, matching the original game's Blood Magic toggle.
 var blood_magic_active: bool = false
 var mana_caps: Dictionary = {"arcane": 10, "divine": 10, "nature": 10}
@@ -266,12 +267,46 @@ func sync_skill_effects() -> void:
 		health = clampi(health + health_delta * 10, -max_health, max_health)
 	skill_effect_ranks_applied["health"] = health_rank
 	quick_recovery_rank = clampi(int(skills.get("quickRecovery", 0)), 0, ActionEconomy.MAX_QUICK_RECOVERY_RANK)
+	var mana_capacity_rank := 0
+	for skill_id in ["arcane_mana", "divine_mana", "nature_mana"]:
+		mana_capacity_rank += maxi(0, int(skills.get(skill_id, 0)))
+	var previous_mana_capacity_rank := maxi(0, int(skill_effect_ranks_applied.get("mana_capacity", 0)))
+	var mana_capacity_delta := mana_capacity_rank - previous_mana_capacity_rank
+	if mana_capacity_delta != 0:
+		max_mana = maxi(0, max_mana + mana_capacity_delta * 10)
+		current_mana = clampi(current_mana + mana_capacity_delta * 10, 0, max_mana)
+	skill_effect_ranks_applied["mana_capacity"] = mana_capacity_rank
+	current_mana = clampi(current_mana, 0, max_mana)
 	var rate_rank := maxi(0, int(skills.get("timePointRate", 0)))
 	time_points_per_tick = 1.0 + 0.05 * float(rate_rank)
 
 
 func health_regeneration_per_time_point() -> float:
 	return 0.1 + 0.1 * float(maxi(0, int(skills.get("health_regen", 0))))
+
+
+func mana_regeneration_per_time_point() -> float:
+	var total_rank := 0
+	for skill_id in ["arcane_regen", "divine_regen", "nature_regen"]:
+		total_rank += maxi(0, int(skills.get(skill_id, 0)))
+	return 0.1 * float(total_rank)
+
+
+func regenerate_mana(time_points_gained: float) -> int:
+	if time_points_gained <= 0.0 or max_mana <= current_mana:
+		if current_mana >= max_mana:
+			mana_regen_remainder = 0.0
+		return 0
+	mana_regen_remainder += mana_regeneration_per_time_point() * time_points_gained
+	var whole_mana := floori(mana_regen_remainder)
+	if whole_mana <= 0:
+		return 0
+	var restored := mini(whole_mana, max_mana - current_mana)
+	current_mana += restored
+	mana_regen_remainder -= float(restored)
+	if current_mana >= max_mana:
+		mana_regen_remainder = 0.0
+	return restored
 
 
 func can_be_targeted() -> bool:
@@ -406,6 +441,7 @@ func to_dict() -> Dictionary:
 		"companion_recruitment_budget_by_pool": companion_recruitment_budget_by_pool.duplicate(true),
 		"current_mana": current_mana,
 		"max_mana": max_mana,
+		"mana_regen_remainder": mana_regen_remainder,
 		"blood_magic_active": blood_magic_active,
 		"mana_caps": mana_caps.duplicate(true),
 		"max_spell_slots": max_spell_slots,
@@ -528,6 +564,7 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	state.companion_recruitment_budget_by_pool = data.get("companion_recruitment_budget_by_pool", {}).duplicate(true)
 	state.current_mana = int(data.get("current_mana", 0))
 	state.max_mana = int(data.get("max_mana", 0))
+	state.mana_regen_remainder = maxf(0.0, float(data.get("mana_regen_remainder", 0.0)))
 	state.blood_magic_active = bool(data.get("blood_magic_active", false))
 	state.mana_caps = data.get("mana_caps", {"arcane": 10, "divine": 10, "nature": 10}).duplicate(true)
 	state.max_spell_slots = int(data.get("max_spell_slots", 8))
