@@ -1,0 +1,15 @@
+{
+	"body_asset": "res://art/characters/hollowmere/tavern_patron.glb",
+	"body_sha256": "84940380dfdb56e97f035468f636cdf2cb32abc382b5c0c7557de05cee0936a7",
+	"body_shape_signature": "base-v1:female",
+	"character_id": "tavern_patron_human_male",
+	"display_name": "Tavern Patron",
+	"garments": {
+		"trousers": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.32,\"hem_fit\":0.32,\"length\":1.0,\"seat_fit\":0.37,\"thigh_fit\":0.37,\"top\":0.55},\"garment\":\"trousers\"}",
+			"mesh_parts": 1
+		}
+	},
+	"generator": "AraRuntimeGarmentGenerator",
+	"schema": 1
+}

@@ -1,5 +1,5 @@
 extends SceneTree
-## Builds exact-fit starting outfit scenes for every authored Hollowmere Ara NPC.
+## Builds exact-fit starting outfit scenes for every authored player, NPC and companion Ara character.
 ## Run after Godot imports the project:
 ## godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd
 
@@ -10,13 +10,14 @@ const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allo
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
-const NPC_PROFILES_PATH := "res://data/characters/hollowmere_npcs.json"
+const CHARACTER_PROFILES_PATH := "res://art/characters/hollowmere/profiles.json"
+const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
 const RUNTIME_GARMENTS := [
 	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
 	"shorts", "shirt", "tunic", "long_tunic", "uniform_shirt",
-	"fatigue_shirt", "tattered_shirt", "fatigue_pants", "dress"
+	"fatigue_shirt", "tattered_shirt", "dress"
 ]
 
 var _baked_characters := 0
@@ -32,31 +33,52 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_total_started_usec = Time.get_ticks_usec()
-	var profiles := _read_json(NPC_PROFILES_PATH)
+	var profiles := _read_json(CHARACTER_PROFILES_PATH)
 	var loadouts := _read_json(STARTING_LOADOUTS_PATH)
 	if profiles.is_empty() or not profiles.get("characters", []) is Array:
-		_fail("Hollowmere NPC profiles are missing or invalid.")
+		_fail("Canonical character profiles are missing or invalid.")
 		return
 	if loadouts.is_empty() or not loadouts.get("characters", {}) is Dictionary:
 		_fail("Hollowmere starting loadouts are missing or invalid.")
 		return
 	var starting_loadouts: Dictionary = loadouts.get("characters", {})
 	var failures: Array[String] = []
-	for profile_value in profiles.get("characters", []):
-		if not profile_value is Dictionary:
+	var character_registry: Campaign2CharacterDefinitionRegistry = CHARACTER_DEFINITION_REGISTRY_SCRIPT.new()
+	if not character_registry.validation_errors.is_empty():
+		_fail("Canonical character registry is invalid: " + "; ".join(character_registry.validation_errors))
+		return
+	var character_ids := character_registry.character_ids()
+	character_ids.sort()
+	var selected_ids := _selected_character_ids()
+	for character_id in character_ids:
+		if not selected_ids.is_empty() and character_id not in selected_ids:
 			continue
-		var profile: Dictionary = profile_value
-		var character_id := String(profile.get("game_id", profile.get("id", ""))).strip_edges()
-		if character_id.is_empty() or character_id in ["player", "player_avatar", "player_character", "main_character"]:
+		var profile := character_registry.get_character(character_id)
+		if profile.is_empty():
+			failures.append("%s: canonical registry returned an empty profile" % character_id)
 			continue
 		var result := await _bake_character(profile, character_id, starting_loadouts)
 		if not result.get("ok", false):
 			failures.append("%s: %s" % [character_id, String(result.get("error", "unknown bake error"))])
+	# The player avatar is intentionally not a world NPC definition. Bake it
+	# separately through the player-state factory, using its authored body profile.
+	for profile_value in profiles.get("characters", []):
+		if not selected_ids.is_empty() and "player" not in selected_ids:
+			break
+		if not profile_value is Dictionary:
+			continue
+		var player_profile: Dictionary = profile_value
+		if String(player_profile.get("role", "")) != "player avatar":
+			continue
+		var player_result := await _bake_character(player_profile, "player", starting_loadouts)
+		if not player_result.get("ok", false):
+			failures.append("player: %s" % String(player_result.get("error", "unknown bake error")))
+		break
 	if not failures.is_empty():
 		_fail("Starting outfit bake failures: " + "; ".join(failures))
 		return
 	var elapsed_ms := float(Time.get_ticks_usec() - _total_started_usec) / 1000.0
-	print("HOLLOWMERE_STARTING_GARMENT_PREBAKE_OK " + JSON.stringify({
+	print("UNIVERSAL_CHARACTER_STARTING_GARMENT_PREBAKE_OK " + JSON.stringify({
 		"characters": _baked_characters,
 		"verified_actor_setup_ms": _total_actor_setup_ms,
 		"garments": _baked_garments,
@@ -74,14 +96,21 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	var model_path := ACTOR_FACTORY._resolve_character_model_path(character_id, profile, body_variant)
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		return _failure("Production body model is missing: " + model_path)
-	var state := CHARACTER_FACTORY.create_npc_state(
-		character_id,
-		display_name,
-		Vector2i.ZERO,
-		profile,
-		starting_loadouts
-	)
-	NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+	var state: CharacterState
+	if character_id in ["player", "player_avatar", "player_character", "main_character"]:
+		state = CHARACTER_FACTORY.create_player_state(profile, character_id, Vector2i.ZERO)
+	else:
+		state = CHARACTER_FACTORY.create_npc_state(
+			character_id,
+			display_name,
+			Vector2i.ZERO,
+			profile,
+			starting_loadouts
+		)
+		# Preserve the canonical registry identity for deterministic allocation
+		# and exceptions even when the factory's runtime state ID is a display alias.
+		state.tags.append("garment_identity:" + character_id)
+		NPC_GARMENT_ALLOCATOR.apply_to_state(state)
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	actor.name = "StartingOutfitBake_" + character_id
 	actor.character_id = character_id
@@ -132,6 +161,50 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 	for garment_id in runtime_requests:
 		geometry_signatures[garment_id] = actor._runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
 
+	# Fast path: let the production actor validate and attach the saved scene.
+	# A complete signature match skips expensive garment geometry generation.
+	actor.apply_equipment_visuals(state.equipped_item_data)
+	await process_frame
+	await process_frame
+	var cache_complete := true
+	for garment_id in runtime_requests:
+		var cached_attachments: Array = actor.garment_attachments.get(garment_id, [])
+		if cached_attachments.is_empty():
+			cache_complete = false
+			break
+		for cached_value in cached_attachments:
+			var cached_mesh := cached_value as MeshInstance3D
+			if not is_instance_valid(cached_mesh) or not String(cached_mesh.name).begins_with("Prebaked_"):
+				cache_complete = false
+				break
+		if not cache_complete:
+			break
+	if cache_complete:
+		var cached_garments := runtime_requests.size()
+		var cached_parts := 0
+		for cached_list in actor.garment_attachments.values():
+			cached_parts += cached_list.size()
+		actor.queue_free()
+		await process_frame
+		_baked_characters += 1
+		_baked_garments += cached_garments
+		_baked_mesh_parts += cached_parts
+		var cache_ms := float(Time.get_ticks_usec() - character_started_usec) / 1000.0
+		print("CHARACTER_STARTING_OUTFIT_CACHE_HIT " + JSON.stringify({
+			"character": character_id,
+			"garments": cached_garments,
+			"mesh_parts": cached_parts,
+			"total_character_ms": cache_ms
+		}))
+		return {"ok": true, "character": character_id, "garments": cached_garments, "mesh_parts": cached_parts, "cached": true}
+	# A stale or partial cache is not trusted. Remove anything the production
+	# path attached/generated, then rebuild this character's complete outfit.
+	for attachment_list in actor.garment_attachments.values():
+		for attachment_value in attachment_list:
+			if is_instance_valid(attachment_value):
+				(attachment_value as Node).queue_free()
+	actor.garment_attachments.clear()
+	await process_frame
 	var generation_started := Time.get_ticks_usec()
 	var fitting_cache: Dictionary = {}
 	var generated := GARMENT_GENERATOR.attach_equipped_garments(
@@ -148,7 +221,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 		# available and continue baking the rest of the authored NPC population.
 		actor.queue_free()
 		await process_frame
-		print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify({
+		print("CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify({
 			"character": character_id,
 			"reason": String(generated.get("error", "No supported starting garment geometry was produced.")),
 			"runtime_fallback_garments": runtime_requests.keys()
@@ -260,21 +333,26 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 			return _failure("Production actor failed to attach prebaked starting garment " + garment_id)
 		for mesh_value in loaded_attachments:
 			var mesh := mesh_value as MeshInstance3D
-			if mesh == null or mesh.mesh == null or mesh.skin == null:
+			if not is_instance_valid(mesh):
+				actor.queue_free()
+				await process_frame
+				return _failure("Production actor retained a freed garment attachment for " + garment_id)
+			var mesh_name := String(mesh.name)
+			if mesh.mesh == null or mesh.skin == null:
 				actor.queue_free()
 				await process_frame
 				return _failure("Production actor attached an invalid or unskinned prebaked mesh for " + garment_id)
-			if not String(mesh.name).begins_with("Prebaked_") and not String(mesh.name).begins_with("PrebakedWrenBra_"):
+			if not mesh_name.begins_with("Prebaked_") and not mesh_name.begins_with("PrebakedWrenBra_"):
 				actor.queue_free()
 				await process_frame
-				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh.name])
+				return _failure("Production actor did not use the prebake for %s: %s" % [garment_id, mesh_name])
 
 	actor.queue_free()
 	await process_frame
 	_baked_characters += 1
 	_baked_garments += garment_manifest.size()
 	_baked_mesh_parts += character_mesh_parts
-	print("HOLLOWMERE_CHARACTER_STARTING_OUTFIT_BAKED " + JSON.stringify({
+	print("CHARACTER_STARTING_OUTFIT_BAKED " + JSON.stringify({
 		"character": character_id,
 		"body": model_path,
 		"garments": garment_manifest.keys(),
@@ -307,3 +385,16 @@ func _failure(message: String) -> Dictionary:
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
+
+
+func _selected_character_ids() -> Array[String]:
+	var selected: Array[String] = []
+	for argument in OS.get_cmdline_user_args():
+		if not String(argument).begins_with("--characters="):
+			continue
+		var values := String(argument).trim_prefix("--characters=").split(",", false)
+		for value in values:
+			var character_id := String(value).strip_edges()
+			if not character_id.is_empty() and character_id not in selected:
+				selected.append(character_id)
+	return selected

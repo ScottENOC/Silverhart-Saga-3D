@@ -50,6 +50,7 @@ References: [implementation roadmap](IMPLEMENTATION_ROADMAP.md), [campaign dialo
 ### Character models, animation and equipment
 
 - [ ] Establish and maintain the canonical reusable Ara-based human character pipeline for player, companions and generated NPCs; keep model generation reproducible and versioned.
+- [ ] **Rebuild Nix and Snik character GLBs.** Their starting tunic and trousers are intentionally unequipped until replacement body models are ready; restore and prebake suitable garments only after the new GLBs are accepted.
 - [ ] Finish reliable shared body visibility, character-creator preview/equipment separation, body-shape handling and modular clothing fit. Preserve the existing safety checks in mesh fitting; do not hide deformation errors by relaxing tolerances.
 - [ ] Continue distinct male/female base presentation and the male option in the character workshop; verify that clothing, equipment, tattoos, hair and animations work on both.
 - [ ] Review generated GLBs from front, side, rear and three-quarter views and in Godot before treating them as accepted assets.

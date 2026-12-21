@@ -1,0 +1,23 @@
+{
+	"body_asset": "res://art/characters/hollowmere/player_avatar.glb",
+	"body_sha256": "6fd10b3c3d2f9fc16813a51874ad77e13a948424451531f3e55dd8aa2e29e259",
+	"body_shape_signature": "base-v1:female",
+	"character_id": "player",
+	"display_name": "Player Character",
+	"garments": {
+		"bikini_top": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
+			"mesh_parts": 12
+		},
+		"fatigue_shirt": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"fatigue_shirt\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":48.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
+			"mesh_parts": 3
+		},
+		"skirt": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.015,\"skirt_flare_curve\":1.59,\"skirt_flare_start\":0.46,\"skirt_hem_depth_ratio\":1.06,\"skirt_hem_width_ratio\":1.95,\"skirt_length_ratio\":1.12,\"skirt_looseness\":0.67,\"skirt_profile\":[],\"skirt_slits\":[{\"angle_deg\":180.0,\"height_ratio\":0.21,\"width_ratio\":0.1}],\"skirt_top\":0.86,\"skirt_top_ease_ratio\":0.006}",
+			"mesh_parts": 2
+		}
+	},
+	"generator": "AraRuntimeGarmentGenerator",
+	"schema": 1
+}

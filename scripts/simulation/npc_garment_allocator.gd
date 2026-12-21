@@ -2,6 +2,13 @@ class_name NpcGarmentAllocator
 extends RefCounted
 
 const CAMPAIGN_CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
+# Nix and Snik are awaiting full character-model rebuilds. Keep their starting
+# lower-body appearance clear until those replacement models are ready.
+const CHARACTERS_WITHOUT_STARTING_PANTS := [
+	"companion_nix_sharpear", "companion_snik_fangtooth",
+	"nix_the_cutpurse", "snik_fangtooth"
+]
+const CHARACTERS_WITHOUT_STARTING_TUNIC := CHARACTERS_WITHOUT_STARTING_PANTS
 ## Idempotently equips NPC underwear through the ordinary CharacterState inventory.
 ## Player equipment is never filtered by this allocator.
 
@@ -29,7 +36,20 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	# empty saved states unless they carry the new explicit-unclothed marker.
 	if state.tags.has("clothing_loadout_authored") and not state.tags.has("clothing_loadout_locked") and not state.tags.has("clothing_intentionally_none") and not _has_equipped_clothing(state):
 		state.tags.erase("clothing_loadout_authored")
-	# Locked loadouts are explicit gameplay decisions and must not be altered.
+	# Nix and Snik's replacement models are pending. This explicit lower-body
+	# exception applies even to authored/locked loadouts, and recognises both
+	# canonical registry IDs and the factory's runtime aliases.
+	var garment_identity := _garment_identity_for_state(state)
+	var has_no_starting_tunic := state.id.to_lower() in CHARACTERS_WITHOUT_STARTING_TUNIC or garment_identity in CHARACTERS_WITHOUT_STARTING_TUNIC
+	if state.id.to_lower() in CHARACTERS_WITHOUT_STARTING_PANTS or garment_identity in CHARACTERS_WITHOUT_STARTING_PANTS:
+		state.unequip_equipment_slot("pants")
+	if has_no_starting_tunic:
+		var top_value: Variant = state.equipped_item_data.get("shirt", {})
+		if top_value is Dictionary:
+			var top_style := String(top_value.get("garment_style_id", top_value.get("garment_visual", top_value.get("id", ""))))
+			if top_style in ["tunic", "long_tunic"]:
+				state.unequip_equipment_slot("shirt")
+	# Locked loadouts are otherwise explicit gameplay decisions and must not be altered.
 	if state.tags.has("clothing_loadout_locked"):
 		return false
 	var body_variant := _body_variant_for(state, npc_profile)
@@ -58,11 +78,11 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		# Existing authored trousers are preserved; an absent pants slot is filled.
 		if not state.equipped_item_data.has("underBottom"):
 			changed = _ensure_slot(state, "underBottom", "male", "male", rng) or changed
-		if not state.equipped_item_data.has("pants"):
+		if state.id.to_lower() not in CHARACTERS_WITHOUT_STARTING_PANTS and garment_identity not in CHARACTERS_WITHOUT_STARTING_PANTS and not state.equipped_item_data.has("pants"):
 			changed = _ensure_slot(state, "pants", "unisex", "male", rng) or changed
 	# This call runs after the underwear backstop, so the outer shirt is layered
 	# over it and remains an ordinary owned/equipped inventory item.
-	if not state.equipped_item_data.has("shirt"):
+	if not has_no_starting_tunic and not state.equipped_item_data.has("shirt"):
 		changed = _ensure_slot(state, "shirt", "unisex", body_variant, rng) or changed
 	changed = _randomize_outer_shirt_appearance(state) or changed
 	return _apply_companion_overrides(state) or changed
