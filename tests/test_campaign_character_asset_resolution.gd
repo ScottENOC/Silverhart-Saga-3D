@@ -1,20 +1,27 @@
 extends SceneTree
 
 const FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 func _initialize() -> void:
 	var expected_companions := {
 		"companion_wren_talbot": "res://art/characters/companions/wren.glb",
 		"companion_ser_aldric_thorne": "res://art/characters/companions/aldric.glb",
 		"companion_dagna_stoneward": "res://art/characters/companions/dagna.glb",
-		"reyna_fletcher": "res://art/characters/companions/reyna.glb",
 		"companion_reyna_fletcher": "res://art/characters/companions/reyna.glb",
 		"mirabel_quill": "res://art/characters/companions/mirabel.glb",
 		"companion_mirabel_quill": "res://art/characters/companions/mirabel.glb"
 	}
+	var reyna_underwear := NPC_GARMENT_ALLOCATOR._companion_garment_override("companion_reyna_fletcher")
+	if String(reyna_underwear.get("material_id", "")) != "lace" or String(reyna_underwear.get("colour_id", "")) != "white" or String(reyna_underwear.get("colour", "")) != "#F2F0EA" or not is_equal_approx(float(reyna_underwear.get("opacity", 0.0)), 0.8):
+		_fail("Reyna must retain the approved white lace underwear appearance")
+		return
+	if not FACTORY._companion_asset_definition("reyna_fletcher").is_empty():
+		_fail("Legacy Reyna character ID must not select a second companion model identity")
+		return
 	for character_id in expected_companions:
 		var expected_path := String(expected_companions[character_id])
-		if character_id in ["reyna_fletcher", "companion_reyna_fletcher", "mirabel_quill", "companion_mirabel_quill"]:
+		if character_id in ["companion_reyna_fletcher", "mirabel_quill", "companion_mirabel_quill"]:
 			var definition := FACTORY._companion_asset_definition(character_id)
 			if String(definition.get("path", "")) != expected_path:
 				_fail("Accepted companion mapping is wrong for %s" % character_id)
@@ -29,6 +36,33 @@ func _initialize() -> void:
 		if resolved != expected_path or not ResourceLoader.exists(resolved):
 			_fail("Approved companion asset was not selected for %s (got %s)" % [character_id, resolved])
 			return
+	var npc_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/hollowmere_npcs.json"))
+	var reyna_profile: Dictionary = {}
+	for profile_value in npc_manifest.get("characters", []):
+		var profile: Dictionary = profile_value
+		if String(profile.get("game_id", "")) == "companion_reyna_fletcher":
+			reyna_profile = profile
+			break
+	var reyna_params: Dictionary = reyna_profile.get("params", {})
+	var reyna_modifiers: Dictionary = reyna_params.get("modifiers", {})
+	if String(reyna_profile.get("id", "")) != "companion_reyna_fletcher" or not is_equal_approx(float(reyna_params.get("muscle", 0.0)), 0.9) or not is_equal_approx(float(reyna_modifiers.get("stomach/stomach-tone", 0.0)), 0.72):
+		_fail("Reyna's canonical profile must retain the accepted AB-sculpt parameters")
+		return
+	var reyna_body_path := "res://art/characters/companions/reyna.glb"
+	var hash_context := HashingContext.new()
+	if hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(FileAccess.get_file_as_bytes(reyna_body_path)) != OK:
+		_fail("Could not hash the authoritative Reyna companion body")
+		return
+	var actual_body_hash := hash_context.finish().hex_encode()
+	var prebake_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/characters/ara_runtime/garments/prebaked/companion_reyna_fletcher/manifest.json"))
+	var fit_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/characters/ara_runtime/garments/characters/companion_reyna_fletcher/fit-manifest.json"))
+	if actual_body_hash != String(prebake_manifest.get("body_sha256", "")) or actual_body_hash != String(fit_manifest.get("garments", {}).get("briefs", {}).get("body_sha256", "")) or actual_body_hash != String(fit_manifest.get("garments", {}).get("bikini_top", {}).get("body_sha256", "")):
+		_fail("Reyna's existing prebake is not built against the exact authoritative body hash")
+		return
+	var outfit_scene := FileAccess.get_file_as_string("res://art/characters/ara_runtime/garments/prebaked/companion_reyna_fletcher/starting_outfit.tscn")
+	if not outfit_scene.contains("Baked_briefs_00") or not outfit_scene.contains("Baked_bikini_top_00"):
+		_fail("Reyna's existing approved underwear prebake geometry must remain installed")
+		return
 	var authored_npcs := {
 		"garrick_holt": "res://art/characters/hollowmere/garrick_holt.glb",
 		"mira_ashbrook": "res://art/characters/hollowmere/mira_ashbrook.glb"
