@@ -32,11 +32,16 @@ func _test_owner_scoped_leases_compose_and_release_independently() -> void:
 
 	var combat_claim := simulation.acquire_character_simulation_lease("remote", "combat", "combat:encounter-1:remote")
 	assert(bool(combat_claim.get("ok", false)))
+	var unrelated_claim := simulation.acquire_character_simulation_lease("other", "quest", "quest:other")
+	assert(bool(unrelated_claim.get("ok", false)))
 	assert(bool(simulation.release_character_simulation_lease("quest:remote").get("released", false)))
 	assert(simulation.has_character_simulation_lease("remote"), "Releasing the quest lease must not release the combat lease.")
+	assert(simulation.has_character_simulation_lease("other"), "A lease on an unrelated entity must remain independent.")
 
 	assert(bool(simulation.release_character_simulation_lease("combat:encounter-1:remote").get("released", false)))
 	assert(not simulation.has_character_simulation_lease("remote"))
+	assert(simulation.has_character_simulation_lease("other"))
+	assert(bool(simulation.release_character_simulation_lease("quest:other").get("released", false)))
 	var repeated_release := simulation.release_character_simulation_lease("combat:encounter-1:remote")
 	assert(bool(repeated_release.get("ok", false)))
 	assert(not bool(repeated_release.get("released", true)), "Repeated release must be a safe no-op.")
@@ -67,6 +72,8 @@ func _test_character_restore_clears_only_replaced_character_leases() -> void:
 	assert(bool(simulation.acquire_character_simulation_lease("unrelated", "quest", "quest:unrelated").get("ok", false)))
 
 	var replacement := CharacterState.new("restored", "Restored From Snapshot", Vector2i(12, 0))
+	assert(not simulation.restore_character_states([replacement, replacement]), "An invalid restore batch must fail before changing leases.")
+	assert(simulation.has_character_simulation_lease("restored"), "A rejected restore must preserve existing leases.")
 	assert(simulation.restore_character_states([replacement]))
 	assert(not simulation.has_character_simulation_lease("restored"), "A replaced character must not retain a lease from the previous runtime state.")
 	assert(simulation.has_character_simulation_lease("unrelated"), "Restoring one character must not clear another character's independent lease.")
