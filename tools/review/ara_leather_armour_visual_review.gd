@@ -62,6 +62,9 @@ func _run() -> void:
 			NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile)
 			equipped = state.equipped_item_data
 		actor.apply_equipment_visuals(equipped)
+		await process_frame
+		await process_frame
+		await process_frame
 		if bool(wearer.get("starting_outfit", false)):
 			for required_garment in ["bra", "trousers", "fatigue_shirt", "leather_armor"]:
 				var required_meshes: Array = actor.garment_attachments.get(required_garment, [])
