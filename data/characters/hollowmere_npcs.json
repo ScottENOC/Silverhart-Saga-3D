@@ -1157,7 +1157,8 @@
         "tattoo_ink": "#17120F"
       },
       "dialogue_id": "reyna_fletcher",
-      "companion_dialogue_id": "reyna_fletcher"
+      "companion_dialogue_id": "reyna_fletcher",
+      "external_model": "art/characters/companions/reyna.glb"
     },
     {
       "id": "mirabel_quill",
