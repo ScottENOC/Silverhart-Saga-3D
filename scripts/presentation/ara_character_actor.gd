@@ -714,30 +714,29 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 
 
 static func _default_leather_appearance(visual_id: String) -> Dictionary:
-	var base_colour := "#76543B"
-	var trim_colour := "#4A2F1C"
+	var base_colour := "#80502F"
+	var trim_colour := "#59351F"
 	var regions: Dictionary = {}
 	if visual_id == "leather_cap":
 		regions = {
 			"cap_crown": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
-			"cap_brow_band": {"material_id": "hide", "colour": trim_colour, "opacity": 1.0},
+			"cap_brow_band": {"material_id": "leather", "colour": trim_colour, "opacity": 1.0},
 			"cap_cheek_flaps": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
 			"body": {"material_id": "leather", "colour": base_colour, "opacity": 1.0}
 		}
 	else:
 		regions = {
 			"cuirass": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
-			"shoulder_straps": {"material_id": "hide", "colour": trim_colour, "opacity": 1.0},
-			"belt": {"material_id": "hide", "colour": trim_colour, "opacity": 1.0},
-			"pteruges": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
+			"shoulder_straps": {"material_id": "leather", "colour": trim_colour, "opacity": 1.0},
+			"fauld": {"material_id": "leather", "colour": "#895735", "opacity": 1.0},
+			"tassets": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
 			"spaulders": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
 			"bracers": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
 			"greaves": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
-			"boots": {"material_id": "hide", "colour": trim_colour, "opacity": 1.0},
+			"boots": {"material_id": "leather", "colour": trim_colour, "opacity": 1.0},
 			"body": {"material_id": "leather", "colour": base_colour, "opacity": 1.0}
 		}
 	return {"material_id": "leather", "colour": base_colour, "opacity": 1.0, "regions": regions}
-
 
 static func _safe_text(value: Variant, fallback: String = "") -> String:
 	if value == null:
