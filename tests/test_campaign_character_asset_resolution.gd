@@ -32,6 +32,26 @@ func _initialize() -> void:
 	if not outfit_scene.contains("Baked_briefs_00") or not outfit_scene.contains("Baked_bikini_top_00"):
 		_fail("Reyna's approved underwear prebake geometry must remain installed")
 		return
+	var npc_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/hollowmere_npcs.json"))
+	var reyna_source: Dictionary = {}
+	for profile_value in npc_manifest.get("characters", []):
+		var profile: Dictionary = profile_value
+		if String(profile.get("id", "")) == "companion_reyna_fletcher":
+			reyna_source = profile
+			break
+	if String(reyna_source.get("external_model", "")) != "art/characters/companions/reyna.glb" or not ResourceLoader.exists("res://art/characters/companions/reyna.glb"):
+		_fail("Canonical Reyna profile must point to the existing authoritative companion body")
+		return
+	var ara_profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/characters/hollowmere/profiles.json"))
+	var canonical_reyna_record: Dictionary = {}
+	for profile_value in ara_profiles.get("characters", []):
+		var profile: Dictionary = profile_value
+		if String(profile.get("id", "")) == "companion_reyna_fletcher":
+			canonical_reyna_record = profile
+			break
+	if String(canonical_reyna_record.get("model", "")) != "../companions/reyna.glb":
+		_fail("Ara roster manifest must preserve Reyna as the external companion model, not create a duplicate Hollowmere body")
+		return
 	for character_id in expected_companions:
 		var expected_path := String(expected_companions[character_id])
 		if character_id in ["reyna_fletcher", "companion_reyna_fletcher", "mirabel_quill", "companion_mirabel_quill"]:
