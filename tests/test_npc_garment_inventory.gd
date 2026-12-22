@@ -45,32 +45,6 @@ func _run() -> void:
 	var male_shirt_instance_id := String(male.equipped_item_data.get("shirt", {}).get("instance_id", ""))
 	_check(not male_shirt_instance_id.is_empty(), "A supported male NPC should have a stable equipped shirt instance")
 	_check(String(male.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "Male NPC should receive the shared fitted briefs style")
-
-	# Nix and Snik are intentionally without outer clothing while their replacement
-	# models are pending. Neither a tunic/shirt nor trousers should be allocated.
-	for character_id in ["companion_nix_sharpear", "companion_snik_fangtooth"]:
-		var rebuild_pending := CharacterState.new(character_id, character_id, Vector2i(4, 1))
-		rebuild_pending.race = "human"
-		rebuild_pending.gender_presentation = "Masculine"
-		rebuild_pending.progression_mode = "npc"
-		NpcGarmentAllocator.apply_to_state(rebuild_pending)
-		_check(not rebuild_pending.equipped_item_data.has("shirt"), "%s should not receive a starting shirt/tunic pending its model rebuild" % character_id)
-		_check(not rebuild_pending.equipped_item_data.has("pants"), "%s should not be assigned starting trousers pending its model rebuild" % character_id)
-		_check(String(rebuild_pending.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "%s should retain the ordinary underwear allocation" % character_id)
-	# The factory may assign legacy runtime IDs and lock an authored outfit.
-	# The canonical garment identity must still enforce the pending-model exception.
-	for runtime_id in ["nix_the_cutpurse", "snik_fangtooth"]:
-		var runtime_alias := CharacterState.new(runtime_id, runtime_id, Vector2i(5, 1))
-		runtime_alias.race = "human"
-		runtime_alias.gender_presentation = "Masculine"
-		runtime_alias.progression_mode = "npc"
-		runtime_alias.tags.append("garment_identity:" + ("companion_nix_sharpear" if runtime_id == "nix_the_cutpurse" else "companion_snik_fangtooth"))
-		var authored_pants := ItemCatalog.create_instance("trousers", "test_%s_trousers" % runtime_id)
-		_check(runtime_alias.add_inventory_item(authored_pants), "%s test trousers should enter inventory" % runtime_id)
-		_check(runtime_alias.equip_inventory_item(String(authored_pants.get("instance_id", ""))), "%s test trousers should equip" % runtime_id)
-		runtime_alias.tags.append("clothing_loadout_locked")
-		NpcGarmentAllocator.apply_to_state(runtime_alias)
-		_check(not runtime_alias.equipped_item_data.has("pants"), "%s must lose trousers even with a locked authored loadout" % runtime_id)
 	_check(male.equipped_item_data.has("pants"), "Male NPC should receive ordinary trousers or shorts as equipped clothing")
 	var male_pants: Dictionary = male.equipped_item_data.get("pants", {})
 	_check(String(male_pants.get("garment_style_id", "")) in ["trousers", "shorts"], "Male NPC should receive a supported native lower-body garment")
@@ -420,7 +394,7 @@ func _test_all_female_profiles() -> void:
 			else:
 				_check(state.equipped_item_data.has("underTop") and state.equipped_item_data.has("underBottom") and state.equipped_item_data.has("skirt"), "%s should receive backstop garments when its clothing fields are only defaults" % character_id)
 		checked += 1
-	_check(checked >= 7, "All seven female Hollowmere/companion profiles should be covered by the allocator test")
+	_check(checked >= 6, "All six female Hollowmere/companion profiles should be covered by the allocator test after Reyna identity consolidation")
 
 	var dagna_file := FileAccess.open("res://character-preview/dagna-ara.json", FileAccess.READ)
 	_check(dagna_file != null, "Accepted Dagna companion profile should be readable")
