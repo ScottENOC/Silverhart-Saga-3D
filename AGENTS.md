@@ -18,6 +18,30 @@ If issue #1036 is unavailable, do not silently proceed as if coordination was ch
 
 If a new dependency, ownership conflict, blocking regression or integration decision appears during work, record it in #1036 promptly rather than waiting until the end.
 
+## Workstream boundaries and bug-report routing
+
+**Stay in the lane of the workstream that owns the requested task.** Do not independently redesign, refactor or implement another workstream's system just because you discover an issue while working nearby. You may inspect other systems enough to establish evidence, reproduce a defect and describe its impact.
+
+If you identify a bug owned by another workstream:
+1. Do not silently fix it in your current PR, except for a minimal change that is necessary to prevent immediate data loss, security exposure or a clearly user-authorised cross-boundary fix.
+2. Create a separate GitHub issue with the `bug` label (and the relevant workstream label if available). Include a concise title, reproduction steps, expected and actual behaviour, evidence/logs, affected version/branch, likely owning workstream, and any suspected PR/regression. Do not speculate beyond the evidence.
+3. Link the bug issue from #1036 and identify the owning workstream. Ask that workstream to triage it. Do not assign it to an invented person or imply that a ChatGPT conversation is a GitHub assignee.
+4. If the issue is already reported, add evidence or a comment to the existing issue rather than creating a duplicate.
+5. Continue the original task only if the discovered bug does not make that work unsafe or invalidate its result. Otherwise stop and report the blocker.
+
+**At the start of each substantive task, look for open bug reports relevant to your workstream.** Search GitHub issues (not just PRs) for open issues labelled `bug`, inspect their descriptions and latest comments, and check #1036 for cross-workstream bug referrals. Triage relevant reports as part of the task: state whether they are in scope, already fixed, duplicates, blocked, or need investigation. Do not assume a bug is resolved because a PR exists; verify its merge status and the fix.
+
+Use these workstream routing labels where available:
+- `area:world-simulation`
+- `area:characters-garments`
+- `area:combat-creatures`
+- `area:player-ui`
+- `area:save-load`
+- `area:quests-dialogue-companions`
+- `area:project-coordination`
+
+If the repository does not yet have these labels, use the `bug` label and name the owning workstream in the issue body and #1036 comment. Do not create labels unless needed and authorised.
+
 ## Project coordination rules
 
 1. **One owner per system.** Do not create competing implementations in another workstream's area without coordinating with its owner.
