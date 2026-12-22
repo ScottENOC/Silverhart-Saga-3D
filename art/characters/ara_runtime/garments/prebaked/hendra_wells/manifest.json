@@ -5,10 +5,6 @@
 	"character_id": "hendra_wells",
 	"display_name": "Hendra Wells",
 	"garments": {
-		"briefs": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.585506346954734,\"fabric_tension\":0.455760779490583,\"front_coverage\":0.526370893803598,\"leg_cut\":0.515195980256049,\"rise\":0.560913827252069},\"garment\":\"briefs\"}",
-			"mesh_parts": 11
-		},
 		"bra": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"fit_sliders\":{},\"garment\":\"bra\"}",
 			"mesh_parts": 10

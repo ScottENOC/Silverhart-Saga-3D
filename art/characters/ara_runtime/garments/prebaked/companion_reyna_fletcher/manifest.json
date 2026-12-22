@@ -5,17 +5,13 @@
 	"character_id": "companion_reyna_fletcher",
 	"display_name": "Reyna Fletcher",
 	"garments": {
-		"briefs": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.5,\"fabric_tension\":0.5,\"front_coverage\":0.5,\"leg_cut\":0.5,\"rise\":0.5},\"garment\":\"briefs\"}",
-			"mesh_parts": 11
-		},
 		"bikini_top": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
 			"mesh_parts": 12
 		},
-		"trousers": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\"}",
-			"mesh_parts": 1
+		"skirt": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.017,\"skirt_flare_curve\":0.92,\"skirt_flare_start\":0.52,\"skirt_hem_depth_ratio\":1.09,\"skirt_hem_width_ratio\":1.25,\"skirt_length_ratio\":0.78,\"skirt_looseness\":0.86,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.85,\"skirt_top_ease_ratio\":0.006}",
+			"mesh_parts": 2
 		},
 		"tunic": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":48.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":0.35,\"stretch\":0.25}}",
