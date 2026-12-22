@@ -1,0 +1,39 @@
+name: World simulation activity lease regression
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/simulation/world_simulation.gd"
+      - "tests/test_world_simulation_activity_leases.gd"
+      - ".github/workflows/world-simulation-activity-leases.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: world-simulation-activity-leases-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  activity-lease-regression:
+    name: World simulation activity leases
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+
+      - name: Run world simulation activity lease regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_simulation_activity_leases.gd
