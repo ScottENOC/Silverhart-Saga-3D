@@ -1351,7 +1351,8 @@
       "companion_dialogue_id": "reyna_fletcher",
       "starting_equipment": [
         "bow"
-      ]
+      ],
+      "external_model": "art/characters/companions/reyna.glb"
     },
     {
       "id": "mirabel_quill",
