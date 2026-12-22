@@ -2,7 +2,6 @@ extends SceneTree
 ## Corset visual review on Wren's live Ara rig: bare, default, tight, loose and over-bra.
 const OUTPUT_DIR := "res://build/ara-runtime-corset"
 const WREN_BODY := "res://art/characters/companions/wren.glb"
-const BRA_MANIFEST := "res://art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/standard_bra.manifest.json"
 const VIEW_SIZE := Vector2i(900, 900)
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const VARIANTS := [
@@ -41,13 +40,18 @@ func _run() -> void:
 		var variant: Dictionary = variant_value
 		var equipment := {}
 		if bool(variant.get("bra", false)):
-			var manifest_file := FileAccess.open(BRA_MANIFEST, FileAccess.READ)
-			if manifest_file == null:
-				_fail("Wren's prebaked bra manifest is missing.")
-				return
-			var bra_manifest: Dictionary = JSON.parse_string(manifest_file.get_as_text())
-			manifest_file.close()
-			equipment["underTop"] = {"id": "bra", "garment_visual": "bra", "garment_style_id": "standard_bra", "garment_appearance": bra_manifest.get("appearance", {})}
+			equipment["underTop"] = {
+				"id": "bra", "garment_visual": "bra", "garment_style_id": "standard_bra",
+				"garment_appearance": {
+					"colour": "#29292d", "colour_id": "black", "material_id": "solid", "opacity": 1.0,
+					"fit_sliders": {"compression": 0.18, "coverage": 0.78, "firmness": 0.55, "shoulder_strap_cm": 2.0, "strapless": false, "support": 0.72},
+					"regions": {
+						"band": {"colour": "#29292d", "colour_id": "black", "material_id": "solid", "opacity": 1.0},
+						"cups": {"colour": "#29292d", "colour_id": "black", "material_id": "solid", "opacity": 1.0},
+						"straps": {"colour": "#29292d", "colour_id": "black", "material_id": "solid", "opacity": 1.0}
+					}
+				}
+			}
 		if not (variant.corset as Dictionary).is_empty():
 			var appearance: Dictionary = CampaignClothingService.validate_appearance("corset", variant.corset).appearance
 			equipment["corset"] = {"id": "corset", "garment_visual": "corset", "garment_style_id": "corset", "garment_appearance": appearance}
