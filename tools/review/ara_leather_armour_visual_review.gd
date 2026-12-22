@@ -5,14 +5,18 @@ extends SceneTree
 const OUTPUT_DIR := "res://build/leather-armour-visual-review"
 const VIEW_SIZE := Vector2i(900, 1100)
 const ARA_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
+const CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const WEARERS := [
 	{"id": "player_female", "name": "Female Ara", "body": "female", "path": "res://art/characters/ara_runtime/ara_player_female_body.glb"},
-	{"id": "player_male", "name": "Male Ara", "body": "male", "path": "res://art/characters/ara_runtime/ara_player_male_body.glb"}
+	{"id": "player_male", "name": "Male Ara", "body": "male", "path": "res://art/characters/ara_runtime/ara_player_male_body.glb"},
+	{"id": "wren", "name": "Wren in starting outfit", "body": "female", "path": "res://art/characters/companions/wren.glb", "character_id": "companion_wren_talbot", "starting_outfit": true}
 ]
 
 var stage: Node3D
 var camera: Camera3D
-var report: Dictionary = {"status": "running", "scope": "leather_armour_only", "wearers": [], "renders": []}
+var report: Dictionary = {"status": "running", "scope": "leather_armour_only", "wearers": [], "renders": [], "warnings": []}
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -33,16 +37,42 @@ func _run() -> void:
 			return
 		var actor := ARA_ACTOR.new() as AraCharacterActor
 		actor.name = String(wearer.id)
-		actor.character_id = "player"
+		actor.character_id = String(wearer.get("character_id", "player"))
 		actor.body_variant = String(wearer.body)
 		stage.add_child(actor)
 		if not actor.configure(body_path):
 			_fail("Could not load production body: " + body_path)
 			return
 
-		# The same canonical Leather item used by the player and Wren in-game.
-		# No shirt, trousers, underwear, helmet or other equipment is equipped.
-		actor.apply_equipment_visuals({"armour": {"id": "light_armor"}})
+		# Use the same canonical character state and garment allocator as gameplay.
+		var equipped := {"armour": {"id": "light_armor", "garment_visual": "leather_armor"}}
+		if bool(wearer.get("starting_outfit", false)):
+			var registry: Campaign2CharacterDefinitionRegistry = CHARACTER_DEFINITION_REGISTRY_SCRIPT.new()
+			var profile: Dictionary = registry.get_character(String(wearer.get("character_id", "")))
+			if profile.is_empty():
+				_fail("Could not resolve Wren's canonical character profile for the armour review.")
+				return
+			var state: CharacterState = CHARACTER_FACTORY.create_npc_state(
+				String(wearer.get("character_id", "")),
+				String(wearer.name),
+				Vector2i.ZERO,
+				profile,
+				CHARACTER_FACTORY.load_starting_loadouts()
+			)
+			NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile)
+			equipped = state.equipped_item_data
+		actor.apply_equipment_visuals(equipped)
+		if bool(wearer.get("starting_outfit", false)):
+			for required_garment in ["bra", "trousers", "fatigue_shirt", "leather_armor"]:
+				var required_meshes: Array = actor.garment_attachments.get(required_garment, [])
+				if required_meshes.is_empty():
+					_fail("Wren is missing required starting garment %s after production equipment application." % required_garment)
+					return
+				for garment_mesh_value in required_meshes:
+					var garment_mesh := garment_mesh_value as MeshInstance3D
+					if garment_mesh == null or not garment_mesh.visible or garment_mesh.skin == null:
+						_fail("Wren starting garment %s was not visible and skinned after equipment application." % required_garment)
+						return
 		var meshes: Array = actor.garment_attachments.get("leather_armor", [])
 		if meshes.is_empty():
 			_fail("%s did not receive generated Leather armour. Check the runtime generator diagnostics." % String(wearer.name))
@@ -74,7 +104,8 @@ func _run() -> void:
 			"generated_components": meshes.size(),
 			"regions": regions,
 			"vertex_count": vertices,
-			"ordinary_clothing_equipped": false,
+			"ordinary_clothing_equipped": bool(wearer.get("starting_outfit", false)),
+			"equipped_item_ids": ["bra", "trousers", "fatigue_shirt", "light_armor"] if bool(wearer.get("starting_outfit", false)) else ["light_armor"],
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
@@ -100,7 +131,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "passed"
-	report["note"] = "Production Leather armour runtime geometry rendered on both canonical Ara body GLBs. Ordinary clothing was not equipped; armour was generated and skinned to each live body."
+	report["note"] = "Production Leather armour rendered on male and female Ara bodies and on Wren through the production equipment path with her starting outfit layered beneath it."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
