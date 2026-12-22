@@ -34,6 +34,10 @@ var world_cell_loader: Campaign2WorldCellLoader = Campaign2WorldCellLoader.new()
 var wilderness_resources: WildernessResourceSystem = WildernessResourceSystem.new()
 var characters: Dictionary = {}
 var occupied_hexes: Dictionary = {}
+## Runtime-only ownership claims that keep registered characters in the active
+## simulation set. Lease handles are deliberately not serialized.
+var _character_simulation_leases: Dictionary = {}
+var _character_simulation_lease_ids_by_character: Dictionary = {}
 var player_character_id: String = "player"
 var party_member_ids: Array[String] = []
 var clock: WorldClock = WorldClock.new()
@@ -338,6 +342,7 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
 
     for character_id_value in replacement_ids.keys():
         var character_id := String(character_id_value)
+        _release_character_simulation_leases_for_character(character_id)
         var previous := get_character(character_id)
         if previous != null:
             _detach_character_lifecycle(previous)
@@ -359,6 +364,7 @@ func unregister_character(character_id: String) -> bool:
     if state == null or not state.mounted_animal_id.is_empty() or not state.mounted_by_id.is_empty():
         return false
     _detach_character_lifecycle(state)
+    _release_character_simulation_leases_for_character(character_id)
     characters.erase(character_id)
     _release_character_occupancy(state, state.axial)
     party_member_ids.erase(character_id)
@@ -624,6 +630,76 @@ func reset_transient_combat_state() -> void:
     pending_attack_context.clear()
     pending_move_context.clear()
     turn_scheduler.clear()
+
+## Acquire an owner-scoped runtime lease that keeps a registered character active.
+## Repeating the same (lease_id, owner_id, character_id) claim is idempotent.
+## Lease IDs must be globally unique and must not be recycled after release.
+func acquire_character_simulation_lease(character_id: String, owner_id: String, lease_id: String) -> Dictionary:
+    var normalized_character_id := character_id.strip_edges()
+    var normalized_owner_id := owner_id.strip_edges()
+    var normalized_lease_id := lease_id.strip_edges()
+    if normalized_character_id.is_empty() or normalized_owner_id.is_empty() or normalized_lease_id.is_empty():
+        return {"ok": false, "reason": "empty_lease_identity"}
+    if not characters.has(normalized_character_id):
+        return {"ok": false, "reason": "unknown_character"}
+
+    if _character_simulation_leases.has(normalized_lease_id):
+        var existing: Dictionary = _character_simulation_leases[normalized_lease_id]
+        if String(existing.get("character_id", "")) == normalized_character_id and String(existing.get("owner_id", "")) == normalized_owner_id:
+            return {"ok": true, "lease_id": normalized_lease_id, "acquired": false}
+        return {"ok": false, "reason": "lease_id_collision"}
+
+    _character_simulation_leases[normalized_lease_id] = {
+        "character_id": normalized_character_id,
+        "owner_id": normalized_owner_id
+    }
+    var character_leases: Dictionary = _character_simulation_lease_ids_by_character.get(normalized_character_id, {})
+    character_leases[normalized_lease_id] = true
+    _character_simulation_lease_ids_by_character[normalized_character_id] = character_leases
+    return {"ok": true, "lease_id": normalized_lease_id, "acquired": true}
+
+
+## Release exactly one owner's lease. Unknown or already released handles are
+## safe idempotent no-ops; they never alter another owner's activity claim.
+func release_character_simulation_lease(lease_id: String) -> Dictionary:
+    var normalized_lease_id := lease_id.strip_edges()
+    if normalized_lease_id.is_empty():
+        return {"ok": false, "reason": "empty_lease_id"}
+    if not _character_simulation_leases.has(normalized_lease_id):
+        return {"ok": true, "released": false}
+
+    var lease: Dictionary = _character_simulation_leases[normalized_lease_id]
+    var character_id := String(lease.get("character_id", ""))
+    _character_simulation_leases.erase(normalized_lease_id)
+    if _character_simulation_lease_ids_by_character.has(character_id):
+        var character_leases: Dictionary = _character_simulation_lease_ids_by_character[character_id]
+        character_leases.erase(normalized_lease_id)
+        if character_leases.is_empty():
+            _character_simulation_lease_ids_by_character.erase(character_id)
+        else:
+            _character_simulation_lease_ids_by_character[character_id] = character_leases
+    return {"ok": true, "released": true, "character_id": character_id}
+
+
+## True while at least one independent owner holds a lease for this character.
+func has_character_simulation_lease(character_id: String) -> bool:
+    var leases: Dictionary = _character_simulation_lease_ids_by_character.get(character_id, {})
+    return not leases.is_empty()
+
+
+func _release_character_simulation_leases_for_character(character_id: String) -> void:
+    var leases: Dictionary = _character_simulation_lease_ids_by_character.get(character_id, {})
+    for lease_id_variant in leases.keys():
+        _character_simulation_leases.erase(String(lease_id_variant))
+    _character_simulation_lease_ids_by_character.erase(character_id)
+
+
+## Full snapshot restoration replaces the character registry. Runtime lease
+## handles belong to the previous live session and must not survive the load.
+func clear_character_simulation_leases() -> void:
+    _character_simulation_leases.clear()
+    _character_simulation_lease_ids_by_character.clear()
+
 
 func get_character(character_id: String) -> CharacterState:
     return characters.get(character_id) as CharacterState
@@ -2705,6 +2781,7 @@ func load_dict(data: Dictionary) -> void:
     # so stale lifecycle events cannot act on restored characters with the same ID.
     for value in characters.values():
         _detach_character_lifecycle(value as CharacterState)
+    clear_character_simulation_leases()
     characters.clear()
     occupied_hexes.clear()
     party_member_ids.clear()
