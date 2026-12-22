@@ -21,6 +21,7 @@ const COMPANION_ASSETS := {
 	"dagna": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
 	"companion_dagna": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
 	"companion_dagna_stoneward": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
+	"reyna_fletcher": {"path": "res://art/characters/companions/reyna.glb", "body_variant": "female"},
 	"companion_reyna_fletcher": {"path": "res://art/characters/companions/reyna.glb", "body_variant": "female"},
 	"mirabel_quill": {"path": "res://art/characters/companions/mirabel.glb", "body_variant": "female"},
 	"companion_mirabel_quill": {"path": "res://art/characters/companions/mirabel.glb", "body_variant": "female"}
@@ -241,7 +242,7 @@ static func _garment_asset_identity(character_id: String) -> String:
 			return "companion_wren_talbot"
 		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
 			return "companion_dagna"
-		"companion_reyna_fletcher":
+		"reyna_fletcher", "companion_reyna_fletcher":
 			return "companion_reyna_fletcher"
 		"mirabel_quill", "companion_mirabel_quill":
 			return "companion_mirabel_quill"
