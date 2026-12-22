@@ -294,6 +294,8 @@ func _run() -> void:
 	_check(is_equal_approx(float(wren_pants_appearance.get("elasticity", 0.0)), 1.0), "Wren trousers should use maximum elasticity")
 	_check(not wren.tags.has("clothing_loadout_locked"), "Wren outfit should not need a character-specific lock")
 	_check(NpcGarmentAllocator._companion_garment_override("companion_wren_talbot").is_empty(), "Wren should not need a special allocator appearance override")
+	_check(NpcGarmentAllocator._canonical_garment_wearer_id("wren_talbot") == "companion_wren_talbot", "Legacy Wren IDs should resolve through shared identity data for stable appearance seeds")
+	_check(NpcGarmentAllocator._canonical_garment_wearer_id("reyna_fletcher") == "companion_reyna_fletcher", "Legacy Reyna IDs should resolve through shared identity data for stable appearance seeds")
 	_check(String(NpcGarmentAllocator._companion_garment_override("mirabel_quill").get("colour", "")) == "#1646A0", "Companion aliases should resolve through shared appearance data")
 
 	var companion_overrides := [
