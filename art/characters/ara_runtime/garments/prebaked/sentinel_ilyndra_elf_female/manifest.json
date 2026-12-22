@@ -5,12 +5,8 @@
 	"character_id": "sentinel_ilyndra_elf_female",
 	"display_name": "Sentinel Ilyndra",
 	"garments": {
-		"bikini_top": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
-			"mesh_parts": 12
-		},
 		"skirt": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.009,\"skirt_flare_curve\":1.14,\"skirt_flare_start\":0.14,\"skirt_hem_depth_ratio\":0.72,\"skirt_hem_width_ratio\":1.7,\"skirt_length_ratio\":0.98,\"skirt_looseness\":0.36,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.08,\"skirt_top_ease_ratio\":0.006}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.008,\"skirt_flare_curve\":1.44,\"skirt_flare_start\":0.2,\"skirt_hem_depth_ratio\":0.93,\"skirt_hem_width_ratio\":2.25,\"skirt_length_ratio\":0.62,\"skirt_looseness\":0.75,\"skirt_profile\":[],\"skirt_slits\":[{\"angle_deg\":90.0,\"height_ratio\":0.34,\"width_ratio\":0.13}],\"skirt_top\":0.42,\"skirt_top_ease_ratio\":0.006}",
 			"mesh_parts": 2
 		},
 		"tunic": {

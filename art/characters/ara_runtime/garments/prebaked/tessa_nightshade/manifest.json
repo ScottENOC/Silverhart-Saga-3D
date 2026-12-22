@@ -5,12 +5,8 @@
 	"character_id": "tessa_nightshade",
 	"display_name": "Tessa Nightshade",
 	"garments": {
-		"bikini_top": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
-			"mesh_parts": 12
-		},
 		"skirt": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.01,\"skirt_flare_curve\":0.69,\"skirt_flare_start\":0.56,\"skirt_hem_depth_ratio\":0.86,\"skirt_hem_width_ratio\":1.25,\"skirt_length_ratio\":0.5,\"skirt_looseness\":0.87,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.5,\"skirt_top_ease_ratio\":0.006}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.014,\"skirt_flare_curve\":1.23,\"skirt_flare_start\":0.3,\"skirt_hem_depth_ratio\":0.73,\"skirt_hem_width_ratio\":1.25,\"skirt_length_ratio\":0.78,\"skirt_looseness\":0.37,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.18,\"skirt_top_ease_ratio\":0.006}",
 			"mesh_parts": 2
 		},
 		"uniform_shirt": {
