@@ -1353,7 +1353,7 @@
       "role": "companion",
       "dialogue_id": "reyna_fletcher",
       "detail": "runtime",
-      "model": "../companions/reyna.glb",
+      "model": "res://art/characters/companions/reyna.glb",
       "params": {
         "seed": 3217,
         "gender": 0,
