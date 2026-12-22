@@ -686,7 +686,7 @@ func release_character_simulation_lease(lease_id: String) -> Dictionary:
 
 ## True while at least one independent owner holds a lease for this character.
 func has_character_simulation_lease(character_id: String) -> bool:
-    var leases: Dictionary = _character_simulation_lease_ids_by_character.get(character_id, {})
+    var leases: Dictionary = _character_simulation_lease_ids_by_character.get(character_id.strip_edges(), {})
     return not leases.is_empty()
 
 
