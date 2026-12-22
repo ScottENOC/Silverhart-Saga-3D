@@ -431,7 +431,13 @@ static func _garment_identity_for_state(state: CharacterState) -> String:
 
 
 static func _canonical_garment_wearer_id(wearer_id: String) -> String:
-	return wearer_id.to_lower().replace("-", "_")
+	# Resolve legacy identities through the same data table as appearance overrides.
+	# This keeps seeded garment fits stable without per-character code branches.
+	if not _companion_garment_appearance_data_loaded:
+		_companion_garment_override(wearer_id)
+	var normalized := wearer_id.to_lower().replace("-", "_")
+	var aliases: Dictionary = _companion_garment_appearance_data.get("aliases", {})
+	return String(aliases.get(normalized, normalized))
 
 
 static func _stable_seed(value: String) -> int:
