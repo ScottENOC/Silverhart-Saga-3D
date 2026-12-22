@@ -284,6 +284,7 @@ func _test_dire_wolf_domain_uses_shared_lifecycle() -> void:
 	var previous_states: Dictionary = started.get("previous_states", {})
 	DIRE_WOLF_ENCOUNTER.finish(simulation, ["player"], previous_states)
 	_check(not simulation.is_in_combat, "Finishing the dire wolf encounter should end combat.")
+	_check(not simulation.has_character_simulation_lease(DIRE_WOLF_ENCOUNTER.DIRE_WOLF_ID), "The dire-wolf legacy adapter should release the encounter's lease from previous_states.")
 	_check(not bystander.combat_dormant, "The dire wolf encounter should restore unrelated characters afterwards.")
 	simulation.free()
 
@@ -332,6 +333,7 @@ func _test_ironbond_domain_uses_shared_lifecycle() -> void:
 	var previous_states: Dictionary = started.get("previous_states", {})
 	HOLLOWMERE_ENCOUNTER.finish(simulation, previous_states)
 	_check(not simulation.is_in_combat, "Finishing Ironbond should end combat.")
+	_check(not simulation.has_character_simulation_lease(HOLLOWMERE_ENCOUNTER.ENEMY_IDS[0]), "The Ironbond legacy adapter should release encounter leases from previous_states.")
 	_check(not bystander.combat_dormant, "Ironbond cleanup should restore unrelated characters.")
 	_check(simulation.get_character("garrick_holt").side == "neutral" and simulation.get_character("garrick_holt").combat_dormant, "Ironbond cleanup should restore defenders to neutral and dormant.")
 	_check(simulation.get_character("dray_coltayne").side == "enemy" and simulation.get_character("dray_coltayne").combat_dormant, "Ironbond cleanup should preserve the soldiers as dormant enemies.")
@@ -360,6 +362,7 @@ func _test_abandoned_house_uses_shared_lifecycle() -> void:
 	var previous_states: Dictionary = started.get("previous_states", {})
 	ABANDONED_HOUSE_QUEST.finish_encounter(simulation, previous_states)
 	_check(not simulation.is_in_combat, "Finishing the abandoned-house encounter should end combat.")
+	_check(not simulation.has_character_simulation_lease(ABANDONED_HOUSE_QUEST.GUARDIAN_IDS[0]), "The abandoned-house legacy adapter should release encounter leases from previous_states.")
 	_check(not bystander.combat_dormant, "Abandoned-house cleanup should restore unrelated characters.")
 	for guardian_id in ABANDONED_HOUSE_QUEST.GUARDIAN_IDS:
 		var guardian := simulation.get_character(guardian_id)
