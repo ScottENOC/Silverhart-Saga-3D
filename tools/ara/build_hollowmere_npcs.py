@@ -68,6 +68,9 @@ def validate_profiles(profiles: dict) -> None:
             raise SystemExit(f"Missing or duplicate character id: {character_id!r}")
         seen.add(character_id)
         params = profile.get("params", {})
+        external_model = str(profile.get("external_model", "")).strip()
+        if external_model and not (ROOT / external_model).is_file():
+            raise SystemExit(f"{character_id}: external model does not exist: {ROOT / external_model}")
         for key in ("gender", "age", "muscle", "weight", "height", "proportions", "african", "asian", "caucasian"):
             value = params.get(key)
             if not isinstance(value, (int, float)) or not 0.0 <= float(value) <= 1.0:
