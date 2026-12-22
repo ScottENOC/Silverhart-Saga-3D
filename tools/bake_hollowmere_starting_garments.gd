@@ -12,7 +12,6 @@ const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_ge
 const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
 const CHARACTER_PROFILES_PATH := "res://art/characters/hollowmere/profiles.json"
 const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
-const STARTING_LOADOUTS_PATH := "res://data/characters/hollowmere_loadouts.json"
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
 const RUNTIME_GARMENTS := [
 	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
@@ -34,14 +33,9 @@ func _initialize() -> void:
 func _run() -> void:
 	_total_started_usec = Time.get_ticks_usec()
 	var profiles := _read_json(CHARACTER_PROFILES_PATH)
-	var loadouts := _read_json(STARTING_LOADOUTS_PATH)
 	if profiles.is_empty() or not profiles.get("characters", []) is Array:
 		_fail("Canonical character profiles are missing or invalid.")
 		return
-	if loadouts.is_empty() or not loadouts.get("characters", {}) is Dictionary:
-		_fail("Hollowmere starting loadouts are missing or invalid.")
-		return
-	var starting_loadouts: Dictionary = loadouts.get("characters", {})
 	var failures: Array[String] = []
 	var character_registry: Campaign2CharacterDefinitionRegistry = CHARACTER_DEFINITION_REGISTRY_SCRIPT.new()
 	if not character_registry.validation_errors.is_empty():
@@ -57,7 +51,7 @@ func _run() -> void:
 		if profile.is_empty():
 			failures.append("%s: canonical registry returned an empty profile" % character_id)
 			continue
-		var result := await _bake_character(profile, character_id, starting_loadouts)
+		var result := await _bake_character(profile, character_id)
 		if not result.get("ok", false):
 			failures.append("%s: %s" % [character_id, String(result.get("error", "unknown bake error"))])
 	# The player avatar is intentionally not a world NPC definition. Bake it
@@ -70,7 +64,7 @@ func _run() -> void:
 		var player_profile: Dictionary = profile_value
 		if String(player_profile.get("role", "")) != "player avatar":
 			continue
-		var player_result := await _bake_character(player_profile, "player", starting_loadouts)
+		var player_result := await _bake_character(player_profile, "player")
 		if not player_result.get("ok", false):
 			failures.append("player: %s" % String(player_result.get("error", "unknown bake error")))
 		break
@@ -88,7 +82,7 @@ func _run() -> void:
 	quit(0)
 
 
-func _bake_character(profile: Dictionary, character_id: String, starting_loadouts: Dictionary) -> Dictionary:
+func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	var character_started_usec := Time.get_ticks_usec()
 	var display_name := String(profile.get("name", character_id))
 	var params: Dictionary = profile.get("params", {})
@@ -105,7 +99,7 @@ func _bake_character(profile: Dictionary, character_id: String, starting_loadout
 			display_name,
 			Vector2i.ZERO,
 			profile,
-			starting_loadouts
+			{}
 		)
 		# Preserve the canonical registry identity for deterministic allocation
 		# and exceptions even when the factory's runtime state ID is a display alias.
