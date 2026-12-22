@@ -383,7 +383,7 @@ func _has_inventory_instance(state: CharacterState, instance_id: String) -> bool
 
 
 func _test_all_female_profiles() -> void:
-	var profile_file := FileAccess.open("res://art/characters/hollowmere/profiles.json", FileAccess.READ)
+	var profile_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
 	_check(profile_file != null, "Authored Hollowmere NPC profiles should be readable")
 	if profile_file == null:
 		return
@@ -406,16 +406,21 @@ func _test_all_female_profiles() -> void:
 		)
 		simulation.register_character(state)
 		_check(state.gender_presentation == "Feminine", "%s should retain female body presentation from its authored profile (got %s)" % [character_id, state.gender_presentation])
-		if character_id not in ["wren_talbot", "companion_wren_talbot"]:
-			var has_authored_clothing := CampaignCharacterFactory.profile_declares_authored_clothing(profile)
-			if has_authored_clothing:
-				_check(state.tags.has("clothing_loadout_authored"), "%s should record its specified outfit" % character_id)
-				for entry in [{"key": "top", "slot": "shirt"}, {"key": "underTop", "slot": "underTop"}, {"key": "underBottom", "slot": "underBottom"}, {"key": "bottom", "slot": "pants"}, {"key": "shoes", "slot": "shoes"}]:
-					var specified_id := String(params.get(entry.key, "none"))
-					if specified_id != "none" and not specified_id.is_empty():
-						_check(String(state.equipped_item_data.get(entry.slot, {}).get("id", "")) == specified_id, "%s should preserve its authored %s" % [character_id, entry.key])
-			else:
-				_check(state.equipped_item_data.has("underTop") and state.equipped_item_data.has("underBottom") and state.equipped_item_data.has("skirt"), "%s should receive backstop garments when its clothing fields are only defaults" % character_id)
+		var has_authored_clothing := CampaignCharacterFactory.profile_declares_authored_clothing(profile)
+		if has_authored_clothing:
+			_check(state.tags.has("clothing_loadout_authored"), "%s should record its specified outfit" % character_id)
+			for entry in [{"key": "top", "slot": "shirt"}, {"key": "underTop", "slot": "underTop"}, {"key": "underBottom", "slot": "underBottom"}, {"key": "bottom", "slot": "pants"}, {"key": "shoes", "slot": "shoes"}]:
+				var specified_id := String(params.get(entry.key, "none"))
+				if specified_id != "none" and not specified_id.is_empty():
+					_check(String(state.equipped_item_data.get(entry.slot, {}).get("id", "")) == specified_id, "%s should preserve its authored %s" % [character_id, entry.key])
+		else:
+			_check(state.equipped_item_data.has("underTop") and state.equipped_item_data.has("underBottom") and state.equipped_item_data.has("skirt"), "%s should receive backstop garments when its clothing fields are only defaults" % character_id)
+		if character_id == "companion_wren_talbot":
+			_check(String(state.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "standard_bra", "Wren bra should come from the authored profile loadout")
+			_check(String(state.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "Wren briefs should come from the authored profile loadout")
+			_check(String(state.equipped_item_data.get("shirt", {}).get("garment_style_id", "")) == "fatigue_shirt", "Wren shirt should come from the authored profile loadout")
+			_check(String(state.equipped_item_data.get("pants", {}).get("garment_style_id", "")) == "trousers", "Wren trousers should come from the authored profile loadout")
+			_check(not state.tags.has("clothing_loadout_locked"), "Wren should not need a character-specific clothing lock")
 		checked += 1
 	_check(checked >= 7, "All seven female Hollowmere/companion profiles should be covered by the allocator test")
 
