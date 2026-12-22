@@ -15,6 +15,7 @@ var _combat_action_seed_counter: int = 0
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
 
 signal character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i)
+signal character_simulation_lease_changed(character_id: String)
 signal party_relocated(player_arrival_hex: Vector2i)
 signal world_tick(tick_index: int, world_seconds: float)
 signal combat_started
@@ -656,6 +657,7 @@ func acquire_character_simulation_lease(character_id: String, owner_id: String, 
     var character_leases: Dictionary = _character_simulation_lease_ids_by_character.get(normalized_character_id, {})
     character_leases[normalized_lease_id] = true
     _character_simulation_lease_ids_by_character[normalized_character_id] = character_leases
+    character_simulation_lease_changed.emit(normalized_character_id)
     return {"ok": true, "lease_id": normalized_lease_id, "acquired": true}
 
 
@@ -678,6 +680,7 @@ func release_character_simulation_lease(lease_id: String) -> Dictionary:
             _character_simulation_lease_ids_by_character.erase(character_id)
         else:
             _character_simulation_lease_ids_by_character[character_id] = character_leases
+    character_simulation_lease_changed.emit(character_id)
     return {"ok": true, "released": true, "character_id": character_id}
 
 
@@ -689,16 +692,22 @@ func has_character_simulation_lease(character_id: String) -> bool:
 
 func _release_character_simulation_leases_for_character(character_id: String) -> void:
     var leases: Dictionary = _character_simulation_lease_ids_by_character.get(character_id, {})
+    if leases.is_empty():
+        return
     for lease_id_variant in leases.keys():
         _character_simulation_leases.erase(String(lease_id_variant))
     _character_simulation_lease_ids_by_character.erase(character_id)
+    character_simulation_lease_changed.emit(character_id)
 
 
 ## Full snapshot restoration replaces the character registry. Runtime lease
 ## handles belong to the previous live session and must not survive the load.
 func clear_character_simulation_leases() -> void:
+    var affected_character_ids: Array = _character_simulation_lease_ids_by_character.keys()
     _character_simulation_leases.clear()
     _character_simulation_lease_ids_by_character.clear()
+    for character_id_variant in affected_character_ids:
+        character_simulation_lease_changed.emit(String(character_id_variant))
 
 
 func get_character(character_id: String) -> CharacterState:
