@@ -49,7 +49,7 @@ func _initialize() -> void:
 		if String(profile.get("id", "")) == "companion_reyna_fletcher":
 			canonical_reyna_record = profile
 			break
-	if String(canonical_reyna_record.get("model", "")) != "../companions/reyna.glb":
+	if String(canonical_reyna_record.get("model", "")) != "res://art/characters/companions/reyna.glb":
 		_fail("Ara roster manifest must preserve Reyna as the external companion model, not create a duplicate Hollowmere body")
 		return
 	for character_id in expected_companions:
