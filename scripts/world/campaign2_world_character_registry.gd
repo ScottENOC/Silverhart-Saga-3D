@@ -204,6 +204,8 @@ func _migrate_known_legacy_positions(simulation: WorldSimulation) -> void:
 
 
 func _collect_placements(terrain_data: Campaign2WorldTerrainData) -> void:
+	placements_by_id.clear()
+	animal_placements_by_id.clear()
 	if terrain_data == null:
 		validation_errors.append("World character registry requires Campaign2WorldTerrainData.")
 		return
