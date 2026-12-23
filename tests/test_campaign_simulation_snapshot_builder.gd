@@ -53,6 +53,23 @@ func _run() -> void:
 	_check(snapshot.get("appearance_diffs", {}).get("wren_talbot", {}).get("hair", "") == "braid01", "Input appearance diffs should be copied into the snapshot.")
 	_check(snapshot.get("dynamic_campaign_characters", {}).has("traveller_01"), "Dynamic character records should be copied into the snapshot.")
 
+	_check(bool(BUILDER.validate_save_boundary(simulation).get("ok", false)), "A quiescent simulation should be eligible for saving.")
+	simulation.is_in_combat = true
+	_check(String(BUILDER.validate_save_boundary(simulation).get("reason", "")) == "combat_in_progress", "An active encounter must block campaign saving.")
+	_check(BUILDER.build(simulation, character_diffs, appearance_diffs, "player", 0, "", dynamic_characters).is_empty(), "The snapshot builder must refuse to capture an active encounter.")
+	simulation.is_in_combat = false
+	simulation.pending_reaction = {"request_id": 1}
+	_check(String(BUILDER.validate_save_boundary(simulation).get("reason", "")) == "combat_action_pending", "A pending reaction must block campaign saving.")
+	simulation.pending_reaction.clear()
+	simulation.pending_attack_context = {"attacker_id": "player"}
+	_check(String(BUILDER.validate_save_boundary(simulation).get("reason", "")) == "combat_action_pending", "A pending attack action must block campaign saving.")
+	simulation.pending_attack_context.clear()
+	simulation.pending_move_context = {"mover_id": "player"}
+	_check(String(BUILDER.validate_save_boundary(simulation).get("reason", "")) == "combat_action_pending", "A pending movement action must block campaign saving.")
+	simulation.pending_move_context.clear()
+	simulation.pending_spell_context = {"caster_id": "player"}
+	_check(String(BUILDER.validate_save_boundary(simulation).get("reason", "")) == "combat_action_pending", "A pending spell action must block campaign saving.")
+	simulation.pending_spell_context.clear()
 	_check(BUILDER.build(null, {}, {}, "", 0, "", {}).is_empty(), "A missing simulation should return an empty snapshot.")
 
 	simulation.free()
