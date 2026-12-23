@@ -38,8 +38,11 @@ func _run() -> void:
 	var rowan := CharacterState.new("rowan_fletcher", "Rowan Fletcher", Vector2i(0, 1))
 	rowan.side = "neutral"
 	simulation.register_character(rowan)
+	var lease_only_baseline := CharacterState.new("lease_only_baseline", "Baseline Lease Holder", Vector2i(3, 3))
+	simulation.register_character(lease_only_baseline)
 	_check(bool(simulation.acquire_character_simulation_lease("player", "quest", "quest:restore-player").get("ok", false)), "A pre-load quest lease should be acquired for the player.")
 	_check(bool(simulation.acquire_character_simulation_lease("rowan_fletcher", "combat", "combat:restore-rowan").get("ok", false)), "A pre-load combat lease should be acquired for a second character.")
+	_check(bool(simulation.acquire_character_simulation_lease("lease_only_baseline", "quest", "quest:restore-baseline").get("ok", false)), "A lease on an unchanged baseline entity should also exist before restore.")
 
 	var saved_player := player.to_dict()
 	saved_player["display_name"] = "Restored Hero"
@@ -111,6 +114,7 @@ func _run() -> void:
 	_check(not bool(incomplete_result.get("ok", false)), "Incomplete campaign snapshots must be rejected.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Schema rejection must happen before mutating the live simulation.")
 	_check(simulation.has_character_simulation_lease("player") and simulation.has_character_simulation_lease("rowan_fletcher"), "Rejected snapshots must not clear existing runtime leases before preflight succeeds.")
+	_check(simulation.has_character_simulation_lease("lease_only_baseline"), "Rejected snapshots must preserve leases on unchanged baseline entities too.")
 	var malformed_clock_snapshot := snapshot.duplicate(true)
 	malformed_clock_snapshot["clock"]["accumulator"] = 1.0
 	var malformed_clock_result: Dictionary = RESTORER.restore(simulation, malformed_clock_snapshot)
@@ -187,6 +191,7 @@ func _run() -> void:
 	_check(not simulation.is_in_combat, "A restored campaign must not resume the previous encounter.")
 	_check(not simulation.has_pending_reaction() and simulation.pending_attack_context.is_empty() and simulation.pending_move_context.is_empty(), "A restored campaign must not retain a pending reaction, attack or movement action.")
 	_check(not simulation.has_character_simulation_lease("player") and not simulation.has_character_simulation_lease("rowan_fletcher"), "A successful restore must clear stale runtime lease handles from the previous session.")
+	_check(not simulation.has_character_simulation_lease("lease_only_baseline"), "A successful restore must clear stale leases even for unchanged baseline entities.")
 	var restored_player := simulation.get_character("player")
 	_check(restored_player != null and restored_player.display_name == "Restored Hero", "Full character records should restore the saved identity.")
 	_check(restored_player != null and restored_player.health == 37, "Full character records should restore character state.")
