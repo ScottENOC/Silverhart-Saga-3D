@@ -81,8 +81,20 @@ func _test_combat_turn_scheduler() -> void:
 	_check(is_equal_approx(guard.time_points, 100.0))
 	var save_data := sim.to_dict()
 	var loaded := WorldSimulation.new()
+	# Simulate stale transient state in a reused WorldSimulation instance. A
+	# fresh-session load must clear it rather than resume a half-finished fight.
+	loaded.is_in_combat = true
+	loaded.pending_reaction = {"request_id": 7}
+	loaded.pending_attack_context = {"attacker_id": "player"}
+	loaded.pending_move_context = {"character_id": "guard"}
+	loaded.pending_spell_context = {"caster_id": "player"}
 	loaded.load_dict(save_data)
-	_check(loaded.is_in_combat)
+	_check(not loaded.is_in_combat, "Loading a save must not resume an active encounter.")
+	_check(not loaded.turn_scheduler.has_active_turn(), "Loading a save must clear the transient combat turn scheduler.")
+	_check(loaded.pending_reaction.is_empty(), "Loading a save must clear a stale pending reaction.")
+	_check(loaded.pending_attack_context.is_empty(), "Loading a save must clear a stale pending attack context.")
+	_check(loaded.pending_move_context.is_empty(), "Loading a save must clear a stale pending movement context.")
+	_check(loaded.pending_spell_context.is_empty(), "Loading a save must clear a stale pending spell context.")
 	_check(loaded.get_character("guard") != null)
 	_check(loaded.get_character("player") != null)
 	_check(is_equal_approx(loaded.clock.world_seconds, sim.clock.world_seconds))
