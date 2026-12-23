@@ -142,9 +142,11 @@ func bind_animals_to_simulation(simulation: WorldSimulation) -> Dictionary:
 		var animal_id := "animal_" + actor.name.to_lower()
 		var state := simulation.get_character(animal_id)
 		if state == null:
+			actor.simulation_state = null
 			skipped.append({"actor": actor.name, "reason": "missing_authoritative_state"})
 			continue
 		if state.race != "animal" or state.creature_kind != actor.creature_kind:
+			actor.simulation_state = null
 			skipped.append({"actor": actor.name, "reason": "existing_state_profile_mismatch"})
 			continue
 		actor.simulation_state = state
