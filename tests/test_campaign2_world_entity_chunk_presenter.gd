@@ -2,11 +2,7 @@ extends SceneTree
 
 const ENTITY_PRESENTER = preload("res://scripts/presentation/campaign2_world_entity_chunk_presenter.gd")
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
-
-
-class FakeCreatureActor:
-	extends Node3D
-	var simulation_state: CharacterState
+const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 
 
 func _initialize() -> void:
@@ -37,8 +33,15 @@ func _run_tests() -> void:
 	npc_actor.add_to_group("campaign2_npc")
 	old_chunk.add_child(npc_actor)
 
-	var creature_actor := FakeCreatureActor.new()
+	# Move the authoritative animal state before presenting its destination chunk.
+	# The existing visual must rebind all simulation-derived presentation fields.
+	animal.axial = Vector2i(27, 2)
+	animal.facing_direction = 4
+	simulation._refresh_character_spatial_membership(animal)
+	var creature_actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 	creature_actor.simulation_state = animal
+	creature_actor.axial_hex = Vector2i(25, 0)
+	creature_actor.rotation.y = 0.0
 	creature_actor.set_meta("campaign2_streamed_entity", true)
 	creature_actor.add_to_group("creature_actors")
 	old_chunk.add_child(creature_actor)
@@ -51,6 +54,8 @@ func _run_tests() -> void:
 	assert(creature_actor.get_parent() == new_chunk, "Persistent creature visual should transfer to its current owning chunk.")
 	assert(npc_actor.position == HexGrid.axial_to_world(npc.axial, HexGrid.DEFAULT_RADIUS_M), "NPC visual should use its persistent logical position.")
 	assert(creature_actor.position == HexGrid.axial_to_world(animal.axial, HexGrid.DEFAULT_RADIUS_M), "Creature visual should use its persistent logical position.")
+	assert(creature_actor.axial_hex == animal.axial, "Rebound CreatureActor.axial_hex must match authoritative CharacterState.axial.")
+	assert(is_equal_approx(creature_actor.rotation.y, deg_to_rad(float(2 - animal.facing_direction) * 60.0)), "Rebound CreatureActor facing must match authoritative CharacterState.facing_direction.")
 
 	# Retire the entire chunk presentation, then rebuild from the same logical
 	# states. Dynamic quest actors must not depend on a prior visual or authored
