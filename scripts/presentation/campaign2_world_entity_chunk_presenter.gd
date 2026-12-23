@@ -68,7 +68,7 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 		if state.race == "animal":
 			if existing_creatures.has(state.id):
 				var existing_creature: Node3D = existing_creatures[state.id]
-				if _rebind_streamed_actor(existing_creature, parent, world_position):
+				if _rebind_streamed_actor(existing_creature, parent, world_position, state):
 					rebound_presentations += 1
 				continue
 			if _create_creature_actor(parent, state, world_position):
@@ -79,7 +79,7 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 			continue
 		if existing_npcs.has(state.id):
 			var existing_npc: Node3D = existing_npcs[state.id]
-			if _rebind_streamed_actor(existing_npc, parent, world_position):
+			if _rebind_streamed_actor(existing_npc, parent, world_position, state):
 				rebound_presentations += 1
 			continue
 		var npc_definition := character_registry.get_npc_definition(state.id)
@@ -137,12 +137,21 @@ func _chunk_for_hex(hex: Vector2i, chunk_size: int) -> Vector2i:
 	)
 
 
-func _rebind_streamed_actor(actor: Node3D, parent: Node3D, world_position: Vector3) -> bool:
+func _rebind_streamed_actor(
+	actor: Node3D,
+	parent: Node3D,
+	world_position: Vector3,
+	state: CharacterState = null
+) -> bool:
 	if not is_instance_valid(actor) or not bool(actor.get_meta("campaign2_streamed_entity", false)):
 		return false
 	if actor.get_parent() != parent:
 		actor.reparent(parent)
 	actor.position = world_position
+	var creature_actor := actor as CreatureActor
+	if creature_actor != null and state != null:
+		creature_actor.axial_hex = state.axial
+		creature_actor.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0)
 	return true
 
 
