@@ -255,8 +255,10 @@ func _add_creatures_in_chunk(
 		var state: CharacterState = simulation.get_character(animal_id) if simulation != null else null
 		if simulation != null and state == null:
 			push_error(
-				"Settlement animal %s reached chunk presentation without a pre-registered CharacterState. " +
-				"World population/bootstrap must register animals before presentation." % creature_id
+				(
+					"Settlement animal %s reached chunk presentation without a pre-registered CharacterState. " +
+					"World population/bootstrap must register animals before presentation."
+				) % creature_id
 			)
 			continue
 		if state != null and (state.race != "animal" or state.creature_kind != creature_kind):
