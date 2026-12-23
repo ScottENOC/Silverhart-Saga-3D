@@ -8,6 +8,22 @@ const PERSISTENT_RELATIONSHIP_STORE := preload("res://scripts/simulation/persist
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 
+## A campaign snapshot must represent a quiescent point between combat actions.
+## Encounter sessions, pending reactions and action contexts are transient and are
+## intentionally not serialised; reject rather than save a partial encounter state.
+static func validate_save_boundary(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	if simulation.is_in_combat:
+		return {"ok": false, "reason": "combat_in_progress"}
+	if simulation.has_pending_reaction() \
+		or not simulation.pending_attack_context.is_empty() \
+		or not simulation.pending_move_context.is_empty() \
+		or not simulation.pending_spell_context.is_empty():
+		return {"ok": false, "reason": "combat_action_pending"}
+	return {"ok": true}
+
+
 static func build(
 	simulation: WorldSimulation,
 	character_diffs: Dictionary,
@@ -17,7 +33,8 @@ static func build(
 	active_multistory_location_id: String,
 	dynamic_campaign_characters: Dictionary
 ) -> Dictionary:
-	if simulation == null:
+	var boundary_result := validate_save_boundary(simulation)
+	if not bool(boundary_result.get("ok", false)):
 		return {}
 
 	return {
