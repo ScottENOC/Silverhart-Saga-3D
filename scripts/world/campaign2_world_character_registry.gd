@@ -1,8 +1,8 @@
 class_name Campaign2WorldCharacterRegistry
 extends RefCounted
-## Canonical world-wide index of authored character placements.
-## This owns logical population registration only. It never creates presentation
-## actors or loads 3D models; chunk and interior presenters consume CharacterState.
+## Canonical world-wide index of authored character and settlement-animal placements.
+## This owns logical population registration only; presenters consume its authoritative states.
+## Chunk and interior presenters never create logical population or load 3D models.
 
 const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const MULTISTORY_LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
