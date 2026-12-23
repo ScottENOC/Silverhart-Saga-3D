@@ -15,6 +15,12 @@ var _failures: int = 0
 
 func _initialize() -> void:
 	_test_begin_and_restore_all_participants()
+	_test_encounter_leases_preserve_independent_owners()
+	_test_independent_owner_can_release_before_combat()
+	_test_unrelated_lease_survives_encounter_finish()
+	_test_stale_encounter_release_after_participant_replacement()
+	_test_legacy_previous_states_adapter_releases_leases()
+	_test_repeated_finish_does_not_end_a_later_encounter()
 	_test_shared_outcome_evaluator_and_initiative_policy()
 	_test_tavern_brawl_uses_shared_outcome_policy()
 	_test_reject_invalid_rosters_without_mutation()
@@ -41,6 +47,106 @@ func _check(condition: bool, message: String) -> void:
 		push_error(message)
 
 
+func _test_encounter_leases_preserve_independent_owners() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player", Vector2i.ZERO))
+	simulation.register_character(CharacterState.new("enemy", "Enemy", Vector2i(1000, 0)))
+	var quest_claim := simulation.acquire_character_simulation_lease("enemy", "quest", "quest:enemy")
+	_check(bool(quest_claim.get("ok", false)), "A pre-existing quest owner should be able to lease an encounter participant.")
+
+	var started: Dictionary = ENCOUNTER_SERVICE.begin(simulation, ["player"], ["enemy"])
+	_check(bool(started.get("ok", false)), "Combat should acquire its own lease for each participant.")
+	var session: Dictionary = started.get("session", {})
+	_check(session.get("simulation_lease_ids", []).size() == 2, "The encounter session should retain only its two acquired lease handles.")
+	_check(simulation.has_character_simulation_lease("enemy"), "The enemy should remain leased while combat is active.")
+
+	ENCOUNTER_SERVICE.finish(simulation, session)
+	_check(simulation.has_character_simulation_lease("enemy"), "Finishing combat must preserve a pre-existing independent quest lease.")
+	simulation.release_character_simulation_lease("quest:enemy")
+	_check(not simulation.has_character_simulation_lease("enemy"), "Releasing the quest's own handle should clear the final lease.")
+	simulation.free()
+
+
+func _test_independent_owner_can_release_before_combat() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player", Vector2i.ZERO))
+	simulation.register_character(CharacterState.new("enemy", "Enemy", Vector2i(1000, 0)))
+	simulation.acquire_character_simulation_lease("enemy", "quest", "quest:enemy-before-combat")
+	var started: Dictionary = ENCOUNTER_SERVICE.begin(simulation, ["player"], ["enemy"])
+	_check(bool(started.get("ok", false)), "Combat should begin while another owner holds a participant lease.")
+
+	simulation.release_character_simulation_lease("quest:enemy-before-combat")
+	_check(simulation.has_character_simulation_lease("enemy"), "Releasing the quest lease first must leave the combat lease active.")
+	ENCOUNTER_SERVICE.finish(simulation, started.get("session", {}))
+	_check(not simulation.has_character_simulation_lease("enemy"), "Combat finish should release its own final lease after the other owner released first.")
+	simulation.free()
+
+
+func _test_unrelated_lease_survives_encounter_finish() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player", Vector2i.ZERO))
+	simulation.register_character(CharacterState.new("enemy", "Enemy", Vector2i(1000, 0)))
+	simulation.register_character(CharacterState.new("bystander", "Bystander", Vector2i(2000, 0)))
+	var started: Dictionary = ENCOUNTER_SERVICE.begin(simulation, ["player"], ["enemy"])
+	_check(bool(started.get("ok", false)), "Combat should begin before an unrelated owner acquires a lease.")
+	simulation.acquire_character_simulation_lease("bystander", "quest", "quest:bystander-during-combat")
+	ENCOUNTER_SERVICE.finish(simulation, started.get("session", {}))
+	_check(simulation.has_character_simulation_lease("bystander"), "An unrelated lease acquired during combat must survive encounter finish.")
+	_check(not simulation.has_character_simulation_lease("enemy"), "Combat finish should release its own enemy lease.")
+	simulation.free()
+
+
+func _test_stale_encounter_release_after_participant_replacement() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player", Vector2i.ZERO))
+	simulation.register_character(CharacterState.new("enemy", "Enemy", Vector2i(1000, 0)))
+	var started: Dictionary = ENCOUNTER_SERVICE.begin(simulation, ["player"], ["enemy"])
+	_check(bool(started.get("ok", false)), "Combat should begin before participant removal.")
+
+	_check(simulation.unregister_character("enemy"), "The encounter participant should be removable during the session.")
+	var replacement := CharacterState.new("enemy", "Replacement Enemy", Vector2i(1001, 0))
+	replacement.side = "neutral"
+	replacement.combat_dormant = true
+	simulation.register_character(replacement)
+	ENCOUNTER_SERVICE.finish(simulation, started.get("session", {}))
+	_check(not simulation.has_character_simulation_lease("enemy"), "A stale encounter handle must not pin a re-registered participant.")
+	_check(replacement.side == "neutral" and replacement.combat_dormant, "Finishing an old encounter must not restore stale state onto a replacement character.")
+	simulation.free()
+
+
+func _test_legacy_previous_states_adapter_releases_leases() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player", Vector2i.ZERO))
+	simulation.register_character(CharacterState.new("enemy", "Enemy", Vector2i(1000, 0)))
+	var started: Dictionary = ENCOUNTER_SERVICE.begin(simulation, ["player"], ["enemy"])
+	var previous_states: Dictionary = started.get("session", {}).get("previous_states", {})
+	_check(simulation.has_character_simulation_lease("enemy"), "The encounter should hold its lease before the legacy adapter finishes it.")
+
+	var legacy_result := ENCOUNTER_SERVICE.finish(simulation, {"previous_states": previous_states})
+	_check(bool(legacy_result.get("ok", false)), "An adapter passing only previous_states should finish successfully.")
+	_check(not simulation.has_character_simulation_lease("enemy"), "The legacy previous_states payload must carry the encounter's own release handles.")
+	simulation.free()
+
+
+func _test_repeated_finish_does_not_end_a_later_encounter() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player", Vector2i.ZERO))
+	simulation.register_character(CharacterState.new("enemy_one", "Enemy One", Vector2i(1000, 0)))
+	simulation.register_character(CharacterState.new("enemy_two", "Enemy Two", Vector2i(2000, 0)))
+	var first: Dictionary = ENCOUNTER_SERVICE.begin(simulation, ["player"], ["enemy_one"])
+	_check(bool(first.get("ok", false)), "The first encounter should start.")
+	ENCOUNTER_SERVICE.finish(simulation, first.get("session", {}))
+	var second: Dictionary = ENCOUNTER_SERVICE.begin(simulation, ["player"], ["enemy_two"])
+	_check(bool(second.get("ok", false)), "A second encounter should start after the first is finished.")
+
+	var repeated := ENCOUNTER_SERVICE.finish(simulation, first.get("session", {}))
+	_check(bool(repeated.get("ok", false)) and bool(repeated.get("already_finished", false)), "Repeated finish on an old session should be an idempotent no-op.")
+	_check(simulation.is_in_combat, "Repeated finish from an old session must not end a later encounter.")
+	_check(simulation.has_character_simulation_lease("enemy_two"), "Repeated finish from an old session must not release the later encounter's lease.")
+	ENCOUNTER_SERVICE.finish(simulation, second.get("session", {}))
+	simulation.free()
+
+
 func _test_begin_and_restore_all_participants() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
@@ -51,7 +157,7 @@ func _test_begin_and_restore_all_participants() -> void:
 	companion.time_points = 73.0
 	companion.side = "neutral"
 	companion.combat_dormant = true
-	var wolf := CharacterState.new("wolf", "Wolf", Vector2i(2, 0))
+	var wolf := CharacterState.new("wolf", "Wolf", Vector2i(1000, 0))
 	wolf.side = "enemy"
 	wolf.time_points = 64.0
 	wolf.combat_dormant = true
@@ -71,6 +177,7 @@ func _test_begin_and_restore_all_participants() -> void:
 	_check(wolf.side == "enemy" and not wolf.combat_dormant, "Enemies should be active on the enemy side.")
 	_check(player.time_points == 151.0 and companion.time_points == 73.0 and wolf.time_points == 64.0, "Encounter activation must preserve each participant’s existing initiative TP.")
 	_check(bystander.combat_dormant, "Non-participants should be dormant during the encounter.")
+	_check(simulation._active_simulation_ids.has(wolf.id), "A remote encounter enemy should be pinned into the active simulation set.")
 
 	var finish_result: Dictionary = ENCOUNTER_SERVICE.finish(simulation, result.get("session", {}))
 	_check(bool(finish_result.get("ok", false)), "A valid encounter session should finish.")
@@ -79,6 +186,7 @@ func _test_begin_and_restore_all_participants() -> void:
 	_check(companion.side == "neutral" and companion.combat_dormant, "A companion's original state should be restored.")
 	_check(wolf.side == "enemy" and wolf.combat_dormant, "An enemy's original state should be restored.")
 	_check(bystander.side == "neutral" and not bystander.combat_dormant, "Unrelated characters should not remain dormant after combat.")
+	_check(not simulation._active_simulation_ids.has(wolf.id), "Finishing the encounter should release its temporary activity pin.")
 	simulation.free()
 
 
@@ -178,6 +286,7 @@ func _test_dire_wolf_domain_uses_shared_lifecycle() -> void:
 	var previous_states: Dictionary = started.get("previous_states", {})
 	DIRE_WOLF_ENCOUNTER.finish(simulation, ["player"], previous_states)
 	_check(not simulation.is_in_combat, "Finishing the dire wolf encounter should end combat.")
+	_check(not simulation.has_character_simulation_lease(DIRE_WOLF_ENCOUNTER.DIRE_WOLF_ID), "The dire-wolf legacy adapter should release the encounter's lease from previous_states.")
 	_check(not bystander.combat_dormant, "The dire wolf encounter should restore unrelated characters afterwards.")
 	simulation.free()
 
@@ -226,6 +335,7 @@ func _test_ironbond_domain_uses_shared_lifecycle() -> void:
 	var previous_states: Dictionary = started.get("previous_states", {})
 	HOLLOWMERE_ENCOUNTER.finish(simulation, previous_states)
 	_check(not simulation.is_in_combat, "Finishing Ironbond should end combat.")
+	_check(not simulation.has_character_simulation_lease(HOLLOWMERE_ENCOUNTER.ENEMY_IDS[0]), "The Ironbond legacy adapter should release encounter leases from previous_states.")
 	_check(not bystander.combat_dormant, "Ironbond cleanup should restore unrelated characters.")
 	_check(simulation.get_character("garrick_holt").side == "neutral" and simulation.get_character("garrick_holt").combat_dormant, "Ironbond cleanup should restore defenders to neutral and dormant.")
 	_check(simulation.get_character("dray_coltayne").side == "enemy" and simulation.get_character("dray_coltayne").combat_dormant, "Ironbond cleanup should preserve the soldiers as dormant enemies.")
@@ -254,6 +364,7 @@ func _test_abandoned_house_uses_shared_lifecycle() -> void:
 	var previous_states: Dictionary = started.get("previous_states", {})
 	ABANDONED_HOUSE_QUEST.finish_encounter(simulation, previous_states)
 	_check(not simulation.is_in_combat, "Finishing the abandoned-house encounter should end combat.")
+	_check(not simulation.has_character_simulation_lease(ABANDONED_HOUSE_QUEST.GUARDIAN_IDS[0]), "The abandoned-house legacy adapter should release encounter leases from previous_states.")
 	_check(not bystander.combat_dormant, "Abandoned-house cleanup should restore unrelated characters.")
 	for guardian_id in ABANDONED_HOUSE_QUEST.GUARDIAN_IDS:
 		var guardian := simulation.get_character(guardian_id)

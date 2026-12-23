@@ -1,5 +1,7 @@
 class_name CombatEncounterService
 extends RefCounted
+
+static var _next_lease_session_sequence: int = 1
 ## Shared simulation authority for turn-based encounter lifecycle and outcomes.
 ## Quest content supplies participants and applies domain consequences; this service
 ## owns combat activation, participant state restoration, and generic victory/defeat.
@@ -37,13 +39,41 @@ static func begin(
 		if enemy == null or not enemy.can_act():
 			return {"ok": false, "reason": "unavailable_enemy", "character_id": character_id}
 
+	# Acquire one owner-scoped lease for each participant before mutating combat
+	# state. A partial acquisition failure releases only the handles acquired here.
+	var lease_owner_id := _new_lease_owner_id()
+	var lease_ids: Dictionary = {}
+	for character_id in party_ids + enemy_ids:
+		var lease_id := "%s:%s" % [lease_owner_id, character_id]
+		var lease_result := simulation.acquire_character_simulation_lease(character_id, lease_owner_id, lease_id)
+		if not bool(lease_result.get("ok", false)):
+			for acquired_lease_id in lease_ids.values():
+				simulation.release_character_simulation_lease(String(acquired_lease_id))
+			return {
+				"ok": false,
+				"reason": "participant_lease_failed",
+				"character_id": character_id,
+				"lease_reason": String(lease_result.get("reason", "unknown"))
+			}
+		lease_ids[character_id] = lease_id
+
 	var previous_states: Dictionary = {}
 	for state in simulation.character_states():
-		previous_states[state.id] = {
+		var previous_state := {
 			"side": state.side,
-			"combat_dormant": state.combat_dormant
+			"combat_dormant": state.combat_dormant,
+			"character_instance_id": state.get_instance_id()
 		}
+		if lease_ids.has(state.id):
+			previous_state["simulation_lease_id"] = String(lease_ids[state.id])
+		previous_states[state.id] = previous_state
 		state.combat_dormant = true
+	# The metadata entry keeps legacy adapters that pass only previous_states
+	# able to release this encounter's own handles and make finish idempotent.
+	previous_states["_combat_encounter_metadata"] = {
+		"lease_ids": lease_ids.values(),
+		"finished": false
+	}
 
 	for character_id in party_ids:
 		var member := simulation.get_character(character_id)
@@ -74,7 +104,8 @@ static func begin(
 			"party_ids": party_ids.duplicate(),
 			"enemy_ids": enemy_ids.duplicate(),
 			"controlled_ids": player_controlled_ids(simulation, party_ids),
-			"previous_states": previous_states
+			"previous_states": previous_states,
+			"simulation_lease_ids": lease_ids.values()
 		}
 	}
 
@@ -85,16 +116,58 @@ static func finish(simulation: WorldSimulation, session: Dictionary) -> Dictiona
 	var previous_states: Variant = session.get("previous_states")
 	if not previous_states is Dictionary:
 		return {"ok": false, "reason": "invalid_session"}
+
+	var lease_metadata: Dictionary = previous_states.get("_combat_encounter_metadata", {})
+	if bool(session.get("finished", false)) or bool(lease_metadata.get("finished", false)):
+		return {"ok": true, "already_finished": true}
+
 	if simulation.is_in_combat:
 		simulation.end_combat()
+
+	# Prefer the session's explicit handle list. Legacy adapters may construct a
+	# new wrapper containing only previous_states, so fall back to its metadata.
+	var lease_ids: Array = []
+	var session_lease_ids: Variant = session.get("simulation_lease_ids", [])
+	if session_lease_ids is Array and not session_lease_ids.is_empty():
+		lease_ids = session_lease_ids.duplicate()
+	else:
+		var metadata_lease_ids: Variant = lease_metadata.get("lease_ids", [])
+		if metadata_lease_ids is Array:
+			lease_ids = metadata_lease_ids.duplicate()
+	if lease_ids.is_empty():
+		for character_id_value in previous_states:
+			if String(character_id_value) == "_combat_encounter_metadata":
+				continue
+			var previous_value: Variant = previous_states[character_id_value]
+			if previous_value is Dictionary and previous_value.has("simulation_lease_id"):
+				lease_ids.append(String(previous_value["simulation_lease_id"]))
+
+	# Release before restoring character fields: a removed participant's stale
+	# handle is a harmless no-op and cannot affect a later registration with the
+	# same stable character ID.
+	for lease_id_value in lease_ids:
+		simulation.release_character_simulation_lease(String(lease_id_value))
+
 	for character_id_value in previous_states:
+		if String(character_id_value) == "_combat_encounter_metadata":
+			continue
+		var previous_value: Variant = previous_states[character_id_value]
+		if not previous_value is Dictionary:
+			continue
 		var character_id := String(character_id_value)
 		var state := simulation.get_character(character_id)
 		if state == null:
 			continue
-		var previous: Dictionary = previous_states[character_id_value]
+		var previous: Dictionary = previous_value
+		var previous_instance_id := int(previous.get("character_instance_id", 0))
+		if previous_instance_id > 0 and state.get_instance_id() != previous_instance_id:
+			continue
 		state.side = String(previous.get("side", state.side))
 		state.combat_dormant = bool(previous.get("combat_dormant", state.combat_dormant))
+
+	lease_metadata["finished"] = true
+	previous_states["_combat_encounter_metadata"] = lease_metadata
+	session["finished"] = true
 	return {"ok": true}
 
 
@@ -167,3 +240,11 @@ static func end_active_combat(simulation: WorldSimulation, session: Dictionary =
 	if simulation.is_in_combat:
 		simulation.end_combat()
 	return {"ok": true, "legacy_session": true}
+
+
+## Session-scoped owner identity. The sequence prevents collisions if two
+## encounters begin within the same monotonic clock tick.
+static func _new_lease_owner_id() -> String:
+	var sequence := _next_lease_session_sequence
+	_next_lease_session_sequence += 1
+	return "combat_encounter:%d:%d" % [Time.get_ticks_usec(), sequence]
