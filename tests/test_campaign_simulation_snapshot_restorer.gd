@@ -38,6 +38,8 @@ func _run() -> void:
 	var rowan := CharacterState.new("rowan_fletcher", "Rowan Fletcher", Vector2i(0, 1))
 	rowan.side = "neutral"
 	simulation.register_character(rowan)
+	_check(bool(simulation.acquire_character_simulation_lease("player", "quest", "quest:restore-player").get("ok", false)), "A pre-load quest lease should be acquired for the player.")
+	_check(bool(simulation.acquire_character_simulation_lease("rowan_fletcher", "combat", "combat:restore-rowan").get("ok", false)), "A pre-load combat lease should be acquired for a second character.")
 
 	var saved_player := player.to_dict()
 	saved_player["display_name"] = "Restored Hero"
@@ -108,6 +110,7 @@ func _run() -> void:
 	var incomplete_result: Dictionary = RESTORER.restore(simulation, {"clock": clock})
 	_check(not bool(incomplete_result.get("ok", false)), "Incomplete campaign snapshots must be rejected.")
 	_check(simulation.get_character("player").display_name == "Original Hero", "Schema rejection must happen before mutating the live simulation.")
+	_check(simulation.has_character_simulation_lease("player") and simulation.has_character_simulation_lease("rowan_fletcher"), "Rejected snapshots must not clear existing runtime leases before preflight succeeds.")
 	var malformed_clock_snapshot := snapshot.duplicate(true)
 	malformed_clock_snapshot["clock"]["accumulator"] = 1.0
 	var malformed_clock_result: Dictionary = RESTORER.restore(simulation, malformed_clock_snapshot)
@@ -172,10 +175,18 @@ func _run() -> void:
 
 
 
+	simulation.is_in_combat = true
+	simulation.pending_reaction = {"request_id": 41}
+	simulation.pending_attack_context = {"attacker_id": "player"}
+	simulation.pending_move_context = {"mover_id": "player"}
+
 	simulation.map_data.persistent_cell_overrides.clear()
 	simulation.map_data.cells[Vector2i(1, 1)] = {"elevation": 0.0, "walkable": true, "terrain_id": "grass", "movement_multiplier": 1.0}
 	var result: Dictionary = RESTORER.restore(simulation, snapshot)
 	_check(bool(result.get("ok", false)), "Valid campaign simulation snapshots should restore.")
+	_check(not simulation.is_in_combat, "A restored campaign must not resume the previous encounter.")
+	_check(not simulation.has_pending_reaction() and simulation.pending_attack_context.is_empty() and simulation.pending_move_context.is_empty(), "A restored campaign must not retain a pending reaction, attack or movement action.")
+	_check(not simulation.has_character_simulation_lease("player") and not simulation.has_character_simulation_lease("rowan_fletcher"), "A successful restore must clear stale runtime lease handles from the previous session.")
 	var restored_player := simulation.get_character("player")
 	_check(restored_player != null and restored_player.display_name == "Restored Hero", "Full character records should restore the saved identity.")
 	_check(restored_player != null and restored_player.health == 37, "Full character records should restore character state.")
