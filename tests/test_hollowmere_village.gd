@@ -345,7 +345,7 @@ func _test_animal_actor_registration() -> void:
 	assert(bool(simulation.register_animal(restored_horse).get("ok", false)), "The saved horse fixture should register before world population")
 	var population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(simulation)
 	assert(bool(population.get("ok", false)), "World population should create all missing authored animal states before presentation")
-	assert(int(population.get("registered_animal_count", 0)) == 9, "The bootstrap should create the nine missing animals and preserve the restored horse")
+	assert(int(population.get("registered_animal_count", 0)) == WORLD_CHARACTER_REGISTRY.new().get_animal_ids().size() - 1, "The bootstrap should create every missing world animal and preserve the restored horse")
 	var result: Dictionary = village.call("bind_animals_to_simulation", simulation)
 	assert(bool(result.get("ok", false)), "All authored animal visuals should bind to authoritative world states")
 	var bound_ids: Array = result.get("bound_ids", [])
