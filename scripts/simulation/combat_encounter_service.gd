@@ -62,6 +62,9 @@ static func begin(
 		var previous_state := {
 			"side": state.side,
 			"combat_dormant": state.combat_dormant,
+			# Keep the original object alive until finish so ObjectID reuse cannot
+			# make a replacement registered under the same stable ID look identical.
+			"character_ref": state,
 			"character_instance_id": state.get_instance_id()
 		}
 		if lease_ids.has(state.id):
@@ -159,8 +162,12 @@ static func finish(simulation: WorldSimulation, session: Dictionary) -> Dictiona
 		if state == null:
 			continue
 		var previous: Dictionary = previous_value
+		# ObjectID values may be reused after the old CharacterState is freed.
+		# The retained object reference is the authoritative identity check.
+		if previous.has("character_ref") and state != previous.get("character_ref"):
+			continue
 		var previous_instance_id := int(previous.get("character_instance_id", 0))
-		if previous_instance_id > 0 and state.get_instance_id() != previous_instance_id:
+		if not previous.has("character_ref") and previous_instance_id > 0 and state.get_instance_id() != previous_instance_id:
 			continue
 		state.side = String(previous.get("side", state.side))
 		state.combat_dormant = bool(previous.get("combat_dormant", state.combat_dormant))
