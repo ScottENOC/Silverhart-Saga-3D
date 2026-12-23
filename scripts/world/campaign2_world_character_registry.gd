@@ -9,6 +9,7 @@ const MULTISTORY_LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaig
 const CAMPAIGN_NPC_PLACEMENT_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
 const CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const MONSTER_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
+const ANIMAL_CATALOG_SCRIPT = preload("res://scripts/simulation/animal_catalog.gd")
 
 const SETTLEMENT_PRIORITY := 1
 const MULTISTORY_PRIORITY := 2
@@ -19,6 +20,7 @@ const CAMPAIGN_PRIORITY := 3
 const LEGACY_OLD_MAC_OPENING_HEX := Vector2i(12, 58)
 
 var placements_by_id: Dictionary = {}
+var animal_placements_by_id: Dictionary = {}
 var validation_errors: Array[String] = []
 var resolved_conflicts: Array[Dictionary] = []
 var applied_legacy_migrations: Array[Dictionary] = []
@@ -28,6 +30,7 @@ var applied_legacy_migrations: Array[Dictionary] = []
 ## Chunk presenters use this to distinguish overworld placements from interior-owned actors.
 func rebuild_placement_index(terrain_data: Campaign2WorldTerrainData) -> Dictionary:
 	placements_by_id.clear()
+	animal_placements_by_id.clear()
 	validation_errors.clear()
 	resolved_conflicts.clear()
 	applied_legacy_migrations.clear()
@@ -66,6 +69,8 @@ func populate_simulation(simulation: WorldSimulation) -> Dictionary:
 	var starting_loadouts: Dictionary = CHARACTER_FACTORY.load_starting_loadouts()
 	var states_to_register: Array[CharacterState] = []
 	var already_present_ids: Array[String] = []
+	var registered_animal_ids: Array[String] = []
+	var already_present_animal_ids: Array[String] = []
 	var position_mismatches: Array[Dictionary] = []
 
 	var character_ids: Array[String] = []
@@ -102,6 +107,33 @@ func populate_simulation(simulation: WorldSimulation) -> Dictionary:
 			continue
 		states_to_register.append(state)
 
+	var animal_ids: Array[String] = []
+	for animal_id_variant in animal_placements_by_id.keys():
+		animal_ids.append(String(animal_id_variant))
+	animal_ids.sort()
+	for animal_id in animal_ids:
+		var animal_placement: Dictionary = animal_placements_by_id[animal_id]
+		var existing_animal: CharacterState = simulation.get_character(animal_id)
+		if existing_animal != null:
+			already_present_animal_ids.append(animal_id)
+			continue
+		var animal_state: CharacterState = ANIMAL_CATALOG_SCRIPT.create_state(
+			String(animal_placement.get("kind", "")),
+			animal_id,
+			String(animal_placement.get("display_name", animal_id)),
+			animal_placement.get("position", Vector2i.ZERO),
+			0
+		)
+		if animal_state == null:
+			validation_errors.append("Could not create world animal CharacterState for %s." % animal_id)
+			continue
+		animal_state.side = "neutral"
+		animal_state.combat_dormant = true
+		if not animal_state.tags.has("ambient_animal"):
+			animal_state.tags.append("ambient_animal")
+		states_to_register.append(animal_state)
+		registered_animal_ids.append(animal_id)
+
 	if not validation_errors.is_empty():
 		return _result(false, placements_by_id.size(), [], already_present_ids, position_mismatches)
 
@@ -113,9 +145,24 @@ func populate_simulation(simulation: WorldSimulation) -> Dictionary:
 
 	var registered_ids: Array[String] = []
 	for state in states_to_register:
-		registered_ids.append(state.id)
+		if not animal_placements_by_id.has(state.id):
+			registered_ids.append(state.id)
 	registered_ids.sort()
-	return _result(true, placements_by_id.size(), registered_ids, already_present_ids, position_mismatches)
+	registered_animal_ids.sort()
+	var result := _result(true, placements_by_id.size(), registered_ids, already_present_ids, position_mismatches)
+	result["animal_placement_count"] = animal_placements_by_id.size()
+	result["registered_animal_count"] = registered_animal_ids.size()
+	result["registered_animal_ids"] = registered_animal_ids.duplicate()
+	result["already_present_animal_ids"] = already_present_animal_ids.duplicate()
+	return result
+
+
+func get_animal_ids() -> Array[String]:
+	var result: Array[String] = []
+	for animal_id in animal_placements_by_id:
+		result.append(String(animal_id))
+	result.sort()
+	return result
 
 
 func get_character_ids() -> Array[String]:
@@ -239,7 +286,47 @@ func _collect_placements(terrain_data: Campaign2WorldTerrainData) -> void:
 				CAMPAIGN_PRIORITY
 			)
 
+	_collect_animal_placements(terrain_data)
 	_validate_unique_positions()
+
+
+func _collect_animal_placements(terrain_data: Campaign2WorldTerrainData) -> void:
+	for entry_variant in terrain_data.settlement_layouts:
+		if not entry_variant is Dictionary:
+			continue
+		var entry: Dictionary = entry_variant
+		var definition: Dictionary = entry.get("definition", {})
+		var settlement_id := String(entry.get("id", definition.get("id", "unknown")))
+		var origin := _read_axial(entry.get("origin", Vector2i.ZERO))
+		var authored_placements: Dictionary = definition.get("placements", {})
+		var creatures_value: Variant = authored_placements.get("creatures", [])
+		if not creatures_value is Array:
+			validation_errors.append("Settlement %s has a non-array creature placement list." % settlement_id)
+			continue
+		for creature_value in creatures_value:
+			if not creature_value is Dictionary:
+				continue
+			var creature: Dictionary = creature_value
+			var creature_id := String(creature.get("id", "")).strip_edges()
+			var creature_kind := String(creature.get("kind", "")).strip_edges().to_lower()
+			if creature_id.is_empty() or creature_kind.is_empty():
+				validation_errors.append("Settlement %s has a creature placement missing ID or kind." % settlement_id)
+				continue
+			var animal_id := "animal_" + creature_id.to_lower()
+			var record := {
+				"id": animal_id,
+				"creature_id": creature_id,
+				"kind": creature_kind,
+				"display_name": String(creature.get("display_name", creature_id)),
+				"position": _read_axial(creature.get("position", creature.get("hex", Vector2i.ZERO))) + origin,
+				"source": "settlement:%s" % settlement_id
+			}
+			if animal_placements_by_id.has(animal_id):
+				var existing: Dictionary = animal_placements_by_id[animal_id]
+				if existing.get("kind") != creature_kind or existing.get("position") != record["position"]:
+					validation_errors.append("Animal %s has conflicting authored placements in %s and %s." % [animal_id, String(existing.get("source", "unknown")), settlement_id])
+				continue
+			animal_placements_by_id[animal_id] = record
 
 
 func _add_placement(character_id: String, position: Vector2i, source: String, priority: int) -> void:
