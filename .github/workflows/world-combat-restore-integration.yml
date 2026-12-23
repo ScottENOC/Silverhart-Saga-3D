@@ -12,6 +12,8 @@ on:
       - "scripts/world/campaign2_regional_world_stream.gd"
       - "scripts/world/campaign2_settlement_builder.gd"
       - "scripts/world/campaign2_world_character_registry.gd"
+      - "scripts/world/world_settlement_presenter.gd"
+      - "scripts/world/world_root.gd"
       - "tests/test_world_simulation_activity_leases.gd"
       - "tests/test_world_simulation_spatial_queries.gd"
       - "tests/test_combat_encounter_service.gd"
@@ -19,6 +21,7 @@ on:
       - "tests/test_campaign2_world_character_registry.gd"
       - "tests/test_campaign2_settlement_builder.gd"
       - "tests/test_campaign2_regional_world_stream_lifecycle.gd"
+      - "tests/test_hollowmere_village.gd"
       - "tests/test_campaign_simulation_snapshot_builder.gd"
       - "tests/test_campaign_simulation_snapshot_restorer.gd"
       - ".github/workflows/world-combat-restore-integration.yml"
@@ -55,6 +58,7 @@ jobs:
         run: |
           timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_world_character_registry.gd
           timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_settlement_builder.gd
+          timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_hollowmere_village.gd
       - name: Run actual regional stream retirement and reload regression
         run: timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_regional_world_stream_lifecycle.gd
       - name: Run campaign snapshot save-boundary regression
