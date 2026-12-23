@@ -84,8 +84,17 @@ func _test_full_load_clears_all_runtime_leases() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.register_character(CharacterState.new("remote", "Remote", Vector2i(10, 0)))
 	assert(bool(simulation.acquire_character_simulation_lease("remote", "quest", "quest:remote").get("ok", false)))
+	simulation.is_in_combat = true
+	simulation.pending_reaction = {"request_id": 9}
+	simulation.pending_attack_context = {"attacker_id": "remote"}
+	simulation.pending_move_context = {"mover_id": "remote"}
+	simulation.pending_spell_context = {"caster_id": "remote"}
 	var snapshot := simulation.to_dict()
+	assert(not snapshot.has("is_in_combat"), "A full simulation snapshot must not serialize a resumable encounter flag.")
 	simulation.load_dict(snapshot)
 	assert(simulation.get_character("remote") != null, "The full snapshot should restore the authoritative character record.")
 	assert(not simulation.has_character_simulation_lease("remote"), "A full snapshot load must clear process-local lease handles.")
+	assert(not simulation.is_in_combat, "A full snapshot load must never resume an active encounter.")
+	assert(simulation.pending_reaction.is_empty() and simulation.pending_attack_context.is_empty() and simulation.pending_move_context.is_empty() and simulation.pending_spell_context.is_empty(), "A full snapshot load must clear every transient combat/action context.")
+	assert(simulation.next_reaction_request_id == 1, "A full snapshot load must reset reaction request sequencing.")
 	simulation.free()

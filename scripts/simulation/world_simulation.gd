@@ -791,6 +791,7 @@ func reset_transient_combat_state() -> void:
     pending_attack_context.clear()
     pending_move_context.clear()
     pending_spell_context.clear()
+    next_reaction_request_id = 1
     turn_scheduler.clear()
 
 ## Acquire an owner-scoped runtime lease that keeps a registered character active.
@@ -2954,7 +2955,6 @@ func to_dict() -> Dictionary:
     return {
         "world_clock": clock.to_dict(),
         "world_weather": weather_state.to_dict(),
-        "is_in_combat": is_in_combat,
         "player_character_id": player_character_id,
         "party_member_ids": party_member_ids.duplicate(),
         "characters": character_data,
@@ -2974,6 +2974,8 @@ func load_dict(data: Dictionary) -> void:
     for value in characters.values():
         _detach_character_lifecycle(value as CharacterState)
     clear_character_simulation_leases()
+    # Full serializer loads are fresh campaign sessions, never resumable encounters.
+    reset_transient_combat_state()
     characters.clear()
     occupied_hexes.clear()
     party_member_ids.clear()
@@ -3016,7 +3018,7 @@ func load_dict(data: Dictionary) -> void:
             companion_bonds = CompanionBondState.new()
     for door_id_value in building_registry.doors.keys():
         sync_door_map_state(String(door_id_value))
-    is_in_combat = bool(data.get("is_in_combat", false))
+    # Ignore the legacy is_in_combat save field; active encounters are not resumable.
     var saved_characters: Dictionary = data.get("characters", {})
     for character_id in saved_characters:
         var state := CharacterState.from_dict(saved_characters[character_id])
@@ -3066,12 +3068,8 @@ func load_dict(data: Dictionary) -> void:
     for value in characters.values():
         ensure_npc_garments(value as CharacterState)
 
-    # Do not restore transient UI reaction waits or half-finished turns.
-    pending_reaction.clear()
-    next_reaction_request_id = 1
     for value in characters.values():
         _attach_character_lifecycle(value as CharacterState)
-    turn_scheduler.clear()
     _rebuild_entity_spatial_index()
 
 func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
