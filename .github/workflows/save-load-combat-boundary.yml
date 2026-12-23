@@ -1,0 +1,45 @@
+name: Campaign save combat-boundary regression
+
+on:
+  pull_request:
+    branches:
+      - feat/world-character-pin-leases-20261223
+    paths:
+      - "scripts/campaign/campaign_simulation_snapshot_builder.gd"
+      - "scripts/campaign/campaign_simulation_snapshot_restorer.gd"
+      - "tests/test_campaign_simulation_snapshot_builder.gd"
+      - "tests/test_campaign_simulation_snapshot_restorer.gd"
+      - ".github/workflows/save-load-combat-boundary.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: save-load-combat-boundary-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  save-load-combat-boundary:
+    name: Campaign save combat-boundary and restore tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+
+      - name: Run campaign snapshot builder regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_builder.gd
+
+      - name: Run campaign snapshot restorer regression
+        run: timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_restorer.gd
