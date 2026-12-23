@@ -16,10 +16,11 @@ static func validate_save_boundary(simulation: WorldSimulation) -> Dictionary:
 		return {"ok": false, "reason": "missing_simulation"}
 	if simulation.is_in_combat:
 		return {"ok": false, "reason": "combat_in_progress"}
-	if simulation.has_pending_reaction() \
-		or not simulation.pending_attack_context.is_empty() \
-		or not simulation.pending_move_context.is_empty() \
-		or not simulation.pending_spell_context.is_empty():
+	var has_pending_action := simulation.has_pending_reaction()
+	has_pending_action = has_pending_action or not simulation.pending_attack_context.is_empty()
+	has_pending_action = has_pending_action or not simulation.pending_move_context.is_empty()
+	has_pending_action = has_pending_action or not simulation.pending_spell_context.is_empty()
+	if has_pending_action:
 		return {"ok": false, "reason": "combat_action_pending"}
 	return {"ok": true}
 
