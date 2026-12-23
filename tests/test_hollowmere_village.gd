@@ -331,7 +331,7 @@ func _test_main_campaign_world_map() -> void:
 	assert(river_path[14] == Vector2i(15, 4))
 	assert(MAIN_CAMPAIGN_MAP.world_cell_from_local_hex(Vector2i(8, 24)) == Vector2i(6, 6), "The local crossroads must map to Hollowmere's world cell")
 
-func _test_animal_actor_registration() -> void:
+func _test_animal_actor_binding() -> void:
 	var village := WORLD_SETTLEMENT_PRESENTER.new() as Node3D
 	village.call("configure_location", HOLLOWMERE_PRESENTATION.DEFINITION)
 	village.call("_spawn_authored_creatures", HOLLOWMERE_PRESENTATION.DEFINITION.creatures, HexGrid.DEFAULT_RADIUS_M)
