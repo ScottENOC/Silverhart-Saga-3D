@@ -35,7 +35,9 @@ func _run_tests() -> void:
 
 	# Move the authoritative animal state before presenting its destination chunk.
 	# The existing visual must rebind all simulation-derived presentation fields.
+	simulation.occupied_hexes.erase(animal.axial)
 	animal.axial = Vector2i(27, 2)
+	simulation.occupied_hexes[animal.axial] = animal.id
 	animal.facing_direction = 4
 	simulation._refresh_character_spatial_membership(animal)
 	var creature_actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
