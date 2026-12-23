@@ -16,6 +16,9 @@ on:
       - "tests/test_world_simulation_spatial_queries.gd"
       - "tests/test_combat_encounter_service.gd"
       - "tests/test_campaign2_world_entity_chunk_presenter.gd"
+      - "tests/test_campaign2_world_character_registry.gd"
+      - "tests/test_campaign2_settlement_builder.gd"
+      - "tests/test_campaign2_regional_world_stream_lifecycle.gd"
       - "tests/test_campaign_simulation_snapshot_builder.gd"
       - "tests/test_campaign_simulation_snapshot_restorer.gd"
       - ".github/workflows/world-combat-restore-integration.yml"
@@ -48,6 +51,12 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_encounter_service.gd
       - name: Run streamed world entity presenter regression
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_world_entity_chunk_presenter.gd
+      - name: Run authored world population and settlement presentation regressions
+        run: |
+          timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_world_character_registry.gd
+          timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_settlement_builder.gd
+      - name: Run actual regional stream retirement and reload regression
+        run: timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_regional_world_stream_lifecycle.gd
       - name: Run campaign snapshot save-boundary regression
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_builder.gd
       - name: Run campaign snapshot restore regression
