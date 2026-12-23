@@ -334,12 +334,14 @@ func _on_character_created(profile: Dictionary) -> void:
 	if preserved_saved_positions > 0:
 		print("World character population preserved %d existing saved character positions." % preserved_saved_positions)
 	print(
-		"World character population: %d registered, %d animals registered, %d already present, %d authored placements, %d source conflicts resolved, %d legacy positions migrated." %
+		"World population: %d named characters registered, %d animals registered, %d named characters already present, %d animals already present, %d named placements, %d animal placements, %d source conflicts resolved, %d legacy positions migrated." %
 		[
 			int(population_result.get("registered_count", 0)),
 			int(population_result.get("registered_animal_count", 0)),
 			(population_result.get("already_present_ids", []) as Array).size(),
+			(population_result.get("already_present_animal_ids", []) as Array).size(),
 			int(population_result.get("placement_count", 0)),
+			int(population_result.get("animal_placement_count", 0)),
 			(population_result.get("resolved_conflicts", []) as Array).size(),
 			(population_result.get("legacy_migrations", []) as Array).size()
 		]
