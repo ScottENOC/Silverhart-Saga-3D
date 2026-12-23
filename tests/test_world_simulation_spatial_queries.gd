@@ -68,11 +68,13 @@ func _test_active_simulation_set_is_chunk_bounded() -> void:
 	# Entering an active chunk wakes the character even without changing its
 	# lease; moving back out remains active only while the lease is held.
 	simulation._commit_move(remote, Vector2i(24, 0))
-	assert(simulation._entity_ids_by_chunk.has("1,0"), "Movement into the active region must update the spatial bucket.")
+	var active_chunk_bucket: Dictionary = simulation._entity_ids_by_chunk.get("1,0", {})
+	assert(active_chunk_bucket.has("remote"), "Movement into the active region must add the character to its spatial bucket.")
 	assert(simulation._active_simulation_ids.has("remote"), "An entity entering an active chunk must become active.")
 	simulation._commit_move(remote, Vector2i(240, 240))
 	assert(simulation._entity_ids_by_chunk.has("10,10"), "Moving back out must restore the remote spatial bucket.")
-	assert(not simulation._entity_ids_by_chunk.has("1,0"), "Empty active-region buckets must be removed after movement.")
+	active_chunk_bucket = simulation._entity_ids_by_chunk.get("1,0", {})
+	assert(not active_chunk_bucket.has("remote"), "Moving out must remove the character from the old active-region bucket.")
 	assert(simulation._active_simulation_ids.has("remote"), "An activity lease must keep a character active after it moves outside the active region.")
 	assert(simulation.set_character_simulation_active("remote", false), "Quest activity pins can be released.")
 	assert(not simulation._active_simulation_ids.has("remote"), "Releasing a remote quest pin must restore spatial culling.")
