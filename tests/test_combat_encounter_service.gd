@@ -102,12 +102,16 @@ func _test_stale_encounter_release_after_participant_replacement() -> void:
 	simulation.register_character(CharacterState.new("enemy", "Enemy", Vector2i(1000, 0)))
 	var started: Dictionary = ENCOUNTER_SERVICE.begin(simulation, ["player"], ["enemy"])
 	_check(bool(started.get("ok", false)), "Combat should begin before participant removal.")
+	var previous_states: Dictionary = started.get("session", {}).get("previous_states", {})
+	var original_enemy_ref: Variant = previous_states.get("enemy", {}).get("character_ref")
+	_check(original_enemy_ref != null, "The encounter snapshot should retain the original CharacterState reference.")
 
 	_check(simulation.unregister_character("enemy"), "The encounter participant should be removable during the session.")
 	var replacement := CharacterState.new("enemy", "Replacement Enemy", Vector2i(1001, 0))
 	replacement.side = "neutral"
 	replacement.combat_dormant = true
 	simulation.register_character(replacement)
+	_check(replacement != original_enemy_ref, "The replacement must be a different CharacterState object from the retained encounter snapshot.")
 	ENCOUNTER_SERVICE.finish(simulation, started.get("session", {}))
 	_check(not simulation.has_character_simulation_lease("enemy"), "A stale encounter handle must not pin a re-registered participant.")
 	_check(replacement.side == "neutral" and replacement.combat_dormant, "Finishing an old encounter must not restore stale state onto a replacement character.")
