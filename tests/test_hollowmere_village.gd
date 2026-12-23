@@ -49,7 +49,7 @@ func _initialize() -> void:
 	_test_tavern_stair_geometry()
 	_test_building_definitions_use_shared_factory()
 	_test_hollowmere_character_manifest()
-	_test_animal_actor_registration()
+	_test_animal_actor_binding()
 	print("Hollowmere village tests passed.")
 	quit()
 
