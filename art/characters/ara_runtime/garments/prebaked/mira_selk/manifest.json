@@ -5,12 +5,8 @@
 	"character_id": "mira_selk",
 	"display_name": "Mira Selk",
 	"garments": {
-		"bikini_top": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
-			"mesh_parts": 12
-		},
 		"skirt": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.01,\"skirt_flare_curve\":1.85,\"skirt_flare_start\":0.38,\"skirt_hem_depth_ratio\":1.09,\"skirt_hem_width_ratio\":1.7,\"skirt_length_ratio\":0.38,\"skirt_looseness\":0.38,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.43,\"skirt_top_ease_ratio\":0.006}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.013,\"skirt_flare_curve\":1.43,\"skirt_flare_start\":0.27,\"skirt_hem_depth_ratio\":0.91,\"skirt_hem_width_ratio\":1.7,\"skirt_length_ratio\":0.62,\"skirt_looseness\":0.86,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.51,\"skirt_top_ease_ratio\":0.006}",
 			"mesh_parts": 2
 		},
 		"tunic": {

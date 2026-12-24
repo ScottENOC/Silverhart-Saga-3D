@@ -5,12 +5,8 @@
 	"character_id": "guildmaster_petra_voss_human_female",
 	"display_name": "Guildmaster Petra Voss",
 	"garments": {
-		"bikini_top": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
-			"mesh_parts": 12
-		},
 		"skirt": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.019,\"skirt_flare_curve\":1.79,\"skirt_flare_start\":0.37,\"skirt_hem_depth_ratio\":1.06,\"skirt_hem_width_ratio\":1.25,\"skirt_length_ratio\":1.12,\"skirt_looseness\":0.36,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.17,\"skirt_top_ease_ratio\":0.006}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.009,\"skirt_flare_curve\":1.05,\"skirt_flare_start\":0.15,\"skirt_hem_depth_ratio\":0.96,\"skirt_hem_width_ratio\":1.25,\"skirt_length_ratio\":0.38,\"skirt_looseness\":0.66,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.41,\"skirt_top_ease_ratio\":0.006}",
 			"mesh_parts": 2
 		},
 		"tunic": {

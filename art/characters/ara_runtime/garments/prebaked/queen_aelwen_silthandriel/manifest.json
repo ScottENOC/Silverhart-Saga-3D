@@ -5,16 +5,12 @@
 	"character_id": "queen_aelwen_silthandriel",
 	"display_name": "Queen Aelwen Sil'thandriel",
 	"garments": {
-		"bikini_top": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
-			"mesh_parts": 12
-		},
 		"skirt": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.011,\"skirt_flare_curve\":1.18,\"skirt_flare_start\":0.26,\"skirt_hem_depth_ratio\":0.95,\"skirt_hem_width_ratio\":1.25,\"skirt_length_ratio\":0.38,\"skirt_looseness\":0.52,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.58,\"skirt_top_ease_ratio\":0.006}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.015,\"skirt_flare_curve\":1.89,\"skirt_flare_start\":0.58,\"skirt_hem_depth_ratio\":0.91,\"skirt_hem_width_ratio\":1.45,\"skirt_length_ratio\":0.98,\"skirt_looseness\":0.82,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.75,\"skirt_top_ease_ratio\":0.006}",
 			"mesh_parts": 2
 		},
-		"tattered_shirt": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"tattered_shirt\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":42.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":0.25,\"stretch\":0.25}}",
+		"tunic": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":48.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":0.35,\"stretch\":0.25}}",
 			"mesh_parts": 3
 		}
 	},

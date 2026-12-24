@@ -5,12 +5,8 @@
 	"character_id": "hall_guard_02",
 	"display_name": "Hall Guard",
 	"garments": {
-		"bikini_top": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
-			"mesh_parts": 12
-		},
 		"skirt": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.015,\"skirt_flare_curve\":0.98,\"skirt_flare_start\":0.15,\"skirt_hem_depth_ratio\":0.77,\"skirt_hem_width_ratio\":1.45,\"skirt_length_ratio\":0.98,\"skirt_looseness\":0.93,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.85,\"skirt_top_ease_ratio\":0.006}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.019,\"skirt_flare_curve\":1.32,\"skirt_flare_start\":0.34,\"skirt_hem_depth_ratio\":0.89,\"skirt_hem_width_ratio\":2.25,\"skirt_length_ratio\":0.78,\"skirt_looseness\":0.46,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.31,\"skirt_top_ease_ratio\":0.006}",
 			"mesh_parts": 2
 		},
 		"tunic": {
