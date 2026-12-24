@@ -588,6 +588,24 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
+
+	# Fit generated garments from the innermost layer outward. Collision correction
+	# uses the already-built garment surfaces, so outer armour must be generated
+	# after the shirt and trousers it is meant to cover. Equipment dictionary
+	# insertion order is authored data, not a reliable visual-layer contract.
+	var ordered_garment_ids: Array = runtime_requests.keys()
+	ordered_garment_ids.sort_custom(func(a, b) -> bool:
+		var priority_a := int(garment_render_priorities.get(String(a), 30))
+		var priority_b := int(garment_render_priorities.get(String(b), 30))
+		if priority_a == priority_b:
+			return String(a) < String(b)
+		return priority_a < priority_b
+	)
+	var ordered_runtime_requests: Dictionary = {}
+	for garment_id in ordered_garment_ids:
+		ordered_runtime_requests[String(garment_id)] = runtime_requests[garment_id]
+	runtime_requests = ordered_runtime_requests
+
 	# Wren's standard bra is a one-off, versioned prebake. Never fall back to
 	# the expensive runtime generator when its body/fit manifest does not match:
 	# fail visibly and require an explicit rebake instead.
