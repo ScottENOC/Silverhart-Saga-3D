@@ -11,10 +11,10 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	var params := ARMOUR_PARAMS.for_appearance(appearance)
 	var parts: Array[Dictionary] = []
 	var definitions: Array[Dictionary] = [
-		{"id": "cuirass", "offset": 0.035, "required": true},
-		{"id": "shoulder_straps", "offset": 0.048, "required": false},
-		{"id": "fauld", "offset": 0.052, "required": false},
-		{"id": "tassets", "offset": 0.058, "required": false},
+		{"id": "cuirass", "offset": 0.055, "required": true},
+		{"id": "shoulder_straps", "offset": 0.060, "required": false},
+		{"id": "fauld", "offset": 0.070, "required": false},
+		{"id": "tassets", "offset": 0.080, "required": false},
 		{"id": "spaulders", "offset": 0.045, "required": false},
 		{"id": "bracers", "offset": 0.042, "required": false},
 		{"id": "greaves", "offset": 0.042, "required": false},
@@ -40,8 +40,8 @@ static func _build_component(body: AraRuntimeBody, definition: Dictionary, param
 	if component_id == "fauld":
 		# A narrow hip-mounted band flares outward at its free lower edge.
 		offset_spec = func(info: Dictionary, _point: Vector3) -> float:
-			var t := clampf(float(info.get("t", 0.0)), 0.0, 0.20)
-			return 0.075 + t * 0.48
+			var tt := clampf(float(info.get("tt", 0.0)), -0.12, 0.08)
+			return 0.075 + (tt + 0.12) * 0.48
 	elif component_id == "tassets":
 		# Separate front and rear hanging plates stand proud of the fauld.
 		offset_spec = func(info: Dictionary, _point: Vector3) -> float:
@@ -78,12 +78,14 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 	var tt := float(info.get("tt", 0.0))
 	match component_id:
 		"cuirass":
-			return region in [AraRuntimeBody.REGION_TORSO, AraRuntimeBody.REGION_HIPS] and tt >= float(params.cuirass_bottom) and tt <= float(params.cuirass_top)
+			# The cuirass is a torso shell only. The pelvis is a separate fauld,
+			# and the upper legs remain covered by distinct hanging tassets.
+			return region == AraRuntimeBody.REGION_TORSO and tt >= float(params.cuirass_bottom) and tt <= float(params.cuirass_top)
 		"shoulder_straps":
 			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
 			return region == AraRuntimeBody.REGION_TORSO and theta >= 0.34 and theta <= 1.34 and tt >= 0.58 and tt <= 1.0
 		"fauld":
-			return region == AraRuntimeBody.REGION_UPPERLEG and t >= 0.0 and t <= float(params.fauld_length)
+			return region == AraRuntimeBody.REGION_HIPS and tt >= float(params.fauld_bottom) and tt <= float(params.fauld_top)
 		"tassets":
 			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
 			var front_panel := theta <= float(params.tasset_front_half_angle)
