@@ -11,9 +11,9 @@
     },
     "aldric.glb": {
       "character": "Ser Aldric Thorne",
-      "workflow_run": 50616350168,
-      "build": 288,
-      "source_commit": "b44a9a467366a7f40d12622f69ba7252db6afa8e",
+      "workflow_run": 51683771629,
+      "build": 289,
+      "source_commit": "cdcfee6ebf49933bcc2ee304de0757e0ba357c8e",
       "size_bytes": 34666988,
       "sha256": "b57a0ccb74c3342304c04ac27f2f5b0bd0085cca2eb77cea1660d456d8e94b75"
     },
