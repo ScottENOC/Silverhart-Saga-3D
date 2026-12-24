@@ -1,6 +1,6 @@
 # Silverhart Saga 3D — shared TODO index
 
-**Last reviewed:** 2026-11-25  
+**Last reviewed:** 2026-12-21  
 **Integration branch:** `dev`  
 **Source of truth:** this file is the short, cross-chat work queue. Detailed requirements remain in the linked GitHub issues and design/status documents.
 
@@ -57,6 +57,8 @@ References: [implementation roadmap](IMPLEMENTATION_ROADMAP.md), [campaign dialo
 - [ ] Complete the named NPC and enemy model roster with stable model IDs, compatible rigs, animation coverage and LOD/performance checks.
 
 References: [issue #71](https://github.com/ScottENOC/Silverhart-Saga-3D/issues/71), [Ara animation integration](ARA_ANIMATION_INTEGRATION.md), [Ara equipment pipeline](ARA_EQUIPMENT_PIPELINE.md), [open character pipeline PRs](https://github.com/ScottENOC/Silverhart-Saga-3D/pulls).
+
+- [ ] **Rework the game UI around a CRPG-first shared event log and action system.** Track in [issue #1023](https://github.com/ScottENOC/Silverhart-Saga-3D/issues/1023): three-tab Dialogue / Rolls & Effects / All log; stable configurable action slots; target-selection and contextual actions; and one authoritative simulation request/validation path for mouse, touch and controller. Follow [the CRPG-first UI architecture](CRPG_FIRST_UI_ARCHITECTURE.md). Build on the existing `CampaignConversationSession` / `CampaignConversationController`, `SimulationEvent` / `WorldSimulation.action_committed`, and spell action request pipeline rather than duplicating them. First migrate spell casting out of the spellbook target dropdown and into action slots; keep spell creation/preparation in the spellbook.
 
 ### Combat, skills, magic, Arena and audio
 
