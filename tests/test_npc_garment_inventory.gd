@@ -350,6 +350,23 @@ func _run() -> void:
 	_check(String(bra_regions.get("band", {}).get("colour", "")) == "#ABCDEF", "Authored bra trim colour must be preserved")
 	_check(not authored_npc.equipped_item_data.has("skirt"), "Procedural skirt selection must not overwrite an authored omission of bottoms")
 
+	# Profile exclusions survive factory creation and are enforced by the normal
+	# WorldSimulation registration path, which does not receive the source profile.
+	var excluded_human_profile := {
+		"game_id": "generic_excluded_shirt_npc",
+		"race": "human",
+		"params": {"gender": 1},
+		"clothing_loadout": {"excluded_slots": ["shirt"]}
+	}
+	var excluded_human := CampaignCharacterFactory.create_npc_state(
+		"generic_excluded_shirt_npc", "Generic Excluded Shirt NPC", Vector2i(9, 1),
+		excluded_human_profile, {}
+	)
+	simulation.register_character(excluded_human)
+	_check(not excluded_human.equipped_item_data.has("shirt"), "Profile shirt exclusion should survive factory creation and world registration")
+	_check(excluded_human.equipped_item_data.has("pants"), "A shirt-only exclusion should not suppress unrelated default trousers")
+	_check(excluded_human.equipped_item_data.has("underBottom"), "A shirt-only exclusion should not suppress ordinary underwear")
+
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
 	restored_female.gender_presentation = "Feminine"
