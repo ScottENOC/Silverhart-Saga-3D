@@ -44,6 +44,16 @@ static func create_npc_state(
 			var tag := String(tag_variant).strip_edges()
 			if not tag.is_empty() and not state.tags.has(tag):
 				state.tags.append(tag)
+	var profile_clothing: Variant = npc_profile.get("clothing_loadout", {})
+	if profile_clothing is Dictionary:
+		var excluded_slots: Variant = profile_clothing.get("excluded_slots", [])
+		if excluded_slots is Array:
+			for slot_value in excluded_slots:
+				var excluded_slot := String(slot_value).strip_edges()
+				if excluded_slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"]:
+					var exclusion_tag := "garment_excluded_slot:" + excluded_slot
+					if not state.tags.has(exclusion_tag):
+						state.tags.append(exclusion_tag)
 	var profile_params: Dictionary = npc_profile.get("params", {})
 	var appearance: Dictionary = npc_profile.get("appearance", {})
 	var gender_value: Variant = profile_params.get("gender", npc_profile.get("gender", 1))
@@ -139,8 +149,10 @@ static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
 		return true
 	for field in ["clothing_loadout", "clothing"]:
 		var value: Variant = npc_profile.get(field, null)
-		if value is Dictionary and not value.is_empty():
-			return true
+		if value is Dictionary:
+			for slot_value in value:
+				if String(slot_value) not in ["mode", "intentionally_unclothed", "excluded_slots"]:
+					return true
 		if value != null and not value is Dictionary:
 			var text_value := String(value).strip_edges().to_lower()
 			if not text_value.is_empty() and text_value != "none":
@@ -223,7 +235,13 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 	if profile_declares_authored_clothing(npc_profile) and not state.tags.has("clothing_loadout_authored"):
 		state.tags.append("clothing_loadout_authored")
 	var authored_loadout: Variant = npc_profile.get("clothing_loadout", {})
-	if authored_loadout is Dictionary and not authored_loadout.is_empty():
+	var has_authored_slots := false
+	if authored_loadout is Dictionary:
+		for slot_value in authored_loadout:
+			if String(slot_value) not in ["mode", "intentionally_unclothed", "excluded_slots"]:
+				has_authored_slots = true
+				break
+	if has_authored_slots:
 		_apply_profile_clothing_loadout(state, authored_loadout)
 		return
 	var clothing_parameters := [
