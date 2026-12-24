@@ -162,13 +162,13 @@ func _test_campaign_hud_composition_and_actions() -> void:
 
 	for slider in hud.find_children("*", "HSlider", true, false):
 		var ancestor := slider.get_parent()
-		var owned_by_spin_box := false
+		var owned_by_tailor_panel := false
 		while ancestor != null and ancestor != hud:
-			if ancestor is SpinBox:
-				owned_by_spin_box = true
+			if ancestor is CampaignTailorPanel:
+				owned_by_tailor_panel = true
 				break
 			ancestor = ancestor.get_parent()
-		assert(owned_by_spin_box, "Campaign HUD must not create a standalone zoom slider; SpinBox internals are unrelated controls.")
+		assert(owned_by_tailor_panel, "Campaign HUD must not create a standalone zoom slider; tailor opacity sliders are unrelated controls.")
 	for child in hud.find_children("*", "Button", true, false):
 		var button := child as Button
 		assert(not button.tooltip_text in ["Zoom in", "Zoom out"], "Campaign HUD must not create permanent zoom buttons")
