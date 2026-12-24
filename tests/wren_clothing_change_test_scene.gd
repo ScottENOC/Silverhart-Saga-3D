@@ -4,8 +4,7 @@ extends Node3D
 ## happens on the main thread. This is a timing/visual prototype, not gameplay UI.
 
 const ACTOR_FACTORY := preload("res://scripts/presentation/campaign_character_actor_factory.gd")
-const CHARACTER_STATE := preload("res://scripts/simulation/character_state.gd")
-const NPC_GARMENT_ALLOCATOR := preload("res://scripts/simulation/npc_garment_allocator.gd")
+const CAMPAIGN_CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
 const GARMENT_EXTRACTOR := preload("res://scripts/garments/ara_runtime_garment_surface_extractor.gd")
 const BODY_ASSEMBLER := preload("res://scripts/garments/ara_runtime_body_surface_assembler.gd")
 const BODY_MODEL := preload("res://scripts/garments/ara_runtime_body.gd")
@@ -97,14 +96,33 @@ func _build_status() -> void:
 
 
 func _run_sequence() -> void:
-	_status("Creating Wren with her real NPC starting loadout...")
-	_state = CHARACTER_STATE.new("companion_wren_talbot", "Wren Talbot", Vector2i.ZERO)
-	_state.race = "human"
-	_state.gender_presentation = "Feminine"
-	_state.progression_mode = "npc"
+	_status("Loading Wren's canonical NPC profile and authored starting outfit...")
+	var profile_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
+	if profile_file == null:
+		_fail("Could not read the canonical Hollowmere NPC profile catalogue.")
+		return
+	var parsed_profiles: Variant = JSON.parse_string(profile_file.get_as_text())
+	profile_file.close()
+	if not parsed_profiles is Dictionary:
+		_fail("The canonical Hollowmere NPC profile catalogue is invalid.")
+		return
+	var wren_profile: Dictionary = {}
+	for profile_value in parsed_profiles.get("characters", []):
+		if profile_value is Dictionary and String(profile_value.get("game_id", "")) == "companion_wren_talbot":
+			wren_profile = profile_value
+			break
+	if wren_profile.is_empty():
+		_fail("Wren's canonical NPC profile is missing.")
+		return
+	_state = CAMPAIGN_CHARACTER_FACTORY.create_npc_state(
+		"companion_wren_talbot", "Wren Talbot", Vector2i.ZERO, wren_profile, {}
+	)
 	_state.tags.append("garment_fitting_supported")
-	if not NPC_GARMENT_ALLOCATOR.apply_to_state(_state, {"race": "human", "params": {"gender": 0}}):
-		_fail("Could not allocate Wren's authored starting garments.")
+	if String(_state.equipped_item_data.get("shirt", {}).get("id", "")) != "fatigue_shirt":
+		_fail("Wren's canonical profile did not equip the Silverhart procedural fatigue_shirt.")
+		return
+	if String(_state.equipped_item_data.get("pants", {}).get("id", "")) != "trousers":
+		_fail("Wren's canonical profile did not equip procedural trousers.")
 		return
 
 	_actor_root = ACTOR_FACTORY.create_actor(
@@ -128,7 +146,7 @@ func _run_sequence() -> void:
 		_fail("Wren's allocated starting bra or shirt is missing. Equipped slots: %s" % str(_state.equipped_item_data.keys()))
 		return
 	if not _ara.garment_attachments.has("bra") or not _ara.garment_attachments.has("fatigue_shirt"):
-		_fail("Wren's four-piece prebaked outfit did not attach. Garments: %s" % str(_ara.garment_attachments.keys()))
+		_fail("Wren's authored procedural starting garments did not attach. Garments: %s" % str(_ara.garment_attachments.keys()))
 		return
 
 	# Prepare a new bra pattern with different coverage but unchanged support and
