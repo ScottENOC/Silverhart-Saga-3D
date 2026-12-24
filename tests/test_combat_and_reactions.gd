@@ -970,36 +970,23 @@ func _test_character_skill_progression_and_wren_build() -> void:
 	_check(wren.max_health >= 30, "Wren's Health ranks should raise her maximum HP above the 10 HP baseline")
 	_check(String(wren.equipment.get("weapon", "")) == "hunting_bow", "Wren should start with her hunting bow equipped")
 	var has_reserve_sword := false
-	var shield_instance_id := ""
+	var has_reserve_dagger := false
+	var has_rucksack := false
+	var has_wooden_shield := false
 	for item in wren.inventory:
-		if String(item.get("id", "")) == "sword":
-			has_reserve_sword = true
-		if String(item.get("id", "")) == "wooden_shield":
-			shield_instance_id = String(item.get("instance_id", ""))
-	_check(has_reserve_sword, "Wren should retain her sword in inventory as a reserve weapon")
-	_check(not shield_instance_id.is_empty(), "Wren's wooden shield should remain in inventory because her hunting bow occupies both hands")
-	if not shield_instance_id.is_empty():
-		_check(wren.unequip_equipment_slot("weapon"), "Wren should be able to put away her two-handed hunting bow")
-		var sword_instance_id := ""
-		for item in wren.inventory:
-			if String(item.get("id", "")) == "sword":
-				sword_instance_id = String(item.get("instance_id", ""))
-		_check(not sword_instance_id.is_empty() and wren.equip_inventory_item(sword_instance_id), "Wren should be able to equip her reserve one-handed sword")
-		_check(wren.equip_inventory_item(shield_instance_id), "Wren should be able to equip her wooden shield with the one-handed sword")
-		_check(String(wren.equipment.get("offhand", "")) == "wooden_shield", "The wooden shield should occupy the off-hand alongside the sword")
-		var bow_while_shielded_id := ""
-		for item in wren.inventory:
-			if String(item.get("id", "")) == "hunting_bow":
-				bow_while_shielded_id = String(item.get("instance_id", ""))
-		_check(not bow_while_shielded_id.is_empty() and not wren.equip_inventory_item(bow_while_shielded_id), "A two-handed bow should not equip while the shield occupies the off-hand")
-		_check(String(wren.equipment.get("offhand", "")) == "wooden_shield", "Rejecting the bow should leave the shield equipped")
-		_check(wren.unequip_equipment_slot("offhand"), "Wren should be able to unequip the shield")
-		_check(wren.unequip_equipment_slot("weapon"), "Wren should be able to put away her reserve sword")
-		var bow_instance_id := ""
-		for item in wren.inventory:
-			if String(item.get("id", "")) == "hunting_bow":
-				bow_instance_id = String(item.get("instance_id", ""))
-		_check(not bow_instance_id.is_empty() and wren.equip_inventory_item(bow_instance_id), "Wren should be able to re-equip her hunting bow after putting away the shield")
+		match String(item.get("id", "")):
+			"sword":
+				has_reserve_sword = true
+			"dagger":
+				has_reserve_dagger = true
+			"rucksack":
+				has_rucksack = true
+			"wooden_shield":
+				has_wooden_shield = true
+	_check(has_reserve_sword, "Wren should carry her sword in inventory as a reserve weapon")
+	_check(has_reserve_dagger, "Wren should carry her dagger in inventory")
+	_check(has_rucksack, "Wren should carry her rucksack in inventory")
+	_check(not has_wooden_shield, "Wren should not receive a wooden shield in her starting loadout")
 	var bow_options := CombatRules.options_with_skill_ranks(wren, null, {})
 	_check(int(bow_options.get("weapon_skill_hit_rank", 0)) == 1, "Wren's equipped bow should use her Bow Proficiency rank")
 	_check(int(bow_options.get("weapon_skill_damage", 0)) == 1, "Wren's equipped bow should use her Bow Mastery rank")
