@@ -177,7 +177,7 @@ static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
 static func _apply_profile_clothing_loadout(state: CharacterState, loadout: Dictionary) -> void:
 	for slot_value in loadout.keys():
 		var slot := String(slot_value)
-		if slot in ["mode", "intentionally_unclothed", "excluded_slots"]:
+		if slot in ["mode", "intentionally_unclothed", "excluded_slots"] or state.tags.has("garment_excluded_slot:" + slot):
 			continue
 		var entry_value: Variant = loadout[slot_value]
 		var entry: Dictionary = entry_value.duplicate(true) if entry_value is Dictionary else {"item_id": String(entry_value)}
@@ -252,6 +252,8 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 		{"parameter": "shoes", "slot": "shoes"}
 	]
 	for entry in clothing_parameters:
+		if state.tags.has("garment_excluded_slot:" + String(entry.slot)):
+			continue
 		var garment_id := String(params.get(entry.parameter, "none"))
 		if garment_id.is_empty() or garment_id == "none":
 			continue
