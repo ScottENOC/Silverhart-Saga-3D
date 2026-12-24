@@ -95,11 +95,11 @@
       "extra_inventory": [
         "rucksack",
         "sword",
-        "wooden_shield"
+        "wooden_shield",
+        "light_armor"
       ],
       "starting_equipment": [
-        "hunting_bow",
-        "light_armor"
+        "hunting_bow"
       ],
       "clothing_loadout": {
         "underTop": {
@@ -348,10 +348,7 @@
       "dialogue_id": "mira_ashbrook",
       "starting_equipment": [
         "dagger"
-      ],
-      "clothing_loadout": {
-        "excluded_slots": ["shirt", "pants"]
-      }
+      ]
     },
     {
       "id": "oskar_vinn",
@@ -1594,7 +1591,10 @@
       "companion_dialogue_id": "snik_fangtooth",
       "starting_equipment": [
         "dagger"
-      ]
+      ],
+      "clothing_loadout": {
+        "excluded_slots": ["shirt", "pants"]
+      }
     }
   ]
 }
