@@ -286,6 +286,10 @@ func dismiss() -> void:
 	_dev_relationship_companion_id = ""
 	if _dev_relationship_box != null:
 		_dev_relationship_box.visible = false
+	if portrait_frame != null:
+		portrait_frame.visible = false
+	if portrait_texture_rect != null:
+		portrait_texture_rect.texture = null
 	visible = false
 
 
