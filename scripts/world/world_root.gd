@@ -334,11 +334,14 @@ func _on_character_created(profile: Dictionary) -> void:
 	if preserved_saved_positions > 0:
 		print("World character population preserved %d existing saved character positions." % preserved_saved_positions)
 	print(
-		"World character population: %d registered, %d already present, %d authored placements, %d source conflicts resolved, %d legacy positions migrated." %
+		"World population: %d named characters registered, %d animals registered, %d named characters already present, %d animals already present, %d named placements, %d animal placements, %d source conflicts resolved, %d legacy positions migrated." %
 		[
 			int(population_result.get("registered_count", 0)),
+			int(population_result.get("registered_animal_count", 0)),
 			(population_result.get("already_present_ids", []) as Array).size(),
+			(population_result.get("already_present_animal_ids", []) as Array).size(),
 			int(population_result.get("placement_count", 0)),
+			int(population_result.get("animal_placement_count", 0)),
 			(population_result.get("resolved_conflicts", []) as Array).size(),
 			(population_result.get("legacy_migrations", []) as Array).size()
 		]
@@ -410,12 +413,12 @@ func _on_character_created(profile: Dictionary) -> void:
 	else:
 		push_warning("Combat animation service could not bind the location actor registry and action-pause adapter.")
 
-	# Register the village's existing animal actors into the shared campaign
-	# simulation after both location presentations have completed setup.
-	if settlement_presentation.has_method("register_animals_with_simulation"):
-		var animal_registration: Dictionary = settlement_presentation.call("register_animals_with_simulation", simulation)
-		if not bool(animal_registration.get("ok", false)):
-			push_warning("Some Hollowmere animals were not registered: %s" % animal_registration.get("skipped", []))
+	# Location-owned animal visuals bind to states already created by the
+	# world population bootstrap. Presentation never creates logical animals.
+	if settlement_presentation.has_method("bind_animals_to_simulation"):
+		var animal_binding: Dictionary = settlement_presentation.call("bind_animals_to_simulation", simulation)
+		if not bool(animal_binding.get("ok", false)):
+			push_warning("Some location animal presentations could not bind to authoritative world state: %s" % animal_binding.get("skipped", []))
 
 	_set_loading_stage(
 		"Loading villagers and character models…",

@@ -247,20 +247,43 @@ func _add_creatures_in_chunk(
 		if not placement is Dictionary:
 			continue
 		var creature_id := str(placement.get("id", "")).strip_edges()
-		var creature_kind := str(placement.get("kind", "")).strip_edges()
+		var creature_kind := str(placement.get("kind", "")).strip_edges().to_lower()
 		if creature_id.is_empty() or creature_kind.is_empty():
 			continue
 		var authored_hex := _read_hex(placement.get("position", placement.get("hex", Vector2i.ZERO))) + origin
 		var animal_id := "animal_" + creature_id.to_lower()
 		var state: CharacterState = simulation.get_character(animal_id) if simulation != null else null
-		var actor_hex := authored_hex
-		if state != null:
-			if state.race != "animal" or state.creature_kind != creature_kind:
-				push_warning("Settlement creature %s conflicts with its saved simulation profile." % creature_id)
-				continue
-			actor_hex = state.axial
+		if simulation != null and state == null:
+			push_error(
+				(
+					"Settlement animal %s reached chunk presentation without a pre-registered CharacterState. " +
+					"World population/bootstrap must register animals before presentation."
+				) % creature_id
+			)
+			continue
+		if state != null and (state.race != "animal" or state.creature_kind != creature_kind):
+			push_warning("Settlement creature %s conflicts with its saved simulation profile." % creature_id)
+			continue
+		var actor_hex := state.axial if state != null else authored_hex
 		if not _contains_chunk(actor_hex, chunk_min, chunk_size):
 			continue
+		# A persistent animal may cross a chunk boundary while its previous
+		# presentation chunk is still loaded. Transfer its one visual rather than
+		# creating a duplicate body in the destination chunk.
+		var scene_tree := parent.get_tree()
+		if scene_tree != null:
+			for existing_actor in scene_tree.get_nodes_in_group("creature_actors"):
+				var existing_creature := existing_actor as CreatureActor
+				if existing_creature == null or existing_creature.simulation_state == null or existing_creature.simulation_state.id != animal_id:
+					continue
+				if bool(existing_creature.get_meta("campaign2_streamed_entity", false)):
+					if existing_creature.get_parent() != parent:
+						existing_creature.reparent(parent)
+					existing_creature.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
+					existing_creature.axial_hex = actor_hex
+					if state != null:
+						existing_creature.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0)
+				return
 		var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 		actor.name = creature_id
 		actor.creature_kind = creature_kind
@@ -281,21 +304,11 @@ func _add_creatures_in_chunk(
 			actor.simulation_state = state
 			actor.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0)
 		else:
+			# A simulation-less preview may still show authored scenery, but it
+			# cannot create persistent logical population.
 			actor.rotation.y = deg_to_rad(float(posmod(actor_hex.x * 37 + actor_hex.y * 19, 360)))
-			if simulation != null:
-				state = actor.create_simulation_state(animal_id, creature_id, actor_hex)
-				if state == null:
-					actor.free()
-					continue
-				state.side = "neutral"
-				state.combat_dormant = true
-				if not state.tags.has("ambient_animal"):
-					state.tags.append("ambient_animal")
-				var registration := simulation.register_animal(state)
-				if not bool(registration.get("ok", false)):
-					push_warning("Could not register settlement animal %s: %s" % [creature_id, registration])
-					actor.free()
-					continue
+		actor.set_meta("campaign2_entity_id", animal_id)
+		actor.set_meta("campaign2_streamed_entity", true)
 		actor.add_to_group("creature_actors")
 		parent.add_child(actor)
 
@@ -348,6 +361,7 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 		return
 	actor.set_meta("campaign2_npc_id", character_id)
 	actor.set_meta("campaign2_streamed_npc", true)
+	actor.set_meta("campaign2_streamed_entity", true)
 	actor.set_meta("dialogue_id", str(character.get("dialogue_id", "")))
 	actor.set_meta("faction_id", str(character.get("faction_id", "")))
 	actor.set_meta("side", str(character.get("side", "neutral")))

@@ -28,6 +28,9 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 	if not bool(quest_registration.get("ok", false)):
 		return {"ok": false, "reason": "quest_catalogue_registration_failed", "details": quest_registration}
 
+	# Runtime lease handles belong to the previous session, not to the save.
+	# Clear them only after complete preflight so rejected saves are non-mutating.
+	simulation.clear_character_simulation_leases()
 	simulation.reset_transient_combat_state()
 	if not simulation.map_data.restore_persistent_cell_overrides(data["mutable_map_cells"]):
 		return {"ok": false, "reason": "invalid_section", "section": "mutable_map_cells"}

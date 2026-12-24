@@ -210,6 +210,12 @@ func _initialize() -> void:
 	# Hollowmere ecology is now chunk-owned. The wilderness deer starts in this
 	# chunk and its gameplay state must survive presentation teardown/rebuild.
 	var simulation := WorldSimulation.new()
+	simulation.world_cell_loader.terrain_data = terrain
+	var wildlife_population: Dictionary = WORLD_CHARACTER_REGISTRY.new().populate_simulation(simulation)
+	if not bool(wildlife_population.get("ok", false)):
+		push_error("Authored wildlife must be registered by world population before chunk presentation: %s" % wildlife_population)
+		quit(1)
+		return
 	var ecology_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, simulation)
 	var wilderness_chunk := Node3D.new()
 	root.add_child(wilderness_chunk)
@@ -221,7 +227,7 @@ func _initialize() -> void:
 		return
 	var deer_state := simulation.get_character("animal_wildernessdeer")
 	if deer_state == null or deer_state.axial != Vector2i(-34, 18):
-		push_error("Chunk presentation should register the deer in persistent simulation state.")
+		push_error("World population should register the deer before chunk presentation.")
 		quit(1)
 		return
 	var vegetation_count := 0

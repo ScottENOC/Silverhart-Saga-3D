@@ -21,6 +21,7 @@ func _initialize() -> void:
 	assert(not simulation.are_characters_within_hex_range("player", "distant", 2))
 	assert(not simulation.are_characters_within_hex_range("player", "unknown", 2))
 
+	_test_active_simulation_set_is_chunk_bounded()
 	_test_party_relocation_uses_safe_arrival_cells()
 	_test_party_relocation_keeps_mounted_pairs_together()
 	_test_party_relocation_fails_atomically_without_safe_cells()
@@ -28,6 +29,66 @@ func _initialize() -> void:
 	print("World simulation spatial query tests passed.")
 	simulation.free()
 	quit(0)
+
+
+func _test_active_simulation_set_is_chunk_bounded() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	player.side = "player"
+	var nearby := CharacterState.new("nearby", "Nearby", Vector2i(25, 0))
+	var remote := CharacterState.new("remote", "Remote", Vector2i(240, 240))
+	simulation.register_character(player)
+	simulation.register_character(nearby)
+	simulation.register_character(remote)
+
+	assert(simulation._active_simulation_ids.has("player"), "Player must always be active.")
+	assert(simulation._active_simulation_ids.has("nearby"), "Entities in the adjacent active chunk must be active.")
+	assert(not simulation._active_simulation_ids.has("remote"), "Remote entities must remain registered but inactive.")
+	assert(simulation._entity_ids_by_chunk.has("10,10"), "Remote entity must remain discoverable in its spatial bucket.")
+
+	# Clock ticks update nearby entities without iterating the remote population.
+	nearby.time_points = 0.0
+	remote.time_points = 0.0
+	simulation.advance_world_seconds(WorldClock.SIMULATION_STEP_SECONDS)
+	assert(nearby.time_points > 0.0, "Nearby entities must continue to receive routine time-point updates.")
+	assert(is_zero_approx(remote.time_points), "Remote entities must not receive routine time-point updates.")
+
+	# Quest sequences can explicitly keep a remote participant active without
+	# changing the spatial radius or waking the rest of the world. Exercise the
+	# production movement commit so axial state, occupancy, spatial buckets and
+	# activity are refreshed through the same path used by gameplay.
+	assert(simulation.set_character_simulation_active("remote", true), "Registered remote entities can be pinned for active quest work.")
+	assert(simulation._active_simulation_ids.has("remote"), "An explicitly active quest participant must join the active set.")
+	simulation._commit_move(remote, Vector2i(264, 240))
+	assert(remote.axial == Vector2i(264, 240), "The movement commit must update the authoritative character position.")
+	assert(not simulation._entity_ids_by_chunk.has("10,10"), "Moving out must remove the old empty spatial bucket.")
+	assert(simulation._entity_ids_by_chunk.has("11,10"), "Moving across a chunk boundary must add the destination bucket.")
+	assert(simulation._active_simulation_ids.has("remote"), "Quest activity pins must survive production movement and spatial reindexing.")
+
+	# Entering an active chunk wakes the character even without changing its
+	# lease; moving back out remains active only while the lease is held.
+	simulation._commit_move(remote, Vector2i(24, 0))
+	var active_chunk_bucket: Dictionary = simulation._entity_ids_by_chunk.get("1,0", {})
+	assert(active_chunk_bucket.has("remote"), "Movement into the active region must add the character to its spatial bucket.")
+	assert(simulation._active_simulation_ids.has("remote"), "An entity entering an active chunk must become active.")
+	simulation._commit_move(remote, Vector2i(240, 240))
+	assert(simulation._entity_ids_by_chunk.has("10,10"), "Moving back out must restore the remote spatial bucket.")
+	active_chunk_bucket = simulation._entity_ids_by_chunk.get("1,0", {})
+	assert(not active_chunk_bucket.has("remote"), "Moving out must remove the character from the old active-region bucket.")
+	assert(simulation._active_simulation_ids.has("remote"), "An activity lease must keep a character active after it moves outside the active region.")
+	assert(simulation.set_character_simulation_active("remote", false), "Quest activity pins can be released.")
+	assert(not simulation._active_simulation_ids.has("remote"), "Releasing a remote quest pin must restore spatial culling.")
+
+	# Without a lease, the production movement path must still wake a character
+	# entering the active region and cull it again when it leaves.
+	simulation._commit_move(remote, Vector2i(24, 0))
+	assert(simulation._active_simulation_ids.has("remote"), "Movement into an active chunk must activate an unleased entity.")
+	simulation._commit_move(remote, Vector2i(240, 240))
+	assert(not simulation._active_simulation_ids.has("remote"), "Movement out of the active chunks must deactivate an unleased entity.")
+
+	assert(simulation.unregister_character("remote"), "Unregister must remove an entity from the index.")
+	assert(not simulation._active_simulation_ids.has("remote"), "Unregistered entities must leave the active set.")
+	simulation.free()
 
 
 func _test_party_relocation_uses_safe_arrival_cells() -> void:

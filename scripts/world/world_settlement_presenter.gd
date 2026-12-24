@@ -130,40 +130,29 @@ func _generate_vegetation_pass(pass_definition: Dictionary, hex_radius: float) -
 
 ## Reconnects authored presentation actors to persistent simulation state.
 ## Restored state always wins over the authored starting position.
-func register_animals_with_simulation(simulation: WorldSimulation) -> Dictionary:
+func bind_animals_to_simulation(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null:
-		return {"ok": false, "reason": "missing_simulation", "registered_ids": []}
-	var registered_ids: Array[String] = []
+		return {"ok": false, "reason": "missing_simulation", "bound_ids": [], "skipped": []}
+	var bound_ids: Array[String] = []
 	var skipped: Array[Dictionary] = []
 	for child in get_children():
 		var actor := child as CreatureActor
 		if actor == null:
 			continue
 		var animal_id := "animal_" + actor.name.to_lower()
-		var existing_state := simulation.get_character(animal_id)
-		if existing_state != null:
-			if existing_state.race != "animal" or existing_state.creature_kind != actor.creature_kind:
-				skipped.append({"actor": actor.name, "reason": "existing_state_profile_mismatch"})
-				continue
-			actor.simulation_state = existing_state
-			actor.axial_hex = existing_state.axial
-			var radius := float(definition.get("hex_radius", HexGrid.DEFAULT_RADIUS_M))
-			actor.position = HexGrid.axial_to_world(existing_state.axial, radius, 0.0)
-			actor.rotation.y = deg_to_rad(float(2 - existing_state.facing_direction) * 60.0)
-			registered_ids.append(existing_state.id)
-			continue
-		var state := actor.create_simulation_state(animal_id, actor.name, actor.axial_hex)
+		var state := simulation.get_character(animal_id)
 		if state == null:
-			skipped.append({"actor": actor.name, "reason": "missing_animal_profile"})
+			actor.simulation_state = null
+			skipped.append({"actor": actor.name, "reason": "missing_authoritative_state"})
 			continue
-		state.side = "neutral"
-		state.combat_dormant = true
-		if not state.tags.has("ambient_animal"):
-			state.tags.append("ambient_animal")
-		var result := simulation.register_animal(state)
-		if not bool(result.get("ok", false)):
-			skipped.append({"actor": actor.name, "reason": String(result.get("reason", "registration_failed"))})
+		if state.race != "animal" or state.creature_kind != actor.creature_kind:
+			actor.simulation_state = null
+			skipped.append({"actor": actor.name, "reason": "existing_state_profile_mismatch"})
 			continue
 		actor.simulation_state = state
-		registered_ids.append(state.id)
-	return {"ok": skipped.is_empty(), "registered_ids": registered_ids, "skipped": skipped}
+		actor.axial_hex = state.axial
+		var radius := float(definition.get("hex_radius", HexGrid.DEFAULT_RADIUS_M))
+		actor.position = HexGrid.axial_to_world(state.axial, radius, 0.0)
+		actor.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0)
+		bound_ids.append(state.id)
+	return {"ok": skipped.is_empty(), "bound_ids": bound_ids, "skipped": skipped}

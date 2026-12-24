@@ -15,6 +15,7 @@ var _combat_action_seed_counter: int = 0
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
 
 signal character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i)
+signal character_simulation_lease_changed(character_id: String)
 signal party_relocated(player_arrival_hex: Vector2i)
 signal world_tick(tick_index: int, world_seconds: float)
 signal combat_started
@@ -34,6 +35,19 @@ var world_cell_loader: Campaign2WorldCellLoader = Campaign2WorldCellLoader.new()
 var wilderness_resources: WildernessResourceSystem = WildernessResourceSystem.new()
 var characters: Dictionary = {}
 var occupied_hexes: Dictionary = {}
+## Runtime-only ownership claims that keep registered characters in the active
+## simulation set. Lease handles are deliberately not serialized.
+var _character_simulation_leases: Dictionary = {}
+var _character_simulation_lease_ids_by_character: Dictionary = {}
+## Persistent entities remain registered while spatial indexing bounds routine work.
+const ENTITY_SPATIAL_CHUNK_SIZE: int = 24
+const ACTIVE_SIMULATION_CHUNK_RADIUS: int = 1
+const LEGACY_SIMULATION_LEASE_OWNER_ID := "legacy_world_simulation"
+var _entity_ids_by_chunk: Dictionary = {}
+var _entity_chunks_by_id: Dictionary = {}
+var _active_simulation_chunk_keys: Dictionary = {}
+var _active_simulation_ids: Dictionary = {}
+var _active_simulation_centre_chunk: Vector2i = Vector2i(999999, 999999)
 var player_character_id: String = "player"
 var party_member_ids: Array[String] = []
 var clock: WorldClock = WorldClock.new()
@@ -64,10 +78,17 @@ func _init() -> void:
     _combat_action_seed_rng.randomize()
     _combat_action_seed_base = _combat_action_seed_rng.randi_range(1, 1000000000)
     clock.ticked.connect(_on_clock_ticked)
+    character_simulation_lease_changed.connect(_on_character_simulation_lease_changed)
     turn_scheduler.turn_started.connect(_on_combat_turn_started)
     campaign_journal.journal_event.connect(_on_campaign_journal_event)
     _connect_camp_simulation_signals()
     building_registry.door_state_changed.connect(_on_door_state_changed)
+
+func _on_character_simulation_lease_changed(character_id: String) -> void:
+    var state := get_character(character_id)
+    if state != null:
+        _refresh_character_activity(state)
+
 
 func _on_door_state_changed(door_id: String) -> void:
     sync_door_map_state(door_id)
@@ -242,7 +263,7 @@ func advance_real_time(real_delta: float) -> int:
             return 0
         if turn_scheduler.has_active_turn():
             return 0
-        if turn_scheduler.select_next_ready(characters) != null:
+        if turn_scheduler.select_next_ready(_active_character_states()) != null:
             clock.accumulator = 0.0
             return 0
     if camp_simulation.phase in ["evening", "morning"]:
@@ -256,7 +277,7 @@ func advance_world_seconds(delta_seconds: float) -> int:
             return 0
         if turn_scheduler.has_active_turn():
             return 0
-        if turn_scheduler.select_next_ready(characters) != null:
+        if turn_scheduler.select_next_ready(_active_character_states()) != null:
             clock.accumulator = 0.0
             return 0
     if camp_simulation.phase in ["evening", "morning"] and delta_seconds > 0.0:
@@ -286,6 +307,9 @@ func register_character(state: CharacterState) -> void:
         if not party_member_ids.has(state.id):
             party_member_ids.append(state.id)
     _attach_character_lifecycle(state)
+    _refresh_character_spatial_membership(state)
+    if state.id == player_character_id:
+        _refresh_active_simulation_set()
 
 
 func _claim_character_occupancy(state: CharacterState, anchor: Vector2i) -> void:
@@ -301,6 +325,137 @@ func _release_character_occupancy(state: CharacterState, anchor: Vector2i) -> vo
     for occupied_hex in state.occupied_hexes_at(anchor):
         if String(occupied_hexes.get(occupied_hex, "")) == state.id:
             occupied_hexes.erase(occupied_hex)
+
+
+## Spatial membership is updated only when an entity is registered, moved or restored.
+## The clock tick reads the active ID set directly and never scans the world population.
+func _spatial_chunk_key_for_hex(hex: Vector2i) -> String:
+    var chunk := world_cell_loader.terrain_data.chunk_for_hex(hex, ENTITY_SPATIAL_CHUNK_SIZE)
+    return "%d,%d" % [chunk.x, chunk.y]
+
+
+func _spatial_chunks_for_state(state: CharacterState) -> Array[String]:
+    var result: Array[String] = []
+    if state == null:
+        return result
+    for hex in state.occupied_hexes_at(state.axial):
+        var key := _spatial_chunk_key_for_hex(hex)
+        if not result.has(key):
+            result.append(key)
+    if result.is_empty():
+        result.append(_spatial_chunk_key_for_hex(state.axial))
+    return result
+
+
+func _remove_character_spatial_membership(character_id: String) -> void:
+    var old_chunks: Variant = _entity_chunks_by_id.get(character_id, [])
+    if old_chunks is Array:
+        for key_value in old_chunks:
+            var key := String(key_value)
+            var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
+            bucket.erase(character_id)
+            if bucket.is_empty():
+                _entity_ids_by_chunk.erase(key)
+            else:
+                _entity_ids_by_chunk[key] = bucket
+    _entity_chunks_by_id.erase(character_id)
+    _active_simulation_ids.erase(character_id)
+
+
+func _refresh_character_spatial_membership(state: CharacterState) -> void:
+    if state == null:
+        return
+    _remove_character_spatial_membership(state.id)
+    var chunk_keys := _spatial_chunks_for_state(state)
+    _entity_chunks_by_id[state.id] = chunk_keys
+    for key in chunk_keys:
+        var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
+        bucket[state.id] = true
+        _entity_ids_by_chunk[key] = bucket
+    _refresh_character_activity(state)
+
+
+func _refresh_character_activity(state: CharacterState) -> void:
+    if state == null:
+        return
+    _active_simulation_ids.erase(state.id)
+    var chunk_keys: Variant = _entity_chunks_by_id.get(state.id, [])
+    if chunk_keys is Array:
+        for key_value in chunk_keys:
+            if _active_simulation_chunk_keys.has(String(key_value)):
+                _active_simulation_ids[state.id] = true
+                break
+    # Small standalone simulations and unit-test harnesses may not register a
+    # player. In that mode every registered state is an explicit simulation
+    # participant; the first player registration switches to spatial culling.
+    if get_character(player_character_id) == null:
+        _active_simulation_ids[state.id] = true
+    if party_member_ids.has(state.id) or has_character_simulation_lease(state.id):
+        _active_simulation_ids[state.id] = true
+
+
+## Compatibility adapter for older quest callers. New owners must use explicit leases.
+## A reserved legacy token preserves the old idempotent boolean API without
+## allowing it to clear Combat or another subsystem's independently owned lease.
+func set_character_simulation_active(character_id: String, active: bool) -> bool:
+    var normalized_id := character_id.strip_edges()
+    if normalized_id.is_empty() or not characters.has(normalized_id):
+        return false
+    var lease_id := "legacy_world_simulation:%s" % normalized_id
+    if active:
+        return bool(acquire_character_simulation_lease(normalized_id, LEGACY_SIMULATION_LEASE_OWNER_ID, lease_id).get("ok", false))
+    return bool(release_character_simulation_lease(lease_id).get("ok", false))
+
+
+func _refresh_active_simulation_set() -> void:
+    var player := get_character(player_character_id)
+    if player == null:
+        _active_simulation_chunk_keys.clear()
+        _active_simulation_ids.clear()
+        for character_id_value in characters.keys():
+            _active_simulation_ids[String(character_id_value)] = true
+        return
+    var centre := world_cell_loader.terrain_data.chunk_for_hex(player.axial, ENTITY_SPATIAL_CHUNK_SIZE)
+    if centre == _active_simulation_centre_chunk and not _active_simulation_chunk_keys.is_empty():
+        return
+    _active_simulation_centre_chunk = centre
+    _active_simulation_chunk_keys.clear()
+    _active_simulation_ids.clear()
+    for dq in range(-ACTIVE_SIMULATION_CHUNK_RADIUS, ACTIVE_SIMULATION_CHUNK_RADIUS + 1):
+        for dr in range(-ACTIVE_SIMULATION_CHUNK_RADIUS, ACTIVE_SIMULATION_CHUNK_RADIUS + 1):
+            var key := "%d,%d" % [centre.x + dq, centre.y + dr]
+            _active_simulation_chunk_keys[key] = true
+            var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
+            for character_id in bucket:
+                _active_simulation_ids[String(character_id)] = true
+    for character_id in party_member_ids:
+        if characters.has(character_id):
+            _active_simulation_ids[character_id] = true
+    for character_id_value in _character_simulation_lease_ids_by_character.keys():
+        var character_id := String(character_id_value)
+        if characters.has(character_id):
+            _active_simulation_ids[character_id] = true
+
+
+func _active_character_states() -> Dictionary:
+    var result: Dictionary = {}
+    for character_id_value in _active_simulation_ids.keys():
+        var character_id := String(character_id_value)
+        var state := get_character(character_id)
+        if state != null:
+            result[character_id] = state
+    return result
+
+
+func _rebuild_entity_spatial_index() -> void:
+    _entity_ids_by_chunk.clear()
+    _entity_chunks_by_id.clear()
+    _active_simulation_ids.clear()
+    _active_simulation_chunk_keys.clear()
+    _active_simulation_centre_chunk = Vector2i(999999, 999999)
+    for value in characters.values():
+        _refresh_character_spatial_membership(value as CharacterState)
+    _refresh_active_simulation_set()
 
 
 ## Replace or add a batch of restored states while preserving registry ownership.
@@ -338,6 +493,7 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
 
     for character_id_value in replacement_ids.keys():
         var character_id := String(character_id_value)
+        _release_character_simulation_leases_for_character(character_id)
         var previous := get_character(character_id)
         if previous != null:
             _detach_character_lifecycle(previous)
@@ -349,6 +505,7 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
     occupied_hexes.clear()
     for hex in rebuilt_occupancy:
         occupied_hexes[hex] = rebuilt_occupancy[hex]
+    _rebuild_entity_spatial_index()
     return true
 
 
@@ -359,9 +516,11 @@ func unregister_character(character_id: String) -> bool:
     if state == null or not state.mounted_animal_id.is_empty() or not state.mounted_by_id.is_empty():
         return false
     _detach_character_lifecycle(state)
+    _remove_character_spatial_membership(character_id)
+    party_member_ids.erase(character_id)
+    _release_character_simulation_leases_for_character(character_id)
     characters.erase(character_id)
     _release_character_occupancy(state, state.axial)
-    party_member_ids.erase(character_id)
     return true
 
 
@@ -426,6 +585,7 @@ func mount_animal(rider_id: String, animal_id: String, time_point_cost: float = 
     rider.mounted_animal_id = mount.id
     rider.axial = mount.axial
     rider.facing_direction = mount.facing_direction
+    _refresh_character_spatial_membership(rider)
     mount.mounted_by_id = rider.id
     mount.mounted_original_side = mount.side
     mount.mounted_original_combat_dormant = mount.combat_dormant
@@ -480,6 +640,8 @@ func dismount_animal(rider_id: String, time_point_cost: float = 5.0) -> Dictiona
     mount.is_rider = false
     mount.side = mount.mounted_original_side
     mount.combat_dormant = mount.mounted_original_combat_dormant
+    _refresh_character_spatial_membership(rider)
+    _refresh_character_spatial_membership(mount)
     action_committed.emit(SimulationEvent.new("animal_dismounted", rider.id, mount.id, {
         "rider_id": rider.id, "mount_id": mount.id, "from_hex": origin,
         "to_hex": destination, "time_point_cost": time_point_cost
@@ -511,6 +673,8 @@ func _force_dismount_pair(rider: CharacterState, mount: CharacterState, reason: 
             occupied_hexes[origin] = rider.id
         else:
             occupied_hexes[origin] = mount.id
+    _refresh_character_spatial_membership(rider)
+    _refresh_character_spatial_membership(mount)
     action_committed.emit(SimulationEvent.new("animal_forced_dismount", rider.id, mount.id, {
         "rider_id": rider.id, "mount_id": mount.id, "hex": rider.axial, "reason": reason
     }))
@@ -552,6 +716,7 @@ func recruit_companion(character_id: String, preferred_skills: Dictionary = {}, 
     state.side = "player"
     state.combat_dormant = false
     state.time_points = 100.0
+    _refresh_character_spatial_membership(state)
     if reason == "already_recruited_once":
         return {"ok": true, "reason": "rejoined_existing_companion", "remaining": SkillProgression.available_points(state)}
     return result
@@ -569,6 +734,7 @@ func dismiss_companion(character_id: String, player_initiated: bool = false) -> 
     if index < 0:
         return {"ok": false, "reason": "not_in_party"}
     party_member_ids.remove_at(index)
+    _refresh_character_spatial_membership(state)
     return {"ok": true, "reason": "companion_dismissed"}
 
 func is_party_member(character_id: String) -> bool:
@@ -606,6 +772,7 @@ func restore_party_members(member_ids: Array) -> void:
             party_member_ids.append(character_id)
     if party_member_ids.is_empty() and characters.has(player_character_id):
         party_member_ids.append(player_character_id)
+    _rebuild_entity_spatial_index()
 
 
 func is_hex_occupied(hex: Vector2i) -> bool:
@@ -623,7 +790,98 @@ func reset_transient_combat_state() -> void:
     pending_reaction.clear()
     pending_attack_context.clear()
     pending_move_context.clear()
+    pending_spell_context.clear()
+    next_reaction_request_id = 1
     turn_scheduler.clear()
+
+## Acquire an owner-scoped runtime lease that keeps a registered character active.
+## Repeating the same (lease_id, owner_id, character_id) claim is idempotent.
+## Lease IDs must be globally unique and must not be recycled after release.
+## Read-only chunk query used by streamed presentation; it never scans the full registry.
+func get_character_ids_in_spatial_chunk(chunk: Vector2i) -> Array[String]:
+    var key := "%d,%d" % [chunk.x, chunk.y]
+    var bucket: Dictionary = _entity_ids_by_chunk.get(key, {})
+    var result: Array[String] = []
+    for character_id_value in bucket.keys():
+        result.append(String(character_id_value))
+    result.sort()
+    return result
+
+
+func acquire_character_simulation_lease(character_id: String, owner_id: String, lease_id: String) -> Dictionary:
+    var normalized_character_id := character_id.strip_edges()
+    var normalized_owner_id := owner_id.strip_edges()
+    var normalized_lease_id := lease_id.strip_edges()
+    if normalized_character_id.is_empty() or normalized_owner_id.is_empty() or normalized_lease_id.is_empty():
+        return {"ok": false, "reason": "empty_lease_identity"}
+    if not characters.has(normalized_character_id):
+        return {"ok": false, "reason": "unknown_character"}
+
+    if _character_simulation_leases.has(normalized_lease_id):
+        var existing: Dictionary = _character_simulation_leases[normalized_lease_id]
+        if String(existing.get("character_id", "")) == normalized_character_id and String(existing.get("owner_id", "")) == normalized_owner_id:
+            return {"ok": true, "lease_id": normalized_lease_id, "acquired": false}
+        return {"ok": false, "reason": "lease_id_collision"}
+
+    _character_simulation_leases[normalized_lease_id] = {
+        "character_id": normalized_character_id,
+        "owner_id": normalized_owner_id
+    }
+    var character_leases: Dictionary = _character_simulation_lease_ids_by_character.get(normalized_character_id, {})
+    character_leases[normalized_lease_id] = true
+    _character_simulation_lease_ids_by_character[normalized_character_id] = character_leases
+    character_simulation_lease_changed.emit(normalized_character_id)
+    return {"ok": true, "lease_id": normalized_lease_id, "acquired": true}
+
+
+## Release exactly one owner's lease. Unknown or already released handles are
+## safe idempotent no-ops; they never alter another owner's activity claim.
+func release_character_simulation_lease(lease_id: String) -> Dictionary:
+    var normalized_lease_id := lease_id.strip_edges()
+    if normalized_lease_id.is_empty():
+        return {"ok": false, "reason": "empty_lease_id"}
+    if not _character_simulation_leases.has(normalized_lease_id):
+        return {"ok": true, "released": false}
+
+    var lease: Dictionary = _character_simulation_leases[normalized_lease_id]
+    var character_id := String(lease.get("character_id", ""))
+    _character_simulation_leases.erase(normalized_lease_id)
+    if _character_simulation_lease_ids_by_character.has(character_id):
+        var character_leases: Dictionary = _character_simulation_lease_ids_by_character[character_id]
+        character_leases.erase(normalized_lease_id)
+        if character_leases.is_empty():
+            _character_simulation_lease_ids_by_character.erase(character_id)
+        else:
+            _character_simulation_lease_ids_by_character[character_id] = character_leases
+    character_simulation_lease_changed.emit(character_id)
+    return {"ok": true, "released": true, "character_id": character_id}
+
+
+## True while at least one independent owner holds a lease for this character.
+func has_character_simulation_lease(character_id: String) -> bool:
+    var leases: Dictionary = _character_simulation_lease_ids_by_character.get(character_id.strip_edges(), {})
+    return not leases.is_empty()
+
+
+func _release_character_simulation_leases_for_character(character_id: String) -> void:
+    var leases: Dictionary = _character_simulation_lease_ids_by_character.get(character_id, {})
+    if leases.is_empty():
+        return
+    for lease_id_variant in leases.keys():
+        _character_simulation_leases.erase(String(lease_id_variant))
+    _character_simulation_lease_ids_by_character.erase(character_id)
+    character_simulation_lease_changed.emit(character_id)
+
+
+## Full snapshot restoration replaces the character registry. Runtime lease
+## handles belong to the previous live session and must not survive the load.
+func clear_character_simulation_leases() -> void:
+    var affected_character_ids: Array = _character_simulation_lease_ids_by_character.keys()
+    _character_simulation_leases.clear()
+    _character_simulation_lease_ids_by_character.clear()
+    for character_id_variant in affected_character_ids:
+        character_simulation_lease_changed.emit(String(character_id_variant))
+
 
 func get_character(character_id: String) -> CharacterState:
     return characters.get(character_id) as CharacterState
@@ -734,6 +992,9 @@ func relocate_character(character_id: String, destination: Vector2i) -> bool:
     _release_character_occupancy(state, origin)
     state.axial = destination
     _claim_character_occupancy(state, destination)
+    _refresh_character_spatial_membership(state)
+    if character_id == player_character_id:
+        _refresh_active_simulation_set()
     character_moved.emit(character_id, origin, destination)
     return true
 
@@ -890,6 +1151,7 @@ func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
         for state in assignment["states"]:
             var previous_hex: Vector2i = state.axial
             state.axial = arrival
+            _refresh_character_spatial_membership(state)
             if not state.mounted_animal_id.is_empty():
                 var mount_state := get_character(state.mounted_animal_id)
                 if mount_state != null:
@@ -909,6 +1171,7 @@ func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
             movement_event["to_hex"]
         )
 
+    _refresh_active_simulation_set()
     var player_state := get_character(player_character_id)
     if player_state != null:
         party_relocated.emit(player_state.axial)
@@ -938,8 +1201,9 @@ func grant_character_level(character_id: String, class_id: String, grant_id: Str
 func start_combat() -> void:
     if is_in_combat:
         return
+    _refresh_active_simulation_set()
     is_in_combat = true
-    for value in characters.values():
+    for value in _active_character_states().values():
         var state := value as CharacterState
         if state != null and state.alive:
             state.time_points += 5.0 * float(maxi(0, int(state.skills.get("initiativeBonus", 0))))
@@ -2410,8 +2674,8 @@ func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
     # _process freeze: no TP or world tick work occurs during an active turn.
     if is_in_combat and (turn_scheduler.has_active_turn() or not pending_reaction.is_empty()):
         return
-    for value in characters.values():
-        var state := value as CharacterState
+    for character_id_value in _active_simulation_ids.keys():
+        var state := get_character(String(character_id_value))
         if state != null and state.alive:
             if _suppress_time_point_regeneration:
                 continue
@@ -2666,17 +2930,22 @@ func _commit_move(state: CharacterState, destination: Vector2i) -> void:
             _release_character_occupancy(occupant, occupant_origin)
             occupant.axial = sidestep
             _claim_character_occupancy(occupant, sidestep)
+            _refresh_character_spatial_membership(occupant)
             character_moved.emit(occupant.id, occupant_origin, sidestep)
     ensure_resource_at(destination)
     _release_character_occupancy(state, origin)
     state.axial = destination
     _claim_character_occupancy(state, destination)
+    _refresh_character_spatial_membership(state)
     if not state.mounted_by_id.is_empty():
         var mounted_rider := get_character(state.mounted_by_id)
         if mounted_rider != null and mounted_rider.mounted_animal_id == state.id:
             mounted_rider.axial = destination
             mounted_rider.facing_direction = state.facing_direction
+            _refresh_character_spatial_membership(mounted_rider)
             character_moved.emit(mounted_rider.id, origin, destination)
+    if state.id == player_character_id:
+        _refresh_active_simulation_set()
     character_moved.emit(state.id, origin, destination)
 func to_dict() -> Dictionary:
     var character_data: Dictionary = {}
@@ -2686,7 +2955,6 @@ func to_dict() -> Dictionary:
     return {
         "world_clock": clock.to_dict(),
         "world_weather": weather_state.to_dict(),
-        "is_in_combat": is_in_combat,
         "player_character_id": player_character_id,
         "party_member_ids": party_member_ids.duplicate(),
         "characters": character_data,
@@ -2705,6 +2973,9 @@ func load_dict(data: Dictionary) -> void:
     # so stale lifecycle events cannot act on restored characters with the same ID.
     for value in characters.values():
         _detach_character_lifecycle(value as CharacterState)
+    clear_character_simulation_leases()
+    # Full serializer loads are fresh campaign sessions, never resumable encounters.
+    reset_transient_combat_state()
     characters.clear()
     occupied_hexes.clear()
     party_member_ids.clear()
@@ -2747,7 +3018,7 @@ func load_dict(data: Dictionary) -> void:
             companion_bonds = CompanionBondState.new()
     for door_id_value in building_registry.doors.keys():
         sync_door_map_state(String(door_id_value))
-    is_in_combat = bool(data.get("is_in_combat", false))
+    # Ignore the legacy is_in_combat save field; active encounters are not resumable.
     var saved_characters: Dictionary = data.get("characters", {})
     for character_id in saved_characters:
         var state := CharacterState.from_dict(saved_characters[character_id])
@@ -2797,12 +3068,9 @@ func load_dict(data: Dictionary) -> void:
     for value in characters.values():
         ensure_npc_garments(value as CharacterState)
 
-    # Do not restore transient UI reaction waits or half-finished turns.
-    pending_reaction.clear()
-    next_reaction_request_id = 1
     for value in characters.values():
         _attach_character_lifecycle(value as CharacterState)
-    turn_scheduler.clear()
+    _rebuild_entity_spatial_index()
 
 func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
     var result := camp_simulation.skip_to_morning(hours)
@@ -2819,8 +3087,8 @@ func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictio
     # granted as free TP regeneration during the interrupted segment.
     if encounter_interrupted_sleep:
         return result
-    for state_variant in characters.values():
-        var state := state_variant as CharacterState
+    for character_id_value in _active_simulation_ids.keys():
+        var state := get_character(String(character_id_value))
         if state == null or not state.alive:
             continue
         var recovery_multiplier := camp_simulation.time_point_regeneration_multiplier(state.id)
