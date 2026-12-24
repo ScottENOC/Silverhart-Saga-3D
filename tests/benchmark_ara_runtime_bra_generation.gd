@@ -8,7 +8,8 @@ const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd"
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const COMPANIONS := [
 	{"id": "companion_reyna_fletcher", "name": "Reyna", "path": "res://art/characters/companions/reyna.glb"},
-	{"id": "companion_mirabel_quill", "name": "Mirabel", "path": "res://art/characters/companions/mirabel.glb"}
+	{"id": "companion_mirabel_quill", "name": "Mirabel", "path": "res://art/characters/companions/mirabel.glb"},
+	{"id": "companion_wren_talbot", "name": "Wren", "path": "res://art/characters/companions/wren.glb"}
 ]
 const BASE_COLOUR := "#344A40"
 
@@ -31,7 +32,10 @@ func _run() -> void:
 		assert(actor.configure(model_path), "Could not configure production companion: " + String(companion.name))
 		await process_frame
 
-		var cold := await _equip_and_measure(actor, companion, "cold", "solid", 0.78, false)
+		# Wren deliberately misses her authored starting-outfit bake to prove that
+		# unmatched fits use the same shared runtime generator as every wearer.
+		var cold_coverage := 0.77 if String(companion.id) == "companion_wren_talbot" else 0.78
+		var cold := await _equip_and_measure(actor, companion, "cold", "solid", cold_coverage, false)
 		assert(cold.get("ok", false), "Cold bra generation failed for " + String(companion.name))
 		var warm := await _equip_and_measure(actor, companion, "warm_geometry_change", "solid", 0.86, false)
 		assert(warm.get("ok", false), "Warm geometry regeneration failed for " + String(companion.name))
@@ -89,6 +93,8 @@ func _equip_and_measure(actor: AraCharacterActor, companion: Dictionary, phase: 
 		var mesh := mesh_value as MeshInstance3D
 		if mesh == null or not is_instance_valid(mesh) or mesh.skin == null:
 			return {"ok": false, "elapsed_ms": elapsed_ms, "error": "Generated bra mesh is invalid or unskinned"}
+		if String(companion.id) == "companion_wren_talbot" and phase == "cold" and not bool(mesh.get_meta("ara_runtime_generated_garment", false)):
+			return {"ok": false, "elapsed_ms": elapsed_ms, "error": "Wren did not use shared runtime generation after a deliberately mismatched starting-outfit prebake"}
 	var result := {
 		"ok": true,
 		"phase": phase,
