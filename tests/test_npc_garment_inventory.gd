@@ -277,6 +277,7 @@ func _run() -> void:
 	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "trousers", "Wren should wear her authored trousers")
 	_check(String(wren.equipped_item_data.get("shoes", {}).get("id", "")) == "combat_boots", "Wren should wear her authored boots")
 	_check(not wren.equipped_item_data.has("skirt") and not wren.equipped_item_data.has("armour"), "Wren should not receive unlisted skirt or armour slots")
+	_check(_has_inventory_item(wren, "light_armor"), "Wren should carry her starting Leather Armour without wearing it over her authored outfit")
 	var wren_bra_appearance: Dictionary = wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
 	_check(String(wren_bra_appearance.get("colour", "")) == "#29292d" and String(wren_bra_appearance.get("material_id", "")) == "solid" and is_equal_approx(float(wren_bra_appearance.get("opacity", 0.0)), 1.0), "Wren bra appearance should come from authored profile data")
 	var wren_fit: Dictionary = wren.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
@@ -376,6 +377,13 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		push_error(message)
+
+func _has_inventory_item(state: CharacterState, item_id: String) -> bool:
+	for item in state.inventory:
+		if String(item.get("id", "")) == item_id:
+			return true
+	return false
+
 
 func _has_inventory_instance(state: CharacterState, instance_id: String) -> bool:
 	for item in state.inventory:
