@@ -348,7 +348,10 @@
       "dialogue_id": "mira_ashbrook",
       "starting_equipment": [
         "dagger"
-      ]
+      ],
+      "clothing_loadout": {
+        "excluded_slots": ["shirt", "pants"]
+      }
     },
     {
       "id": "oskar_vinn",
@@ -1212,7 +1215,10 @@
       "starting_equipment": [
         "dagger",
         "light_armor"
-      ]
+      ],
+      "clothing_loadout": {
+        "excluded_slots": ["shirt", "pants"]
+      }
     },
     {
       "id": "warlord_grukk_ironhide",
