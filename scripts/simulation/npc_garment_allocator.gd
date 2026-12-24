@@ -21,7 +21,7 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	# empty saved states unless they carry the new explicit-unclothed marker.
 	if state.tags.has("clothing_loadout_authored") and not state.tags.has("clothing_loadout_locked") and not state.tags.has("clothing_intentionally_none") and not _has_equipped_clothing(state):
 		state.tags.erase("clothing_loadout_authored")
-	var excluded_slots := _profile_excluded_slots(npc_profile)
+	var excluded_slots := _profile_excluded_slots(npc_profile, state)
 	var changed := false
 	# Profile exclusions are authoritative even for locked authored loadouts.
 	# Keep pending-model and other deliberate fit exceptions in data, not IDs.
@@ -69,18 +69,22 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 
 
 
-static func _profile_excluded_slots(npc_profile: Dictionary) -> Array[String]:
-	var loadout: Variant = npc_profile.get("clothing_loadout", {})
-	if not loadout is Dictionary:
-		return []
-	var value: Variant = loadout.get("excluded_slots", [])
-	if not value is Array:
-		return []
+static func _profile_excluded_slots(npc_profile: Dictionary, state: CharacterState) -> Array[String]:
 	var result: Array[String] = []
-	for slot_value in value:
-		var slot := String(slot_value).strip_edges()
-		if slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"] and not result.has(slot):
-			result.append(slot)
+	var loadout: Variant = npc_profile.get("clothing_loadout", {})
+	var value: Variant = loadout.get("excluded_slots", []) if loadout is Dictionary else []
+	if value is Array:
+		for slot_value in value:
+			var slot := String(slot_value).strip_edges()
+			if slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"] and not result.has(slot):
+				result.append(slot)
+	if state != null:
+		for tag_value in state.tags:
+			var tag := String(tag_value)
+			if tag.begins_with("garment_excluded_slot:"):
+				var slot := tag.trim_prefix("garment_excluded_slot:").strip_edges()
+				if slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"] and not result.has(slot):
+					result.append(slot)
 	return result
 
 
