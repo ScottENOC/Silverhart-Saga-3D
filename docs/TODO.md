@@ -1,6 +1,6 @@
 # Silverhart Saga 3D — shared TODO index
 
-**Last reviewed:** 2026-11-25  
+**Last reviewed:** 2026-12-24  
 **Integration branch:** `dev`  
 **Source of truth:** this file is the short, cross-chat work queue. Detailed requirements remain in the linked GitHub issues and design/status documents.
 
@@ -66,6 +66,8 @@ References: [issue #71](https://github.com/ScottENOC/Silverhart-Saga-3D/issues/7
 - [ ] Audit and integrate original music, voices, ambience and sound effects through the shared AudioManager with mode-scoped buses and independent volume controls.
 
 References: [issue #65](https://github.com/ScottENOC/Silverhart-Saga-3D/issues/65), [legacy porting matrix](LEGACY_PORTING_MATRIX.md), [skill and magic port plan](SKILL_MAGIC_PORT_PLAN.md), [PR #294](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/294), [PR #169](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/169).
+
+- [ ] **Resume environmental spell/world-object interaction (parked).** [PR #1020](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/1020) is the current implementation branch for routing Firebolt through stable persistent world-object targets; it builds on the resolver foundation merged in [PR #1019](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/1019). The work is intentionally paused before merge/acceptance. When resumed: reconcile #1020 with current `dev`, check its exact-head CI and finish any failures, then validate and merge; afterwards author material IDs/tags/capabilities for real world objects (including the relevant door/building-object bridge), and continue with terrain targets and broader cross-platform action-interface design. Current scope is not universal: existing objects without authored capabilities remain non-reactive, and terrain, area/spread effects and other spell/object combinations are not yet implemented.
 
 ### Platform, UI and release readiness
 
