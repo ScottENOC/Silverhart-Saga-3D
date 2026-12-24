@@ -19,7 +19,12 @@ func _ready() -> void:
     pitch_pivot.rotation_degrees.x = -52.0
     camera.position = Vector3(0.0, 0.0, zoom_distance)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+    # Keep the right stick available for camera movement unless the zoom modifier is held.
+    if Input.is_action_pressed("camera_zoom_modifier"):
+        var zoom_axis := Input.get_action_strength("camera_zoom_out") - Input.get_action_strength("camera_zoom_in")
+        if not is_zero_approx(zoom_axis):
+            zoom_by(zoom_axis * 14.0 * delta)
     if is_instance_valid(follow_target):
         global_position = follow_target.global_position + Vector3(0.0, 0.65, 0.0)
     var max_below_horizon := _max_below_horizon_pitch()
@@ -56,6 +61,15 @@ func _unhandled_input(event: InputEvent) -> void:
             _set_zoom(zoom_distance - 0.5)
         elif mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
             _set_zoom(zoom_distance + 0.5)
+        if mouse_event.pressed and mouse_event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+            get_viewport().set_input_as_handled()
+
+    elif event is InputEventMagnifyGesture:
+        var magnify_event := event as InputEventMagnifyGesture
+        if magnify_event.factor > 0.0:
+            # A factor above 1 means the fingers move apart: zoom closer.
+            _set_zoom(zoom_distance / magnify_event.factor)
+            get_viewport().set_input_as_handled()
 
     elif event is InputEventKey and event.pressed and not event.echo:
         var key_event := event as InputEventKey
