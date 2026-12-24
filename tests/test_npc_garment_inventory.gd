@@ -46,29 +46,29 @@ func _run() -> void:
 	_check(not male_shirt_instance_id.is_empty(), "A supported male NPC should have a stable equipped shirt instance")
 	_check(String(male.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "Male NPC should receive the shared fitted briefs style")
 
-	# Nix and Snik are intentionally without outer clothing while their replacement
-	# models are pending. Neither a tunic/shirt nor trousers should be allocated.
+	# Slot exclusions are profile data, not character-ID exceptions. They
+	# apply to both unlocked and locked authored loadouts and preserve underwear.
+	var pending_model_profile := {"clothing_loadout": {"excluded_slots": ["shirt", "pants"]}}
 	for character_id in ["companion_nix_sharpear", "companion_snik_fangtooth"]:
 		var rebuild_pending := CharacterState.new(character_id, character_id, Vector2i(4, 1))
 		rebuild_pending.race = "human"
 		rebuild_pending.gender_presentation = "Masculine"
 		rebuild_pending.progression_mode = "npc"
-		NpcGarmentAllocator.apply_to_state(rebuild_pending)
-		_check(not rebuild_pending.equipped_item_data.has("shirt"), "%s should not receive a starting shirt/tunic pending its model rebuild" % character_id)
-		_check(not rebuild_pending.equipped_item_data.has("pants"), "%s should not be assigned starting trousers pending its model rebuild" % character_id)
-		_check(String(rebuild_pending.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "%s should retain the ordinary underwear allocation" % character_id)
-	for runtime_id in ["nix_the_cutpurse", "snik_fangtooth"]:
-		var runtime_alias := CharacterState.new(runtime_id, runtime_id, Vector2i(5, 1))
-		runtime_alias.race = "human"
-		runtime_alias.gender_presentation = "Masculine"
-		runtime_alias.progression_mode = "npc"
-		runtime_alias.tags.append("garment_identity:" + ("companion_nix_sharpear" if runtime_id == "nix_the_cutpurse" else "companion_snik_fangtooth"))
-		var authored_pants := ItemCatalog.create_instance("trousers", "test_%s_trousers" % runtime_id)
-		_check(runtime_alias.add_inventory_item(authored_pants), "%s test trousers should enter inventory" % runtime_id)
-		_check(runtime_alias.equip_inventory_item(String(authored_pants.get("instance_id", ""))), "%s test trousers should equip" % runtime_id)
-		runtime_alias.tags.append("clothing_loadout_locked")
-		NpcGarmentAllocator.apply_to_state(runtime_alias)
-		_check(not runtime_alias.equipped_item_data.has("pants"), "%s must lose trousers even with a locked authored loadout" % runtime_id)
+		NpcGarmentAllocator.apply_to_state(rebuild_pending, pending_model_profile)
+		_check(not rebuild_pending.equipped_item_data.has("shirt"), "%s profile should exclude its starting shirt/tunic" % character_id)
+		_check(not rebuild_pending.equipped_item_data.has("pants"), "%s profile should exclude starting trousers" % character_id)
+		_check(String(rebuild_pending.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "briefs", "%s should retain ordinary underwear allocation" % character_id)
+	var locked_profile_state := CharacterState.new("unrelated_profile_exclusion", "Unrelated Profile Exclusion", Vector2i(5, 1))
+	locked_profile_state.race = "human"
+	locked_profile_state.gender_presentation = "Masculine"
+	locked_profile_state.progression_mode = "npc"
+	var authored_pants := ItemCatalog.create_instance("trousers", "test_profile_excluded_pants")
+	_check(locked_profile_state.add_inventory_item(authored_pants), "Profile-exclusion test trousers should enter inventory")
+	_check(locked_profile_state.equip_inventory_item(String(authored_pants.get("instance_id", ""))), "Profile-exclusion test trousers should equip")
+	locked_profile_state.tags.append("clothing_loadout_locked")
+	NpcGarmentAllocator.apply_to_state(locked_profile_state, pending_model_profile)
+	_check(not locked_profile_state.equipped_item_data.has("shirt"), "Profile exclusions should prevent shirt backfill on locked loadouts")
+	_check(not locked_profile_state.equipped_item_data.has("pants"), "Profile exclusions should remove pants from locked loadouts")
 	_check(male.equipped_item_data.has("pants"), "Male NPC should receive ordinary trousers or shorts as equipped clothing")
 	var male_pants: Dictionary = male.equipped_item_data.get("pants", {})
 	_check(String(male_pants.get("garment_style_id", "")) in ["trousers", "shorts"], "Male NPC should receive a supported native lower-body garment")
