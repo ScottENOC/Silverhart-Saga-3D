@@ -67,6 +67,9 @@ def validate_profiles(profiles: dict) -> None:
             raise SystemExit(f"Missing or duplicate character id: {character_id!r}")
         seen.add(character_id)
         params = profile.get("params", {})
+        external_model = str(profile.get("external_model", "")).strip()
+        if external_model and not (ROOT / external_model).is_file():
+            raise SystemExit(f"{character_id}: external model does not exist: {ROOT / external_model}")
         for key in ("gender", "age", "muscle", "weight", "height", "proportions", "african", "asian", "caucasian"):
             value = params.get(key)
             if not isinstance(value, (int, float)) or not 0.0 <= float(value) <= 1.0:
@@ -151,6 +154,36 @@ def main() -> None:
         character_id = profile["id"]
         if selected_ids and character_id not in selected_ids:
             built.append(previous_records[character_id])
+            continue
+        external_model = str(profile.get("external_model", "")).strip()
+        if external_model:
+            external_path = ROOT / external_model
+            if not external_path.is_file():
+                raise SystemExit(f"{character_id}: external model does not exist: {external_path}")
+            detail = args.detail or profile.get("detail", "medium")
+            params = dict(profile["params"])
+            params["name"] = profile["name"]
+            model_path = "res://" + external_model.replace("\\", "/").lstrip("/")
+            character_record = {
+                "id": character_id,
+                "game_id": profile["game_id"],
+                "name": profile["name"],
+                "role": profile["role"],
+                "dialogue_id": profile.get("dialogue_id", ""),
+                "detail": detail,
+                "model": model_path,
+                "params": params,
+            }
+            if isinstance(profile.get("anatomy_size"), dict):
+                character_record["anatomy_size"] = dict(profile["anatomy_size"])
+            hex_value = profile.get(
+                "hex",
+                previous_hex_by_identity.get(character_id, previous_hex_by_identity.get(profile["game_id"])),
+            )
+            if isinstance(hex_value, list) and len(hex_value) == 2:
+                character_record["hex"] = hex_value
+            built.append(character_record)
+            print(f"Preserved external companion model for {profile['name']}: {model_path}", flush=True)
             continue
         detail = args.detail or profile.get("detail", "medium")
         params = dict(profile["params"])

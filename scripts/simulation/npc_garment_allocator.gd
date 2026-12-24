@@ -2,13 +2,9 @@ class_name NpcGarmentAllocator
 extends RefCounted
 
 const CAMPAIGN_CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
-# Nix and Snik are awaiting full character-model rebuilds. Keep their starting
-# lower-body appearance clear until those replacement models are ready.
-const CHARACTERS_WITHOUT_STARTING_PANTS := [
-	"companion_nix_sharpear", "companion_snik_fangtooth",
-	"nix_the_cutpurse", "snik_fangtooth"
-]
-const CHARACTERS_WITHOUT_STARTING_TUNIC := CHARACTERS_WITHOUT_STARTING_PANTS
+
+static var _companion_garment_appearance_data: Dictionary = {}
+static var _companion_garment_appearance_data_loaded := false
 ## Idempotently equips NPC underwear through the ordinary CharacterState inventory.
 ## Player equipment is never filtered by this allocator.
 
@@ -20,38 +16,20 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	# An explicit no-clothing decision takes precedence over all special outfits.
 	if state.tags.has("clothing_intentionally_none") or CAMPAIGN_CHARACTER_FACTORY.profile_intentionally_unclothed(npc_profile):
 		return false
-	# Wren's explicitly requested canonical outfit is a deliberate migration/
-	# override path, not procedural clothing generation.
-	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		var wren_changed := CAMPAIGN_CHARACTER_FACTORY.ensure_wren_tight_pants_loadout(state)
-		var wren_rng := RandomNumberGenerator.new()
-		wren_rng.seed = _stable_seed(state.id)
-		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
-		wren_changed = _ensure_wren_standard_bra(state) or wren_changed
-		wren_changed = _ensure_wren_shirt(state, npc_profile) or wren_changed
-		var wren_override_changed := _apply_companion_overrides(state)
-		return wren_changed or wren_override_changed
 	# PR #821 could persist clothing_loadout_authored on every legacy Ara profile,
 	# including NPCs whose only clothing data was default "none". Migrate those
 	# empty saved states unless they carry the new explicit-unclothed marker.
 	if state.tags.has("clothing_loadout_authored") and not state.tags.has("clothing_loadout_locked") and not state.tags.has("clothing_intentionally_none") and not _has_equipped_clothing(state):
 		state.tags.erase("clothing_loadout_authored")
-	# Nix and Snik's replacement models are pending. This explicit lower-body
-	# exception applies even to authored/locked loadouts, and recognises both
-	# canonical registry IDs and the factory's runtime aliases.
-	var garment_identity := _garment_identity_for_state(state)
-	var has_no_starting_tunic := state.id.to_lower() in CHARACTERS_WITHOUT_STARTING_TUNIC or garment_identity in CHARACTERS_WITHOUT_STARTING_TUNIC
-	if state.id.to_lower() in CHARACTERS_WITHOUT_STARTING_PANTS or garment_identity in CHARACTERS_WITHOUT_STARTING_PANTS:
-		state.unequip_equipment_slot("pants")
-	if has_no_starting_tunic:
-		var top_value: Variant = state.equipped_item_data.get("shirt", {})
-		if top_value is Dictionary:
-			var top_style := String(top_value.get("garment_style_id", top_value.get("garment_visual", top_value.get("id", ""))))
-			if top_style in ["tunic", "long_tunic"]:
-				state.unequip_equipment_slot("shirt")
+	var excluded_slots := _profile_excluded_slots(npc_profile, state)
+	var changed := false
+	# Profile exclusions are authoritative even for locked authored loadouts.
+	# Keep pending-model and other deliberate fit exceptions in data, not IDs.
+	for slot in excluded_slots:
+		changed = state.unequip_equipment_slot(slot) or changed
 	# Locked loadouts are otherwise explicit gameplay decisions and must not be altered.
 	if state.tags.has("clothing_loadout_locked"):
-		return false
+		return changed
 	var body_variant := _body_variant_for(state, npc_profile)
 	# Backfill a shirt/dress for every supported humanoid body. Female underwear
 	# remains a separate, female-only concern; existing authored outer clothing
@@ -59,7 +37,6 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	var has_authored_outfit := state.tags.has("clothing_loadout_authored") or CAMPAIGN_CHARACTER_FACTORY.profile_declares_authored_clothing(npc_profile)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
-	var changed := false
 	if body_variant == "female":
 		if not has_authored_outfit:
 			# Default Ara "none" values are unspecified. Give these NPCs the
@@ -78,11 +55,11 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		# Existing authored trousers are preserved; an absent pants slot is filled.
 		if not state.equipped_item_data.has("underBottom"):
 			changed = _ensure_slot(state, "underBottom", "male", "male", rng) or changed
-		if state.id.to_lower() not in CHARACTERS_WITHOUT_STARTING_PANTS and garment_identity not in CHARACTERS_WITHOUT_STARTING_PANTS and not state.equipped_item_data.has("pants"):
+		if not excluded_slots.has("pants") and not state.equipped_item_data.has("pants"):
 			changed = _ensure_slot(state, "pants", "unisex", "male", rng) or changed
 	# This call runs after the underwear backstop, so the outer shirt is layered
 	# over it and remains an ordinary owned/equipped inventory item.
-	if not has_no_starting_tunic and not state.equipped_item_data.has("shirt"):
+	if not excluded_slots.has("shirt") and not state.equipped_item_data.has("shirt"):
 		changed = _ensure_slot(state, "shirt", "unisex", body_variant, rng) or changed
 	changed = _randomize_outer_shirt_appearance(state) or changed
 	return _apply_companion_overrides(state) or changed
@@ -92,70 +69,23 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 
 
 
-## Wren's first native-bra trial is deliberately fixed and deterministic. The
-## geometry is baked against her current body once; only the black material
-## appearance is applied at runtime.
-static func _ensure_wren_standard_bra(state: CharacterState) -> bool:
-	const INSTANCE_ID := "wren_start_standard_bra"
-	const BLACK := "#29292d"
-	# A restored equipped item is already owned and equipped. Do not recreate
-	# it in inventory during the NPC legacy-garment backfill pass.
-	var equipped: Variant = state.equipped_item_data.get("underTop", {})
-	if equipped is Dictionary and String(equipped.get("instance_id", "")) == INSTANCE_ID:
-		# Repair older snapshots that may already contain a second copy of the
-		# same unique instance in inventory, while keeping the equipped record.
-		for inventory_index in range(state.inventory.size() - 1, -1, -1):
-			if String(state.inventory[inventory_index].get("instance_id", "")) == INSTANCE_ID:
-				state.inventory.remove_at(inventory_index)
-		return false
-	var item: Dictionary = {}
-	for carried_value in state.inventory:
-		if not carried_value is Dictionary:
-			continue
-		var carried: Dictionary = carried_value
-		if String(carried.get("instance_id", "")) == INSTANCE_ID or String(carried.get("id", "")) == "bra":
-			item = carried.duplicate(true)
-			break
-	if item.is_empty():
-		item = ItemCatalog.create_instance("bra", INSTANCE_ID)
-	if item.is_empty():
-		push_error("Wren standard bra item definition is missing.")
-		return false
-	item["instance_id"] = INSTANCE_ID
-	item["garment_visual"] = "bra"
-	item["garment_style_id"] = "standard_bra"
-	item["npc_wear_category"] = "female"
-	var regions := {}
-	for region in ["cups", "band", "straps"]:
-		regions[region] = {"material_id": "solid", "colour_id": "black", "colour": BLACK, "opacity": 1.0}
-	item["garment_appearance"] = {
-		"material_id": "solid",
-		"colour_id": "black",
-		"colour": BLACK,
-		"opacity": 1.0,
-		"regions": regions,
-		"fit_sliders": {
-			"coverage": 0.78,
-			"support": 0.72,
-			"compression": 0.18,
-			"firmness": 0.55,
-			"strapless": false,
-			"shoulder_strap_cm": 2.0
-		}
-	}
-	var inventory_index := -1
-	for index in range(state.inventory.size()):
-		if String(state.inventory[index].get("instance_id", "")) == INSTANCE_ID:
-			inventory_index = index
-			break
-	if inventory_index >= 0:
-		state.inventory[inventory_index] = item.duplicate(true)
-	else:
-		if not state.add_inventory_item(item):
-			return false
-	if state.equipped_item_data.has("underTop") and not state.unequip_equipment_slot("underTop"):
-		return false
-	return state.equip_inventory_item(INSTANCE_ID)
+static func _profile_excluded_slots(npc_profile: Dictionary, state: CharacterState) -> Array[String]:
+	var result: Array[String] = []
+	var loadout: Variant = npc_profile.get("clothing_loadout", {})
+	var value: Variant = loadout.get("excluded_slots", []) if loadout is Dictionary else []
+	if value is Array:
+		for slot_value in value:
+			var slot := String(slot_value).strip_edges()
+			if slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"] and not result.has(slot):
+				result.append(slot)
+	if state != null:
+		for tag_value in state.tags:
+			var tag := String(tag_value)
+			if tag.begins_with("garment_excluded_slot:"):
+				var slot := tag.trim_prefix("garment_excluded_slot:").strip_edges()
+				if slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"] and not result.has(slot):
+					result.append(slot)
+	return result
 
 
 static func _randomize_outer_shirt_appearance(state: CharacterState) -> bool:
@@ -188,75 +118,6 @@ static func _randomize_outer_shirt_appearance(state: CharacterState) -> bool:
 			state.inventory[index] = item.duplicate(true)
 			break
 	return true
-
-static func _ensure_wren_shirt(state: CharacterState, npc_profile: Dictionary) -> bool:
-	var appearance := _wren_shirt_appearance(state, npc_profile)
-	var instance_id := "wren_start_fatigue_shirt"
-	var item: Dictionary = {}
-	for carried_value in state.inventory:
-		if not carried_value is Dictionary:
-			continue
-		var carried: Dictionary = carried_value
-		if String(carried.get("instance_id", "")) == instance_id or String(carried.get("id", "")) == "fatigue_shirt":
-			item = carried.duplicate(true)
-			instance_id = String(item.get("instance_id", instance_id))
-			break
-	if item.is_empty():
-		item = ItemCatalog.create_instance("fatigue_shirt", instance_id)
-	if item.is_empty():
-		push_error("Wren starting shirt item definition is missing.")
-		return false
-	item["garment_visual"] = "fatigue_shirt"
-	item["garment_style_id"] = "fatigue_shirt"
-	item["npc_wear_category"] = "unisex"
-	item["garment_appearance"] = appearance
-	var existing_inventory_index := -1
-	for index in range(state.inventory.size()):
-		if String(state.inventory[index].get("instance_id", "")) == instance_id:
-			existing_inventory_index = index
-			break
-	if existing_inventory_index >= 0:
-		state.inventory[existing_inventory_index] = item.duplicate(true)
-	elif not state.add_inventory_item(item):
-		return false
-	if state.equipped_item_data.has("shirt"):
-		var equipped: Dictionary = state.equipped_item_data["shirt"]
-		if String(equipped.get("instance_id", "")) == instance_id and equipped.get("garment_appearance", {}) == appearance:
-			return false
-	if not state.equip_inventory_item(instance_id):
-		return false
-	return true
-
-
-static func _wren_shirt_appearance(state: CharacterState, npc_profile: Dictionary) -> Dictionary:
-	var pants_appearance: Dictionary = {}
-	for item_value in state.inventory:
-		if not item_value is Dictionary:
-			continue
-		var item: Dictionary = item_value
-		if String(item.get("equipment_slot", "")) == "pants" or String(item.get("id", "")) == "trousers":
-			var candidate: Variant = item.get("garment_appearance", {})
-			if candidate is Dictionary and not candidate.is_empty():
-				pants_appearance = candidate.duplicate(true)
-				break
-	if pants_appearance.is_empty():
-		var params: Dictionary = npc_profile.get("params", {})
-		var styles: Dictionary = params.get("garmentStyles", {})
-		var pants_style: Dictionary = styles.get("trousers", {})
-		var material_id := String(pants_style.get("pattern", "solid"))
-		var colour := String(pants_style.get("color", "#29292d"))
-		pants_appearance = {"material_id": material_id, "colour_id": colour.to_lower(), "colour": colour, "opacity": 1.0}
-	var material_id := String(pants_appearance.get("material_id", "solid"))
-	var colour := String(pants_appearance.get("colour", "#29292d"))
-	var opacity := clampf(float(pants_appearance.get("opacity", 1.0)), 0.0, 1.0)
-	return {
-		"recipe_id": "",
-		"material_id": material_id,
-		"colour_id": String(pants_appearance.get("colour_id", colour.to_lower())),
-		"colour": colour,
-		"opacity": opacity,
-		"regions": {"body": {"material_id": material_id, "colour_id": String(pants_appearance.get("colour_id", colour.to_lower())), "colour": colour, "opacity": opacity}}
-	}
 
 static func _has_equipped_clothing(state: CharacterState) -> bool:
 	for slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"]:
@@ -463,18 +324,21 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 	return appearance
 
 static func _companion_garment_override(wearer_id: String) -> Dictionary:
-	match _canonical_garment_wearer_id(wearer_id):
-		"companion_wren_talbot":
-			return {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9, "slider": 0.4}
-		"companion_mirabel_quill":
-			return {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1}
-		"companion_dagna":
-			return {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0, "slider": 0.7}
-		"companion_reyna_fletcher":
-			return {"material_id": "lace", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.8, "slider": 0.5}
-		"companion_ser_aldric_thorne":
-			return {"material_id": "solid", "colour_id": "white", "colour": "#E9E5D9", "opacity": 1.0}
-	return {}
+	if not _companion_garment_appearance_data_loaded:
+		const OVERRIDES_PATH := "res://data/characters/companion_garment_appearance_overrides.json"
+		if FileAccess.file_exists(OVERRIDES_PATH):
+			var file := FileAccess.open(OVERRIDES_PATH, FileAccess.READ)
+			if file != null:
+				var parsed: Variant = JSON.parse_string(file.get_as_text())
+				file.close()
+				if parsed is Dictionary:
+					_companion_garment_appearance_data = parsed
+		_companion_garment_appearance_data_loaded = true
+	var aliases: Dictionary = _companion_garment_appearance_data.get("aliases", {})
+	var canonical_id := String(aliases.get(wearer_id.to_lower(), wearer_id.to_lower().replace("-", "_")))
+	var characters: Dictionary = _companion_garment_appearance_data.get("characters", {})
+	var override: Variant = characters.get(canonical_id, {})
+	return override.duplicate(true) if override is Dictionary else {}
 
 
 static func _apply_companion_overrides(state: CharacterState) -> bool:
@@ -571,18 +435,14 @@ static func _garment_identity_for_state(state: CharacterState) -> String:
 
 
 static func _canonical_garment_wearer_id(wearer_id: String) -> String:
-	match wearer_id.to_lower():
-		"wren", "wren_talbot", "wren_talbot_companion", "companion_wren_talbot":
-			return "companion_wren_talbot"
-		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
-			return "companion_dagna"
-		"reyna_fletcher", "companion_reyna_fletcher":
-			return "companion_reyna_fletcher"
-		"mirabel_quill", "companion_mirabel_quill":
-			return "companion_mirabel_quill"
-		"ser_aldric_thorne", "ser_aldric_thorne_human_male", "companion_ser_aldric_thorne":
-			return "companion_ser_aldric_thorne"
-	return wearer_id.to_lower().replace("-", "_")
+	# Resolve legacy identities through the same data table as appearance overrides.
+	# This keeps seeded garment fits stable without per-character code branches.
+	if not _companion_garment_appearance_data_loaded:
+		_companion_garment_override(wearer_id)
+	var normalized := wearer_id.to_lower().replace("-", "_")
+	var aliases: Dictionary = _companion_garment_appearance_data.get("aliases", {})
+	return String(aliases.get(normalized, normalized))
+
 
 static func _stable_seed(value: String) -> int:
 	var seed_value: int = 2166136261
