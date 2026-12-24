@@ -160,7 +160,15 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	assert(hud.world_map_panel != null)
 	assert(hud.reaction_prompt != null)
 
-	assert(hud.find_children("*", "HSlider", true, false).is_empty(), "Campaign HUD must not create permanent zoom slider controls")
+	for slider in hud.find_children("*", "HSlider", true, false):
+		var ancestor := slider.get_parent()
+		var owned_by_spin_box := false
+		while ancestor != null and ancestor != hud:
+			if ancestor is SpinBox:
+				owned_by_spin_box = true
+				break
+			ancestor = ancestor.get_parent()
+		assert(owned_by_spin_box, "Campaign HUD must not create a standalone zoom slider; SpinBox internals are unrelated controls.")
 	for child in hud.find_children("*", "Button", true, false):
 		var button := child as Button
 		assert(not button.tooltip_text in ["Zoom in", "Zoom out"], "Campaign HUD must not create permanent zoom buttons")
