@@ -124,6 +124,28 @@ func _run_sequence() -> void:
 	if String(_state.equipped_item_data.get("pants", {}).get("id", "")) != "trousers":
 		_fail("Wren's canonical profile did not equip procedural trousers.")
 		return
+	if String(_state.equipped_item_data.get("underTop", {}).get("id", "")) != "bra":
+		_fail("Wren's canonical profile did not equip the authored bra.")
+		return
+	if String(_state.equipped_item_data.get("underBottom", {}).get("id", "")) != "briefs":
+		_fail("Wren's canonical profile did not equip the authored briefs.")
+		return
+	if String(_state.equipped_item_data.get("weapon", {}).get("id", "")) != "hunting_bow":
+		_fail("Wren's canonical profile did not equip her hunting bow.")
+		return
+	if String(_state.equipped_item_data.get("armour", {}).get("id", "")) != "light_armor":
+		_fail("Wren's canonical profile did not equip her Leather Armour.")
+		return
+	var carried_item_ids: Array[String] = []
+	for item in _state.inventory:
+		carried_item_ids.append(String(item.get("id", "")))
+	for required_item in ["rucksack", "sword", "dagger"]:
+		if required_item not in carried_item_ids:
+			_fail("Wren's canonical profile is missing carried item: " + required_item)
+			return
+	if "wooden_shield" in carried_item_ids:
+		_fail("Wren's canonical profile must not include a wooden shield.")
+		return
 
 	_actor_root = ACTOR_FACTORY.create_actor(
 		_state, Vector3.ZERO, false, {},
