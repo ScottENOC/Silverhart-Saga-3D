@@ -5,7 +5,6 @@ const CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_f
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
-const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
 const WREN_BODY_PATH := "res://art/characters/companions/wren.glb"
 const MALE_BODY_PATH := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 
