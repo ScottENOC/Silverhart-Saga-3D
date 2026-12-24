@@ -95,11 +95,11 @@
       "extra_inventory": [
         "rucksack",
         "sword",
-        "wooden_shield",
-        "light_armor"
+        "dagger"
       ],
       "starting_equipment": [
-        "hunting_bow"
+        "hunting_bow",
+        "light_armor"
       ],
       "clothing_loadout": {
         "underTop": {
