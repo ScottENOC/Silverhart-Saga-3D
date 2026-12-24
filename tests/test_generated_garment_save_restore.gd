@@ -28,7 +28,8 @@ func _run() -> void:
 		"companion_wren_talbot", "Wren Talbot", Vector2i.ZERO, wren_profile, {}
 	)
 	wren.tags.append("garment_fitting_supported")
-	_check(simulation.register_character(wren), "Wren should register with her authored clothing loadout.")
+	simulation.register_character(wren)
+	_check(simulation.get_character("companion_wren_talbot") != null, "Wren should register with her authored clothing loadout.")
 	simulation.restore_party_members(["companion_wren_talbot"])
 	_check(simulation.is_party_member("companion_wren_talbot"), "Wren should be in the campaign party.")
 
@@ -49,7 +50,8 @@ func _run() -> void:
 	male.race = "human"
 	male.gender_presentation = "Masculine"
 	male.progression_mode = "npc"
-	_check(simulation.register_character(male), "The generic male NPC should register.")
+	simulation.register_character(male)
+	_check(simulation.get_character(male.id) != null, "The generic male NPC should register.")
 	var runtime_briefs: Dictionary = male.equipped_item_data.get("underBottom", {}).duplicate(true)
 	_check(String(runtime_briefs.get("garment_style_id", "")) == "briefs", "The generic male NPC should receive the runtime-generated briefs garment.")
 	_check(not String(runtime_briefs.get("instance_id", "")).is_empty(), "The runtime-generated briefs should have a stable item instance ID.")
