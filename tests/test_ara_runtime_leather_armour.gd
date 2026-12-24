@@ -80,9 +80,13 @@ func _run() -> void:
 	var skirt_params := PARAMS.for_appearance({})
 	if not _check(float(skirt_params.fauld_length) < 0.25, "fauld must remain a short hip band rather than covering the upper legs like shorts"):
 		return
-	if not _check(ARMOUR._component_covers("fauld", {"region": BODY.REGION_UPPERLEG, "t": 0.18}, skirt_params), "fauld must cover the short hip band"):
+	if not _check(ARMOUR._component_covers("cuirass", {"region": BODY.REGION_TORSO, "tt": 0.5}, skirt_params), "cuirass must cover the torso"):
 		return
-	if not _check(not ARMOUR._component_covers("fauld", {"region": BODY.REGION_UPPERLEG, "t": 0.35}, skirt_params), "fauld must not extend down the thighs like shorts"):
+	if not _check(not ARMOUR._component_covers("cuirass", {"region": BODY.REGION_HIPS, "tt": 0.0}, skirt_params), "cuirass must not extend over the pelvis like a one-piece bodysuit"):
+		return
+	if not _check(ARMOUR._component_covers("fauld", {"region": BODY.REGION_HIPS, "tt": 0.0}, skirt_params), "fauld must cover the narrow hip band"):
+		return
+	if not _check(not ARMOUR._component_covers("fauld", {"region": BODY.REGION_UPPERLEG, "t": 0.18}, skirt_params), "fauld must not become a continuous upper-leg shell"):
 		return
 	if not _check(ARMOUR._component_covers("tassets", {"region": BODY.REGION_UPPERLEG, "t": 0.6, "theta": 0.0}, skirt_params), "front tasset panels must cover the upper thigh"):
 		return
