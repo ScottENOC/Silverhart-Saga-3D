@@ -358,11 +358,12 @@ func _run() -> void:
 		"params": {"gender": 1},
 		"clothing_loadout": {"excluded_slots": ["shirt"]}
 	}
+	var excluded_simulation := WorldSimulation.new()
 	var excluded_human := CampaignCharacterFactory.create_npc_state(
-		"generic_excluded_shirt_npc", "Generic Excluded Shirt NPC", Vector2i(9, 1),
+		"generic_excluded_shirt_npc", "Generic Excluded Shirt NPC", Vector2i.ZERO,
 		excluded_human_profile, {}
 	)
-	simulation.register_character(excluded_human)
+	excluded_simulation.register_character(excluded_human)
 	_check(not excluded_human.equipped_item_data.has("shirt"), "Profile shirt exclusion should survive factory creation and world registration")
 	_check(excluded_human.equipped_item_data.has("pants"), "A shirt-only exclusion should not suppress unrelated default trousers")
 	_check(excluded_human.equipped_item_data.has("underBottom"), "A shirt-only exclusion should not suppress ordinary underwear")
