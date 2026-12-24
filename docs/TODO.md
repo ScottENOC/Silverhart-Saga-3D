@@ -1,6 +1,6 @@
 # Silverhart Saga 3D — shared TODO index
 
-**Last reviewed:** 2026-11-25  
+**Last reviewed:** 2026-12-24  
 **Integration branch:** `dev`  
 **Source of truth:** this file is the short, cross-chat work queue. Detailed requirements remain in the linked GitHub issues and design/status documents.
 
@@ -49,6 +49,9 @@ References: [implementation roadmap](IMPLEMENTATION_ROADMAP.md), [campaign dialo
 
 ### Character models, animation and equipment
 
+  - [ ] **Recover and finish player mount controls and rider presentation.** Historical work in [PR #130](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/130) contains the R-key/HUD mount-dismount controls, eligibility feedback, mounted actor presentation, camera following, forced dismount and post-load reattachment. Rebuild the required slice on current `dev`; verify simulation registration, stable IDs, save/restore and PC/touch controls, then complete in-game rider/horse fit and animation acceptance. Do not port its old `dev_2` branch wholesale.
+  - [ ] **Finish horse saddle and bridle presentation.** Historical [PR #132](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/132) contains modular saddle/bridle assets, horse attachment, extraction tooling and a focused presentation test. Reassess the assets against current horse scale/model bounds, confirm attribution and source reproducibility, and complete visual fit review before rebuilding the accepted slice on `dev`.
+
 - [ ] Establish and maintain the canonical reusable Ara-based human character pipeline for player, companions and generated NPCs; keep model generation reproducible and versioned.
 - [ ] **Rebuild Nix and Snik character GLBs.** Their starting tunic and trousers are intentionally unequipped until replacement body models are ready; restore and prebake suitable garments only after the new GLBs are accepted.
 - [ ] Finish reliable shared body visibility, character-creator preview/equipment separation, body-shape handling and modular clothing fit. Preserve the existing safety checks in mesh fitting; do not hide deformation errors by relaxing tolerances.
@@ -67,7 +70,12 @@ References: [issue #71](https://github.com/ScottENOC/Silverhart-Saga-3D/issues/7
 
 References: [issue #65](https://github.com/ScottENOC/Silverhart-Saga-3D/issues/65), [legacy porting matrix](LEGACY_PORTING_MATRIX.md), [skill and magic port plan](SKILL_MAGIC_PORT_PLAN.md), [PR #294](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/294), [PR #169](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/169).
 
+- [ ] **Resume environmental spell/world-object interaction (parked).** [PR #1020](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/1020) is the current implementation branch for routing Firebolt through stable persistent world-object targets; it builds on the resolver foundation merged in [PR #1019](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/1019). The work is intentionally paused before merge/acceptance. When resumed: reconcile #1020 with current `dev`, check its exact-head CI and finish any failures, then validate and merge; afterwards author material IDs/tags/capabilities for real world objects (including the relevant door/building-object bridge), and continue with terrain targets and broader cross-platform action-interface design. Current scope is not universal: existing objects without authored capabilities remain non-reactive, and terrain, area/spread effects and other spell/object combinations are not yet implemented.
+
 ### Platform, UI and release readiness
+
+  - [ ] **Extract the nearby interaction panel as a reusable UI component.** Historical [PR #149](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/149) separates Nearby People panel layout and button construction from `HollowTankard`, forwarding selected stable character IDs through a presentation signal. Recheck against current UI architecture and #1023/#1024, preserve proximity/eligibility/sorting ownership in the world layer, and add/update empty-state, friendly/hostile, entry-limit and selection-forwarding tests.
+  - [ ] **Complete the legacy feature-branch recovery audit against canonical `dev`.** The documentation-only [PR #123](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/123) was built around obsolete `dev_2`; its old inventory is not an integration baseline. Rebuild a current-`dev` preservation register only for still-relevant unique source, assets and tests; explicitly resolve deployment workflow branch-source alignment, revalidate the skill-effect census against current data, and record which historical branch work is already present, superseded or worth recovering. Do not resurrect whole old branches or merge stale snapshots.
 
 - [ ] Keep the PC/Godot 4.7.2 workflow reliable and ensure tests run against the exact PR head and current integration base.
 - [ ] Review the browser/Pages build and make sure deployment uses the intended branch/artifacts; a successful workflow is not proof that the correct game build was published.
