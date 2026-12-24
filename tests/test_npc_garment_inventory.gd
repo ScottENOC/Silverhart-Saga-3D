@@ -419,6 +419,19 @@ func _test_all_female_profiles() -> void:
 	if not parsed is Dictionary:
 		return
 	var simulation := WorldSimulation.new()
+	for pending_id in ["companion_nix_sharpear", "companion_snik_fangtooth"]:
+		var pending_profile: Dictionary = {}
+		for profile_value in parsed.get("characters", []):
+			if profile_value is Dictionary and String(profile_value.get("game_id", "")) == pending_id:
+				pending_profile = profile_value
+				break
+		var excluded: Array = pending_profile.get("clothing_loadout", {}).get("excluded_slots", [])
+		_check(excluded.has("shirt") and excluded.has("pants"), "%s should declare pending-model shirt/trouser exclusions in profile data" % pending_id)
+		var pending_state := CampaignCharacterFactory.create_npc_state(
+			pending_id, String(pending_profile.get("name", pending_id)), Vector2i(30 if pending_id == "companion_nix_sharpear" else 31, 8), pending_profile, {}
+		)
+		simulation.register_character(pending_state)
+		_check(not pending_state.equipped_item_data.has("shirt") and not pending_state.equipped_item_data.has("pants"), "%s should not receive unsupported shirt/trouser items" % pending_id)
 	var checked := 0
 	for profile_value in parsed.get("characters", []):
 		if not profile_value is Dictionary:
