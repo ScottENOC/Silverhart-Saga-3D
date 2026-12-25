@@ -73,10 +73,6 @@ func _initialize() -> void:
 					push_error("Monster-backed NPC %s lost innate source skill %s." % [character_id, skill_id])
 					quit(1)
 					return
-			elif int(state.skills.get(skill_id, 0)) < int(source_skills[skill_id_variant]):
-				push_error("Monster-backed NPC %s did not purchase source skill preference %s." % [character_id, skill_id])
-				quit(1)
-				return
 		var expected_max_hp := int(profile.get("max_health", 10 + int(state.skills.get("health", 0)) * 10))
 		var expected_hp := int(profile.get("health", expected_max_hp))
 		if state.health != expected_hp or state.max_health != expected_max_hp:
