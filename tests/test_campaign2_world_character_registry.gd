@@ -65,11 +65,21 @@ func _run() -> void:
 		_check(old_mac.axial == Vector2i(1, 194), "Old Mac must use the canonical Old Mac Farmstead placement")
 		_check(old_mac.gender_presentation == "Masculine", "String-authored male gender must normalize to the male character-state code")
 
-	var reyna: CharacterState = simulation.get_character("reyna_fletcher")
-	_check(reyna != null, "Reyna must exist in the world simulation before her farmstead chunk loads")
+	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
+	var legacy_reyna: CharacterState = simulation.get_character("reyna_fletcher")
+	_check(reyna != null, "Reyna must be registered under her canonical companion ID before her farmstead chunk loads")
+	_check(simulation.characters.has("companion_reyna_fletcher"), "World population must register Reyna under her canonical companion ID")
+	_check(not simulation.characters.has("reyna_fletcher"), "World population must not create a second legacy-ID Reyna state")
+	_check(reyna == legacy_reyna, "Canonical and legacy Reyna lookups must resolve to the same CharacterState instance")
+	_check(registry.get_character_ids().has("companion_reyna_fletcher"), "World placement index must expose Reyna's canonical identity")
+	_check(not registry.get_character_ids().has("reyna_fletcher"), "World placement index must not retain Reyna's legacy identity as a second actor")
+	_check(not simulation.is_party_member("companion_reyna_fletcher") and not simulation.is_party_member("reyna_fletcher"), "Unrecruited Reyna must not appear in the party through either identity")
 	if reyna != null:
 		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
 		_check(reyna.gender_presentation == "Feminine", "String-authored female gender must normalize to the female character-state code")
+		simulation.party_member_ids.append("companion_reyna_fletcher")
+		_check(simulation.is_party_member("companion_reyna_fletcher"), "Canonical Reyna ID must resolve party membership")
+		_check(simulation.is_party_member("reyna_fletcher"), "Legacy Reyna ID must resolve the same party membership")
 
 	var mirabel: CharacterState = simulation.get_character("mirabel_quill")
 	var mirabel_placement: Dictionary = registry.get_placement("mirabel_quill")
