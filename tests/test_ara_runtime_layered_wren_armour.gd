@@ -45,6 +45,8 @@ func _run() -> void:
 	assert(armour_result.get("ok", false), String(armour_result.get("error", "Wren layered armour generation failed")))
 	var armour_attachments: Dictionary = armour_result.get("attachments", {})
 	assert(armour_attachments.has("leather_armor") and not armour_attachments.leather_armor.is_empty(), "Wren must receive leather armour over the attached shirt.")
+	var diagnostics: Dictionary = armour_result.get("diagnostics", {})
+	assert(int(diagnostics.get("existing_fitting_triangles", 0)) > 0, "The generator must insert the existing shirt triangles before generating outer armour.")
 	var extracted: Dictionary = fitting_cache.get("extracted", {})
 	var fitting_meshes: Array = extracted.get("fitting_meshes", [])
 	assert(not fitting_meshes.is_empty(), "The live extractor must capture the already attached shirt as a fitting surface.")
