@@ -5,6 +5,10 @@
 	"character_id": "ossian_fell",
 	"display_name": "Ossian Fell",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.637617855978952,\"fabric_tension\":0.453847265873965,\"front_coverage\":0.559030178216766,\"leg_cut\":0.579136721780122,\"rise\":0.60142387710578},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.33,\"length\":1.0,\"seat_fit\":0.34,\"thigh_fit\":0.31,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

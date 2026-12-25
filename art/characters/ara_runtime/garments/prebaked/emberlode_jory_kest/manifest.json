@@ -5,6 +5,10 @@
 	"character_id": "emberlode_jory_kest",
 	"display_name": "Jory Kest",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.708116984254735,\"fabric_tension\":0.507540999309877,\"front_coverage\":0.465847517208125,\"leg_cut\":0.650897814031177,\"rise\":0.667102485693573},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"shorts": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.29,\"fit_sliders\":{\"calf_fit\":0.3,\"hem_fit\":0.32,\"length\":0.49,\"seat_fit\":0.35,\"thigh_fit\":0.32,\"top\":0.55},\"garment\":\"shorts\"}",
 			"mesh_parts": 1

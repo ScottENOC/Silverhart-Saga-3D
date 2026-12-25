@@ -5,6 +5,10 @@
 	"character_id": "bone_trader",
 	"display_name": "The Bone Trader",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.767940705231363,\"fabric_tension\":0.433577684375261,\"front_coverage\":0.673805858834556,\"leg_cut\":0.684345766382453,\"rise\":0.563526885008219},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.31,\"hem_fit\":0.34,\"length\":1.0,\"seat_fit\":0.31,\"thigh_fit\":0.34,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

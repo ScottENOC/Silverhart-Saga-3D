@@ -5,6 +5,10 @@
 	"character_id": "dray_coltayne",
 	"display_name": "Dray Coltayne",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.688406931952763,\"fabric_tension\":0.634740349945957,\"front_coverage\":0.667672820979577,\"leg_cut\":0.646089635578026,\"rise\":0.439978019306426},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{\"length\":1.0},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
