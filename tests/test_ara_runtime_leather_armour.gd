@@ -84,7 +84,11 @@ func _run() -> void:
 		return
 	if not _check(not ARMOUR._component_covers("cuirass", {"region": BODY.REGION_HIPS, "tt": 0.0}, skirt_params), "cuirass must not extend over the pelvis like a one-piece bodysuit"):
 		return
-	if not _check(ARMOUR._component_covers("fauld", {"region": BODY.REGION_HIPS, "tt": 0.0}, skirt_params), "fauld must cover the narrow hip band"):
+	if not _check(ARMOUR._component_covers("fauld", {"region": BODY.REGION_TORSO, "tt": 0.08}, skirt_params), "fauld must overlap the lower torso edge so it joins the cuirass"):
+		return
+	if not _check(ARMOUR._component_covers("fauld", {"region": BODY.REGION_HIPS, "tt": 0.08}, skirt_params), "fauld must cover the upper hip band"):
+		return
+	if not _check(ARMOUR._component_covers("fauld", {"region": BODY.REGION_HIPS, "tt": -0.12}, skirt_params), "fauld must cover the lower hip band"):
 		return
 	if not _check(not ARMOUR._component_covers("fauld", {"region": BODY.REGION_UPPERLEG, "t": 0.18}, skirt_params), "fauld must not become a continuous upper-leg shell"):
 		return
