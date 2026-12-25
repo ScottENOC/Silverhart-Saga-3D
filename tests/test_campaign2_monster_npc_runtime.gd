@@ -93,9 +93,14 @@ func _initialize() -> void:
 
 		if character_id == "nix_sharpear":
 			if profile.get("custom_equipment", []).has("light_armor") or String(state.equipment.get("armour", "")) != "":
-				push_error("Nix Sharpear should retain his dagger loadout without armour training bypasses.")
+				push_error("Nix Sharpear should retain his dagger loadout without armour.")
 				quit(1)
 				return
+			for inventory_item in state.inventory:
+				if String(inventory_item.get("id", "")) == "light_armor":
+					push_error("Nix Sharpear must not carry light armour in inventory.")
+					quit(1)
+					return
 
 		if bool(profile.get("uses_template_equipment", false)) and not state.equipped_item_data.has("weapon"):
 			push_error("Monster-backed NPC %s did not resolve its source random/savage equipment policy." % character_id)
