@@ -68,11 +68,20 @@ func _run() -> void:
 	var armour_regions: Array[String] = []
 	for part in armour.get("parts", []):
 		armour_regions.append(String(part.get("region", "")))
-	for required_region in ["cuirass", "shoulder_straps", "tassets", "spaulders", "bracers", "greaves", "boots"]:
+	for required_region in ["cuirass", "shoulder_straps", "spaulders", "bracers", "greaves", "boots"]:
 		if not _check(armour_regions.has(required_region), "unified armour is missing visual component: " + required_region):
 			return
-	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "tasset_length": 0.9, "spaulder_length": 0.7}})
-	if not _check(float(changed.bracer_start) < 0.2 and float(changed.tasset_length) > 0.85 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect component coverage"):
+	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "skirt_length_ratio": 0.7, "spaulder_length": 0.7}})
+	if not _check(float(changed.bracer_start) < 0.2 and float(changed.skirt_length_ratio) > 0.65 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect component coverage"):
+		return
+	var skirt_params := PARAMS.for_appearance({})
+	if not _check(float(skirt_params.skirt_length_ratio) >= 0.25 and float(skirt_params.skirt_hem_width_ratio) > 1.0, "leather armour must use a body-relative flared skirt profile"):
+		return
+	if not _check(ARMOUR._component_covers("cuirass", {"region": BODY.REGION_TORSO, "tt": 0.5}, skirt_params), "cuirass must cover the torso"):
+		return
+	if not _check(not ARMOUR._component_covers("cuirass", {"region": BODY.REGION_HIPS, "tt": 0.0}, skirt_params), "the torso shell must end at the waist rather than form a briefs-like pelvis shell"):
+		return
+	if not _check(not armour_regions.has("fauld") and not armour_regions.has("tassets"), "leather armour must not generate separate fauld or tasset panels"):
 		return
 	var cap := CAP.build(body, {})
 	if not _check(bool(cap.get("ok", false)), String(cap.get("error", "leather cap build failed"))):
@@ -102,7 +111,7 @@ func _run() -> void:
 	if not _check(String(definitions.leather_cap.equipment_slot) == "helmet", "leather cap must use the separate helmet slot"):
 		return
 	var armour_appearance: Dictionary = definitions.light_armor.get("garment_appearance", {})
-	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass"), "leather armour must ship with a default leather material appearance"):
+	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass") and armour_appearance.get("regions", {}).has("cuirass_skirt"), "leather armour must ship with a default leather torso and skirt material appearance"):
 		return
 	if not _check(not armour_appearance.get("regions", {}).has("belt") and not armour_appearance.get("regions", {}).has("pteruges"), "cuirass must replace the old belt and pubic flap"):
 		return
