@@ -728,8 +728,7 @@ static func _default_leather_appearance(visual_id: String) -> Dictionary:
 		regions = {
 			"cuirass": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
 			"shoulder_straps": {"material_id": "leather", "colour": trim_colour, "opacity": 1.0},
-			"fauld": {"material_id": "leather", "colour": "#895735", "opacity": 1.0},
-			"tassets": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
+			"cuirass_skirt": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
 			"spaulders": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
 			"bracers": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
 			"greaves": {"material_id": "leather", "colour": base_colour, "opacity": 1.0},
