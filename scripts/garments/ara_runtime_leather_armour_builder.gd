@@ -2,8 +2,10 @@ class_name AraRuntimeLeatherArmourBuilder
 extends RefCounted
 
 const ARMOUR_PARAMS = preload("res://scripts/garments/ara_runtime_leather_armour_params.gd")
+const SKIRT_GEOMETRY = preload("res://scripts/garments/ara_runtime_parametric_skirt_geometry.gd")
 
-## Builds the complete leather armour visual as one grouped, live-body garment.
+## Builds one continuous torso-to-skirt cuirass plus the smaller shared armour pieces.
+## The lower-body silhouette is a flared leather loft, never a separate briefs/fauld panel.
 
 static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	if body == null:
@@ -11,9 +13,8 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	var params := ARMOUR_PARAMS.for_appearance(appearance)
 	var parts: Array[Dictionary] = []
 	var definitions: Array[Dictionary] = [
-		{"id": "cuirass", "offset": 0.035, "required": true},
-		{"id": "shoulder_straps", "offset": 0.048, "required": false},
-		{"id": "tassets", "offset": 0.050, "required": false},
+		{"id": "cuirass", "offset": 0.055, "required": true},
+		{"id": "shoulder_straps", "offset": 0.060, "required": false},
 		{"id": "spaulders", "offset": 0.045, "required": false},
 		{"id": "bracers", "offset": 0.042, "required": false},
 		{"id": "greaves", "offset": 0.042, "required": false},
@@ -26,9 +27,30 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 				return _failure("Leather armour %s failed: %s" % [String(definition.id), String(built.get("error", "no fitted surface"))])
 			continue
 		parts.append({"region": String(definition.id), "mesh": built.mesh, "skin_at": built.skin_at})
+
+	# The skirt is lofted from the wearer's body landmarks. Its top overlaps the
+	# lower cuirass and its full circumference flares outward as one continuous
+	# leather garment, replacing the old hip/fauld/tasset/briefs-like assembly.
+	if body.landmarks.has("hip_y") and body.landmarks.has("neck_y"):
+		var skirt_appearance := {
+			"skirt_top": params.skirt_top,
+			"skirt_length_ratio": params.skirt_length_ratio,
+			"skirt_hem_width_ratio": params.skirt_hem_width_ratio,
+			"skirt_hem_depth_ratio": params.skirt_hem_depth_ratio,
+			"skirt_flare_start": params.skirt_flare_start,
+			"skirt_flare_curve": params.skirt_flare_curve,
+			"skirt_looseness": params.skirt_looseness,
+			"skirt_ease_ratio": params.skirt_ease_ratio,
+			"skirt_top_ease_ratio": params.skirt_top_ease_ratio
+		}
+		var skirt := SKIRT_GEOMETRY.build(body, skirt_appearance)
+		if not skirt.get("ok", false):
+			return _failure("Leather cuirass skirt failed: " + String(skirt.get("error", "no fitted skirt surface")))
+		parts.append({"region": "cuirass_skirt", "mesh": skirt.mesh, "skin_at": skirt.skin_at})
+
 	if parts.is_empty():
 		return _failure("Leather armour generated no fitted components.")
-	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size()}}
+	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size(), "continuous_skirt": parts.any(func(part: Dictionary) -> bool: return String(part.get("region", "")) == "cuirass_skirt")}}
 
 
 static func _build_component(body: AraRuntimeBody, definition: Dictionary, params: Dictionary) -> Dictionary:
@@ -66,12 +88,11 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 	var tt := float(info.get("tt", 0.0))
 	match component_id:
 		"cuirass":
-			return region in [AraRuntimeBody.REGION_TORSO, AraRuntimeBody.REGION_HIPS] and tt >= float(params.cuirass_bottom) and tt <= float(params.cuirass_top)
+			# Torso shell ends at the waist; the attached loft below forms the skirt.
+			return region == AraRuntimeBody.REGION_TORSO and tt >= float(params.cuirass_bottom) and tt <= float(params.cuirass_top)
 		"shoulder_straps":
 			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
 			return region == AraRuntimeBody.REGION_TORSO and theta >= 0.34 and theta <= 1.34 and tt >= 0.58 and tt <= 1.0
-		"tassets":
-			return region == AraRuntimeBody.REGION_UPPERLEG and t >= 0.0 and t <= float(params.tasset_length)
 		"spaulders":
 			return region == AraRuntimeBody.REGION_UPPERARM and t >= 0.0 and t <= float(params.spaulder_length)
 		"bracers":
