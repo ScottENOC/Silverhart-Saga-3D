@@ -148,7 +148,12 @@ static func attach_equipped_garments(
 				var added_triangles := body.add_layered_fit_mesh(fitting_part)
 				existing_fitting_triangles += added_triangles
 				if added_triangles <= 0:
-					errors[garment_id] = "Attached fitting surface contains no valid triangles."
+					return {
+						"ok": false,
+						"error": "Attached fitting surface for %s contains no valid triangles." % garment_id,
+						"errors": {garment_id: "Attached fitting surface contains no valid triangles."},
+						"attachments": {}
+					}
 			continue
 
 		var built_parts: Array[Dictionary] = []
