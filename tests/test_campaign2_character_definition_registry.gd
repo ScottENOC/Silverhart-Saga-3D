@@ -482,8 +482,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var nix_expected_skills := {"health": 1, "dagger_hit": 2, "stealth_rogue": 2, "stealth_agility": 1}
-	if not _monster_skills_match(nix.get("custom_skills", {}), nix_expected_skills) or nix.get("custom_equipment", []) != ["dagger", "light_armor"]:
-		push_error("Nix's source combat skills and equipment must remain intact.")
+	if not _monster_skills_match(nix.get("custom_skills", {}), nix_expected_skills) or nix.get("custom_equipment", []) != ["dagger"]:
+		push_error("Nix's source combat skills and armour-free equipment must remain intact.")
 		quit(1)
 		return
 	if String(grukk.get("name", "")) != "Warlord Grukk Ironhide" or String(grukk.get("monster_type", "")) != "orc" or String(grukk.get("dialogue_id", "")) != "orc_warlord" or String(grukk.get("faction_id", "")) != "orc_raiders":

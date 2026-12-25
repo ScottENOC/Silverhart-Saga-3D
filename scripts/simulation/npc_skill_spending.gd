@@ -192,6 +192,7 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
 	for skill_id in options.get("innate_skills", {}):
 		combined_innate[skill_id] = maxi(int(combined_innate.get(skill_id, 0)), int(options.innate_skills[skill_id]))
 	_apply_innate_skills(character, combined_innate)
+	character.sync_skill_effects()
 	var archetype: Array = options.get("archetype_skills", [])
 	var result := _spend_all(character, character.npc_preferred_skills, archetype, character.npc_progression_seed)
 	_check_equipment_legality(character)
@@ -205,7 +206,7 @@ static func build_civilian(character: CharacterState, race: String = "human") ->
 	character.character_class = ""
 	character.class_level_sequence.clear()
 	character.class_levels.clear()
-	character.level = 1
+	character.level = 0
 	character.attributes = _build_empty_attributes()
 	character.skill_progression_initialized = false
 	character.skill_budget_by_pool.clear()
