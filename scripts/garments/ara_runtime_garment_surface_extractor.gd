@@ -73,6 +73,11 @@ func extract(model_root: Node3D, body_variant: String, fitting_garment_ids: Arra
 			var is_piercing := mesh_instance.name.to_lower().begins_with("piercing") or label.contains("piercing")
 			var attached_garment_id := String(mesh_instance.get_meta("ara_runtime_garment", mesh_instance.get_meta("ara_source_garment", "")))
 			var is_equipped_garment := not attached_garment_id.is_empty() and fitting_garment_ids.has(attached_garment_id)
+			if is_equipped_garment:
+				if mesh_instance.skin == null:
+					return _failure("Equipped fitting garment %s has no Skin binding." % attached_garment_id)
+				if not _same_skin_binding(target_skin, mesh_instance.skin):
+					return _failure("Equipped fitting garment %s uses a different Skin bind layout from the live body." % attached_garment_id)
 			var is_anatomy := material_key.contains("skin anatomy") or surface_key.contains("skin anatomy") or material_key == "skin" or surface_key in ["skin", "anatomy"]
 			var is_detail := (material_key.contains("skin") and material_key.contains("detail")) or (surface_key.contains("skin") and surface_key.contains("detail")) or surface_key == "details" or is_equipped_garment
 			if not is_piercing and not is_anatomy and not is_detail:
