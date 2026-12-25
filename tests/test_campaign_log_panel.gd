@@ -29,10 +29,8 @@ func _run() -> void:
 	_check(String(log._entries[0].get("text", "")) == "  The exact words.  ", "The log should not trim displayed dialogue.")
 
 	var attack := SIMULATION_EVENT.new("attack_resolved", "Wren", "Garrick", {
-		"payload": {
-			"hit": true, "damage": 4, "attack_roll": 17, "defense_roll": 12,
-			"roll": 24, "hit_chance": 65, "raw_damage": 6, "reduction": 2
-		}
+		"hit": true, "damage": 4, "attack_roll": 17, "defense_roll": 12,
+		"roll": 24, "hit_chance": 65, "raw_damage": 6, "reduction": 2
 	})
 	log.record_event(attack, null)
 	var attack_text := String(log._entries[1].get("text", ""))
@@ -44,13 +42,13 @@ func _run() -> void:
 	_check(formatted_attack.contains("raw damage: 6") and formatted_attack.contains("reduction: 2"), "Attack formatter should retain raw damage and reduction details.")
 
 	var movement := SIMULATION_EVENT.new("character_moved", "Wren", "", {
-		"payload": {"from_hex": Vector2i(1, 2), "to_hex": Vector2i(2, 2), "time_point_cost": 2.0}
+		"from_hex": Vector2i(1, 2), "to_hex": Vector2i(2, 2), "time_point_cost": 2.0
 	})
 	log.record_event(movement, null)
 	_check(String(log._entries[2].get("text", "")).contains("Wren moves (2.0 TP)"), "Movement events should retain the actual movement cost.")
 
 	var spell := SIMULATION_EVENT.new("spell_cast", "Wren", "Garrick", {
-		"payload": {"spell_name": "Fireball", "spell_id": "fireball", "mana_cost": 7}
+		"spell_name": "Fireball", "spell_id": "fireball", "mana_cost": 7
 	})
 	log.record_event(spell, null)
 	_check(String(log._entries[3].get("text", "")).contains("Wren casts Fireball on Garrick (7 mana)"), "Spell events should retain spell, target and mana cost.")
