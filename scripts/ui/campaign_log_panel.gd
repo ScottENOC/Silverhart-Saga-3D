@@ -113,6 +113,12 @@ static func format_simulation_event(event: SimulationEvent, actor_name: String =
 			line += ", %d damage" % int(details.get("damage", 0))
 		if details.has("roll") and details.has("hit_chance"):
 			line += " (roll %d, chance %d%%)" % [int(details.get("roll", 0)), int(details.get("hit_chance", 0))]
+		var extra_attack_details := PackedStringArray()
+		for key in ["attack_roll", "defense_roll", "parry_roll", "raw_damage", "reduction"]:
+			if details.has(key):
+				extra_attack_details.append("%s: %s" % [key.replace("_", " "), str(details[key])])
+		if not extra_attack_details.is_empty():
+			line += " (%s)" % ", ".join(extra_attack_details)
 	elif event.event_type == "spell_cast":
 		var spell_name := String(details.get("spell_name", details.get("spell_id", "")))
 		if not spell_name.is_empty():
