@@ -371,8 +371,8 @@ func _test_campaign_character_factory() -> void:
 	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt", "Factory should apply Wren's authored outer shirt through the shared clothing-loadout path")
 	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "trousers", "Wren should use the generated trousers garment")
 
-	# Wren's manifest entry intentionally has no progression block. Use Aldric,
-	# whose entry explicitly authors class levels and skill picks, to test that path.
+	# Wren exercises the canonical single-class progression block. Use Aldric,
+	# whose entry authors multiple class levels, for the multiclass regression.
 	var aldric := CampaignCharacterFactory.create_npc_state(
 		"companion_ser_aldric_thorne",
 		"Ser Aldric Thorne",
