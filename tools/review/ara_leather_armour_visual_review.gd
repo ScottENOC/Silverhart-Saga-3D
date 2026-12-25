@@ -61,12 +61,12 @@ func _run() -> void:
 				_fail("%s Leather armour component is not visible after equipment application." % String(wearer.name))
 				return
 			regions.append(String(mesh_instance.get_meta("garment_region", "unknown")))
-		if not _check_continuous_skirt(regions, String(wearer.name)):
-			return
 			for surface in range(mesh_instance.mesh.get_surface_count()):
 				var arrays := mesh_instance.mesh.surface_get_arrays(surface)
 				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 					vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		if not _check_continuous_skirt(regions, String(wearer.name)):
+			return
 
 		report["wearers"].append({
 			"id": wearer.id,
