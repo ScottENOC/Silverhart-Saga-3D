@@ -5,6 +5,10 @@
 	"character_id": "old_mac",
 	"display_name": "Old Mac",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.701179398806384,\"fabric_tension\":0.610660001128288,\"front_coverage\":0.407737034609419,\"leg_cut\":0.664212703455339,\"rise\":0.62533646757963},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.28,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.32,\"length\":1.0,\"seat_fit\":0.3,\"thigh_fit\":0.36,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

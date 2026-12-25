@@ -5,6 +5,10 @@
 	"character_id": "perrin_vance",
 	"display_name": "Perrin Vance",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.561420198628409,\"fabric_tension\":0.412038438027743,\"front_coverage\":0.611868818109794,\"leg_cut\":0.514914018202067,\"rise\":0.542447336037852},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.3,\"fit_sliders\":{\"calf_fit\":0.33,\"hem_fit\":0.3,\"length\":1.0,\"seat_fit\":0.34,\"thigh_fit\":0.33,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
