@@ -179,7 +179,8 @@ func extract(model_root: Node3D, body_variant: String, fitting_garment_ids: Arra
 				input_surface["skeletonBoneIndices"] = garment_bones
 				input_surface["weights"] = raw_weights
 				input_surface["influencesPerVertex"] = influences
-			surfaces.append(input_surface)
+			if not is_equipped_garment:
+				surfaces.append(input_surface)
 
 	var joint_positions := {}
 	for joint_key in JOINT_ALIASES:
