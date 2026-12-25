@@ -13,8 +13,6 @@ signal world_map_toggle_requested
 signal camp_toggle_requested
 signal camp_sleep_requested
 signal rotate_requested(direction: int)
-signal zoom_step_requested(amount: float)
-signal zoom_value_changed(value: float)
 signal combat_attack_requested
 signal combat_end_turn_requested
 signal combat_wait_requested
@@ -48,7 +46,6 @@ var resource_status_label: Label
 var party_switch_button: Button
 var group_movement_button: Button
 var gather_button: Button
-var zoom_slider: HSlider
 var rotate_left_button: Button
 var rotate_right_button: Button
 var camp_button: Button
@@ -168,7 +165,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	controls_dialog = AcceptDialog.new()
 	controls_dialog.name = "ControlsDialog"
 	controls_dialog.title = "Silverhart Saga — Controls"
-	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nClick a highlighted enemy — attack that target\nWait — spend 1 TP and end turn\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
+	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nCAMERA\nMouse wheel — zoom\nTwo-finger pinch — zoom on touchscreens\nHold left shoulder + move right stick vertically — zoom with a controller\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nClick a highlighted enemy — attack that target\nWait — spend 1 TP and end turn\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
 	controls_dialog.min_size = Vector2i(420, 430)
 	layer.add_child(controls_dialog)
 	game_menu.set_meta("controls_dialog", controls_dialog)
@@ -299,46 +296,6 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 		dev_settings.connect("enabled_changed", Callable(self, "_on_dev_mode_changed"))
 	_refresh_dev_controls()
 
-	var zoom_panel := HBoxContainer.new()
-	zoom_panel.anchor_left = 1.0
-	zoom_panel.anchor_right = 1.0
-	zoom_panel.offset_left = -292.0
-	zoom_panel.offset_top = 18.0
-	zoom_panel.offset_right = -18.0
-	zoom_panel.offset_bottom = 62.0
-	zoom_panel.add_theme_constant_override("separation", 6)
-	layer.add_child(zoom_panel)
-
-	var zoom_label := Label.new()
-	zoom_label.text = "Zoom"
-	zoom_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	zoom_panel.add_child(zoom_label)
-
-	var zoom_out_button := Button.new()
-	zoom_out_button.text = "−"
-	zoom_out_button.tooltip_text = "Zoom in"
-	zoom_out_button.custom_minimum_size = Vector2(42.0, 40.0)
-	zoom_out_button.pressed.connect(func(): zoom_step_requested.emit(-1.5))
-	zoom_panel.add_child(zoom_out_button)
-
-	zoom_slider = HSlider.new()
-	zoom_slider.custom_minimum_size = Vector2(130.0, 40.0)
-	zoom_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	zoom_slider.min_value = camera_rig.min_zoom
-	zoom_slider.max_value = camera_rig.max_zoom
-	zoom_slider.step = 0.25
-	zoom_slider.value = camera_rig.zoom_distance
-	zoom_slider.tooltip_text = "Camera distance"
-	zoom_slider.value_changed.connect(func(value: float): zoom_value_changed.emit(value))
-	zoom_panel.add_child(zoom_slider)
-	camera_rig.zoom_changed.connect(set_zoom_value)
-
-	var zoom_in_button := Button.new()
-	zoom_in_button.text = "+"
-	zoom_in_button.tooltip_text = "Zoom out"
-	zoom_in_button.custom_minimum_size = Vector2(42.0, 40.0)
-	zoom_in_button.pressed.connect(func(): zoom_step_requested.emit(1.5))
-	zoom_panel.add_child(zoom_in_button)
 
 	save_load_menu = SAVE_LOAD_MENU_SCRIPT.new() as CanvasLayer
 	save_load_menu.name = "SaveLoadMenu"
@@ -594,11 +551,6 @@ func _refresh_dev_controls() -> void:
 func refresh_character_panel() -> void:
 	if character_panel != null:
 		character_panel.set_character("player")
-
-
-func set_zoom_value(value: float) -> void:
-	if is_instance_valid(zoom_slider):
-		zoom_slider.set_value_no_signal(value)
 
 func _process(_delta: float) -> void:
 	_update_world_clock_display()
