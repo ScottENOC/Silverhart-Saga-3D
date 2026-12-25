@@ -753,8 +753,21 @@ func _plan_tent_layout(include_setup_activity: bool = true) -> void:
 						"first": sleeping_hex, "second": neighbour,
 						"floor": simulation.map_data.active_floor
 					})
+		# The tent-setter must stand at an open end, not on either sleeping
+		# footprint hex. Those footprint cells become the bedroll positions and
+		# their side edges are blocked below; routing a worker onto one creates
+		# the circling/no-arrival failure seen during camp setup.
 		if setup_hexes.is_empty():
-			setup_hexes = pair.duplicate()
+			setup_hexes = shared_entrances.duplicate()
+			setup_hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+				var distance_a := HexGrid.distance(a, _camp_hex)
+				var distance_b := HexGrid.distance(b, _camp_hex)
+				if distance_a != distance_b:
+					return distance_a < distance_b
+				if a.x != b.x:
+					return a.x < b.x
+				return a.y < b.y
+			)
 		reserved[pair[0]] = true
 		reserved[pair[1]] = true
 	camp.site["tent_offsets"] = tent_offsets
@@ -770,14 +783,38 @@ func _plan_tent_layout(include_setup_activity: bool = true) -> void:
 			continue
 		if String(camp.assignments.get(character_id, {}).get("activity", "")) != "set_up_tents":
 			continue
+		var worker_state := simulation.get_character(character_id)
+		if worker_state == null:
+			break
+		# Discard the generic yard destination selected before the tent footprint
+		# was planned; never leave the worker targeting a sleeping hex on failure.
+		_destination_by_character.erase(character_id)
 		for candidate_hex in setup_hexes:
 			var occupant_id := String(simulation.occupied_hexes.get(candidate_hex, ""))
-			if occupant_id.is_empty() or occupant_id == character_id:
-				_destination_by_character[character_id] = candidate_hex
-				_activity_by_character[character_id] = "set_up_tents"
-				if not _active_character_ids.has(character_id):
-					_active_character_ids.append(character_id)
-				break
+			if not occupant_id.is_empty() and occupant_id != character_id:
+				continue
+			var destination_reserved := false
+			for other_id_value in _destination_by_character:
+				var other_id := String(other_id_value)
+				if other_id != character_id and _destination_by_character[other_id_value] == candidate_hex:
+					destination_reserved = true
+					break
+			if destination_reserved:
+				continue
+			# Check the actual world path after the tent's side boundaries have
+			# been installed. A geometrically adjacent entrance is not enough if
+			# another camp occupant or a map edge makes it unreachable.
+			var path := simulation.find_path(character_id, candidate_hex)
+			if candidate_hex != worker_state.axial and path.size() < 2:
+				continue
+			_destination_by_character[character_id] = candidate_hex
+			_activity_by_character[character_id] = "set_up_tents"
+			_activity_reached_by_character[character_id] = false
+			if not _active_character_ids.has(character_id):
+				_active_character_ids.append(character_id)
+			break
+		if not _destination_by_character.has(character_id):
+			push_warning("No reachable open-end staging hex is available for tent setup by '%s'." % character_id)
 		break
 
 
