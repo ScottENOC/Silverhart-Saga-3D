@@ -13,6 +13,7 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	var params := ARMOUR_PARAMS.for_appearance(appearance)
 	var parts: Array[Dictionary] = []
 	var continuous_skirt := false
+	var skirt_diagnostics: Dictionary = {}
 	var definitions: Array[Dictionary] = [
 		{"id": "cuirass", "offset": 0.055, "required": true},
 		{"id": "shoulder_straps", "offset": 0.060, "required": false},
@@ -48,11 +49,12 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		if not skirt.get("ok", false):
 			return _failure("Leather cuirass skirt failed: " + String(skirt.get("error", "no fitted skirt surface")))
 		parts.append({"region": "cuirass_skirt", "mesh": skirt.mesh, "skin_at": skirt.skin_at})
+		skirt_diagnostics = skirt.get("diagnostics", {}).duplicate(true)
 		continuous_skirt = true
 
 	if parts.is_empty():
 		return _failure("Leather armour generated no fitted components.")
-	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size(), "continuous_skirt": continuous_skirt}}
+	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size(), "continuous_skirt": continuous_skirt, "skirt": skirt_diagnostics}}
 
 
 static func _build_component(body: AraRuntimeBody, definition: Dictionary, params: Dictionary) -> Dictionary:
