@@ -5,13 +5,13 @@
 	"character_id": "yvette_marlow",
 	"display_name": "Yvette Marlow",
 	"garments": {
-		"briefs": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.542668174320212,\"fabric_tension\":0.53414187833394,\"front_coverage\":0.681215048293218,\"leg_cut\":0.552505878709492,\"rise\":0.565350634588558},\"garment\":\"briefs\"}",
-			"mesh_parts": 11
-		},
 		"bra": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"fit_sliders\":{},\"garment\":\"bra\"}",
 			"mesh_parts": 10
+		},
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.481815400664609,\"fabric_tension\":0.621444227463307,\"front_coverage\":0.458879450829178,\"leg_cut\":0.570793341971372,\"rise\":0.497755762002317},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
 		},
 		"tunic": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":48.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":0.35,\"stretch\":0.25}}",

@@ -5,6 +5,10 @@
 	"character_id": "millbrook_pate_durn",
 	"display_name": "Pate Durn",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.700039726658743,\"fabric_tension\":0.599091275874102,\"front_coverage\":0.43679102428108,\"leg_cut\":0.508759347632881,\"rise\":0.621269311812366},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.37,\"hem_fit\":0.33,\"length\":1.0,\"seat_fit\":0.35,\"thigh_fit\":0.35,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

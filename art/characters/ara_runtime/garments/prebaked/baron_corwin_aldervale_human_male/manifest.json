@@ -5,6 +5,10 @@
 	"character_id": "baron_corwin_aldervale_human_male",
 	"display_name": "Baron Corwin Aldervale",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.69773522408108,\"fabric_tension\":0.655427694439622,\"front_coverage\":0.468359312353823,\"leg_cut\":0.627600784938597,\"rise\":0.622247833070461},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.3,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.34,\"length\":1.0,\"seat_fit\":0.32,\"thigh_fit\":0.33,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

@@ -5,6 +5,10 @@
 	"character_id": "millbrook_nim_orrel",
 	"display_name": "Nim Orrel",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.760792382113073,\"fabric_tension\":0.484744193397809,\"front_coverage\":0.635468066081157,\"leg_cut\":0.600501343887533,\"rise\":0.415629869520492},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"shorts": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.3,\"fit_sliders\":{\"calf_fit\":0.33,\"hem_fit\":0.32,\"length\":0.51,\"seat_fit\":0.3,\"thigh_fit\":0.31,\"top\":0.55},\"garment\":\"shorts\"}",
 			"mesh_parts": 1

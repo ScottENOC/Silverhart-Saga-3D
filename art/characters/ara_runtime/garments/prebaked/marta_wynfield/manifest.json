@@ -5,13 +5,13 @@
 	"character_id": "marta_wynfield",
 	"display_name": "Elder Marta Wynfield",
 	"garments": {
-		"briefs": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.65187605673069,\"fabric_tension\":0.461159483977202,\"front_coverage\":0.569347976925479,\"leg_cut\":0.554860868283948,\"rise\":0.604778844492873},\"garment\":\"briefs\"}",
-			"mesh_parts": 11
-		},
 		"bra": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"fit_sliders\":{},\"garment\":\"bra\"}",
 			"mesh_parts": 10
+		},
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.469024626477167,\"fabric_tension\":0.566424705351901,\"front_coverage\":0.56764397079481,\"leg_cut\":0.558553746090528,\"rise\":0.488074260385742},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
 		},
 		"long_tunic": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"long_tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":70.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",

@@ -5,6 +5,10 @@
 	"character_id": "millbrook_brother_cale",
 	"display_name": "Brother Cale",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.801822104515425,\"fabric_tension\":0.694006465512331,\"front_coverage\":0.593836845454684,\"leg_cut\":0.407072353599161,\"rise\":0.415918077489323},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.33,\"hem_fit\":0.36,\"length\":1.0,\"seat_fit\":0.33,\"thigh_fit\":0.32,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
