@@ -70,6 +70,8 @@ func _run() -> void:
 		var player_result := await _bake_character(player_profile, "player")
 		if not player_result.get("ok", false):
 			failures.append("player: %s" % String(player_result.get("error", "unknown bake error")))
+		elif bool(player_result.get("no_runtime_garments", false)):
+			_characters_without_runtime_garments.append("player")
 		break
 	if not failures.is_empty():
 		_fail("Starting outfit bake failures: " + "; ".join(failures))
