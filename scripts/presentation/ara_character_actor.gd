@@ -295,8 +295,11 @@ func _prepare_armour_fitting_request(
 	var requested_signature := _runtime_garment_geometry_signature("leather_armor", armour_appearance)
 	if not garment_attachments.has("leather_armor") or String(garment_attachment_signatures.get("leather_armor", "")) != requested_signature:
 		runtime_requests["leather_armor"] = armour_appearance
-	elif runtime_requests.has("leather_armor"):
-		runtime_requests["leather_armor"] = armour_appearance
+	else:
+		# The initial request scan runs before fitting_layers is attached to the
+		# appearance. Clear its provisional mismatch when the full layered
+		# signature still matches the already fitted armour.
+		runtime_requests.erase("leather_armor")
 
 
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
