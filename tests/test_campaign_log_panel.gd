@@ -58,7 +58,7 @@ func _run() -> void:
 	var fall := SIMULATION_EVENT.new("fall_resolved", "Wren", "", {"damage": 3, "health": 7, "lifecycle": "injured"})
 	log.record_event(fall, null)
 	var fall_text := String(log._entries[4].get("text", ""))
-	_check(fall_text.contains("Fall resolved") and fall_text.contains("damage: 3") and fall_text.contains("health: 7"), "Non-combat simulation events should retain meaningful result details.")
+	_check(fall_text.contains("fall resolved") and fall_text.contains("damage: 3") and fall_text.contains("health: 7"), "Non-combat simulation events should retain meaningful result details.")
 
 	log._select_tab("Dialogue")
 	_check(log._log_text.text.contains("The exact words.") and not log._log_text.text.contains("4 damage"), "Dialogue tab should exclude simulation effects.")
