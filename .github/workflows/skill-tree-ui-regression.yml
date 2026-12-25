@@ -1,0 +1,31 @@
+name: Skill tree UI regression
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/ui/character_panel.gd"
+      - "tests/test_skill_tree_navigation_ui.gd"
+      - ".github/workflows/skill-tree-ui-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  skill-tree-ui:
+    name: Skill tree navigation and filter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Run skill tree UI regression
+        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_skill_tree_navigation_ui.gd
