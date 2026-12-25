@@ -192,6 +192,7 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
 	for skill_id in options.get("innate_skills", {}):
 		combined_innate[skill_id] = maxi(int(combined_innate.get(skill_id, 0)), int(options.innate_skills[skill_id]))
 	_apply_innate_skills(character, combined_innate)
+	character.sync_skill_effects()
 	var archetype: Array = options.get("archetype_skills", [])
 	var result := _spend_all(character, character.npc_preferred_skills, archetype, character.npc_progression_seed)
 	_check_equipment_legality(character)
