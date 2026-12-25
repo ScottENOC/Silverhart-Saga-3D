@@ -61,6 +61,8 @@ func _run() -> void:
 				_fail("%s Leather armour component is not visible after equipment application." % String(wearer.name))
 				return
 			regions.append(String(mesh_instance.get_meta("garment_region", "unknown")))
+		if not _check_continuous_skirt(regions, String(wearer.name)):
+			return
 			for surface in range(mesh_instance.mesh.get_surface_count()):
 				var arrays := mesh_instance.mesh.surface_get_arrays(surface)
 				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
@@ -100,10 +102,19 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "passed"
-	report["note"] = "Production Leather armour runtime geometry rendered on both canonical Ara body GLBs. Ordinary clothing was not equipped; armour was generated and skinned to each live body."
+	report["note"] = "Production Leather armour runtime geometry rendered on both canonical Ara body GLBs. The torso must continue into one flared cuirass skirt; separate fauld/tasset panels are forbidden."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
+
+func _check_continuous_skirt(regions: Array[String], wearer_name: String) -> bool:
+	if regions.has("fauld") or regions.has("tassets"):
+		_fail("%s still generated the retired briefs-like fauld/tasset armour pieces." % wearer_name)
+		return false
+	if not regions.has("cuirass_skirt"):
+		_fail("%s did not generate the continuous leather cuirass skirt." % wearer_name)
+		return false
+	return true
 
 func _create_lighting() -> void:
 	var environment := Environment.new()
