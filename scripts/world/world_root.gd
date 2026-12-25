@@ -431,6 +431,15 @@ func _on_character_created(profile: Dictionary) -> void:
 		tavern.apply_player_profile(profile)
 
 	var conversation_controller := tavern.get("conversation_controller") as CampaignConversationController
+	if campaign_hud != null and campaign_hud.campaign_log != null:
+		var event_callback := Callable(campaign_hud.campaign_log, "record_event").bind(simulation)
+		if not simulation.action_committed.is_connected(event_callback):
+			simulation.action_committed.connect(event_callback)
+		var dialogue_panel := campaign_hud.dialogue_panel as CampaignDialoguePanel
+		if dialogue_panel != null:
+			var dialogue_callback := Callable(campaign_hud.campaign_log, "record_dialogue")
+			if not dialogue_panel.dialogue_presented.is_connected(dialogue_callback):
+				dialogue_panel.dialogue_presented.connect(dialogue_callback)
 	if conversation_controller == null:
 		push_warning("Campaign location has no shared conversation controller; physical world-object clicks are disabled.")
 	else:
