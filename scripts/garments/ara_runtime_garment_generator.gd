@@ -101,6 +101,7 @@ static func attach_equipped_garments(
 	var errors: Dictionary = {}
 	var collision_diagnostics: Array[Dictionary] = []
 	var geometry_diagnostics: Dictionary = {}
+	var existing_fitting_triangles := 0
 	body.clear_layered_fit_surface()
 
 	# Previously attached starting-outfit prebakes and unchanged runtime meshes
@@ -145,6 +146,7 @@ static func attach_equipped_garments(
 		if not garment_appearances.has(garment_id):
 			for fitting_part in fitting_meshes_by_garment.get(garment_id, []):
 				var added_triangles := body.add_layered_fit_mesh(fitting_part)
+				existing_fitting_triangles += added_triangles
 				if added_triangles <= 0:
 					errors[garment_id] = "Attached fitting surface contains no valid triangles."
 			continue
@@ -262,6 +264,7 @@ static func attach_equipped_garments(
 			"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
 			"generated_garments": attachments.size(),
 			"garment_parts": raw_parts.size(),
+			"existing_fitting_triangles": existing_fitting_triangles,
 			"body_cache_hit": cache_matches,
 			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
 			"timings_ms": {
