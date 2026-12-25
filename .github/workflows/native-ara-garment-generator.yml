@@ -19,6 +19,7 @@ on:
       - "tests/test_ara_runtime_projection.gd"
       - "tests/test_ara_runtime_shell_geometry.gd"
       - "tests/test_ara_runtime_leather_armour.gd"
+      - "tests/test_ara_runtime_leather_armour_live_wren.gd"
       - "tests/test_ara_runtime_radial_caster.gd"
       - "tests/test_ara_runtime_skirt_geometry.gd"
       - "tests/test_ara_runtime_briefs_geometry.gd"
@@ -71,6 +72,8 @@ jobs:
           godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_params.gd
           godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_armour_builder.gd
           godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_builder.gd
+      - name: Test continuous leather cuirass skirt on live Wren body
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_leather_armour_live_wren.gd
       - name: Test faction and custom leather armour appearances
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_armour_appearance_service.gd
       - name: Parse native Ara top builder in isolation
