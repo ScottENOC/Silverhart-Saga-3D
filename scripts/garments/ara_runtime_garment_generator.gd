@@ -190,7 +190,7 @@ static func attach_equipped_garments(
 	if raw_parts.is_empty():
 		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
 
-		var skin_source: Dictionary = assembled.surface.get("skin_source", {})
+	var skin_source: Dictionary = assembled.surface.get("skin_source", {})
 	var spatial_cache: Dictionary = cache.get("skinning_spatial", {})
 	stage_started = Time.get_ticks_usec()
 	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source, spatial_cache)
