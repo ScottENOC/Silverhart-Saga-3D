@@ -20,6 +20,7 @@ on:
       - "tests/test_ara_runtime_shell_geometry.gd"
       - "tests/test_ara_runtime_leather_armour.gd"
       - "tests/test_ara_runtime_garment_layering.gd"
+      - "tests/test_ara_runtime_layered_wren_armour.gd"
       - "tests/test_ara_runtime_radial_caster.gd"
       - "tests/test_ara_runtime_skirt_geometry.gd"
       - "tests/test_ara_runtime_briefs_geometry.gd"
@@ -92,6 +93,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_collision.gd
       - name: Test cumulative fitting order and prebaked garment surfaces
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_layering.gd
+      - name: Test Wren armour over an attached inner garment
+        run: timeout 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_layered_wren_armour.gd
       - name: Test native Ara body coordinate model
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_body.gd
       - name: Test native mesh assembly and angle-weighted normals
