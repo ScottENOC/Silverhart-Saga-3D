@@ -5,6 +5,7 @@ const ARMOUR = preload("res://scripts/garments/ara_runtime_leather_armour_builde
 const CAP = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
 const PARAMS = preload("res://scripts/garments/ara_runtime_leather_armour_params.gd")
 const CATALOG = preload("res://scripts/characters/garment_catalog.gd")
+const ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 
 
 func _initialize() -> void:
@@ -109,6 +110,9 @@ func _run() -> void:
 	if not _check(String(definitions.light_armor.equipment_slot) == "armour", "leather components must belong to the single armour slot"):
 		return
 	if not _check(String(definitions.leather_cap.equipment_slot) == "helmet", "leather cap must use the separate helmet slot"):
+		return
+	var default_armour_appearance: Dictionary = ACTOR._default_leather_appearance("leather_armor")
+	if not _check(default_armour_appearance.get("regions", {}).has("cuirass_skirt") and not default_armour_appearance.get("regions", {}).has("fauld") and not default_armour_appearance.get("regions", {}).has("tassets"), "runtime default armour appearance must use the continuous skirt and remove the old panels"):
 		return
 	var armour_appearance: Dictionary = definitions.light_armor.get("garment_appearance", {})
 	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass") and armour_appearance.get("regions", {}).has("cuirass_skirt"), "leather armour must ship with a default leather torso and skirt material appearance"):
