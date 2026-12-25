@@ -85,7 +85,12 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
 			return region == AraRuntimeBody.REGION_TORSO and theta >= 0.34 and theta <= 1.34 and tt >= 0.58 and tt <= 1.0
 		"fauld":
-			return region == AraRuntimeBody.REGION_HIPS and tt >= float(params.fauld_bottom) and tt <= float(params.fauld_top)
+			# The fauld overlaps the lower cuirass edge and wraps the full hip
+			# band. Sharing the lower torso boundary removes the exposed gap
+			# between the breastplate and the hanging skirt plates.
+			var lower_torso := region == AraRuntimeBody.REGION_TORSO and tt >= float(params.fauld_bottom) and tt <= float(params.fauld_top)
+			var hip_band := region == AraRuntimeBody.REGION_HIPS and tt >= float(params.fauld_bottom) and tt <= float(params.fauld_top)
+			return lower_torso or hip_band
 		"tassets":
 			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
 			var front_panel := theta <= float(params.tasset_front_half_angle)
