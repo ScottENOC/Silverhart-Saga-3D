@@ -48,7 +48,7 @@ func _run() -> void:
 		{"leather_armor": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}},
 		fitting_cache,
 		fitting_ids,
-		{"bra": 12, "trousers": 20, "fatigue_shirt": 30, "leather_armor": 50}
+		{"bra": 30, "trousers": 30, "fatigue_shirt": 30, "leather_armor": 50}
 	)
 	assert(armour_result.get("ok", false), String(armour_result.get("error", "Wren layered armour generation failed")))
 	var armour_attachments: Dictionary = armour_result.get("attachments", {})
