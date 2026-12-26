@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | Holds an `OrbitCameraRig` reference | `camera_rig` member near line 129 | WorldRoot should own the camera rig and inject it as a presentation dependency. |
 | Constructs the rig and Camera3D; sets `max_zoom` and initial `zoom_distance` | `_create_camera()` near line 1420 | Move rig and camera construction/configuration to WorldRoot or a dedicated world camera service. |
-| Passes the rig into `CampaignHUD.configure()` | Removed in this PR; the HUD no longer accepts or validates a camera rig. | No remaining HUD/camera dependency.
+| Passes the rig into `CampaignHUD.configure()` | Removed in this PR; the HUD no longer accepts or validates a camera rig. | No remaining HUD/camera dependency. |
 | Writes `zoom_distance` and camera rotation into the location snapshot | `_build_save_snapshot()` | Move camera-state serialization to the world/save orchestration boundary, preserving the existing save contract during migration. |
 | Restores `zoom_distance` and rotation | `_apply_save_data()` | Move camera-state restoration alongside camera ownership in WorldRoot. |
 | Changes `follow_target` on turn changes, party switches and interior transitions | `_on_combat_turn_started()`, `_switch_party_member()`, and location transition handling | This is camera-follow orchestration, not zoom UI. Prefer world-owned target-follow requests/signals in a separate follow-up so the building does not own camera lifecycle. |
