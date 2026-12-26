@@ -34,7 +34,8 @@ func _run() -> void:
 		for mesh in female_attachments[garment_id]:
 			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Garment is not visibly skinned: %s" % garment_id)
 
-	# Footwear is intentionally excluded until the footwear workstream implements fitted shoes.\n\t# The requested player/Wren swimwear uses the same separate fitted assets.
+	# Footwear is intentionally excluded until the footwear workstream implements fitted shoes.
+	# The requested player/Wren swimwear uses the same separate fitted assets.
 	female.apply_equipment_visuals({
 		"underTop": {"id": "bikini_top", "garment_visual": "bikini_top", "garment_appearance": {"material_id": "solid", "colour": "#55565A"}},
 		"underBottom": {"id": "bikini_bottom", "garment_visual": "bikini_bottom", "garment_appearance": {"material_id": "solid", "colour": "#55565A"}}
@@ -54,11 +55,10 @@ func _run() -> void:
 		"underBottom": {"id": "classic_briefs", "garment_visual": "briefs"},
 		"shirt": {"id": "tunic", "garment_visual": "tunic"},
 		"pants": {"id": "trousers", "garment_visual": "trousers"},
-		"shoes": {"id": "combat_boots", "garment_visual": "combat_boots"}
 	})
 	await process_frame
 	var male_attachments: Dictionary = male.get("garment_attachments")
-	for garment_id in ["briefs", "tunic", "trousers", "combat_boots"]:
+	for garment_id in ["briefs", "tunic", "trousers"]:
 		assert(male_attachments.has(garment_id), "Male equipped garment did not attach: %s" % garment_id)
 		for mesh in male_attachments[garment_id]:
 			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male garment is not visibly skinned: %s" % garment_id)
