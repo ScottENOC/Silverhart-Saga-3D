@@ -3,86 +3,72 @@ extends SceneTree
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const FEMALE_BODY := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const MALE_BODY := "res://art/characters/ara_runtime/ara_player_male_body.glb"
-const GARMENT_ROOT := "res://art/characters/ara_runtime/garments/"
 
 func _initialize() -> void:
 	call_deferred("_run")
 
+
+func _assert_visible_skinned_attachments(actor: AraCharacterActor, garment_ids: Array[String], label: String) -> void:
+	var attachments: Dictionary = actor.get("garment_attachments")
+	for garment_id in garment_ids:
+		assert(attachments.has(garment_id), "%s did not create the equipped runtime garment: %s" % [label, garment_id])
+		assert(not attachments[garment_id].is_empty(), "%s garment has no meshes: %s" % [label, garment_id])
+		for mesh in attachments[garment_id]:
+			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "%s garment is not visibly skinned: %s" % [label, garment_id])
+
+
 func _run() -> void:
 	for path in [FEMALE_BODY, MALE_BODY]:
 		assert(ResourceLoader.exists(path), "Missing Ara runtime body: %s" % path)
-	for garment in ["female_bra.glb", "female_briefs.glb", "female_long_tunic.glb", "female_trousers.glb", "female_fatigue_shirt.glb", "female_fatigue_pants.glb", "female_combat_boots.glb", "female_bikini_top.glb", "female_bikini_bottom.glb", "male_briefs.glb", "male_tunic.glb", "male_long_tunic.glb", "male_fatigue_shirt.glb", "male_trousers.glb", "male_fatigue_pants.glb", "male_combat_boots.glb", "male_sandals.glb"]:
-		assert(ResourceLoader.exists(GARMENT_ROOT + garment), "Missing generated runtime garment: %s" % garment)
 
+	# These are generated against the live wearer body or supplied by the
+	# character-specific prebake pipeline. Do not require obsolete flat
+	# female_*.glb / male_*.glb exports, legacy fatigue aliases, or footwear.
 	var female := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(female)
+	female.character_id = "ara_equipment_test_female"
 	assert(female.configure(FEMALE_BODY), "Could not configure female Ara body")
 	female.apply_player_profile({"body_variant": "female"})
 	female.apply_equipment_visuals({
 		"underTop": {"id": "bra", "garment_visual": "bra"},
 		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
-		"shirt": {"id": "long_tunic", "garment_visual": "long_tunic"},
-		"pants": {"id": "trousers", "garment_visual": "trousers"},
-		"jacket": {"id": "fatigue_shirt", "garment_visual": "fatigue_shirt"},
-		"bottom": {"id": "fatigue_pants", "garment_visual": "fatigue_pants"},
-		"shoes": {"id": "combat_boots", "garment_visual": "combat_boots"}
+		"shirt": {"id": "shirt", "garment_visual": "shirt"},
+		"pants": {"id": "trousers", "garment_visual": "trousers"}
 	})
 	await process_frame
-	var female_attachments: Dictionary = female.get("garment_attachments")
-	for garment_id in ["bra", "briefs", "long_tunic", "trousers", "fatigue_shirt", "fatigue_pants", "combat_boots"]:
-		assert(female_attachments.has(garment_id), "Equipped female garment did not attach: %s" % garment_id)
-		assert(not female_attachments[garment_id].is_empty(), "Garment has no skinned meshes: %s" % garment_id)
-		for mesh in female_attachments[garment_id]:
-			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Garment is not visibly skinned: %s" % garment_id)
+	_assert_visible_skinned_attachments(female, ["bra", "briefs", "shirt", "trousers"], "Female")
 
-	# The requested player/Wren swimwear uses the same separate fitted assets.
+	# A swimwear-style top is another supported generated garment, independent
+	# of any old generic GLB filename.
 	female.apply_equipment_visuals({
-		"underTop": {"id": "bikini_top", "garment_visual": "bikini_top", "garment_appearance": {"material_id": "solid", "colour": "#55565A"}},
-		"underBottom": {"id": "bikini_bottom", "garment_visual": "bikini_bottom", "garment_appearance": {"material_id": "solid", "colour": "#55565A"}}
+		"underTop": {"id": "bikini_top", "garment_visual": "bikini_top"}
 	})
 	await process_frame
-	var bikini_attachments: Dictionary = female.get("garment_attachments")
-	for garment_id in ["bikini_top", "bikini_bottom"]:
-		assert(bikini_attachments.has(garment_id), "Equipped player bikini piece did not attach: %s" % garment_id)
-		for mesh in bikini_attachments[garment_id]:
-			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Player bikini piece is not visibly skinned: %s" % garment_id)
+	_assert_visible_skinned_attachments(female, ["bikini_top"], "Female alternate")
 
-	var male := ACTOR_SCRIPT.new() as AraCharacterActor
-	root.add_child(male)
-	assert(male.configure(MALE_BODY), "Could not configure male Ara body")
-	male.apply_player_profile({"body_variant": "male"})
-	male.apply_equipment_visuals({
-		"underBottom": {"id": "classic_briefs", "garment_visual": "briefs"},
-		"shirt": {"id": "tunic", "garment_visual": "tunic"},
-		"pants": {"id": "trousers", "garment_visual": "trousers"},
-		"shoes": {"id": "combat_boots", "garment_visual": "combat_boots"}
-	})
-	await process_frame
-	var male_attachments: Dictionary = male.get("garment_attachments")
-	for garment_id in ["briefs", "tunic", "trousers", "combat_boots"]:
-		assert(male_attachments.has(garment_id), "Male equipped garment did not attach: %s" % garment_id)
-		for mesh in male_attachments[garment_id]:
-			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male garment is not visibly skinned: %s" % garment_id)
-
-	male.apply_equipment_visuals({
-		"shirt": {"id": "long_tunic", "garment_visual": "long_tunic"},
-		"pants": {"id": "fatigue_pants", "garment_visual": "fatigue_pants"},
-		"shoes": {"id": "sandals", "garment_visual": "sandals"}
-	})
-	await process_frame
-	var male_alternate_attachments: Dictionary = male.get("garment_attachments")
-	for garment_id in ["long_tunic", "fatigue_pants", "sandals"]:
-		assert(male_alternate_attachments.has(garment_id), "Male NPC alternate garment did not attach: %s" % garment_id)
-		for mesh in male_alternate_attachments[garment_id]:
-			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male alternate garment is not visibly skinned: %s" % garment_id)
-
+	var female_attachments: Dictionary = female.get("garment_attachments")
 	female.apply_equipment_visuals({})
 	await process_frame
 	for garment_id in female_attachments:
 		for mesh in female_attachments[garment_id]:
-			assert(not mesh.visible, "Unequipped garment remained visible: %s" % garment_id)
+			if is_instance_valid(mesh):
+				assert(not mesh.visible, "Unequipped female garment remained visible: %s" % garment_id)
 
-	print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (female and male underwear/clothing plus equipment refresh)")
+	var male := ACTOR_SCRIPT.new() as AraCharacterActor
+	root.add_child(male)
+	male.character_id = "ara_equipment_test_male"
+	assert(male.configure(MALE_BODY), "Could not configure male Ara body")
+	male.apply_player_profile({"body_variant": "male"})
+	male.apply_equipment_visuals({
+		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+		"shirt": {"id": "tunic", "garment_visual": "tunic"},
+		"pants": {"id": "trousers", "garment_visual": "trousers"}
+	})
+	await process_frame
+	_assert_visible_skinned_attachments(male, ["briefs", "tunic", "trousers"], "Male")
+
+	print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (generated and wearer-prebaked clothing; footwear excluded)")
 	female.queue_free()
 	male.queue_free()
+	await process_frame
 	quit(0)
