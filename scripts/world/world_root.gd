@@ -431,6 +431,10 @@ func _on_character_created(profile: Dictionary) -> void:
 		tavern.apply_player_profile(profile)
 
 	var conversation_controller := tavern.get("conversation_controller") as CampaignConversationController
+	if conversation_controller != null and campaign_hud != null:
+		var line_handler := Callable(self, "_on_conversation_line_presented")
+		if not conversation_controller.line_presented.is_connected(line_handler):
+			conversation_controller.line_presented.connect(line_handler)
 	if conversation_controller == null:
 		push_warning("Campaign location has no shared conversation controller; physical world-object clicks are disabled.")
 	else:
@@ -508,6 +512,11 @@ func _on_dev_level_up_requested(class_id: String) -> void:
 		class_id,
 		result.get("pools", {})
 	])
+
+
+func _on_conversation_line_presented(speaker: String, dialogue: String, _conversation_id: String) -> void:
+	if campaign_hud != null:
+		campaign_hud.add_dialogue_log_line(speaker, dialogue)
 
 
 func _on_narrative_cutscene_requested(cutscene: Dictionary) -> void:

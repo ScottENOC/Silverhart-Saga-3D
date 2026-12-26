@@ -6,6 +6,7 @@ extends Node
 
 signal choice_selected(choice: Dictionary, conversation_id: String)
 signal conversation_finished(conversation_id: String, reason: String)
+signal line_presented(speaker: String, dialogue: String, conversation_id: String)
 
 var session: CampaignConversationSession
 var dialogue_panel: CampaignDialoguePanel
@@ -154,6 +155,8 @@ func _on_prompt_changed(prompt: Dictionary) -> void:
 		String(prompt.get("expression", "neutral")),
 		String(prompt.get("speaker_id", ""))
 	)
+	if not dialogue.is_empty():
+		line_presented.emit(speaker, dialogue, session.conversation_id)
 
 
 func _on_panel_choice_selected(choice: Dictionary) -> void:

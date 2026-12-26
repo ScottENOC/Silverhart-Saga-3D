@@ -38,6 +38,7 @@ const MERCHANT_PANEL_SCRIPT = preload("res://scripts/ui/campaign_merchant_panel.
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 const DEV_TAILOR_SCRIPT = preload("res://scripts/ui/dev_tailor_panel.gd")
+const CAMPAIGN_EVENT_LOG_SCRIPT = preload("res://scripts/ui/campaign_event_log_panel.gd")
 
 var location_label: Label
 var world_clock_label: Label
@@ -73,6 +74,7 @@ var combat_hud: CampaignCombatHud
 var dialogue_panel: CampaignDialoguePanel
 var nearby_interaction_panel: NearbyInteractionPanel
 var merchant_panel: CampaignMerchantPanel
+var event_log: CampaignEventLogPanel
 
 var _configured: bool = false
 var _simulation: WorldSimulation
@@ -91,6 +93,8 @@ func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_c
 		return {"ok": false, "reason": "campaign_hud_requires_simulation_and_camera"}
 	_simulation = simulation
 	_world_clock = simulation.clock
+	if not simulation.action_committed.is_connected(_on_simulation_action_committed_for_log):
+		simulation.action_committed.connect(_on_simulation_action_committed_for_log)
 	_create_interface(simulation, camera_rig, active_character_id)
 	_configured = true
 	return {"ok": true}
@@ -270,11 +274,13 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dev_menu_button.name = "DevMenuButton"
 	dev_menu_button.text = "DEV"
 	dev_menu_button.tooltip_text = "Developer options"
+	dev_menu_button.anchor_left = 1.0
+	dev_menu_button.anchor_right = 1.0
 	dev_menu_button.anchor_top = 1.0
 	dev_menu_button.anchor_bottom = 1.0
-	dev_menu_button.offset_left = 22.0
+	dev_menu_button.offset_left = -82.0
 	dev_menu_button.offset_top = -58.0
-	dev_menu_button.offset_right = 82.0
+	dev_menu_button.offset_right = -22.0
 	dev_menu_button.offset_bottom = -18.0
 	dev_menu_button.visible = OS.is_debug_build()
 	dev_menu_button.pressed.connect(_toggle_dev_options)
@@ -317,6 +323,10 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dialogue_panel.choice_selected.connect(func(choice: Dictionary): narrative_cutscene_choice_selected.emit(choice))
 	layer.add_child(dialogue_panel)
 	dialogue_panel.configure_dev_relationship_inspector(simulation)
+
+	event_log = CAMPAIGN_EVENT_LOG_SCRIPT.new() as CampaignEventLogPanel
+	event_log.name = "CampaignEventLog"
+	layer.add_child(event_log)
 
 	nearby_interaction_panel = NearbyInteractionPanel.new()
 	nearby_interaction_panel.name = "NearbyInteractions"
@@ -604,9 +614,12 @@ func present_narrative_cutscene(cutscene: Dictionary) -> void:
 	for choice_value in cutscene.get("choices", []):
 		if choice_value is Dictionary:
 			choices.append(choice_value.duplicate(true))
+	var speaker := String(cutscene.get("speaker", "Companion"))
+	var dialogue := String(cutscene.get("text", ""))
+	add_dialogue_log_line(speaker, dialogue)
 	dialogue_panel.present(
-		String(cutscene.get("speaker", "Companion")),
-		String(cutscene.get("text", "")),
+		speaker,
+		dialogue,
 		choices,
 		null,
 		null,
@@ -619,3 +632,23 @@ func _disable_button_focus_navigation(node: Node) -> void:
 		if child is Button:
 			(child as Button).focus_mode = Control.FOCUS_NONE
 		_disable_button_focus_navigation(child)
+
+
+func add_dialogue_log_line(speaker: String, dialogue: String) -> void:
+	if event_log != null:
+		event_log.add_dialogue_line(speaker, dialogue)
+
+
+func _on_simulation_action_committed_for_log(event: SimulationEvent) -> void:
+	if event_log == null or event == null:
+		return
+	var actor_name := ""
+	var target_name := ""
+	if _simulation != null:
+		var actor := _simulation.get_character(event.actor_id) if not event.actor_id.is_empty() else null
+		var target := _simulation.get_character(event.target_id) if not event.target_id.is_empty() else null
+		if actor != null:
+			actor_name = actor.display_name
+		if target != null:
+			target_name = target.display_name
+	event_log.add_effect_text(CampaignEventLogPanel.format_simulation_event(event, actor_name, target_name))
