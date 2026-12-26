@@ -80,7 +80,7 @@ func _run() -> void:
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
-		for view in ["front", "right", "back", "left"]
+		for view in ["front", "right", "back", "left"]:
 			_position_camera(view)
 			await process_frame
 			await process_frame
