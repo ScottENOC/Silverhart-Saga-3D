@@ -1,5 +1,5 @@
 extends SceneTree
-## Focused visual acceptance render for the existing Leather armour only.
+## Focused visual acceptance render for articulated Leather armour panels.
 ## Uses the production runtime generator on both canonical Ara body GLBs.
 
 const OUTPUT_DIR := "res://build/leather-armour-visual-review"
@@ -65,7 +65,7 @@ func _run() -> void:
 				var arrays := mesh_instance.mesh.surface_get_arrays(surface)
 				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 					vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-		if not _check_continuous_skirt(regions, String(wearer.name)):
+		if not _check_articulated_panels(regions, String(wearer.name)):
 			return
 
 		report["wearers"].append({
@@ -102,18 +102,20 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "passed"
-	report["note"] = "Production Leather armour runtime geometry rendered on both canonical Ara body GLBs. The torso must continue into one flared cuirass skirt; separate fauld/tasset panels are forbidden."
+	report["note"] = "Production leather cuirass with distinct split front, side and rear hip/thigh panels rendered on both canonical Ara body GLBs; no circular skirt or legacy fauld/tasset."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
 
-func _check_continuous_skirt(regions: Array[String], wearer_name: String) -> bool:
-	if regions.has("fauld") or regions.has("tassets"):
-		_fail("%s still generated the retired briefs-like fauld/tasset armour pieces." % wearer_name)
-		return false
-	if not regions.has("cuirass_skirt"):
-		_fail("%s did not generate the continuous leather cuirass skirt." % wearer_name)
-		return false
+func _check_articulated_panels(regions: Array[String], wearer_name: String) -> bool:
+	for retired in ["fauld", "tassets", "cuirass_skirt"]:
+		if regions.has(retired):
+			_fail("%s generated forbidden legacy/circular lower armour: %s." % [wearer_name, retired])
+			return false
+	for required in ["front_panel_left", "front_panel_right", "side_panel_left", "side_panel_right", "rear_panel_left", "rear_panel_right"]:
+		if not regions.has(required):
+			_fail("%s is missing articulated lower armour panel: %s." % [wearer_name, required])
+			return false
 	return true
 
 func _create_lighting() -> void:
