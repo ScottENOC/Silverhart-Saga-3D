@@ -5,7 +5,11 @@ on:
     branches: [dev]
     paths:
       - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/world/campaign2_character_definition_registry.gd"
+      - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
+      - "data/characters/**"
+      - "art/characters/ara_runtime/garments/characters/**"
       - "scripts/garments/ara_prebaked_starting_outfit.gd"
       - "tools/bake_hollowmere_starting_garments.gd"
       - "art/characters/hollowmere/profiles.json"

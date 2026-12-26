@@ -14,7 +14,7 @@ const CHARACTER_PROFILES_PATH := "res://art/characters/hollowmere/profiles.json"
 const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
 const RUNTIME_GARMENTS := [
-	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
+	"corset", "bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
 	"shorts", "shirt", "tunic", "long_tunic", "uniform_shirt",
 	"fatigue_shirt", "tattered_shirt", "dress", "briefs"
 ]
@@ -22,6 +22,7 @@ const RUNTIME_GARMENTS := [
 var _baked_characters := 0
 var _baked_garments := 0
 var _baked_mesh_parts := 0
+var _characters_without_runtime_garments: Array[String] = []
 var _total_started_usec := 0
 var _total_actor_setup_ms := 0.0
 
@@ -54,6 +55,8 @@ func _run() -> void:
 		var result := await _bake_character(profile, character_id)
 		if not result.get("ok", false):
 			failures.append("%s: %s" % [character_id, String(result.get("error", "unknown bake error"))])
+		elif bool(result.get("no_runtime_garments", false)):
+			_characters_without_runtime_garments.append(character_id)
 	# The player avatar is intentionally not a world NPC definition. Bake it
 	# separately through the player-state factory, using its authored body profile.
 	for profile_value in profiles.get("characters", []):
@@ -67,6 +70,8 @@ func _run() -> void:
 		var player_result := await _bake_character(player_profile, "player")
 		if not player_result.get("ok", false):
 			failures.append("player: %s" % String(player_result.get("error", "unknown bake error")))
+		elif bool(player_result.get("no_runtime_garments", false)):
+			_characters_without_runtime_garments.append("player")
 		break
 	if not failures.is_empty():
 		_fail("Starting outfit bake failures: " + "; ".join(failures))
@@ -74,6 +79,7 @@ func _run() -> void:
 	var elapsed_ms := float(Time.get_ticks_usec() - _total_started_usec) / 1000.0
 	print("UNIVERSAL_CHARACTER_STARTING_GARMENT_PREBAKE_OK " + JSON.stringify({
 		"characters": _baked_characters,
+		"characters_without_runtime_garments": _characters_without_runtime_garments,
 		"verified_actor_setup_ms": _total_actor_setup_ms,
 		"garments": _baked_garments,
 		"mesh_parts": _baked_mesh_parts,
@@ -141,7 +147,7 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	if runtime_requests.is_empty():
 		actor.queue_free()
 		await process_frame
-		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no runtime-generated starting garments"}
+		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "no_runtime_garments": true}
 
 	var body_morph_required := BODY_SHAPING._has_active_body_morph(body_variant, appearances)
 	actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, body_variant, appearances)
@@ -210,21 +216,26 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	var generation_ms := float(Time.get_ticks_usec() - generation_started) / 1000.0
 	var attachments: Dictionary = generated.get("attachments", {})
 	if attachments.is_empty():
-		# No currently supported starting garment could be baked for this actor.
-		# This is a valid partial-coverage result: keep the existing runtime path
-		# available and continue baking the rest of the authored NPC population.
 		actor.queue_free()
 		await process_frame
-		print("CHARACTER_STARTING_OUTFIT_SKIPPED " + JSON.stringify({
-			"character": character_id,
-			"reason": String(generated.get("error", "No supported starting garment geometry was produced.")),
-			"runtime_fallback_garments": runtime_requests.keys()
-		}))
-		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no supported starting garments could be prebaked"}
+		return _failure(
+			"Equipped starting garments produced no prebaked geometry; requested: %s; generator: %s"
+			% [str(runtime_requests.keys()), String(generated.get("error", "no attachments"))]
+		)
 	var deferred_garments: Array[String] = []
 	for garment_id in runtime_requests:
-		if not attachments.has(garment_id):
+		if not attachments.has(garment_id) or (attachments[garment_id] as Array).is_empty():
 			deferred_garments.append(String(garment_id))
+	if not deferred_garments.is_empty():
+		for garment_value in attachments.values():
+			for mesh_value in garment_value:
+				if is_instance_valid(mesh_value):
+					(mesh_value as Node).queue_free()
+		actor.queue_free()
+		await process_frame
+		return _failure(
+			"Starting outfit is missing prebaked geometry for: " + ", ".join(deferred_garments)
+		)
 
 	var baked_root := Node3D.new()
 	baked_root.name = "StartingOutfit_" + character_id
