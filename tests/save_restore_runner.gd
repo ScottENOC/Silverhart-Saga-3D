@@ -192,3 +192,5 @@ func _check(condition: bool, message: String) -> void:
 		return
 	failures += 1
 	push_error("FAIL: " + message)
+
+# Baseline validation marker: this branch is identical to dev for runtime behaviour.
