@@ -1,0 +1,157 @@
+extends SceneTree
+
+const SLOT := "test_slot"
+const PLAYER_PROFILE := {
+	"name": "Fresh Process Test Hero",
+	"race": "human",
+	"character_class": "fighter",
+	"difficulty_mode": "normal",
+	"game_mode": "campaign",
+	"campaign_id": "2",
+	"body_variant": "female",
+	"gender_presentation": "Feminine",
+	"pronouns": "she/her"
+}
+
+var failures := 0
+var mode := ""
+var cycle := 0
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	for arg in args:
+		if arg.begins_with("--mode="):
+			mode = arg.trim_prefix("--mode=")
+		elif arg.begins_with("--cycle="):
+			cycle = int(arg.trim_prefix("--cycle="))
+	call_deferred("_run")
+
+func _run() -> void:
+	if mode not in ["writer", "reader"] or cycle not in [1, 2]:
+		_fail("Invalid process-driver arguments: mode=%s cycle=%d" % [mode, cycle])
+		quit(2)
+		return
+	SaveManager.configure_run(false, false)
+	if mode == "writer":
+		await _run_writer()
+	else:
+		await _run_reader()
+	quit(1 if failures > 0 else 0)
+
+func _run_writer() -> void:
+	print("[FreshProcessSave] cycle=%d role=writer booting real campaign" % cycle)
+	var scene_error := change_scene_to_file("res://scenes/main.tscn")
+	_check(scene_error == OK, "Writer must launch the real campaign scene")
+	if scene_error != OK:
+		return
+	await process_frame
+	var world_root := current_scene
+	_check(world_root != null and world_root.has_method("_on_character_created"), "WorldRoot must be active before campaign creation")
+	if world_root == null:
+		return
+	await world_root.call("_on_character_created", PLAYER_PROFILE.duplicate(true))
+	var tavern: Node = null
+	for _frame in range(900):
+		await process_frame
+		if is_instance_valid(world_root):
+			tavern = world_root.get("tavern") as Node
+		if tavern != null and tavern.get("simulation") != null and tavern.get("camera_rig") != null:
+			break
+	_check(tavern != null, "Writer must wait for the real HollowTankard campaign runtime")
+	if tavern == null:
+		return
+	var simulation := tavern.get("simulation") as WorldSimulation
+	_check(simulation != null, "Writer must access WorldRoot's shared WorldSimulation")
+	if simulation == null:
+		return
+	var player := simulation.get_character("player")
+	_check(player != null, "Live campaign must contain the player")
+	if player == null:
+		return
+
+	# Exercise a real camera input path and persistent simulation state before
+	# invoking the production snapshot builder.
+	var camera := tavern.get("camera_rig") as Node
+	_check(camera != null, "Live campaign camera rig must exist")
+	if camera != null:
+		var before_zoom := float(camera.get("zoom_distance"))
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
+		camera.call("_unhandled_input", wheel)
+		_check(float(camera.get("zoom_distance")) < before_zoom, "Mouse-wheel camera input must change live zoom")
+	player.gold = 2468 + cycle
+	player.health = 37 + cycle
+	simulation.clock.world_seconds = 54321.0 + float(cycle)
+	simulation.clock.tick_index = 700 + cycle
+	simulation.campaign_journal.faction_standings["fresh_process_probe"] = -3.0 - float(cycle)
+
+	var snapshot: Dictionary = tavern.call("_build_save_snapshot")
+	var schema_result: Dictionary = CampaignSaveSchema.validate_snapshot(snapshot)
+	_check(bool(schema_result.get("ok", false)), "Production campaign snapshot must satisfy the save schema: %s" % schema_result)
+	_check(int(snapshot.get("character_diffs", {}).get("player", {}).get("gold", -1)) == 2468 + cycle, "Production snapshot must contain the live player gold mutation")
+	_check(is_equal_approx(float(snapshot.get("camera", {}).get("zoom_distance", 0.0)), float(camera.get("zoom_distance"))), "Production snapshot must contain the exercised camera state")
+	if failures > 0:
+		return
+	SaveManager.delete_slot(SLOT, true)
+	var saved: Dictionary = SaveManager.save_snapshot(SLOT, snapshot, "Fresh Process Acceptance Cycle %d" % cycle)
+	_check(bool(saved.get("ok", false)), "Production SaveManager must write the live campaign snapshot: %s" % saved)
+	_check(FileAccess.file_exists("user://saves/test_slot.sav"), "Writer must leave a durable save file for the next process")
+	if failures == 0:
+		print("[FreshProcessSave] cycle=%d writer_saved player_gold=%d world_seconds=%.1f camera_zoom=%.2f" % [cycle, player.gold, simulation.clock.world_seconds, float(camera.get("zoom_distance"))])
+
+func _run_reader() -> void:
+	print("[FreshProcessSave] cycle=%d role=reader loading from disk in a fresh process" % cycle)
+	var loaded: Dictionary = SaveManager.load_snapshot(SLOT)
+	_check(bool(loaded.get("ok", false)), "Fresh reader process must load the writer's disk slot: %s" % loaded)
+	if not bool(loaded.get("ok", false)):
+		return
+	var snapshot: Dictionary = loaded.get("snapshot", {})
+	var expected_gold := 2468 + cycle
+	_check(int(snapshot.get("character_diffs", {}).get("player", {}).get("gold", -1)) == expected_gold, "Disk snapshot must contain writer's live player gold")
+	SaveManager.set_pending_load(snapshot)
+	var scene_error := change_scene_to_file("res://scenes/main.tscn")
+	_check(scene_error == OK, "Reader must launch the real campaign from the disk-loaded snapshot")
+	if scene_error != OK:
+		return
+	var world_root: Node = null
+	var tavern: Node = null
+	for _frame in range(900):
+		await process_frame
+		world_root = current_scene
+		if world_root != null:
+			tavern = world_root.get("tavern") as Node
+		if tavern != null and tavern.get("simulation") != null and tavern.get("camera_rig") != null:
+			break
+	_check(tavern != null, "Fresh reader must restore the campaign runtime from disk")
+	if tavern == null:
+		return
+	var simulation := tavern.get("simulation") as WorldSimulation
+	_check(simulation != null, "Restored WorldRoot must own the campaign simulation")
+	if simulation == null:
+		return
+	var player := simulation.get_character("player")
+	_check(player != null, "Restored campaign must contain the player")
+	if player != null:
+		_check(player.gold == expected_gold, "Restored player gold must match the writer process")
+		_check(player.health == 37 + cycle, "Restored player health must match the writer process")
+	_check(is_equal_approx(simulation.clock.world_seconds, 54321.0 + float(cycle)), "Restored world clock must match the writer process")
+	_check(simulation.clock.tick_index == 700 + cycle, "Restored world tick must match the writer process")
+	_check(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("fresh_process_probe", 0.0)), -3.0 - float(cycle)), "Restored faction standing must match the writer process")
+	var camera := tavern.get("camera_rig") as Node
+	if camera != null:
+		var expected_zoom := float(snapshot.get("camera", {}).get("zoom_distance", -1.0))
+		_check(is_equal_approx(float(camera.get("zoom_distance")), expected_zoom), "Restored camera zoom must match the writer process")
+	_check(String(snapshot.get("player_profile", {}).get("name", "")) == String(PLAYER_PROFILE.name), "The saved player profile must survive the process boundary")
+	if failures == 0:
+		print("[FreshProcessSave] cycle=%d reader_restored player_gold=%d world_seconds=%.1f camera_zoom=%.2f" % [cycle, player.gold if player != null else -1, simulation.clock.world_seconds, float(camera.get("zoom_distance")) if camera != null else -1.0])
+		SaveManager.delete_slot(SLOT, true)
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	_fail(message)
+
+func _fail(message: String) -> void:
+	failures += 1
+	push_error("[FreshProcessSave] " + message)
