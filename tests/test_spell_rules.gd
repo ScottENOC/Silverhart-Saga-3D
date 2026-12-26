@@ -113,6 +113,10 @@ func _test_touch_and_mana_floor() -> void:
 
 
 func _test_summon_unlocks_costs_and_companion_eligibility() -> void:
+	var base_summon_spell: Dictionary = SPELL_RULES.get_base_spell("summon_animal")
+	_check(not base_summon_spell.get("summons", []).has("unicorn"), "Unicorn is not part of the ordinary summon forms")
+	_check(base_summon_spell.get("companion_only_summons", []).has("unicorn"), "Unicorn is catalogued separately as companion-only")
+
 	var caster = CHARACTER_STATE.new("summoner", "Summoner")
 	caster.skills["learn_summon_animal"] = 1
 	var limits: Dictionary = SPELL_RULES.modifier_limits(caster, "summon_animal")
