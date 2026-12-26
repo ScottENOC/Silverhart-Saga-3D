@@ -131,7 +131,7 @@
     {
       "id": "arcane_eff_speed",
       "name": "Wizard Speed Efficiency",
-      "description": "Reduces mana cost of quickened casting by 1 per rank (max 2).",
+      "description": "Reduces the mana surcharge for faster (Quickened) casting by 1 per rank (max 2).",
       "tree": "wizard",
       "max_ranks": 2,
       "prerequisite": null,
@@ -179,7 +179,7 @@
     {
       "id": "arcane_quickened",
       "name": "Quickened Arcane",
-      "description": "Unlock halving casting speed (TP cost 5) for +5 mana.",
+      "description": "Allows faster casting: halves casting time (5 TP) for +5 mana.",
       "tree": "arcane",
       "max_ranks": 1,
       "prerequisite": null,
@@ -215,7 +215,7 @@
     {
       "id": "arcane_slowed",
       "name": "Slowed Arcane",
-      "description": "Unlock doubling casting speed (TP cost 20) for -4 mana.",
+      "description": "Allows slower casting: doubles casting time (20 TP) for -4 mana.",
       "tree": "arcane",
       "max_ranks": 1,
       "prerequisite": null,
@@ -804,7 +804,7 @@
     {
       "id": "divine_quickened",
       "name": "Quickened Divine",
-      "description": "Unlock halving casting speed (TP cost 5) for +5 mana.",
+      "description": "Allows faster casting: halves casting time (5 TP) for +5 mana.",
       "tree": "divine",
       "max_ranks": 1,
       "prerequisite": null,
@@ -840,7 +840,7 @@
     {
       "id": "divine_slowed",
       "name": "Slowed Divine",
-      "description": "Unlock doubling casting speed (TP cost 20) for -4 mana.",
+      "description": "Allows slower casting: doubles casting time (20 TP) for -4 mana.",
       "tree": "divine",
       "max_ranks": 1,
       "prerequisite": null,
@@ -2092,7 +2092,7 @@
     {
       "id": "nature_quickened",
       "name": "Quickened Nature",
-      "description": "Unlock halving casting speed (TP cost 5) for +5 mana.",
+      "description": "Allows faster casting: halves casting time (5 TP) for +5 mana.",
       "tree": "nature",
       "max_ranks": 1,
       "prerequisite": null,
@@ -2141,7 +2141,7 @@
     {
       "id": "nature_slowed",
       "name": "Slowed Nature",
-      "description": "Unlock doubling casting speed (TP cost 20) for -4 mana.",
+      "description": "Allows slower casting: doubles casting time (20 TP) for -4 mana.",
       "tree": "nature",
       "max_ranks": 1,
       "prerequisite": null,
