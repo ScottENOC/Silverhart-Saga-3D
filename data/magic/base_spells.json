@@ -137,8 +137,7 @@
         "wolf",
         "boar",
         "tiger",
-        "eagle",
-        "unicorn"
+        "eagle"
       ],
       "self_target": false,
       "summon_mana_surcharges": {
