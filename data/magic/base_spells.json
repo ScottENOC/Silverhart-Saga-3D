@@ -137,10 +137,19 @@
         "wolf",
         "boar",
         "tiger",
-        "eagle",
-        "unicorn"
+        "eagle"
       ],
-      "self_target": false
+      "self_target": false,
+      "summon_mana_surcharges": {
+        "wolf": 0,
+        "boar": 8,
+        "tiger": 15,
+        "eagle": 5,
+        "unicorn": 0
+      },
+      "companion_only_summons": [
+        "unicorn"
+      ]
     },
     {
       "id": "counterspell",

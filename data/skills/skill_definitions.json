@@ -6,7 +6,7 @@
     "file": "skills.js",
     "note": "Includes the 186 direct skill declarations plus 71 unique skills expanded by generateWeaponSkills() and generateMagicSkills(). Metadata only; behavioural functions and apply effects require explicit GDScript ports and tests."
   },
-  "count": 257,
+  "count": 255,
   "skills": [
     {
       "id": "acrobatics",
@@ -47,7 +47,7 @@
     {
       "id": "animal_companion",
       "name": "Animal Companion",
-      "description": "Passive: Your Nature summons become permanent animal companions. (Max 1)",
+      "description": "Passive: The first animal you summon becomes your permanent animal companion. Any unlocked summon form can become your companion. (Max 1)",
       "tree": "nature",
       "max_ranks": 1,
       "prerequisite": "learn_summon_animal",
@@ -131,7 +131,7 @@
     {
       "id": "arcane_eff_speed",
       "name": "Wizard Speed Efficiency",
-      "description": "Reduces mana cost of quickened casting by 1 per rank (max 2).",
+      "description": "Reduces the mana surcharge for faster (Quickened) casting by 1 per rank (max 2).",
       "tree": "wizard",
       "max_ranks": 2,
       "prerequisite": null,
@@ -179,7 +179,7 @@
     {
       "id": "arcane_quickened",
       "name": "Quickened Arcane",
-      "description": "Unlock halving casting speed (TP cost 5) for +5 mana.",
+      "description": "Allows faster casting: halves casting time (5 TP) for +5 mana.",
       "tree": "arcane",
       "max_ranks": 1,
       "prerequisite": null,
@@ -215,7 +215,7 @@
     {
       "id": "arcane_slowed",
       "name": "Slowed Arcane",
-      "description": "Unlock doubling casting speed (TP cost 20) for -4 mana.",
+      "description": "Allows slower casting: doubles casting time (20 TP) for -4 mana.",
       "tree": "arcane",
       "max_ranks": 1,
       "prerequisite": null,
@@ -804,7 +804,7 @@
     {
       "id": "divine_quickened",
       "name": "Quickened Divine",
-      "description": "Unlock halving casting speed (TP cost 5) for +5 mana.",
+      "description": "Allows faster casting: halves casting time (5 TP) for +5 mana.",
       "tree": "divine",
       "max_ranks": 1,
       "prerequisite": null,
@@ -840,7 +840,7 @@
     {
       "id": "divine_slowed",
       "name": "Slowed Divine",
-      "description": "Unlock doubling casting speed (TP cost 20) for -4 mana.",
+      "description": "Allows slower casting: doubles casting time (20 TP) for -4 mana.",
       "tree": "divine",
       "max_ranks": 1,
       "prerequisite": null,
@@ -1696,18 +1696,6 @@
       "requires_runtime_port": true
     },
     {
-      "id": "learn_haste",
-      "name": "Learn Haste",
-      "description": "Unlocks Haste: Target ally immediately gains 20 TP (15 mana, 10 TP).",
-      "tree": "arcane",
-      "max_ranks": 1,
-      "prerequisite": null,
-      "active": false,
-      "reaction": false,
-      "dynamic_prerequisite": false,
-      "requires_runtime_port": true
-    },
-    {
       "id": "learn_heal",
       "name": "Learn Heal",
       "description": "Unlocks the Heal base spell.",
@@ -1760,18 +1748,6 @@
       "name": "Learn Sanctuary",
       "description": "Unlocks the Sanctuary base spell.",
       "tree": "divine",
-      "max_ranks": 1,
-      "prerequisite": null,
-      "active": false,
-      "reaction": false,
-      "dynamic_prerequisite": false,
-      "requires_runtime_port": true
-    },
-    {
-      "id": "learn_slow",
-      "name": "Learn Slow",
-      "description": "Unlocks Slow: Halve a target",
-      "tree": "arcane",
       "max_ranks": 1,
       "prerequisite": null,
       "active": false,
@@ -1842,7 +1818,7 @@
     {
       "id": "learn_unicorn_summon",
       "name": "Unicorn Bond",
-      "description": "Allows a unicorn to answer your call for a permanent animal companion — a trust earned from the druids of the grove, not bought with skill points.",
+      "description": "Quest-granted: Unlocks the Unicorn as an animal-companion-only choice. A unicorn cannot be called as a temporary summon.",
       "tree": "druid",
       "max_ranks": 1,
       "prerequisite": null,
@@ -2116,7 +2092,7 @@
     {
       "id": "nature_quickened",
       "name": "Quickened Nature",
-      "description": "Unlock halving casting speed (TP cost 5) for +5 mana.",
+      "description": "Allows faster casting: halves casting time (5 TP) for +5 mana.",
       "tree": "nature",
       "max_ranks": 1,
       "prerequisite": null,
@@ -2165,7 +2141,7 @@
     {
       "id": "nature_slowed",
       "name": "Slowed Nature",
-      "description": "Unlock doubling casting speed (TP cost 20) for -4 mana.",
+      "description": "Allows slower casting: doubles casting time (20 TP) for -4 mana.",
       "tree": "nature",
       "max_ranks": 1,
       "prerequisite": null,

@@ -83,15 +83,25 @@ static func modifier_limits(caster: CharacterState, spell_id: String, burst_sele
 		speed_options.append("quickened")
 	if int(skills.get("%s_slowed" % school, 0)) > 0:
 		speed_options.append("slowed")
-	var summon_choices: Array[String] = ["wolf"]
-	if int(skills.get("learn_boar_summon", 0)) > 0:
-		summon_choices.append("boar")
-	if int(skills.get("learn_tiger_summon", 0)) > 0:
-		summon_choices.append("tiger")
-	if int(skills.get("learn_eagle_summon", 0)) > 0:
-		summon_choices.append("eagle")
-	if int(skills.get("learn_unicorn_summon", 0)) > 0 and int(skills.get("animal_companion", 0)) > 0:
-		summon_choices.append("unicorn")
+	var summon_choices: Array[String] = []
+	var companion_only_summons: Array = base.get("companion_only_summons", [])
+	var summon_unlock_skills := {
+		"boar": "learn_boar_summon",
+		"tiger": "learn_tiger_summon",
+		"eagle": "learn_eagle_summon"
+	}
+	var summon_forms: Array = base.get("summons", ["wolf"]).duplicate()
+	for companion_only_id in companion_only_summons:
+		summon_forms.append(companion_only_id)
+	for summon_value in summon_forms:
+		var summon_id := String(summon_value)
+		if summon_id == "wolf":
+			summon_choices.append(summon_id)
+		elif companion_only_summons.has(summon_id):
+			if summon_id == "unicorn" and int(skills.get("learn_unicorn_summon", 0)) > 0 and int(skills.get("animal_companion", 0)) > 0:
+				summon_choices.append(summon_id)
+		elif int(skills.get(String(summon_unlock_skills.get(summon_id, "")), 0)) > 0:
+			summon_choices.append(summon_id)
 	var burst_skill_rank := int(skills.get("%s_burst" % school, 0))
 	return {
 		"school": school,
@@ -101,6 +111,7 @@ static func modifier_limits(caster: CharacterState, spell_id: String, burst_sele
 		"target_bonus_max": maxi(0, int(skills.get("%s_targets" % school, 0))),
 		"target_bonus_supported": false,
 		"speed_options": speed_options,
+		"summon_companion_only_choices": companion_only_summons if spell_id == "summon_animal" else [],
 		"burst_available": burst_skill_rank > 0 and spell_id in ["firebolt", "heal"],
 		"burst_learned_but_unsupported": burst_skill_rank > 0 and base_type in ["damage", "heal"] and spell_id not in ["firebolt", "heal"],
 		"subtle_available": int(skills.get("subtle_spell", 0)) > 0 and base_type != "damage",
@@ -140,9 +151,12 @@ static func validate_prepared_spell(caster: CharacterState, prepared: PreparedSp
 	if bool(modifiers.get("touch", false)) and not bool(limits.get("touch_available", false)):
 		return {"ok": false, "reason": "spell_modifier_not_learned", "modifier": "touch"}
 	if spell_id == "summon_animal":
+		var summon_id := String(modifiers.get("summon_id", "wolf"))
 		var summon_choices: Array = limits.get("summon_choices", ["wolf"])
-		if not summon_choices.has(String(modifiers.get("summon_id", "wolf"))):
+		if not summon_choices.has(summon_id):
 			return {"ok": false, "reason": "summon_choice_not_learned"}
+		if limits.get("summon_companion_only_choices", []).has(summon_id) and int(caster.skills.get("animal_companion", 0)) <= 0:
+			return {"ok": false, "reason": "summon_requires_animal_companion"}
 	if spell_id == "calm_animal":
 		var calm_modes: Array = limits.get("calm_modes", [])
 		if not calm_modes.has(String(modifiers.get("calm_mode", "stay"))):
@@ -178,8 +192,13 @@ static func compute_variant(
 			return {"ok": false, "reason": "invalid_spell_modifier"}
 
 	var summon_id: Variant = modifiers.get("summon_id", "wolf")
-	if not summon_id is String or not ["wolf", "boar", "tiger", "eagle", "unicorn"].has(String(summon_id)):
+	if not summon_id is String:
 		return {"ok": false, "reason": "invalid_summon_choice"}
+	if spell_id == "summon_animal":
+		var normal_summons: Array = base.get("summons", [])
+		var companion_only_summons: Array = base.get("companion_only_summons", [])
+		if not normal_summons.has(String(summon_id)) and not companion_only_summons.has(String(summon_id)):
+			return {"ok": false, "reason": "invalid_summon_choice"}
 	var calm_mode: Variant = modifiers.get("calm_mode", "stay")
 	if not calm_mode is String or not ["stay", "come", "chase"].has(String(calm_mode)):
 		return {"ok": false, "reason": "invalid_calm_mode"}
@@ -213,6 +232,11 @@ static func compute_variant(
 		efficiency_speed = maxi(0, int(skills.get("arcane_eff_speed", 0)))
 
 	var mana_cost := int(base.get("base_mana", 0))
+	var summon_mana_surcharge := 0
+	if spell_id == "summon_animal":
+		var summon_surcharges: Dictionary = base.get("summon_mana_surcharges", {})
+		summon_mana_surcharge = maxi(0, int(summon_surcharges.get(String(summon_id), 0)))
+		mana_cost += summon_mana_surcharge
 	var time_point_cost := 10
 	if speed == "quickened":
 		time_point_cost = 5
@@ -235,7 +259,7 @@ static func compute_variant(
 	# Keep the source game's core cost separate from the actual cost. The
 	# original formula excludes quickened's efficiency-adjusted surcharge
 	# from coreManaCost, while including all other modifiers.
-	var core_mana_cost := int(base.get("base_mana", 0)) + range_cost
+	var core_mana_cost := int(base.get("base_mana", 0)) + range_cost + summon_mana_surcharge
 	core_mana_cost += magnitude_bonus * maxi(0, 5 - efficiency_magnitude)
 	core_mana_cost += radius_bonus * 10
 	core_mana_cost += target_bonus * 15
@@ -267,6 +291,8 @@ static func compute_variant(
 		"type": effective_type,
 		"mana_cost": mana_cost,
 		"core_mana_cost": core_mana_cost,
+		"summon_id": String(summon_id) if spell_id == "summon_animal" else "",
+		"summon_mana_surcharge": summon_mana_surcharge,
 		"time_point_cost": time_point_cost,
 		"magnitude": magnitude,
 		"range": effective_range,
