@@ -1,6 +1,10 @@
 extends SceneTree
 
 const SLOT := "test_slot"
+const SAVE_SCHEMA := preload("res://scripts/save/campaign_save_schema.gd")
+const SAVE_MANAGER_SCRIPT := preload("res://scripts/save/save_manager.gd")
+
+var save_manager: Node
 const PLAYER_PROFILE := {
 	"name": "Fresh Process Test Hero",
 	"race": "human",
@@ -31,7 +35,16 @@ func _run() -> void:
 		_fail("Invalid process-driver arguments: mode=%s cycle=%d" % [mode, cycle])
 		quit(2)
 		return
-	SaveManager.configure_run(false, false)
+	# `--script` runs a custom SceneTree MainLoop and does not expose project
+	# autoloads as compile-time singleton identifiers. Resolve the autoload
+	# dynamically; instantiate the production script only if this runner mode
+	# did not create the configured autoload node.
+	save_manager = root.get_node_or_null("SaveManager")
+	if save_manager == null:
+		save_manager = SAVE_MANAGER_SCRIPT.new()
+		save_manager.name = "SaveManager"
+		root.add_child(save_manager)
+	save_manager.configure_run(false, false)
 	if mode == "writer":
 		await _run_writer()
 	else:
@@ -60,7 +73,7 @@ func _run_writer() -> void:
 	_check(tavern != null, "Writer must wait for the real HollowTankard campaign runtime")
 	if tavern == null:
 		return
-	var simulation := tavern.get("simulation") as WorldSimulation
+	var simulation := tavern.get("simulation") as Node
 	_check(simulation != null, "Writer must access WorldRoot's shared WorldSimulation")
 	if simulation == null:
 		return
@@ -87,13 +100,13 @@ func _run_writer() -> void:
 	simulation.campaign_journal.faction_standings["fresh_process_probe"] = -3.0 - float(cycle)
 
 	var snapshot: Dictionary = tavern.call("_build_save_snapshot")
-	var schema_result: Dictionary = CampaignSaveSchema.validate_snapshot(snapshot)
+	var schema_result: Dictionary = SAVE_SCHEMA.validate_snapshot(snapshot)
 	_check(bool(schema_result.get("ok", false)), "Production campaign snapshot must satisfy the save schema: %s" % schema_result)
 	_check(int(snapshot.get("character_diffs", {}).get("player", {}).get("gold", -1)) == 2468 + cycle, "Production snapshot must contain the live player gold mutation")
 	_check(is_equal_approx(float(snapshot.get("camera", {}).get("zoom_distance", 0.0)), float(camera.get("zoom_distance"))), "Production snapshot must contain the exercised camera state")
 	if failures > 0:
 		return
-	SaveManager.delete_slot(SLOT, true)
+	save_manager.delete_slot(SLOT, true)
 	var saved: Dictionary = SaveManager.save_snapshot(SLOT, snapshot, "Fresh Process Acceptance Cycle %d" % cycle)
 	_check(bool(saved.get("ok", false)), "Production SaveManager must write the live campaign snapshot: %s" % saved)
 	_check(FileAccess.file_exists("user://saves/test_slot.sav"), "Writer must leave a durable save file for the next process")
