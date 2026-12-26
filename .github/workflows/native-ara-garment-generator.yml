@@ -9,6 +9,7 @@ on:
       - "scripts/garments/ara_runtime_*.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "tests/test_ara_runtime_top_builder.gd"
+      - "tests/test_ara_runtime_equipment.gd"
       - "tests/test_ara_runtime_garment_collision.gd"
       - "tools/ara_native/TOP_PARAMS.md"
       - "tests/test_ara_runtime_skinning.gd"
@@ -81,6 +82,8 @@ jobs:
           godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_garment_generator.gd
       - name: Test native Ara top builder on live Wren body
         run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_pipeline.gd
+      - name: Test live female and male runtime equipment generation (including male tunic)
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
       - name: Test native Ara mesh clipping
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_clip.gd
       - name: Test native Ara top and dress builder
