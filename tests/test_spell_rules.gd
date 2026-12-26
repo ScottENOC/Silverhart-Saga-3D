@@ -135,6 +135,24 @@ func _test_summon_unlocks_costs_and_companion_eligibility() -> void:
     _check(limits.get("summon_choices", []).has("unicorn"), "Unicorn is available only when the companion skill and quest bond are both present")
     _check(limits.get("summon_companion_only_choices", []).has("unicorn"), "Spell rules identify Unicorn as companion-only")
 
+    caster.skills["nature_quickened"] = 1
+    caster.skills["nature_slowed"] = 1
+    limits = SPELL_RULES.modifier_limits(caster, "summon_animal")
+    _check(limits.get("speed_options", []).has("quickened"), "Nature Quickened unlocks faster Summon Animal casting")
+    _check(limits.get("speed_options", []).has("slowed"), "Nature Slowed unlocks slower Summon Animal casting")
+    var quickened_nature = SPELL_RULES.validate_prepared_spell(
+        caster, PREPARED_SPELL.create("summon_animal", {"speed": "quickened"})
+    )
+    var slowed_nature = SPELL_RULES.validate_prepared_spell(
+        caster, PREPARED_SPELL.create("summon_animal", {"speed": "slowed"})
+    )
+    _check(bool(quickened_nature.get("ok", false)), "Nature Quickened can be applied to Summon Animal")
+    _check(bool(slowed_nature.get("ok", false)), "Nature Slowed can be applied to Summon Animal")
+    var quickened_nature_cost: Dictionary = SPELL_RULES.compute_variant("summon_animal", {"speed": "quickened"})
+    var slowed_nature_cost: Dictionary = SPELL_RULES.compute_variant("summon_animal", {"speed": "slowed"})
+    _check(int(quickened_nature_cost.get("time_point_cost", -1)) == 5 and int(quickened_nature_cost.get("mana_cost", -1)) == 15, "Faster casting halves TP cost and adds 5 mana")
+    _check(int(slowed_nature_cost.get("time_point_cost", -1)) == 20 and int(slowed_nature_cost.get("mana_cost", -1)) == 6, "Slower casting doubles TP cost and saves 4 mana")
+
     var locked_unicorn = PREPARED_SPELL.create("summon_animal", {"summon_id": "unicorn"})
     caster.skills.erase("animal_companion")
     _check(not bool(SPELL_RULES.validate_prepared_spell(caster, locked_unicorn).get("ok", false)), "Unicorn cannot be cast as an ordinary temporary summon")
