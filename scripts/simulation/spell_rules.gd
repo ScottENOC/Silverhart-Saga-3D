@@ -90,7 +90,10 @@ static func modifier_limits(caster: CharacterState, spell_id: String, burst_sele
 		"tiger": "learn_tiger_summon",
 		"eagle": "learn_eagle_summon"
 	}
-	for summon_value in base.get("summons", ["wolf"]):
+	var summon_forms: Array = base.get("summons", ["wolf"]).duplicate()
+	for companion_only_id in companion_only_summons:
+		summon_forms.append(companion_only_id)
+	for summon_value in summon_forms:
 		var summon_id := String(summon_value)
 		if summon_id == "wolf":
 			summon_choices.append(summon_id)
@@ -191,8 +194,11 @@ static func compute_variant(
 	var summon_id: Variant = modifiers.get("summon_id", "wolf")
 	if not summon_id is String:
 		return {"ok": false, "reason": "invalid_summon_choice"}
-	if spell_id == "summon_animal" and not base.get("summons", []).has(String(summon_id)):
-		return {"ok": false, "reason": "invalid_summon_choice"}
+	if spell_id == "summon_animal":
+		var normal_summons: Array = base.get("summons", [])
+		var companion_only_summons: Array = base.get("companion_only_summons", [])
+		if not normal_summons.has(String(summon_id)) and not companion_only_summons.has(String(summon_id)):
+			return {"ok": false, "reason": "invalid_summon_choice"}
 	var calm_mode: Variant = modifiers.get("calm_mode", "stay")
 	if not calm_mode is String or not ["stay", "come", "chase"].has(String(calm_mode)):
 		return {"ok": false, "reason": "invalid_calm_mode"}
