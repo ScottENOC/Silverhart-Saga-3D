@@ -3290,9 +3290,9 @@ bind/71/name = &"AnatomyTip"
 bind/71/bone = -1
 bind/71/pose = Transform3D(1, 0, 0, 0, -0.1700733, 0.9854315, 0, -0.98543155, -0.17007354, 0, 0.029266573, 1.0281612)
 
-[node name="StartingOutfit_rowan_fletcher" type="Node3D" unique_id=1080958284]
+[node name="StartingOutfit_rowan_fletcher" type="Node3D" unique_id=1270194194]
 
-[node name="Baked_briefs_00" type="MeshInstance3D" parent="." unique_id=1442437486]
+[node name="Baked_briefs_00" type="MeshInstance3D" parent="." unique_id=786466512]
 visible = false
 mesh = SubResource("ArrayMesh_7kk20")
 skin = SubResource("Skin_4x4qv")
@@ -3300,7 +3300,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "body"
 
-[node name="Baked_briefs_01" type="MeshInstance3D" parent="." unique_id=2106445702]
+[node name="Baked_briefs_01" type="MeshInstance3D" parent="." unique_id=397720837]
 visible = false
 mesh = SubResource("ArrayMesh_xaqgt")
 skin = SubResource("Skin_8x6bp")
@@ -3308,7 +3308,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "body"
 
-[node name="Baked_briefs_02" type="MeshInstance3D" parent="." unique_id=1862371743]
+[node name="Baked_briefs_02" type="MeshInstance3D" parent="." unique_id=2081801698]
 visible = false
 mesh = SubResource("ArrayMesh_vse5b")
 skin = SubResource("Skin_gmham")
@@ -3316,7 +3316,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "gusset"
 
-[node name="Baked_briefs_03" type="MeshInstance3D" parent="." unique_id=701744089]
+[node name="Baked_briefs_03" type="MeshInstance3D" parent="." unique_id=2100500163]
 visible = false
 mesh = SubResource("ArrayMesh_cwmn5")
 skin = SubResource("Skin_3tsqi")
@@ -3324,7 +3324,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_04" type="MeshInstance3D" parent="." unique_id=305845687]
+[node name="Baked_briefs_04" type="MeshInstance3D" parent="." unique_id=1137556972]
 visible = false
 mesh = SubResource("ArrayMesh_3mtpk")
 skin = SubResource("Skin_domtk")
@@ -3332,7 +3332,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_05" type="MeshInstance3D" parent="." unique_id=1531708520]
+[node name="Baked_briefs_05" type="MeshInstance3D" parent="." unique_id=362602554]
 visible = false
 mesh = SubResource("ArrayMesh_sujlp")
 skin = SubResource("Skin_65rxu")
@@ -3340,7 +3340,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_06" type="MeshInstance3D" parent="." unique_id=759848124]
+[node name="Baked_briefs_06" type="MeshInstance3D" parent="." unique_id=1216322950]
 visible = false
 mesh = SubResource("ArrayMesh_m25bs")
 skin = SubResource("Skin_ib2go")
@@ -3348,7 +3348,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_07" type="MeshInstance3D" parent="." unique_id=897794027]
+[node name="Baked_briefs_07" type="MeshInstance3D" parent="." unique_id=1937281900]
 visible = false
 mesh = SubResource("ArrayMesh_p1fpg")
 skin = SubResource("Skin_b4amt")
@@ -3356,7 +3356,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_08" type="MeshInstance3D" parent="." unique_id=1880073419]
+[node name="Baked_briefs_08" type="MeshInstance3D" parent="." unique_id=454159752]
 visible = false
 mesh = SubResource("ArrayMesh_ccrkx")
 skin = SubResource("Skin_tc7q1")
@@ -3364,7 +3364,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_09" type="MeshInstance3D" parent="." unique_id=786305744]
+[node name="Baked_briefs_09" type="MeshInstance3D" parent="." unique_id=754660668]
 visible = false
 mesh = SubResource("ArrayMesh_th5rb")
 skin = SubResource("Skin_7oi81")
@@ -3372,7 +3372,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_10" type="MeshInstance3D" parent="." unique_id=186628379]
+[node name="Baked_briefs_10" type="MeshInstance3D" parent="." unique_id=777352531]
 visible = false
 mesh = SubResource("ArrayMesh_e6ap8")
 skin = SubResource("Skin_1p5hi")
@@ -3380,7 +3380,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_11" type="MeshInstance3D" parent="." unique_id=1913166544]
+[node name="Baked_briefs_11" type="MeshInstance3D" parent="." unique_id=759358705]
 visible = false
 mesh = SubResource("ArrayMesh_w5qfh")
 skin = SubResource("Skin_qt6ru")
@@ -3388,7 +3388,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_12" type="MeshInstance3D" parent="." unique_id=732580693]
+[node name="Baked_briefs_12" type="MeshInstance3D" parent="." unique_id=274381152]
 visible = false
 mesh = SubResource("ArrayMesh_2ll0o")
 skin = SubResource("Skin_xwwso")
@@ -3396,7 +3396,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=741742707]
+[node name="Baked_trousers_00" type="MeshInstance3D" parent="." unique_id=2116144481]
 visible = false
 mesh = SubResource("ArrayMesh_77a2u")
 skin = SubResource("Skin_0e0c0")
