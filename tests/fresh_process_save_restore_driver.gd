@@ -39,7 +39,7 @@ func _run() -> void:
 	quit(1 if failures > 0 else 0)
 
 func _run_writer() -> void:
-	print("[FreshProcessSave] cycle=%d role=writer booting real campaign" % cycle)
+	print("[FreshProcessSave] cycle=%d role=writer pid=%d booting real campaign" % [cycle, OS.get_process_id()])
 	var scene_error := change_scene_to_file("res://scenes/main.tscn")
 	_check(scene_error == OK, "Writer must launch the real campaign scene")
 	if scene_error != OK:
@@ -101,7 +101,7 @@ func _run_writer() -> void:
 		print("[FreshProcessSave] cycle=%d writer_saved player_gold=%d world_seconds=%.1f camera_zoom=%.2f" % [cycle, player.gold, simulation.clock.world_seconds, float(camera.get("zoom_distance"))])
 
 func _run_reader() -> void:
-	print("[FreshProcessSave] cycle=%d role=reader loading from disk in a fresh process" % cycle)
+	print("[FreshProcessSave] cycle=%d role=reader pid=%d loading from disk in a fresh process" % [cycle, OS.get_process_id()])
 	var loaded: Dictionary = SaveManager.load_snapshot(SLOT)
 	_check(bool(loaded.get("ok", false)), "Fresh reader process must load the writer's disk slot: %s" % loaded)
 	if not bool(loaded.get("ok", false)):
