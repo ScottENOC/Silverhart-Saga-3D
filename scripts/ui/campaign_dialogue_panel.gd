@@ -3,6 +3,7 @@ extends PanelContainer
 ## Renders campaign dialogue and forwards selected choice data without applying campaign rules.
 
 signal choice_selected(choice: Dictionary)
+signal dialogue_presented(speaker: String, body: String)
 
 var speaker_text: String = ""
 var speaker_label: Label
@@ -130,6 +131,8 @@ func present(
 		choices_box.add_child(button)
 	_refresh_dev_relationship_inspector(_dev_speaker_id)
 	visible = true
+	if not body.strip_edges().is_empty():
+		dialogue_presented.emit(speaker, body)
 
 
 func configure_dev_relationship_inspector(simulation: WorldSimulation) -> void:
