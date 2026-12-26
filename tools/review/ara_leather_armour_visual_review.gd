@@ -80,7 +80,7 @@ func _run() -> void:
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
-		for view in ["front", "back", "right"]:
+		for view in ["front", "right", "back", "left"]
 			_position_camera(view)
 			await process_frame
 			await process_frame
@@ -156,6 +156,8 @@ func _position_camera(view: String) -> void:
 			camera.position = centre + Vector3(0.0, 0.0, distance)
 		"right":
 			camera.position = centre + Vector3(distance, 0.0, 0.0)
+		"left":
+			camera.position = centre + Vector3(-distance, 0.0, 0.0)
 	camera.look_at(centre, Vector3.UP)
 
 func _world_bounds(node: Node3D) -> AABB:
