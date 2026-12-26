@@ -147,7 +147,7 @@ static func format_simulation_event(event: SimulationEvent, actor_name: String =
 			if not details.has(key):
 				continue
 			var value: Variant = details[key]
-			if value is Dictionary or value is Array or String(value).is_empty():
+			if value is Dictionary or value is Array or str(value).is_empty():
 				continue
 			rendered_details.append("%s: %s" % [key.replace("_", " "), str(value)])
 		if not rendered_details.is_empty():
