@@ -11,6 +11,7 @@ const CHARACTER_REGISTRY := preload("res://scripts/world/campaign2_character_def
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const SAVE_SCHEMA := preload("res://scripts/save/campaign_save_schema.gd")
 const QUEST_REGISTRY := preload("res://scripts/quests/campaign_quest_registry.gd")
+const MULTISTORY_REGISTRY := preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 
 
 static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary:
@@ -278,19 +279,25 @@ static func _preflight_snapshot(simulation: WorldSimulation, data: Dictionary) -
 		return {"ok": false, "reason": "invalid_section", "section": "buildings"}
 	if not CampaignClothingService.validate_sold_stock(data["clothing_sold_stock"]):
 		return {"ok": false, "reason": "invalid_section", "section": "clothing_sold_stock"}
+	var multistory_registry := MULTISTORY_REGISTRY.new()
+	if not multistory_registry.validation_errors.is_empty():
+		return {"ok": false, "reason": "invalid_multistory_registry", "details": multistory_registry.validation_errors.duplicate()}
 	for location_id_value in data["multistory_locations"]:
 		var location_id := String(location_id_value).strip_edges()
 		var saved_location: Variant = data["multistory_locations"][location_id_value]
 		if location_id.is_empty() or not saved_location is Dictionary:
 			return {"ok": false, "reason": "invalid_multistory_location_record", "location_id": location_id}
-		# Loaded locations have authored floor/transition/secret definitions available.
-		# Validate their saved state against a disposable copy now, not during live apply.
+		# Validate unloaded as well as loaded locations against the canonical authored
+		# registry. Otherwise malformed pending state can survive load and fail only
+		# when the player eventually enters that location.
 		var existing_location := simulation.multistory_location_states.get(location_id) as Campaign2MultiStoryLocationState
-		if existing_location != null:
-			var location_candidate := Campaign2MultiStoryLocationState.new()
-			var configured: Dictionary = location_candidate.configure(existing_location._definition, saved_location)
-			if not bool(configured.get("ok", false)):
-				return {"ok": false, "reason": "invalid_multistory_location_state", "location_id": location_id, "details": configured}
+		var location_definition: Dictionary = existing_location._definition if existing_location != null else multistory_registry.get_definition(location_id)
+		if location_definition.is_empty():
+			return {"ok": false, "reason": "unknown_multistory_location", "location_id": location_id}
+		var location_candidate := Campaign2MultiStoryLocationState.new()
+		var configured: Dictionary = location_candidate.configure(location_definition, saved_location)
+		if not bool(configured.get("ok", false)):
+			return {"ok": false, "reason": "invalid_multistory_location_state", "location_id": location_id, "details": configured}
 	for order in data["clothing_orders"]:
 		if not order is Dictionary:
 			return {"ok": false, "reason": "invalid_clothing_order"}
