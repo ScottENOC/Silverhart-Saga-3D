@@ -84,19 +84,19 @@ func show_social_notification(message: String) -> void:
 	resource_status_label.text = message.strip_edges()
 
 
-func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_character_id: String) -> Dictionary:
+func configure(simulation: WorldSimulation, active_character_id: String) -> Dictionary:
 	if _configured:
 		return {"ok": false, "reason": "campaign_hud_already_configured"}
-	if simulation == null or camera_rig == null:
-		return {"ok": false, "reason": "campaign_hud_requires_simulation_and_camera"}
+	if simulation == null:
+		return {"ok": false, "reason": "campaign_hud_requires_simulation"}
 	_simulation = simulation
 	_world_clock = simulation.clock
-	_create_interface(simulation, camera_rig, active_character_id)
+	_create_interface(simulation, active_character_id)
 	_configured = true
 	return {"ok": true}
 
 
-func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_character_id: String) -> void:
+func _create_interface(simulation: WorldSimulation, active_character_id: String) -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "CampaignInterfaceLayer"
 	add_child(layer)

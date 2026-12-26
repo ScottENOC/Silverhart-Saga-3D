@@ -6,6 +6,8 @@ on:
     paths:
       - 'scripts/ui/combat_initiative_*.gd'
       - 'scripts/world/hollow_tankard.gd'
+      - 'scripts/ui/campaign_hud.gd'
+      - 'tests/test_campaign_ui.gd'
       - 'scripts/simulation/combat_*.gd'
       - 'scripts/simulation/*encounter*.gd'
       - 'scripts/simulation/*initiative*.gd'
@@ -51,6 +53,9 @@ jobs:
 
       - name: Import project resources
         run: godot --headless --editor --path . --quit
+
+      - name: Run CampaignHUD and camera input regression
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_ui.gd
 
       - name: Run hex-grid tests
         run: godot --headless --path . --script res://tests/test_hex_grid.gd
