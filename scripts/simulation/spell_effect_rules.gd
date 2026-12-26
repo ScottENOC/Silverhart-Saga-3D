@@ -55,8 +55,10 @@ func validate(
 	if spell_id == "summon_animal":
 		var summon_id := String(prepared.modifiers.get("summon_id", "wolf"))
 		if summon_id == "unicorn":
-			if int(caster.skills.get("learn_unicorn_summon", 0)) <= 0 or int(caster.skills.get("animal_companion", 0)) <= 0:
-				return {"ok": false, "reason": "unicorn_summon_locked"}
+			if int(caster.skills.get("learn_unicorn_summon", 0)) <= 0:
+				return {"ok": false, "reason": "unicorn_bond_required"}
+			if int(caster.skills.get("animal_companion", 0)) <= 0:
+				return {"ok": false, "reason": "unicorn_requires_animal_companion"}
 			for value in simulation.characters.values():
 				var existing := value as CharacterState
 				if existing != null and existing.summoned_by_id == caster.id and existing.is_animal_companion:
