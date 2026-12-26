@@ -10,8 +10,6 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		return _failure("Leather armour requires the wearer's live Ara body.")
 	var params := ARMOUR_PARAMS.for_appearance(appearance)
 	var parts: Array[Dictionary] = []
-	var continuous_skirt := false
-	var skirt_diagnostics: Dictionary = {}
 	var definitions: Array[Dictionary] = [
 		{"id": "cuirass", "offset": 0.055, "required": true},
 		{"id": "shoulder_straps", "offset": 0.060, "required": false},
@@ -134,7 +132,7 @@ static func _component_covers(component_id: String, info: Dictionary, params: Di
 	var tt := float(info.get("tt", 0.0))
 	match component_id:
 		"cuirass":
-			# Torso shell ends at the waist; the attached loft below forms the skirt.
+			# Torso shell ends at the waist; separate articulated panels protect the hips and thighs.
 			return region == AraRuntimeBody.REGION_TORSO and tt >= float(params.cuirass_bottom) and tt <= float(params.cuirass_top)
 		"shoulder_straps":
 			var theta := absf(wrapf(float(info.get("theta", 0.0)), -PI, PI))
