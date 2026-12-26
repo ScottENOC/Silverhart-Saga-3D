@@ -146,14 +146,15 @@
 						"colour": "#80502F",
 						"opacity": 1
 					},
-					"cuirass_skirt": {
-						"material_id": "leather",
-						"colour": "#80502F",
-						"opacity": 1
-					}
+					"front_panel_left": {"material_id": "leather", "colour": "#80502F", "opacity": 1},
+					"front_panel_right": {"material_id": "leather", "colour": "#80502F", "opacity": 1},
+					"side_panel_left": {"material_id": "leather", "colour": "#59351F", "opacity": 1},
+					"side_panel_right": {"material_id": "leather", "colour": "#59351F", "opacity": 1},
+					"rear_panel_left": {"material_id": "leather", "colour": "#80502F", "opacity": 1},
+					"rear_panel_right": {"material_id": "leather", "colour": "#80502F", "opacity": 1}
 				}
 			},
-			"description": "A fitted leather cuirass that continues into a flared leather skirt, with matching leather protection for the shoulders, arms and lower legs. The lightest of the three common armour grades."
+			"description": "A fitted leather cuirass with overlapping split front, side and rear hip/thigh panels, plus matching leather protection for the shoulders, arms and lower legs. The lightest of the three common armour grades."
 		},
 		"medium_armor": {
 			"id": "medium_armor",
