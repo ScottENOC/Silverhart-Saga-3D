@@ -171,7 +171,6 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	var duplicate := hud.configure(simulation, "player")
 	assert(not bool(duplicate.get("ok", true)), "Campaign HUD must not construct duplicate control trees")
 	hud.queue_free()
-	camera_rig.queue_free()
 	simulation.queue_free()
 	await process_frame
 
