@@ -5,6 +5,10 @@
 	"character_id": "fort_soldier_dunstan_human_male",
 	"display_name": "Fort Soldier Dunstan",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.604581188249672,\"fabric_tension\":0.589563650633005,\"front_coverage\":0.403135545925766,\"leg_cut\":0.525000682857354,\"rise\":0.66597074771578},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.3,\"fit_sliders\":{\"calf_fit\":0.32,\"hem_fit\":0.35,\"length\":1.0,\"seat_fit\":0.35,\"thigh_fit\":0.32,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

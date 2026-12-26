@@ -5,6 +5,10 @@
 	"character_id": "hall_guard_01",
 	"display_name": "Hall Guard",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.698213697061042,\"fabric_tension\":0.575640837697145,\"front_coverage\":0.598041511093286,\"leg_cut\":0.408039436493087,\"rise\":0.568315820846854},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"shorts": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.32,\"hem_fit\":0.33,\"length\":0.46,\"seat_fit\":0.37,\"thigh_fit\":0.37,\"top\":0.55},\"garment\":\"shorts\"}",
 			"mesh_parts": 1

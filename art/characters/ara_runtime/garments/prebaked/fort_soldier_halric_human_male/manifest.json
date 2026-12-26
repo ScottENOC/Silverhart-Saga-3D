@@ -5,6 +5,10 @@
 	"character_id": "fort_soldier_halric_human_male",
 	"display_name": "Fort Soldier Halric",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.811229405580661,\"fabric_tension\":0.496376752712008,\"front_coverage\":0.511454647924497,\"leg_cut\":0.495060703249211,\"rise\":0.510655674157038},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.29,\"fit_sliders\":{\"calf_fit\":0.34,\"hem_fit\":0.31,\"length\":1.0,\"seat_fit\":0.37,\"thigh_fit\":0.36,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

@@ -1,5 +1,5 @@
 extends SceneTree
-## Focused visual acceptance render for the existing Leather armour only.
+## Focused visual acceptance render for articulated Leather armour panels.
 ## Uses the production runtime generator on both canonical Ara body GLBs.
 
 const OUTPUT_DIR := "res://build/leather-armour-visual-review"
@@ -65,6 +65,8 @@ func _run() -> void:
 				var arrays := mesh_instance.mesh.surface_get_arrays(surface)
 				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 					vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		if not _check_articulated_panels(regions, String(wearer.name)):
+			return
 
 		report["wearers"].append({
 			"id": wearer.id,
@@ -78,7 +80,7 @@ func _run() -> void:
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
-		for view in ["front", "back", "right"]:
+		for view in ["front", "right", "back", "left"]:
 			_position_camera(view)
 			await process_frame
 			await process_frame
@@ -100,10 +102,21 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "passed"
-	report["note"] = "Production Leather armour runtime geometry rendered on both canonical Ara body GLBs. Ordinary clothing was not equipped; armour was generated and skinned to each live body."
+	report["note"] = "Production leather cuirass with distinct split front, side and rear hip/thigh panels rendered on both canonical Ara body GLBs; no circular skirt or legacy fauld/tasset."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
+
+func _check_articulated_panels(regions: Array[String], wearer_name: String) -> bool:
+	for retired in ["fauld", "tassets", "cuirass_skirt"]:
+		if regions.has(retired):
+			_fail("%s generated forbidden legacy/circular lower armour: %s." % [wearer_name, retired])
+			return false
+	for required in ["front_panel_left", "front_panel_right", "side_panel_left", "side_panel_right", "rear_panel_left", "rear_panel_right"]:
+		if not regions.has(required):
+			_fail("%s is missing articulated lower armour panel: %s." % [wearer_name, required])
+			return false
+	return true
 
 func _create_lighting() -> void:
 	var environment := Environment.new()
@@ -143,6 +156,8 @@ func _position_camera(view: String) -> void:
 			camera.position = centre + Vector3(0.0, 0.0, distance)
 		"right":
 			camera.position = centre + Vector3(distance, 0.0, 0.0)
+		"left":
+			camera.position = centre + Vector3(-distance, 0.0, 0.0)
 	camera.look_at(centre, Vector3.UP)
 
 func _world_bounds(node: Node3D) -> AABB:

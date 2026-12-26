@@ -5,6 +5,10 @@
 	"character_id": "tavern_patron_human_male",
 	"display_name": "Tavern Patron",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.560822004969615,\"fabric_tension\":0.426562340709643,\"front_coverage\":0.6625754991372,\"leg_cut\":0.555102928427562,\"rise\":0.645037357623241},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.32,\"hem_fit\":0.32,\"length\":1.0,\"seat_fit\":0.37,\"thigh_fit\":0.37,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

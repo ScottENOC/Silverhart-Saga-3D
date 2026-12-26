@@ -5,6 +5,10 @@
 	"character_id": "millbrook_tom_ewer",
 	"display_name": "Tom Ewer",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.7843274171624,\"fabric_tension\":0.556449021006212,\"front_coverage\":0.581600416536257,\"leg_cut\":0.609817323139784,\"rise\":0.5374712244782},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"long_tunic": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"long_tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":70.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
 			"mesh_parts": 3

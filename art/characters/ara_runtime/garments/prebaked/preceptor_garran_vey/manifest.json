@@ -5,6 +5,10 @@
 	"character_id": "preceptor_garran_vey",
 	"display_name": "Preceptor Garran Vey",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.625187056034425,\"fabric_tension\":0.502466160525785,\"front_coverage\":0.56143076590329,\"leg_cut\":0.691759100412838,\"rise\":0.616257664755107},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.29,\"fit_sliders\":{\"calf_fit\":0.31,\"hem_fit\":0.35,\"length\":1.0,\"seat_fit\":0.36,\"thigh_fit\":0.32,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

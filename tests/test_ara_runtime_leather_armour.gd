@@ -5,6 +5,7 @@ const ARMOUR = preload("res://scripts/garments/ara_runtime_leather_armour_builde
 const CAP = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
 const PARAMS = preload("res://scripts/garments/ara_runtime_leather_armour_params.gd")
 const CATALOG = preload("res://scripts/characters/garment_catalog.gd")
+const ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 
 
 func _initialize() -> void:
@@ -46,10 +47,20 @@ func _synthetic_body() -> AraRuntimeBody:
 	var body := BODY.new()
 	_append_grid(body, BODY.REGION_TORSO, {"tt": 0.5, "theta": 0.8}, 0.0)
 	_append_grid(body, BODY.REGION_TORSO, {"tt": 0.75, "theta": 0.8}, 1.0)
-	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08}, 2.0)
-	_append_grid(body, BODY.REGION_HIPS, {"tt": -0.12}, 3.0)
+	# Synthetic panel fixtures exercise each angular region and both sides.
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": 0.0, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": 0.0, "side": -1}, -0.6)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": PI * 0.5, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": -PI * 0.5, "side": -1}, -0.6)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": PI, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": -PI, "side": -1}, -0.6)
 	_append_grid(body, BODY.REGION_UPPERARM, {"t": 0.1}, 4.0)
-	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2}, 4.5)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": 0.0, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": 0.0, "side": -1}, -0.6)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": PI * 0.5, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": -PI * 0.5, "side": -1}, -0.6)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": PI, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": -PI, "side": -1}, -0.6)
 	_append_grid(body, BODY.REGION_LOWERARM, {"t": 0.5}, 5.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.5}, 6.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.9}, 7.0)
@@ -68,11 +79,26 @@ func _run() -> void:
 	var armour_regions: Array[String] = []
 	for part in armour.get("parts", []):
 		armour_regions.append(String(part.get("region", "")))
-	for required_region in ["cuirass", "shoulder_straps", "tassets", "spaulders", "bracers", "greaves", "boots"]:
+	for required_region in ["cuirass", "front_panel_left", "front_panel_right", "side_panel_left", "side_panel_right", "rear_panel_left", "rear_panel_right", "shoulder_straps", "spaulders", "bracers", "greaves", "boots"]:
 		if not _check(armour_regions.has(required_region), "unified armour is missing visual component: " + required_region):
 			return
-	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "tasset_length": 0.9, "spaulder_length": 0.7}})
-	if not _check(float(changed.bracer_start) < 0.2 and float(changed.tasset_length) > 0.85 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect component coverage"):
+	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "spaulder_length": 0.7}})
+	if not _check(float(changed.bracer_start) < 0.2 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect component coverage"):
+		return
+	if not _check(armour_regions.has("front_panel_left") and armour_regions.has("front_panel_right"), "armour must have a visibly split pair of front panels"):
+		return
+	if not _check(armour_regions.has("side_panel_left") and armour_regions.has("side_panel_right"), "armour must protect both outer hips with separate side panels"):
+		return
+	if not _check(armour_regions.has("rear_panel_left") and armour_regions.has("rear_panel_right"), "armour must have separate rear coverage panels"):
+		return
+	if not _check(not armour_regions.has("cuirass_skirt"), "armour must not generate a continuous 360-degree skirt"):
+		return
+	var armour_params := PARAMS.for_appearance({})
+	if not _check(ARMOUR._component_covers("cuirass", {"region": BODY.REGION_TORSO, "tt": 0.5}, armour_params), "cuirass must cover the torso"):
+		return
+	if not _check(not ARMOUR._component_covers("cuirass", {"region": BODY.REGION_HIPS, "tt": 0.0}, armour_params), "the torso shell must end at the waist rather than form a briefs-like pelvis shell"):
+		return
+	if not _check(not armour_regions.has("fauld") and not armour_regions.has("tassets"), "leather armour must not generate separate fauld or tasset panels"):
 		return
 	var cap := CAP.build(body, {})
 	if not _check(bool(cap.get("ok", false)), String(cap.get("error", "leather cap build failed"))):
@@ -101,8 +127,11 @@ func _run() -> void:
 		return
 	if not _check(String(definitions.leather_cap.equipment_slot) == "helmet", "leather cap must use the separate helmet slot"):
 		return
+	var default_armour_appearance: Dictionary = ACTOR._default_leather_appearance("leather_armor")
+	if not _check(default_armour_appearance.get("regions", {}).has("front_panel_left") and not default_armour_appearance.get("regions", {}).has("fauld") and not default_armour_appearance.get("regions", {}).has("tassets"), "runtime default armour appearance must use articulated panels and remove the old fauld/tasset pieces"):
+		return
 	var armour_appearance: Dictionary = definitions.light_armor.get("garment_appearance", {})
-	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass"), "leather armour must ship with a default leather material appearance"):
+	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass") and armour_appearance.get("regions", {}).has("front_panel_left"), "leather armour must ship with a default leather torso and articulated panel material appearance"):
 		return
 	if not _check(not armour_appearance.get("regions", {}).has("belt") and not armour_appearance.get("regions", {}).has("pteruges"), "cuirass must replace the old belt and pubic flap"):
 		return
