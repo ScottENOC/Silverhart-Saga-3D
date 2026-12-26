@@ -5,6 +5,10 @@
 	"character_id": "corran_vale",
 	"display_name": "Corran Vale",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.68605551306906,\"fabric_tension\":0.655129378594053,\"front_coverage\":0.549570783762993,\"leg_cut\":0.550187388551509,\"rise\":0.454045626685976},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.3,\"length\":1.0,\"seat_fit\":0.33,\"thigh_fit\":0.31,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

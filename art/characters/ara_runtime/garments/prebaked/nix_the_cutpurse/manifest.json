@@ -5,6 +5,10 @@
 	"character_id": "nix_the_cutpurse",
 	"display_name": "Nix the Cutpurse",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.652269402333661,\"fabric_tension\":0.578666106834387,\"front_coverage\":0.685170550823757,\"leg_cut\":0.500756181450913,\"rise\":0.49321629185845},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.26,\"fit_sliders\":{\"calf_fit\":0.34,\"hem_fit\":0.34,\"length\":1.0,\"seat_fit\":0.34,\"thigh_fit\":0.31,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

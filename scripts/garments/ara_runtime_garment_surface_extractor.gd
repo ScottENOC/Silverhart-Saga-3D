@@ -28,7 +28,7 @@ const JOINT_ALIASES := {
 }
 
 
-func extract(model_root: Node3D, body_variant: String) -> Dictionary:
+func extract(model_root: Node3D, body_variant: String, fitting_garment_ids: Array[String] = []) -> Dictionary:
 	if model_root == null or not is_instance_valid(model_root):
 		return _failure("Character model root is unavailable.")
 	var skeleton := _find_skeleton(model_root)
@@ -56,6 +56,7 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 		if skeleton_bone >= 0 and skeleton_bone < target_bind_indices.size():
 			target_bind_indices[skeleton_bone] = bind_index
 	var surfaces: Array[Dictionary] = []
+	var fitting_meshes: Array[Dictionary] = []
 
 	for mesh_instance in mesh_instances:
 		if mesh_instance.mesh == null:
@@ -70,8 +71,15 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 			var material_key := material_name.to_lower().replace("_", " ").replace("-", " ")
 			var surface_key := surface_name.to_lower().replace("_", " ").replace("-", " ")
 			var is_piercing := mesh_instance.name.to_lower().begins_with("piercing") or label.contains("piercing")
+			var attached_garment_id := String(mesh_instance.get_meta("ara_runtime_garment", mesh_instance.get_meta("ara_source_garment", "")))
+			var is_equipped_garment := not attached_garment_id.is_empty() and fitting_garment_ids.has(attached_garment_id)
+			if is_equipped_garment:
+				if mesh_instance.skin == null:
+					return _failure("Equipped fitting garment %s has no Skin binding." % attached_garment_id)
+				if not _same_skin_binding(target_skin, mesh_instance.skin):
+					return _failure("Equipped fitting garment %s uses a different Skin bind layout from the live body." % attached_garment_id)
 			var is_anatomy := material_key.contains("skin anatomy") or surface_key.contains("skin anatomy") or material_key == "skin" or surface_key in ["skin", "anatomy"]
-			var is_detail := (material_key.contains("skin") and material_key.contains("detail")) or (surface_key.contains("skin") and surface_key.contains("detail")) or surface_key == "details"
+			var is_detail := (material_key.contains("skin") and material_key.contains("detail")) or (surface_key.contains("skin") and surface_key.contains("detail")) or surface_key == "details" or is_equipped_garment
 			if not is_piercing and not is_anatomy and not is_detail:
 				continue
 			var arrays := mesh_instance.mesh.surface_get_arrays(surface_index)
@@ -121,6 +129,14 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 					return _failure("Ara surface index is outside its vertex array: %s/%s" % [mesh_instance.name, surface_name])
 				face_vertices[i] = raw_indices[i]
 
+			if is_equipped_garment:
+				fitting_meshes.append({
+					"garment_id": attached_garment_id,
+					"positions": coords,
+					"face_sizes": face_sizes,
+					"face_verts": face_vertices
+				})
+
 			var input_surface := {
 				"meshName": mesh_instance.name,
 				"surfaceName": surface_name,
@@ -168,7 +184,8 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 				input_surface["skeletonBoneIndices"] = garment_bones
 				input_surface["weights"] = raw_weights
 				input_surface["influencesPerVertex"] = influences
-			surfaces.append(input_surface)
+			if not is_equipped_garment:
+				surfaces.append(input_surface)
 
 	var joint_positions := {}
 	for joint_key in JOINT_ALIASES:
@@ -184,6 +201,7 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 	return {
 		"ok": true,
 		"surfaces": surfaces,
+		"fitting_meshes": fitting_meshes,
 		"skeletonBoneNames": skeleton_names,
 		"targetBindIndices": target_bind_indices,
 		"jointPositions": joint_positions,

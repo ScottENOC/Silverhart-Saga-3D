@@ -267,6 +267,41 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 				instance.set_surface_override_material(surface, layered_material)
 
 
+func _prepare_armour_fitting_request(
+	visible_garments: Array,
+	garment_appearances: Dictionary,
+	runtime_requests: Dictionary,
+	garment_render_priorities: Dictionary
+) -> void:
+	if not garment_appearances.has("leather_armor"):
+		return
+	var armour_priority := int(garment_render_priorities.get("leather_armor", 40))
+	var fitting_layers: Dictionary = {}
+	for inner_garment_value in visible_garments:
+		var inner_garment := String(inner_garment_value)
+		if inner_garment in ["leather_armor", "leather_cap"] or not RUNTIME_GENERATED_GARMENTS.has(inner_garment):
+			continue
+		if int(garment_render_priorities.get(inner_garment, 30)) >= armour_priority:
+			continue
+		fitting_layers[inner_garment] = _runtime_garment_geometry_signature(
+			inner_garment, garment_appearances.get(inner_garment, {})
+		)
+	var armour_appearance: Dictionary = garment_appearances.get("leather_armor", {}).duplicate(true)
+	if fitting_layers.is_empty():
+		armour_appearance.erase("fitting_layers")
+	else:
+		armour_appearance["fitting_layers"] = fitting_layers
+	garment_appearances["leather_armor"] = armour_appearance
+	var requested_signature := _runtime_garment_geometry_signature("leather_armor", armour_appearance)
+	if not garment_attachments.has("leather_armor") or String(garment_attachment_signatures.get("leather_armor", "")) != requested_signature:
+		runtime_requests["leather_armor"] = armour_appearance
+	else:
+		# The initial request scan runs before fitting_layers is attached to the
+		# appearance. Clear its provisional mismatch when the full layered
+		# signature still matches the already fitted armour.
+		runtime_requests.erase("leather_armor")
+
+
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
@@ -274,6 +309,8 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["armour_params"] = appearance.get("armour_params", {})
 			geometry["helmet_params"] = appearance.get("helmet_params", {})
+			if garment_id == "leather_armor" and appearance.has("fitting_layers"):
+				geometry["fitting_layers"] = appearance["fitting_layers"]
 		"corset":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 		"bra":
@@ -587,6 +624,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
 		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
+	# Armour is an outer layer. Its geometry signature includes the exact geometry
+	# of every currently equipped inner garment, so changing clothing invalidates
+	# stale armour and forces a fresh fit rather than reusing a body-only prebake.
+	_prepare_armour_fitting_request(visible_garments, garment_appearances, runtime_requests, garment_render_priorities)
 	# Authored character starting outfits, including the authored player avatar,
 	# are baked against their exact body GLB, body shape and per-garment signatures.
 	# Any unmatched or subsequently changed garments retain the runtime fallback.
@@ -619,6 +660,21 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not prebake_missing.is_empty():
 			print("[Ara starting outfit fallback] character=%s runtime_garments=%s" % [character_id, str(prebake_missing)])
 
+	var fitting_garment_ids: Array[String] = []
+	var armour_priority := int(garment_render_priorities.get("leather_armor", 40))
+	for fitting_garment_value in visible_garments:
+		var fitting_garment_id := String(fitting_garment_value)
+		if fitting_garment_id in ["leather_armor", "leather_cap"] or not RUNTIME_GENERATED_GARMENTS.has(fitting_garment_id):
+			continue
+		if int(garment_render_priorities.get(fitting_garment_id, 30)) >= armour_priority:
+			continue
+		if runtime_requests.has(fitting_garment_id) or not garment_attachments.has(fitting_garment_id):
+			continue
+		var existing_fitting_attachments: Array = garment_attachments.get(fitting_garment_id, [])
+		if existing_fitting_attachments.is_empty():
+			continue
+		fitting_garment_ids.append(fitting_garment_id)
+
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
 	# dedicated garment tests exercise the runtime generator separately.
@@ -626,7 +682,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	if not runtime_requests.is_empty() and not skip_runtime_garment_fitting:
 		var fitting_cache: Dictionary = get_meta("ara_runtime_garment_fitting_cache", {})
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
-			model_root, body_variant, runtime_requests, fitting_cache
+			model_root, body_variant, runtime_requests, fitting_cache, fitting_garment_ids, garment_render_priorities
 		)
 		set_meta("ara_runtime_garment_fitting_cache", fitting_cache)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})

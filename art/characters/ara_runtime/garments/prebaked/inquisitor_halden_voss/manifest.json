@@ -5,6 +5,10 @@
 	"character_id": "inquisitor_halden_voss",
 	"display_name": "Inquisitor Halden Voss",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.794883265553454,\"fabric_tension\":0.597654365095149,\"front_coverage\":0.497484745037502,\"leg_cut\":0.496875000277942,\"rise\":0.438362516434101},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.29,\"fit_sliders\":{\"calf_fit\":0.31,\"hem_fit\":0.36,\"length\":1.0,\"seat_fit\":0.31,\"thigh_fit\":0.36,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
