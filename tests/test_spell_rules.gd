@@ -3,6 +3,19 @@ extends SceneTree
 const SPELL_RULES = preload("res://scripts/simulation/spell_rules.gd")
 const PREPARED_SPELL = preload("res://scripts/simulation/prepared_spell.gd")
 const CHARACTER_STATE = preload("res://scripts/simulation/character_state.gd")
+const SPELL_EFFECT_RULES = preload("res://scripts/simulation/spell_effect_rules.gd")
+const SKILL_CATALOG = preload("res://scripts/simulation/skill_catalog.gd")
+
+class TestClock:
+	extends RefCounted
+	var tick_index: int = 0
+
+class TestSimulation:
+	extends RefCounted
+	var clock: TestClock = TestClock.new()
+	var characters: Dictionary = {}
+	func register_character(character: CharacterState) -> void:
+		characters[character.id] = character
 
 var _failures := 0
 
@@ -17,6 +30,8 @@ func _run() -> void:
     _test_arcane_efficiency_and_modifiers()
     _test_slowed_subtle_heal()
     _test_touch_and_mana_floor()
+    _test_summon_unlocks_costs_and_companion_eligibility()
+    _test_haste_and_slow_spell_unlocks_removed()
     _test_invalid_combinations()
     _test_prepared_spell_round_trip()
 
@@ -95,6 +110,75 @@ func _test_touch_and_mana_floor() -> void:
         {"speed": "slowed", "touch": true}
     )
     _check(int(floor_result.get("mana_cost", -1)) == 1, "Mana cost should never fall below one")
+
+
+func _test_summon_unlocks_costs_and_companion_eligibility() -> void:
+    var caster = CHARACTER_STATE.new("summoner", "Summoner")
+    caster.skills["learn_summon_animal"] = 1
+    var limits: Dictionary = SPELL_RULES.modifier_limits(caster, "summon_animal")
+    _check(limits.get("summon_choices", []) == ["wolf"], "Wolf is the base summon; other animals remain locked until their own skills are learned")
+
+    for entry in [
+        ["learn_boar_summon", "boar"],
+        ["learn_tiger_summon", "tiger"],
+        ["learn_eagle_summon", "eagle"]
+    ]:
+        caster.skills[entry[0]] = 1
+        limits = SPELL_RULES.modifier_limits(caster, "summon_animal")
+        _check(limits.get("summon_choices", []).has(entry[1]), "%s unlocks only its matching summon form" % entry[0])
+
+    caster.skills["learn_unicorn_summon"] = 1
+    limits = SPELL_RULES.modifier_limits(caster, "summon_animal")
+    _check(not limits.get("summon_choices", []).has("unicorn"), "Unicorn Bond alone must not expose a normal summon")
+    caster.skills["animal_companion"] = 1
+    limits = SPELL_RULES.modifier_limits(caster, "summon_animal")
+    _check(limits.get("summon_choices", []).has("unicorn"), "Unicorn is available only when the companion skill and quest bond are both present")
+    _check(limits.get("summon_companion_only_choices", []).has("unicorn"), "Spell rules identify Unicorn as companion-only")
+
+    var locked_unicorn = PREPARED_SPELL.create("summon_animal", {"summon_id": "unicorn"})
+    caster.skills.erase("animal_companion")
+    _check(not bool(SPELL_RULES.validate_prepared_spell(caster, locked_unicorn).get("ok", false)), "Unicorn cannot be cast as an ordinary temporary summon")
+    caster.skills["animal_companion"] = 1
+    _check(bool(SPELL_RULES.validate_prepared_spell(caster, locked_unicorn).get("ok", false)), "Unicorn Bond plus Animal Companion permits the companion-only choice")
+
+    var expected_costs := {"wolf": 10, "boar": 18, "tiger": 25, "eagle": 15, "unicorn": 10}
+    for summon_id in expected_costs:
+        var variant: Dictionary = SPELL_RULES.compute_variant("summon_animal", {"summon_id": summon_id})
+        _check(bool(variant.get("ok", false)), "%s summon variant should calculate" % summon_id)
+        _check(int(variant.get("mana_cost", -1)) == int(expected_costs[summon_id]), "%s should apply its defined mana cost" % summon_id)
+        _check(int(variant.get("core_mana_cost", -1)) == int(expected_costs[summon_id]), "%s surcharge is part of the spell's core mana cost" % summon_id)
+
+    var effect_rules = SPELL_EFFECT_RULES.new()
+    for summon_id in ["wolf", "boar", "tiger", "eagle", "unicorn"]:
+        var simulation = TestSimulation.new()
+        var companion_caster = CHARACTER_STATE.new("caster_%s" % summon_id, "Caster")
+        companion_caster.skills["animal_companion"] = 1
+        companion_caster.skills["learn_unicorn_summon"] = 1
+        var prepared = PREPARED_SPELL.create("summon_animal", {"summon_id": summon_id})
+        var summoned: CharacterState = effect_rules._create_summon(simulation, companion_caster, prepared, Vector2i.ZERO)
+        _check(summoned != null and summoned.is_animal_companion and not summoned.is_summoned, "%s can become the permanent animal companion" % summon_id)
+        _check(summoned != null and summoned.creature_kind == summon_id, "The selected companion creature form is preserved")
+
+    var temporary_simulation = TestSimulation.new()
+    var temporary_caster = CHARACTER_STATE.new("temporary_caster", "Temporary Caster")
+    var temporary = effect_rules._create_summon(
+        temporary_simulation,
+        temporary_caster,
+        PREPARED_SPELL.create("summon_animal", {"summon_id": "wolf"}),
+        Vector2i.ZERO
+    )
+    _check(temporary.is_summoned and not temporary.is_animal_companion, "Without Animal Companion, summons remain temporary")
+
+
+func _test_haste_and_slow_spell_unlocks_removed() -> void:
+    _check(SKILL_CATALOG.get_skill("learn_haste").is_empty(), "Haste spell unlock is removed")
+    _check(SKILL_CATALOG.get_skill("learn_slow").is_empty(), "Slow spell unlock is removed")
+    for skill_id in [
+        "arcane_quickened", "arcane_slowed",
+        "divine_quickened", "divine_slowed",
+        "nature_quickened", "nature_slowed"
+    ]:
+        _check(not SKILL_CATALOG.get_skill(skill_id).is_empty(), "%s casting modifier skill is retained" % skill_id)
 
 
 func _test_invalid_combinations() -> void:
