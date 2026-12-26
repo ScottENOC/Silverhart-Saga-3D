@@ -125,6 +125,7 @@ func _test_orbit_camera_zoom_inputs() -> void:
 	assert(camera_rig.zoom_distance > 17.0, "Holding the controller modifier and moving the right stick zooms out")
 	Input.action_release("camera_zoom_out")
 	Input.action_release("camera_zoom_modifier")
+	camera_rig.queue_free()
 	await process_frame
 
 
