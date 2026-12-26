@@ -4,6 +4,7 @@ extends Node
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
+var environmental_effect_resolver = load("res://scripts/simulation/environmental_effect_resolver.gd").new()
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
@@ -1566,6 +1567,9 @@ func _submit_spell_cast(request: SimulationActionRequest, random_seed: int = 0) 
     var context := {
         "caster_id": caster.id,
         "target_id": target.id if target != null else "",
+        "target_kind": String(target_validation.get("target_kind", "character")),
+        "world_object_location_id": String(target_validation.get("world_object_location_id", "")),
+        "world_object_id": String(target_validation.get("world_object_id", "")),
         "prepared_spell": prepared.to_dict(),
         "variant": variant.duplicate(true),
         "request_options": request.options.duplicate(true),
@@ -1610,7 +1614,7 @@ func _complete_spell_cast(context: Dictionary) -> Dictionary:
     var is_offensive := spell_id in ["firebolt", "smite_evil", "divine_silence", "dragon_breath", "entangle", "temporal_rift"]
     if is_offensive and target != null:
         _apply_spell_protection_triggers(caster, target)
-    elif is_offensive:
+    elif is_offensive and String(context.get("target_kind", "character")) != "world_object":
         var center: Vector2i = _spell_effect_rules.target_hex_for(self, SimulationActionRequest.new(
             SimulationActionRequest.ActionType.CAST_SPELL, caster.id, "", context.get("request_destination", Vector2i.ZERO), 0.0, context.get("request_options", {})
         ), null)
@@ -1644,7 +1648,7 @@ func _complete_spell_cast(context: Dictionary) -> Dictionary:
     effect_payload["core_mana_cost"] = int(variant.get("core_mana_cost", variant.get("mana_cost", 0)))
     effect_payload["caster_mana_remaining"] = caster.current_mana
     effect_payload["caster_health"] = caster.health
-    var target_id := target.id if target != null else ""
+    var target_id := target.id if target != null else String(context.get("world_object_id", ""))
     var result_data := SimulationActionResult.new("cast_spell", true, "", caster.id, target_id, effect_payload).to_dict()
     action_committed.emit(SimulationEvent.new("spell_cast", caster.id, target_id, result_data))
     combat_action_resolved.emit(result_data)

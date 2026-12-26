@@ -9,6 +9,13 @@ func target_hex_for(simulation: Variant, request: SimulationActionRequest, targe
 	var saved: Variant = request.options.get("target_hex", {})
 	if saved is Dictionary and saved.has("q") and saved.has("r"):
 		return Vector2i(int(saved.get("q", 0)), int(saved.get("r", 0)))
+	if String(request.options.get("target_kind", "character")) == "world_object":
+		var location_id := String(request.options.get("world_object_location_id", ""))
+		var object_id := String(request.options.get("world_object_id", ""))
+		var object_state := simulation.world_objects.get_object(location_id, object_id)
+		var position: Variant = object_state.get("position", {})
+		if position is Dictionary and position.has("q") and position.has("r"):
+			return Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
 	if request.destination != Vector2i.ZERO or target == null:
 		return request.destination
 	return target.axial
@@ -25,6 +32,36 @@ func validate(
 	var spell_id := prepared.base_spell_id
 	var base := SpellRules.get_base_spell(spell_id)
 	var target_hex := target_hex_for(simulation, request, target)
+	var target_kind := String(request.options.get("target_kind", "character"))
+	if target_kind == "world_object":
+		if spell_id != "firebolt":
+			return {"ok": false, "reason": "spell_world_object_target_not_supported"}
+		var location_id := String(request.options.get("world_object_location_id", "")).strip_edges()
+		var object_id := String(request.options.get("world_object_id", "")).strip_edges()
+		var object_state := simulation.world_objects.get_object(location_id, object_id)
+		if location_id.is_empty() or object_id.is_empty() or object_state.is_empty():
+			return {"ok": false, "reason": "world_object_missing"}
+		if bool(object_state.get("destroyed", false)):
+			return {"ok": false, "reason": "world_object_destroyed"}
+		var object_position: Variant = object_state.get("position", {})
+		if not object_position is Dictionary or not object_position.has("q") or not object_position.has("r"):
+			return {"ok": false, "reason": "world_object_position_missing"}
+		var capabilities: Variant = object_state.get("interaction_capabilities", [])
+		if not capabilities is Array or (not capabilities.has("heat") and not capabilities.has("ignite")):
+			return {"ok": false, "reason": "world_object_rejects_fire"}
+		target_hex = Vector2i(int(object_position.get("q", 0)), int(object_position.get("r", 0)))
+		if HexGrid.distance(caster.axial, target_hex) > maxi(1, int(variant.get("range", 1))):
+			return {"ok": false, "reason": "target_out_of_range"}
+		return {
+			"ok": true,
+			"target": null,
+			"target_kind": "world_object",
+			"world_object_location_id": location_id,
+			"world_object_id": object_id,
+			"target_hex": target_hex
+		}
+	if target_kind != "character":
+		return {"ok": false, "reason": "invalid_spell_target_kind"}
 	if target != null and not target.can_be_targeted():
 		return {"ok": false, "reason": "target_unavailable"}
 	var self_target := spell_id in ["disguise_self", "feather_fall"]
@@ -93,6 +130,7 @@ func apply(
 ) -> Dictionary:
 	var spell_id := prepared.base_spell_id
 	var target_hex: Vector2i = target_hex_for(simulation, request, target)
+	var target_kind := String(request.options.get("target_kind", "character"))
 	var radius := maxi(0, int(variant.get("radius", 0)))
 	var magnitude_value: Variant = variant.get("magnitude", 0)
 	var magnitude := maxi(1, roundi(float(magnitude_value))) if magnitude_value is int or magnitude_value is float else 0
@@ -101,7 +139,21 @@ func apply(
 
 	match spell_id:
 		"firebolt", "smite_evil":
-			if bool(variant.get("type", "") == "aoe_damage"):
+			if target_kind == "world_object" and spell_id == "firebolt":
+				var location_id := String(request.options.get("world_object_location_id", ""))
+				var object_id := String(request.options.get("world_object_id", ""))
+				var environmental_result: Dictionary = simulation.environmental_effect_resolver.resolve_object_effect(
+					simulation.world_objects,
+					location_id,
+					object_id,
+					{"kind": "fire", "intensity": magnitude}
+				)
+				payload["world_object_id"] = object_id
+				payload["world_object_effect"] = environmental_result
+				payload["hit"] = bool(environmental_result.get("ok", false))
+				payload["outcome"] = String(environmental_result.get("outcome", environmental_result.get("reason", "")))
+				payload["magnitude"] = magnitude
+			elif bool(variant.get("type", "") == "aoe_damage"):
 				var hit_ids: Array[String] = []
 				for victim in affected:
 					if victim.side == caster.side:
