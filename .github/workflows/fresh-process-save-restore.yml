@@ -1,0 +1,53 @@
+name: Fresh-process campaign save and restore
+
+on:
+  pull_request:
+    paths:
+      - "scripts/save/**"
+      - "scripts/campaign/**"
+      - "scripts/world/**"
+      - "scripts/presentation/**"
+      - "tests/fresh_process_save_restore_driver.gd"
+      - "tools/ci/run_fresh_process_save_restore.sh"
+      - ".github/workflows/fresh-process-save-restore.yml"
+      - "art/characters/**"
+      - "data/characters/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fresh-process-save-restore-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fresh-process-save-restore:
+    name: Two fresh-process campaign save/restore cycles
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fetch verified Kenney Nature Kit models
+        run: python tools/ci/fetch_kenney_nature_assets.py
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Verify engine and import project
+        run: |
+          godot --version
+          godot --headless --editor --path . --quit
+      - name: Run two complete writer/reader process pairs
+        run: bash tools/ci/run_fresh_process_save_restore.sh
+      - name: Upload writer/reader logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fresh-process-save-restore-logs
+          path: artifacts/fresh-process-save-restore/
+          if-no-files-found: warn
+          retention-days: 30
