@@ -47,10 +47,20 @@ func _synthetic_body() -> AraRuntimeBody:
 	var body := BODY.new()
 	_append_grid(body, BODY.REGION_TORSO, {"tt": 0.5, "theta": 0.8}, 0.0)
 	_append_grid(body, BODY.REGION_TORSO, {"tt": 0.75, "theta": 0.8}, 1.0)
-	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08}, 2.0)
-	_append_grid(body, BODY.REGION_HIPS, {"tt": -0.12}, 3.0)
+	# Synthetic panel fixtures exercise each angular region and both sides.
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": 0.0, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": 0.0, "side": -1}, -0.6)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": PI * 0.5, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": -PI * 0.5, "side": -1}, -0.6)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": PI, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_HIPS, {"tt": 0.08, "theta": -PI, "side": -1}, -0.6)
 	_append_grid(body, BODY.REGION_UPPERARM, {"t": 0.1}, 4.0)
-	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2}, 4.5)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": 0.0, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": 0.0, "side": -1}, -0.6)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": PI * 0.5, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": -PI * 0.5, "side": -1}, -0.6)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": PI, "side": 1}, 0.3)
+	_append_grid(body, BODY.REGION_UPPERLEG, {"t": 0.2, "theta": -PI, "side": -1}, -0.6)
 	_append_grid(body, BODY.REGION_LOWERARM, {"t": 0.5}, 5.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.5}, 6.0)
 	_append_grid(body, BODY.REGION_LOWERLEG, {"t": 0.9}, 7.0)
@@ -83,9 +93,10 @@ func _run() -> void:
 		return
 	if not _check(not armour_regions.has("cuirass_skirt"), "armour must not generate a continuous 360-degree skirt"):
 		return
-	if not _check(ARMOUR._component_covers("cuirass", {"region": BODY.REGION_TORSO, "tt": 0.5}, skirt_params), "cuirass must cover the torso"):
+	var armour_params := PARAMS.for_appearance({})
+	if not _check(ARMOUR._component_covers("cuirass", {"region": BODY.REGION_TORSO, "tt": 0.5}, armour_params), "cuirass must cover the torso"):
 		return
-	if not _check(not ARMOUR._component_covers("cuirass", {"region": BODY.REGION_HIPS, "tt": 0.0}, skirt_params), "the torso shell must end at the waist rather than form a briefs-like pelvis shell"):
+	if not _check(not ARMOUR._component_covers("cuirass", {"region": BODY.REGION_HIPS, "tt": 0.0}, armour_params), "the torso shell must end at the waist rather than form a briefs-like pelvis shell"):
 		return
 	if not _check(not armour_regions.has("fauld") and not armour_regions.has("tassets"), "leather armour must not generate separate fauld or tasset panels"):
 		return
