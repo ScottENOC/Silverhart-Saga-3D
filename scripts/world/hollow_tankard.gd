@@ -1574,7 +1574,7 @@ func _create_hud() -> void:
 	if campaign_hud == null:
 		push_error("WorldRoot did not provide the shared CampaignHUD.")
 		return
-	var configured := campaign_hud.configure(simulation, camera_rig, active_character_id)
+	var configured := campaign_hud.configure(simulation, active_character_id)
 	if not bool(configured.get("ok", false)):
 		push_error("Shared CampaignHUD could not be configured: %s" % configured)
 		return
