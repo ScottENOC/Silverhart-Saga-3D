@@ -129,6 +129,16 @@ func _test_orbit_camera_zoom_inputs() -> void:
 	await process_frame
 
 
+func _create_camera_rig() -> OrbitCameraRig:
+	var camera_rig := OrbitCameraRig.new()
+	var pitch_pivot := Node3D.new()
+	pitch_pivot.name = "PitchPivot"
+	var camera := Camera3D.new()
+	camera.name = "Camera3D"
+	pitch_pivot.add_child(camera)
+	camera_rig.add_child(pitch_pivot)
+	return camera_rig
+
 func _test_campaign_hud_composition_and_actions() -> void:
 	var simulation := WorldSimulation.new()
 	root.add_child(simulation)
