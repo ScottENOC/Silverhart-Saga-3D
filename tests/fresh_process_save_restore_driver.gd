@@ -107,7 +107,7 @@ func _run_writer() -> void:
 	if failures > 0:
 		return
 	save_manager.delete_slot(SLOT, true)
-	var saved: Dictionary = SaveManager.save_snapshot(SLOT, snapshot, "Fresh Process Acceptance Cycle %d" % cycle)
+	var saved: Dictionary = save_manager.save_snapshot(SLOT, snapshot, "Fresh Process Acceptance Cycle %d" % cycle)
 	_check(bool(saved.get("ok", false)), "Production SaveManager must write the live campaign snapshot: %s" % saved)
 	_check(FileAccess.file_exists("user://saves/test_slot.sav"), "Writer must leave a durable save file for the next process")
 	if failures == 0:
@@ -115,14 +115,14 @@ func _run_writer() -> void:
 
 func _run_reader() -> void:
 	print("[FreshProcessSave] cycle=%d role=reader pid=%d loading from disk in a fresh process" % [cycle, OS.get_process_id()])
-	var loaded: Dictionary = SaveManager.load_snapshot(SLOT)
+	var loaded: Dictionary = save_manager.load_snapshot(SLOT)
 	_check(bool(loaded.get("ok", false)), "Fresh reader process must load the writer's disk slot: %s" % loaded)
 	if not bool(loaded.get("ok", false)):
 		return
 	var snapshot: Dictionary = loaded.get("snapshot", {})
 	var expected_gold := 2468 + cycle
 	_check(int(snapshot.get("character_diffs", {}).get("player", {}).get("gold", -1)) == expected_gold, "Disk snapshot must contain writer's live player gold")
-	SaveManager.set_pending_load(snapshot)
+	save_manager.set_pending_load(snapshot)
 	var scene_error := change_scene_to_file("res://scenes/main.tscn")
 	_check(scene_error == OK, "Reader must launch the real campaign from the disk-loaded snapshot")
 	if scene_error != OK:
@@ -139,7 +139,7 @@ func _run_reader() -> void:
 	_check(tavern != null, "Fresh reader must restore the campaign runtime from disk")
 	if tavern == null:
 		return
-	var simulation := tavern.get("simulation") as WorldSimulation
+	var simulation := tavern.get("simulation") as Node
 	_check(simulation != null, "Restored WorldRoot must own the campaign simulation")
 	if simulation == null:
 		return
@@ -158,7 +158,7 @@ func _run_reader() -> void:
 	_check(String(snapshot.get("player_profile", {}).get("name", "")) == String(PLAYER_PROFILE.name), "The saved player profile must survive the process boundary")
 	if failures == 0:
 		print("[FreshProcessSave] cycle=%d reader_restored player_gold=%d world_seconds=%.1f camera_zoom=%.2f" % [cycle, player.gold if player != null else -1, simulation.clock.world_seconds, float(camera.get("zoom_distance")) if camera != null else -1.0])
-		SaveManager.delete_slot(SLOT, true)
+		save_manager.delete_slot(SLOT, true)
 
 func _check(condition: bool, message: String) -> void:
 	if condition:
