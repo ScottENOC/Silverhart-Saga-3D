@@ -267,6 +267,70 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 				instance.set_surface_override_material(surface, layered_material)
 
 
+## Add exact lower-layer geometry to every outer garment's signature. This
+## makes replacement/removal of an underlayer rebuild only the garments that
+## depend on it, without special-casing a particular character or armour grade.
+func _prepare_equipment_layer_signatures(
+	visible_garments: Array[String],
+	garment_appearances: Dictionary,
+	garment_render_priorities: Dictionary
+) -> void:
+	for outer_value in visible_garments:
+		var outer_id := String(outer_value)
+		if not RUNTIME_GENERATED_GARMENTS.has(outer_id):
+			continue
+		var outer_priority := int(garment_render_priorities.get(outer_id, GarmentCatalog.get_render_priority_for_visual(outer_id)))
+		var fitting_layers: Dictionary = {}
+		for inner_value in visible_garments:
+			var inner_id := String(inner_value)
+			if inner_id == outer_id or not RUNTIME_GENERATED_GARMENTS.has(inner_id):
+				continue
+			var inner_priority := int(garment_render_priorities.get(inner_id, GarmentCatalog.get_render_priority_for_visual(inner_id)))
+			if inner_priority >= outer_priority:
+				continue
+			fitting_layers[inner_id] = _runtime_garment_geometry_signature(
+				inner_id, garment_appearances.get(inner_id, {})
+			)
+		var outer_appearance: Dictionary = garment_appearances.get(outer_id, {}).duplicate(true)
+		if fitting_layers.is_empty():
+			outer_appearance.erase("fitting_layers")
+		else:
+			outer_appearance["fitting_layers"] = fitting_layers
+		garment_appearances[outer_id] = outer_appearance
+
+
+func _collect_existing_fitting_layers(
+	visible_garments: Array[String],
+	runtime_requests: Dictionary,
+	garment_render_priorities: Dictionary
+) -> Dictionary:
+	var fitting_ids: Array[String] = []
+	var fitting_signatures: Dictionary = {}
+	for inner_value in visible_garments:
+		var inner_id := String(inner_value)
+		if not RUNTIME_GENERATED_GARMENTS.has(inner_id) or runtime_requests.has(inner_id):
+			continue
+		if not garment_attachments.has(inner_id):
+			continue
+		var inner_priority := int(garment_render_priorities.get(inner_id, GarmentCatalog.get_render_priority_for_visual(inner_id)))
+		var supports_a_requested_outer_layer := false
+		for requested_value in runtime_requests.keys():
+			var requested_id := String(requested_value)
+			var requested_priority := int(garment_render_priorities.get(requested_id, GarmentCatalog.get_render_priority_for_visual(requested_id)))
+			if requested_priority > inner_priority:
+				supports_a_requested_outer_layer = true
+				break
+		if not supports_a_requested_outer_layer:
+			continue
+		var attached_parts: Array = garment_attachments.get(inner_id, [])
+		if attached_parts.is_empty():
+			continue
+		fitting_ids.append(inner_id)
+		fitting_signatures[inner_id] = String(garment_attachment_signatures.get(inner_id, ""))
+	fitting_ids.sort()
+	return {"ids": fitting_ids, "signatures": fitting_signatures}
+
+
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
@@ -325,6 +389,8 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 	var shape_signature := body_shape_signature
 	if garment_id == "bra" and model_root != null:
 		shape_signature = String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", shape_signature))
+	if appearance.has("fitting_layers"):
+		geometry["fitting_layers"] = appearance["fitting_layers"]
 	geometry["body_shape_signature"] = shape_signature
 	return JSON.stringify(geometry)
 
@@ -498,12 +564,20 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
 			"armour":
-				if item_id in ["reinforced_leather_armor", "light_armor"]:
-					if not visible_garments.has("leather_armor"):
-						visible_garments.append("leather_armor")
-					garment_render_priorities["leather_armor"] = GarmentCatalog.get_layer_order_for_item(item)
-					if not garment_appearances.has("leather_armor") or garment_appearances["leather_armor"].is_empty():
-						garment_appearances["leather_armor"] = _default_leather_appearance("leather_armor")
+				# Armour presentation is data-driven: Leather currently supplies a
+				# generated visual; future Mail/Plate items can join the same layer
+				# pipeline by declaring their garment_visual and catalogue priority.
+				var armour_visual := _safe_text(item.get("garment_visual", ""))
+				if not armour_visual.is_empty():
+					var armour_garment_id := _garment_asset_id(armour_visual)
+					if not visible_garments.has(armour_garment_id):
+						visible_garments.append(armour_garment_id)
+					garment_render_priorities[armour_garment_id] = GarmentCatalog.get_layer_order_for_item(item)
+					var armour_appearance_value: Variant = item.get("garment_appearance", {})
+					var armour_appearance: Dictionary = armour_appearance_value.duplicate(true) if armour_appearance_value is Dictionary else {}
+					if armour_appearance.is_empty() and armour_garment_id == "leather_armor":
+						armour_appearance = _default_leather_appearance("leather_armor")
+					garment_appearances[armour_garment_id] = armour_appearance
 			"weapon":
 				weapon_id = item_id
 			"offhand":
@@ -578,6 +652,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# hide the source garment and leave a character naked.
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(_safe_text(garment_id), false)
+	_prepare_equipment_layer_signatures(visible_garments, garment_appearances, garment_render_priorities)
 	var runtime_requests: Dictionary = {}
 	for garment_id in visible_garments:
 		if not RUNTIME_GENERATED_GARMENTS.has(garment_id):
@@ -619,6 +694,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not prebake_missing.is_empty():
 			print("[Ara starting outfit fallback] character=%s runtime_garments=%s" % [character_id, str(prebake_missing)])
 
+	# Existing fitted inner garments are inserted into the same cumulative
+	# fitting surface as newly generated layers. Only layers below at least one
+	# requested garment are needed; the generator merges both sets by priority.
+	var fitting_layers := _collect_existing_fitting_layers(visible_garments, runtime_requests, garment_render_priorities)
+	var failed_runtime_garments: Dictionary = {}
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
 	# dedicated garment tests exercise the runtime generator separately.
@@ -626,13 +706,20 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	if not runtime_requests.is_empty() and not skip_runtime_garment_fitting:
 		var fitting_cache: Dictionary = get_meta("ara_runtime_garment_fitting_cache", {})
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
-			model_root, body_variant, runtime_requests, fitting_cache
+			model_root,
+			body_variant,
+			runtime_requests,
+			fitting_cache,
+			fitting_layers.ids,
+			garment_render_priorities,
+			fitting_layers.signatures
 		)
 		set_meta("ara_runtime_garment_fitting_cache", fitting_cache)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
 			if not new_attachments.has(garment_id):
+				failed_runtime_garments[garment_id] = true
 				push_warning("Could not regenerate equipped %s for %s: %s" % [garment_id, character_id, String(generated_batch.get("errors", {}).get(garment_id, generated_batch.get("error", "unknown runtime garment error")))])
 				continue
 			for old_instance in garment_attachments.get(garment_id, []):
@@ -648,6 +735,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	garment_profile_stage_started_usec = Time.get_ticks_usec()
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
+		if failed_runtime_garments.has(garment_id):
+			# Never reveal stale geometry after a failed replacement/refit.
+			continue
 		var appearance: Variant = garment_appearances.get(garment_id, {})
 		var should_show_garment := garment_id != "leather_cap" or helmet_visible
 		_set_garment_attachment_visible(garment_id, should_show_garment, appearance if appearance is Dictionary else {}, int(garment_render_priorities.get(garment_id, -1)))
@@ -656,6 +746,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if appearance is Dictionary and not appearance.is_empty():
 				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+				# GarmentAppearance duplicates its base material; reapply the item
+				# layer priority after colour/transparency overrides.
+				_set_garment_attachment_visible(garment_id, should_show_garment, appearance, int(garment_render_priorities.get(garment_id, -1)))
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
