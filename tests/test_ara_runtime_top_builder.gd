@@ -79,7 +79,7 @@ func _run() -> void:
 	for sample in range(96):
 		var angle := TAU * float(sample) / 96.0
 		offset_ring.append(Vector3(0.22 + cos(angle) * 0.18, 7.1, 0.12 + sin(angle) * 0.13))
-	var offset_fit: Array[Vector3] = BUILDER._fit_over_layered_section(body, offset_ring, 7.1, Vector3.ZERO, 0.015)
+	var offset_fit: Array[Vector3] = BUILDER._fit_over_layered_section(body, offset_ring, 7.1, 0.015)
 	assert(offset_fit.size() == 192, "An offset but valid wearer ring must not collapse when fitted.")
 
 	var built: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "sleeve_length": 0.0})
