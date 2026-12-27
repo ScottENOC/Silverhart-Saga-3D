@@ -37,8 +37,48 @@ run_phase() {
     echo "Reader did not complete its fresh-process restore assertions" >&2
     return 1
   fi
-  if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed loading resource|ERROR:|ObjectDB instances leaked|resources still in use|RID allocations" "$log"; then
-    echo "Engine diagnostics detected in ${log}; classify against the recorded clean-dev baseline rather than suppressing them." >&2
+  classify_diagnostics "$log" "$cycle" "$role"
+}
+
+BASELINE_BLOCKERS="$LOG_DIR/baseline-blockers.txt"
+UNCLASSIFIED="$LOG_DIR/unclassified-diagnostics.txt"
+CLASSIFICATIONS="$LOG_DIR/diagnostic-classifications.tsv"
+: > "$BASELINE_BLOCKERS"
+: > "$UNCLASSIFIED"
+: > "$CLASSIFICATIONS"
+
+classify_diagnostics() {
+  local log="$1"
+  local cycle="$2"
+  local role="$3"
+  local line
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    case "$line" in
+      *"String formatting error: not all arguments converted during string formatting."*)
+        printf "%s\t%s\tKNOWN_BASELINE\t#1061\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
+        ;;
+      *"Missing wearer-fitted Ara garment: character=companion_wren_talbot garment=combat_boots"*)
+        printf "%s\t%s\tKNOWN_BLOCKER\t#1057\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
+        printf "Wren fitted combat_boots is still missing (#1057); real footwear acceptance remains blocked. Seen in cycle %s %s.\n" "$cycle" "$role" >> "$BASELINE_BLOCKERS"
+        ;;
+      *"ObjectDB instances were leaked at exit."*)
+        printf "%s\t%s\tKNOWN_BASELINE\t#1056\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
+        ;;
+      *"resources still in use at exit"*)
+        printf "%s\t%s\tKNOWN_BASELINE\t#1056\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
+        ;;
+      *"RID allocations of type"*"DummyTexture"*"were leaked at exit."*)
+        printf "%s\t%s\tKNOWN_BASELINE\t#1056\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
+        ;;
+      *)
+        printf "%s\t%s\tUNCLASSIFIED\t%s\n" "$cycle" "$role" "$line" >> "$UNCLASSIFIED"
+        ;;
+    esac
+  done < <(grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed loading resource|ERROR:|ObjectDB instances were leaked|resources still in use|RID allocations" "$log" || true)
+
+  if [[ -s "$UNCLASSIFIED" ]]; then
+    echo "Unclassified engine diagnostics detected; see $UNCLASSIFIED" >&2
     return 1
   fi
 }
@@ -56,3 +96,9 @@ for cycle in 1 2; do
 done
 
 echo "Two complete fresh-process campaign save/restore cycles passed."
+if [[ -s "$BASELINE_BLOCKERS" ]]; then
+  echo "Fresh-process roundtrip completed, but acceptance remains blocked by known unresolved integration dependencies:"
+  cat "$BASELINE_BLOCKERS"
+  exit 1
+fi
+echo "No known baseline blockers remain."
