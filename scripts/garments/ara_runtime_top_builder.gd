@@ -286,14 +286,24 @@ static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictiona
 ## cross-section ellipse from the nearest wearer vertices instead of dropping
 ## the entire shirt/tunic because one sleeve ring was numerically degenerate.
 static func _sleeve_ring(points: Array[Vector3], centre: Vector3, tangent: Vector3, offset: float, samples: int) -> Array[Vector3]:
-	var plane := {"origin": centre, "normal": tangent, "ref": Vector3(0.0, 0.0, 1.0)}
-	var options := {"slab": 0.14, "samples": samples, "offset": offset, "nearest_fallback": true}
-	var ring := RING.hull_ring(points, plane, options)
-	if not ring.is_empty():
-		return ring
 	var normal := tangent.normalized()
 	if normal.length_squared() < 0.000001:
 		return []
+	var plane := {"origin": centre, "normal": normal, "ref": Vector3(0.0, 0.0, 1.0)}
+	# A three-point hull is technically valid but too sparse to fit a sleeve.
+	# Expand the section slab until it contains enough actual arm vertices.
+	var minimum_points := maxi(8, int(ceil(float(samples) * 0.25)))
+	for slab in [0.14, 0.22, 0.32, 0.45]:
+		var points_in_slab := 0
+		for point in points:
+			if absf((point - centre).dot(normal)) <= slab:
+				points_in_slab += 1
+		if points_in_slab < minimum_points:
+			continue
+		var options := {"slab": slab, "samples": samples, "offset": offset, "nearest_fallback": false}
+		var ring := RING.hull_ring(points, plane, options)
+		if ring.size() >= samples:
+			return ring
 	var reference := Vector3(0.0, 0.0, 1.0)
 	if absf(reference.dot(normal)) > 0.95:
 		reference = Vector3.RIGHT
@@ -331,12 +341,20 @@ static func _sleeve_ring(points: Array[Vector3], centre: Vector3, tangent: Vecto
 
 
 static func _adaptive_ring(points: Array[Vector3], origin: Vector3, options: Dictionary) -> Array[Vector3]:
+	var samples := maxi(3, int(options.get("samples", RING_SAMPLES)))
+	var minimum_points := maxi(8, int(ceil(float(samples) * 0.25)))
 	for slab in [float(options.get("slab", 0.16)), 0.28, 0.45, 0.7]:
+		var points_in_slab := 0
+		for point in points:
+			if absf(point.y - origin.y) <= slab:
+				points_in_slab += 1
+		if points_in_slab < minimum_points:
+			continue
 		var current := options.duplicate()
 		current["slab"] = slab
-		current["nearest_fallback"] = slab >= 0.45
+		current["nearest_fallback"] = false
 		var ring := RING.hull_ring(points, {"origin": origin, "normal": Vector3.UP}, current)
-		if not ring.is_empty():
+		if ring.size() >= samples:
 			return ring
 
 	# Some authored male torso meshes have a sparse or nearly coplanar
