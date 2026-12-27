@@ -190,3 +190,36 @@ Every extraction slice must be tested on its exact PR head with Godot 4.7.2. The
 ## 10. Immediate next action
 
 W1/W7: use this ledger to confirm the external callsites/signals and reconcile existing PRs before the first extraction. W3: update #401's implementation checklist against the current injected controller. W4/W5/W6: confirm their interfaces in #1036. No implementation branch should cross those boundaries until the owners agree.
+
+
+### Exhaustive top-level `var` declaration index
+
+The following 96 names are transcribed from the audited script's top-level declarations (excluding local variables):
+
+```text
+campaign_hud, location_label, upper_shell_group, upper_floor_group,
+upper_interior_group, upper_floor_tiles, taproom_furniture, tavern_door_pivot,
+simulation, world_loot_presenter, multistory_runtime_host, active_multistory_runtime,
+spell_vfx, save_load_menu, pending_save_data, campaign_faction_simulation,
+campaign_quest_service, lich_hunt_last_wilderness_tick_seconds, initial_character_baselines,
+autosave_accumulator, reaction_prompt, initiative_timeline, character_panel,
+world_map_panel, camera_rig, roof_group, actor_by_id, combat_target_highlights,
+starting_loadouts, player_profile, active_party_index, campaign_playtime_seconds,
+session_started_ticks_msec, active_character_id, party_switch_button, group_movement_button,
+tile_mesh, path_material, movement_controller, stair_traversal_running,
+stair_traversal_character_id, grass_material, floor_material, blocked_material,
+stone_material, timber_material, dark_wood_material, plaster_material, roof_material,
+glass_material, bottle_green_material, ambient_chatter, ambient_dialogue_presenter,
+party_reaction_world_adapter, hollowmere_opening_sequence, ambient_rng,
+household_world_service, ambient_accumulator, ambient_exchange_running,
+_last_party_reaction_privacy_minute, ambient_security, shakedown_started, shakedown_resolved,
+abandoned_house_journal_read, elder_locket_collected, elder_locket_visual, dialogue_open,
+active_merchant_id, dialogue_panel, world_interaction_controller, conversation_controller,
+interaction_player, combat_hud, combat_controller, resource_status_label,
+resource_visuals_by_hex, encounter_active, active_combat_session, active_encounter_resolver,
+nearby_interaction_panel, nearby_interaction_refresh, farm_wolves_spawned,
+farm_wolves_retry_armed, reyna_clue_visual, wilderness_creature_spawner, camp_presentation,
+camp_activity_director, camp_selection_mode, camp_button, camp_sleep_button,
+camp_status_label, rowan_world_service, camp_lifecycle_controller,
+garrick_bar_wipe_controller, opening_tavern_scene_active, opening_tavern_saved_transforms
+```
