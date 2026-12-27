@@ -12,7 +12,7 @@ const WEARERS := [
 
 var stage: Node3D
 var camera: Camera3D
-var report: Dictionary = {"status": "running", "scope": "layered_clothing_and_leather_armour", "wearers": [], "renders": []}
+var report: Dictionary = {"status": "running", "scope": "layered_clothing_and_leather_armour", "wearers": [], "renders": [], "diagnostic_failures": []}
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -47,7 +47,7 @@ func _run() -> void:
 			equipment = {
 				"underTop": {"id": "bra", "garment_visual": "bra"},
 				"underBottom": {"id": "briefs", "garment_visual": "briefs"},
-				"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 0.9}},
+				"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 1.0}},
 				"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
 				"armour": {"id": "light_armor", "garment_visual": "leather_armor", "garment_appearance": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}}
 			}
@@ -65,8 +65,7 @@ func _run() -> void:
 		var collision_corrections: Array = collision_diagnostics.get("collision_correction", [])
 		for correction in collision_corrections:
 			if int(correction.get("unresolved_penetrations", 0)) > 0:
-				_fail("%s %s has %d unresolved garment/body penetrations (max required correction %.3f dm)." % [String(wearer.name), String(correction.get("garment_id", "unknown")), int(correction.get("unresolved_penetrations", 0)), float(correction.get("maximum_required_correction_dm", 0.0))])
-				return
+				report["diagnostic_failures"].append("%s %s: %d unresolved penetrations; max correction %.4f dm; samples=%s" % [String(wearer.name), String(correction.get("garment_id", "unknown")), int(correction.get("unresolved_penetrations", 0)), float(correction.get("maximum_required_correction_dm", 0.0)), JSON.stringify(correction.get("unresolved_samples", []))])
 		var expected_garments: Array[String] = ["briefs", "trousers", "leather_armor"]
 		if String(wearer.body) == "female":
 			expected_garments.append_array(["bra", "shirt"])
@@ -138,8 +137,16 @@ func _run() -> void:
 		actor.queue_free()
 		await process_frame
 
+	if not report["diagnostic_failures"].is_empty():
+		report["status"] = "failed"
+		report["error"] = "Collision diagnostics found unresolved garment/body penetrations; renders retained for inspection."
+		_write_report()
+		for failure in report["diagnostic_failures"]:
+			push_error(failure)
+		quit(1)
+		return
 	report["status"] = "passed"
-	report["note"] = "Generated underwear, trousers, shirt/tunic and Leather armour rendered together on both canonical Ara body GLBs; all layers were skinned to the same live wearer and retained catalogue render priorities."
+	report["note"] = "Generated opaque underwear, trousers, shirt/tunic and Leather armour rendered together on both canonical Ara body GLBs; all layers were skinned to the same live wearer and retained catalogue render priorities."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)

@@ -23,6 +23,7 @@ func _require(condition: bool, message: String) -> bool:
 
 func _run() -> void:
 	var actors: Array[AraCharacterActor] = []
+	var collision_failures: Array[String] = []
 	for index in range(MALE_BODY_PATHS.size()):
 		var body_path := MALE_BODY_PATHS[index]
 		if not _require(ResourceLoader.exists(body_path), "Missing male body fixture: %s" % body_path):
@@ -60,13 +61,19 @@ func _run() -> void:
 		for correction in collision_corrections:
 			if String(correction.get("garment_id", "")) == "tunic":
 				tunic_corrections += 1
-				if not _require(int(correction.get("unresolved_penetrations", 0)) == 0, "Male body %d tunic still penetrates the wearer at %d vertices." % [index, int(correction.get("unresolved_penetrations", 0))]):
-					return
+				if int(correction.get("unresolved_penetrations", 0)) > 0:
+					collision_failures.append("Male body %d (%s) tunic: %d unresolved vertices; max correction %.4f dm; samples=%s" % [index, body_path, int(correction.get("unresolved_penetrations", 0)), float(correction.get("maximum_required_correction_dm", 0.0)), JSON.stringify(correction.get("unresolved_samples", []))])
 		if not _require(tunic_corrections > 0, "Male body %d did not report tunic collision diagnostics." % index):
 			return
 		actors.append(actor)
 	for actor in actors:
 		actor.queue_free()
 	await process_frame
+	if not collision_failures.is_empty():
+		for failure in collision_failures:
+			push_error(failure)
+		push_error("ARA_RUNTIME_MALE_TUNIC_TEST: FAIL bodies=%d collision_failures=%d" % [MALE_BODY_PATHS.size(), collision_failures.size()])
+		quit(1)
+		return
 	print("ARA_RUNTIME_MALE_TUNIC_TEST: PASS bodies=%d" % MALE_BODY_PATHS.size())
 	quit(0)
