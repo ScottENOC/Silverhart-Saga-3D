@@ -79,7 +79,7 @@ classify_diagnostics() {
         printf "%s\t%s\tUNCLASSIFIED\t%s\n" "$cycle" "$role" "$line" >> "$UNCLASSIFIED"
         ;;
     esac
-  done < <(grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed loading resource|ERROR:|ObjectDB instances were leaked|resources still in use|RID allocations" "$log" || true)
+  done < <(grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed loading resource|ERROR:|WARNING: [0-9]+ ObjectDB instances were leaked at exit|ObjectDB instances were leaked|resources still in use|RID allocations" "$log" || true)
 
   if [[ -s "$UNCLASSIFIED" ]]; then
     echo "Unclassified engine diagnostics detected; see $UNCLASSIFIED" >&2
