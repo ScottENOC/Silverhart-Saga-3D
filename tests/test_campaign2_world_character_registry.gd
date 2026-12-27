@@ -82,6 +82,9 @@ func _run() -> void:
 		_check(simulation.party_member_ids.has("companion_reyna_fletcher"), "Alias-based recruitment must store the canonical Reyna party ID")
 		_check(not simulation.party_member_ids.has("reyna_fletcher"), "Alias-based recruitment must not store the legacy ID in the party roster")
 		_check(simulation.is_party_member("companion_reyna_fletcher") and simulation.is_party_member("reyna_fletcher"), "Canonical and legacy lookups must resolve the same recruited party member")
+		var dismissed_reyna := simulation.dismiss_companion("reyna_fletcher", true)
+		_check(bool(dismissed_reyna.get("ok", false)), "Dismissing through Reyna's legacy alias must resolve her canonical party entry")
+		_check(not simulation.is_party_member("companion_reyna_fletcher") and not simulation.is_party_member("reyna_fletcher"), "Alias-based dismissal must remove the canonical party entry")
 
 	var mirabel: CharacterState = simulation.get_character("mirabel_quill")
 	var mirabel_placement: Dictionary = registry.get_placement("mirabel_quill")
