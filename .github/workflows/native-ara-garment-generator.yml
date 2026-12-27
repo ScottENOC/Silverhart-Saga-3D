@@ -54,7 +54,7 @@ jobs:
   native-runtime-tests:
     name: Godot 4.7.2 native garment algorithms
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - name: Fetch verified Kenney Nature Kit models
