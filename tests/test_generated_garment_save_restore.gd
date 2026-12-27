@@ -208,27 +208,6 @@ func _assert_equipped_item(state: CharacterState, slot: String, expected: Dictio
 	_check(duplicate_count == 0, message + " Equipped item must not be duplicated in carried inventory.")
 
 
-func _rebuild_visuals(state: CharacterState, slot: String, body_path: String, variant: String, expected_visual: String) -> void:
-	_check(state != null, "Restored character should exist before visual reconstruction.")
-	if state == null:
-		return
-	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
-	actor.character_id = state.id
-	actor.body_variant = variant
-	root.add_child(actor)
-	var configured := actor.configure(body_path)
-	_check(configured, "Restored character body should configure for garment visual reconstruction.")
-	if configured:
-		actor.apply_equipment_visuals({slot: state.equipped_item_data.get(slot, {})})
-		await process_frame
-		await process_frame
-		var attachments: Array = actor.garment_attachments.get(expected_visual, [])
-		_check(not attachments.is_empty(), "Restored %s should reconstruct a %s visual attachment from saved item data." % [state.id, expected_visual])
-		_check(actor.has_meta("ara_runtime_garment_fitting_cache"), "Restored %s should use the shared runtime garment fitting path." % state.id)
-	actor.queue_free()
-	await process_frame
-
-
 func _rebuild_equipped_visuals(
 	state: CharacterState,
 	body_path: String,
