@@ -665,7 +665,7 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 25
     },
     {
       "id": "shorts",
@@ -687,7 +687,7 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 25
     },
     {
       "id": "bikini_top",
@@ -841,7 +841,7 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 25
     },
     {
       "id": "wrapper_knee",
@@ -863,7 +863,7 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 25
     },
     {
       "id": "combat_boots",
@@ -929,7 +929,7 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 35
     },
     {
       "id": "dress",
@@ -952,7 +952,7 @@
         "upper_legs"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 35
     },
     {
       "id": "leather_armor",
