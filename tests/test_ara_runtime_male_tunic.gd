@@ -35,8 +35,8 @@ func _run() -> void:
 		actor.body_variant = "male"
 		var started_usec := Time.get_ticks_usec()
 		print("MALE_TUNIC_START body=%s" % body_path)
-		# Isolate the shared torso fitter: this test deliberately requests only a
-		# generated tunic, with no per-character outfit or clothing GLB fallback.
+		# Isolate the shared torso fitter: authored NPC fixtures request only a
+		# generated tunic; the generic player also exercises trousers beneath it.
 		var equipment := {"shirt": {"id": "tunic", "garment_visual": "tunic"}}
 		var expected_garments: Array[String] = ["tunic"]
 		if index == 0:
