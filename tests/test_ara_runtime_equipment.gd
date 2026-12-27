@@ -160,5 +160,5 @@ func _run() -> void:
 	for male in male_actors:
 		male.queue_free()
 	await process_frame
-	print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (supported generated clothing; male tunic and footwear excluded)")
+	print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (generated clothing, multi-body male tunics, layered equipment; footwear excluded)")
 	quit(0)
