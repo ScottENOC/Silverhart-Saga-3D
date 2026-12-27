@@ -9,6 +9,7 @@ on:
       - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
       - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/characters/garment_catalog.gd"
       - "scripts/campaign/campaign_simulation_snapshot_builder.gd"
       - "scripts/campaign/campaign_simulation_snapshot_restorer.gd"
       - "tests/test_generated_garment_save_restore.gd"
