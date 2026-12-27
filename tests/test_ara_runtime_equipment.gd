@@ -69,26 +69,37 @@ func _run() -> void:
 			if is_instance_valid(mesh) and not _require(not mesh.visible, "Unequipped female garment remained visible: %s" % garment_id):
 				return
 
-	var male := ACTOR_SCRIPT.new() as AraCharacterActor
-	root.add_child(male)
-	male.character_id = "ara_equipment_test_male"
-	if not _require(male.configure(MALE_BODY), "Could not configure male Ara body"):
-		return
-	male.apply_player_profile({"body_variant": "male"})
-	# Male tunics are a required shared generated garment, not an optional
-	# character-specific exception. Keep the underwear and trousers equipped
-	# simultaneously to exercise the full clothing stack.
-	male.apply_equipment_visuals({
-		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
-		"shirt": {"id": "tunic", "garment_visual": "tunic"},
-		"pants": {"id": "trousers", "garment_visual": "trousers"}
-	})
-	await process_frame
-	if not _assert_visible_skinned_attachments(male, ["briefs", "tunic", "trousers"], "Male"):
-		return
+	# Exercise the same generated tunic on the generic male player body and
+	# two authored male NPC bodies with different proportions. No per-character
+	# generation branch or clothing GLB is permitted.
+	var male_body_paths: Array[String] = [
+		MALE_BODY,
+		"res://art/characters/hollowmere/brother_alden.glb",
+		"res://art/characters/hollowmere/ser_aldric_thorne.glb"
+	]
+	var male_actors: Array[AraCharacterActor] = []
+	for index in range(male_body_paths.size()):
+		var male := ACTOR_SCRIPT.new() as AraCharacterActor
+		root.add_child(male)
+		male.character_id = "ara_equipment_test_male_%d" % index
+		if not _require(ResourceLoader.exists(male_body_paths[index]), "Missing male body fixture: %s" % male_body_paths[index]):
+			return
+		if not _require(male.configure(male_body_paths[index]), "Could not configure male Ara body: %s" % male_body_paths[index]):
+			return
+		male.apply_player_profile({"body_variant": "male"})
+		male.apply_equipment_visuals({
+			"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+			"shirt": {"id": "tunic", "garment_visual": "tunic"},
+			"pants": {"id": "trousers", "garment_visual": "trousers"}
+		})
+		await process_frame
+		if not _assert_visible_skinned_attachments(male, ["briefs", "tunic", "trousers"], "Male body %d" % index):
+			return
+		male_actors.append(male)
 
 	female.queue_free()
-	male.queue_free()
+	for male in male_actors:
+		male.queue_free()
 	await process_frame
 	print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (supported generated clothing; male tunic and footwear excluded)")
 	quit(0)
