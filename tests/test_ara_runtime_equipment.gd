@@ -53,6 +53,19 @@ func _run() -> void:
 	if not _assert_visible_skinned_attachments(female, ["bra", "briefs", "shirt", "trousers"], "Female"):
 		return
 
+	# Generated lace and fishnet underwear must use the same runtime path and
+	# cause dependent trousers/shirts to refit without replacing other layers.
+	for underwear_visual in ["lace_briefs", "fishnet_briefs", "briefs"]:
+		female.apply_equipment_visuals({
+			"underTop": {"id": "bra", "garment_visual": "bra"},
+			"underBottom": {"id": underwear_visual, "garment_visual": underwear_visual},
+			"shirt": {"id": "shirt", "garment_visual": "shirt"},
+			"pants": {"id": "trousers", "garment_visual": "trousers"}
+		})
+		await process_frame
+		if not _assert_visible_skinned_attachments(female, ["bra", underwear_visual, "shirt", "trousers"], "Female underwear variant %s" % underwear_visual):
+			return
+
 	# Add leather armour after the starting clothing has already been attached.
 	# The generator must extract those actual attached meshes and fit armour over
 	# them, rather than replacing or hiding unrelated garments.
