@@ -223,3 +223,90 @@ camp_activity_director, camp_selection_mode, camp_button, camp_sleep_button,
 camp_status_label, rowan_world_service, camp_lifecycle_controller,
 garrick_bar_wipe_controller, opening_tavern_scene_active, opening_tavern_saved_transforms
 ```
+
+
+## 11. External callsite and signal ledger (verified on audited `dev`)
+
+### Location construction path
+
+1. `scripts/world/world_root.gd` preloads `data/world/locations/hollowmere.gd` as the starting-location definition.
+2. `data/world/locations/hollowmere.gd` preloads `scripts/world/hollow_tankard.gd` as `INTERIOR_CONTROLLER`, then declares the `interior_controller` component named `HollowTankard`. It sets `configure_campaign` and `configure_campaign_ui`; it does not set `configure_location`.
+3. `Campaign2LocationLoader.load_location()` instantiates each component, calls the configured hooks before adding the staged nodes to the supplied parent, and returns the role-to-instance dictionary.
+4. `WorldRoot` takes the returned `interior_controller` node as `tavern`, checks that it exposes its required dependency contracts, and performs the remaining injection.
+
+### External method/property contracts
+
+| Caller | Target on HollowTankard | Evidence / purpose | Migration implication |
+|---|---|---|---|
+| `Campaign2LocationLoader.load_location` | `configure_campaign(simulation, profile, save_data)` | Called because the Hollowmere component definition sets `configure_campaign: true`. | Keep a narrow location-initialisation interface until the generic location component contract owns these dependencies. |
+| `Campaign2LocationLoader.load_location` | `configure_campaign_ui(campaign_hud)` | Called because the definition sets `configure_campaign_ui: true`. | W4 should own HUD interfaces; avoid letting the location become a second HUD owner. |
+| `Campaign2LocationLoader.load_location` | `configure_multistory_runtime_host(host)` | Optional method discovered with `has_method`; host is supplied to all components that expose it. | W1 dependency injection. The Tankard stores the host; the host owns multi-storey runtime lifecycle. |
+| `WorldRoot` | `combat_hud` property | Root reads it with `tavern.get("combat_hud")` to configure the shared combat controller. | Replace dynamic property access with a typed location presentation interface when the controller is split. |
+| `WorldRoot` | `configure_combat_controller(controller)` | Root constructs/configures `CombatEncounterController`, then injects it. | W3 owns the controller; W1 owns composition. Keep injection, do not instantiate a second combat runtime inside the location. |
+| `WorldRoot` | `_check_encounter_resolution()` | `CombatEncounterController.resolution_check_requested` connects to this method through a `Callable`. | This private method is already an external callback contract. Give the outcome adapter an explicit typed interface/signal before moving it; W3 lifecycle and W6 outcomes must remain separate. |
+| `WorldRoot` | `configure_interaction_player(player)` | Root creates the shared `InteractionPlayer` and injects it when supported. | W4/W1 presentation dependency; no location-owned duplicate interaction player. |
+| `WorldRoot` | `get_combat_animation_actor_registry()` | Root passes a `Callable` to the world-owned combat animation service. | Keep a read-only actor lookup contract; actor construction/appearance remains W2, registry/world binding W1. |
+| `WorldRoot` | `apply_player_profile(profile)` | Called after location construction and actor setup. | W2 owns appearance application; eventually call the shared actor factory/service directly through a location actor binding. |
+| `WorldRoot` | `conversation_controller` property | Root retrieves the shared conversation controller to configure `Campaign2WorldInteractionController`. | Expose a typed conversation interface rather than a string-named Node property. |
+| `WorldRoot` | `configure_world_interaction_controller(controller)` | Root creates/configures the world interaction controller, then injects it. | W1/W4 interface. |
+| `HollowTankard._unhandled_input` | `world_interaction_controller.handle_screen_click(position)` | Location input dispatcher delegates click-ray interaction before falling back to quest props and hex movement. | Input ownership is still split: W4 input mapping and W1 world selection need an agreed single dispatch contract. The world interaction controller itself does not own `_unhandled_input`. |
+
+### WorldRoot signal wiring
+
+The following cross-node connections are made in `WorldRoot` after the location is constructed:
+
+| Signal | Destination | Responsibility |
+|---|---|---|
+| `CombatEncounterController.resolution_check_requested` | `HollowTankard._check_encounter_resolution` | Location/domain outcome adapter and local presentation cleanup. |
+| `CombatEncounterController.weapon_presentation_changed` | `WorldRoot._set_weapon_presentation_ready` | World-level actor weapon presentation. |
+| `WorldSimulation.combat_action_resolved` | `CombatAnimationWorldService.present_resolved_action` | World-owned combat animation presentation, using the location's actor registry callback. |
+
+### Location-owned subscriptions
+
+The location currently subscribes to these shared simulation/campaign signals (line numbers refer to the audited blob):
+
+| Signal | Handler | Current responsibility / target owner |
+|---|---|---|
+| `camp_night_encounter_resolved` (239) | `_on_camp_night_encounter_resolved` | W6 camp narrative consequence + W3 encounter result + W4 presentation. |
+| `clock.time_advanced` (273) | `_on_campaign_world_time_advanced` | W6 campaign-time quest/household effects; consume campaign coordinator/time service. |
+| `clock.ticked` (368) | `_on_world_clock_ticked` | W1 world tick/presentation; W6 quest effects. |
+| `world_tick` (370) | `_on_lich_hunt_world_tick` | W6 Lich Hunt quest progression. |
+| `weather_changed` (372) | `_on_world_weather_changed` | W1 weather presentation; W6 camp summary/meaning. |
+| `action_committed` (373) | `_on_simulation_action_committed` | Mixed W6 event interpretation, W3 encounter start, W4 VFX. Split by event owner rather than retaining one monolithic listener. |
+| `building_registry.door_state_changed` (388) | `_on_building_door_state_changed` | W1 building/door map and presentation synchronisation. |
+| `character_moved` (389) | `_on_character_moved` | W1 actor placement, floor presentation and movement-triggered W6 quest checks. |
+| `combat_action_resolved` (390) | `_on_combat_action_resolved` | W4 combat log/target/VFX presentation; W3 owns authoritative action result. |
+| `reaction_requested` / `reaction_resolved` / `movement_reaction_resolved` (391–393) | matching reaction handlers | W3 simulation reaction lifecycle; W4 prompt/presentation; W6 consequences where applicable. |
+| `turn_scheduler.turn_started` (394) | `_on_combat_turn_started` | W3 turn lifecycle; W1 active actor/camera context; W4 timeline/panel presentation. |
+| `CampaignHUD` menu/gather/party/group-move/panel/map/camp/combat/initiative/equipment/nearby/reaction signals (1597–1614) | location adapter callbacks | W4 emits player intent; W1 movement/world actions, W3 combat requests, W6 quest/social actions. These should be narrowed into typed command interfaces rather than copied into another UI owner. |
+| `CampaignCombatHud.parley_requested` (1616) | `_on_corvin_parley_requested` | W6 parley dialogue, W4 combat UI. |
+| `CampaignConversationController.conversation_finished` / session `prompt_changed` (1889–1891) | local completion/prompt handlers | W6 conversation state; W4 prompt presentation. |
+| `HollowmereOpeningSequence.shakedown_started` (2623) | `_on_opening_shakedown_started` | W6 shakedown quest state; W1 actor movement; W4 opening presentation. |
+
+The location also connects a number of local Node/UI signals (merchant, camp activity, HUD, opening choreography and one-shot movement tween completions). Those are internal adapter wiring, not external composition-root contracts. The `Campaign2LocationLoader` separately calls `prepare_multistory_location_runtime` and `register_multistory_location_runtime` on the supplied host when loading a multi-storey site; those methods belong to `Campaign2MultiStoryRuntimeHost`, **not** HollowTankard.
+
+## 12. Exact-head overlap reconciliation (27 December 2026)
+
+All five PRs below remain open. Their branches have old merge bases and are diverged from current `dev`; none should be merged as-is. “Behind” counts are GitHub compare counts at this audit and can change as `dev` advances.
+
+| PR | Head / ancestry vs current `dev` | Current-dev evidence and unique delta | Lifecycle recommendation |
+|---|---|---|---|
+| [#530 — shared building runtime](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/530) | `7fc4ad41aaea2daa6e759be2b421304eb80ef0ec`; 1 ahead / 1,607 behind; merge base `76ad3031b073bae48130b4770570c51e59cfcca4`. | Its new `WorldBuildingInteriorController` file is **not** present on current `dev`. It moves Tankard floor/door/stair presentation and traversal out of the location, but introduces a second building runtime alongside `Campaign2MultiStoryRuntimeHost` / `Campaign2MultiStoryLocationRuntime`. It overlaps #667 in the same layout/door path. Exact-head runs: Camp simulation, combat initiative and indentation passed; World vegetation and Godot validation failed. | **Blocked by architecture reconciliation.** Preserve as a candidate extraction, but do not merge/cherry-pick the stale branch. W1 must decide whether the controller belongs inside existing multi-storey/building runtime contracts or duplicates them; rebuild from current `dev` if retained. |
+| [#667 — shared Tankard door](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/667) | `11ad43e9bc130be3760b8ad88855a8979c6b7238`; 6 ahead / 1,082 behind; merge base `4114652ab978a3119e71eae036966ff19c06fd73`. | Current `Campaign2DoorLeaf` is used by `WorldInteriorLayoutPresenter`, but its lookup still resolves by door hex. PR adds optional stable `door_id` lookup and threads the authored ID into the leaf. This is a real, narrow remaining delta; stable IDs are preferable to coordinate lookup. Exact-head PR-focused, Camp simulation, combat initiative, Posing and indentation checks passed; World vegetation failed. | **Rebuild as a narrow current-dev PR.** Retain only stable door-ID binding and focused tests; coordinate its presenter/layout overlap with #530. No merge of the old branch. |
+| [#379 — group movement](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/379) | `2f0b6793cea1e51ae69966aa248c4bfedc4f0f32`; 11 ahead / 1,804 behind; merge base `630114e8f3b998417c5a6456320084fac91b8d1f`. | Current `WorldPlayerMovementController` already has group-follow enable/suspend logic, follower path selection and combat suspension. Current HUD exposes group-movement toggle, and current controller test covers enable/disable and suspension. Current files have evolved beyond the PR's 200-line controller / 90-line test (current: 217 / 128 lines). Exact-head Godot and World vegetation checks failed; indentation and combat initiative passed. | **Functionality present in current `dev`; likely superseded, not mergeable.** Do not port the old code. W1/W7 should compare any remaining unique behavior/test assertions before asking the user whether to close it. |
+| [#464 — Garrick bar wipe](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/464) | `15163df5c15227e762dd61bc1980466f11e91c22`; 14 ahead / 1,672 behind; merge base `2496bbacfe0e02dc1ca98145d59d012e2072150b`. | Current `HollowTankard` creates `GarrickBarWipeController`; current controller is a substantially evolved 216-line choreography/pose implementation, and current real-Garrick test is 287 lines (PR branch versions were 105 / 94 lines). The old branch's placement/controller changes must not overwrite current versions. No workflow runs were returned for the PR head. | **Core feature already present in current `dev`; likely superseded.** Preserve current implementation. W1/W7 should check for any unique placement/posing changes before seeking user-authorised closure. |
+| [#978 — sitting surfaces / tavern benches](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/978) | `6f09d1740c432004c5ec6f19776964a7f92ef368`; 40 ahead / 168 behind; merge base `fb9ef97879f343bcf7ab2192c5aa58a86d3ae9a9`. | The interior-specific taproom definition, feature factory, dining-set scene test and sitting-surface profile have identical blob SHAs on current `dev` and the PR branch. Current `HollowTankard` uses the profile for the opening seating sequence. However the PR also changes `AraCharacterActor` and many generated companion outfit/prebake files; e.g. Wren's starting outfit blob differs from current `dev`. Exact-head workflow query returned no runs. | **Interior feature is already integrated; PR is mixed W2/W1 and stale.** Do not merge wholesale or port clothing assets through W1. W2 must inspect its unique actor/prebake deltas; W1/W7 should verify remaining interior diffs, then ask user before closure/splitting. |
+
+### Combined overlap decisions
+
+- #530 and #667 overlap on `hollow_tankard.gd`, `hollow_tankard_layout.gd` and `world_interior_layout_presenter.gd`. Any retained work must be rebuilt in a single current-dev sequence; stable door-ID binding should be designed into the selected generic building contract.
+- #379's group-movement feature is already implemented and tested on current `dev`; the stale branch is not the integration source.
+- #464's Garrick activity is already represented by a newer controller and stronger test on current `dev`; the stale PR should not replace it.
+- #978's sitting-surface foundation is already on current `dev`, but its remaining unique diff includes Workstream 2 appearance/prebake changes and requires W2 review. Do not treat the PR as a W1-only item.
+- No PR has been merged or closed by this audit. All closure decisions remain with the user after unique work has been accounted for.
+
+## 13. External callsite audit conclusion and next action
+
+The removal boundary is now explicit: the location is selected by the Hollowmere data definition and instantiated by the generic loader; WorldRoot then relies on a small set of dynamic properties/methods and one reverse combat-resolution callback. The internal 200+ methods are not externally called one by one. The next W1 slice should formalise those narrow contracts first, then choose whether to absorb #530's building behavior into existing generic runtime architecture and rebuild #667's stable door-ID binding. Do not start a broad HollowTankard deletion while the root still reads string-named properties or connects to a private location method.
+
+**Open bug triage:** focused W1 searches found no open bug-labelled issue for world simulation, Hollowmere (other than W2 footwear #1057), doors or movement. #1057 is explicitly W2 footwear and is out of scope here.
