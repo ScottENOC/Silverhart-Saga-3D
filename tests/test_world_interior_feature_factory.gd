@@ -106,6 +106,8 @@ func _test_upper_rooms_use_authored_data() -> void:
 	var simulation := WorldSimulation.new()
 	var result: Dictionary = PRESENTER.present(parent, LAYOUT.DEFINITION, _materials(), simulation.map_data, HexGrid.DEFAULT_RADIUS_M)
 	assert(bool(result.get("ok", false)), "The shared presenter should compose all authored upper-room features")
+	var presented_door := result.get("door_pivot") as Campaign2DoorLeaf
+	assert(presented_door != null and presented_door.door_id == String(LAYOUT.DEFINITION.door.door_id), "The shared presenter must pass the authored stable door ID to the leaf")
 	var upper_floor := result.get("upper_floor") as Node3D
 	var bedrooms := upper_floor.get_node_or_null("UpperBedrooms")
 	assert(bedrooms != null)
