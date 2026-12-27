@@ -95,6 +95,11 @@ func _run() -> void:
 		return
 	if not _require(trousers_material != null and is_equal_approx(trousers_material.albedo_color.a, 0.9), "Trousers opacity must survive layered rendering."):
 		return
+	var armour_material := female.garment_attachments["leather_armor"][0].get_active_material(0) as BaseMaterial3D
+	if not _require(shirt_material.render_priority == 30 and trousers_material.render_priority == 25, "Clothing materials must retain catalogue render priorities after appearance overrides."):
+		return
+	if not _require(armour_material != null and armour_material.render_priority == 50, "Leather armour must render above the clothing layer priorities."):
+		return
 
 	# Replace only the shirt. Its old mesh must hide, the new tunic must attach,
 	# and outer armour must be refitted over the replacement.
