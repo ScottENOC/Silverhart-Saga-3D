@@ -39,18 +39,34 @@ func _run() -> void:
 	for required_garment in ["bra", "fatigue_shirt", "trousers"]:
 		assert(prebaked_attachments.has(required_garment) and not prebaked_attachments[required_garment].is_empty(), "The production prebake must include " + required_garment + ".")
 
-	var fitting_ids: Array[String] = ["bra", "trousers", "fatigue_shirt"]
-	var fitting_signatures: Dictionary = {}
-	for fitting_id in fitting_ids:
-		fitting_signatures[fitting_id] = String(geometry_signatures[fitting_id])
+	# Wren's briefs are generated at runtime rather than being a separate
+	# clothing GLB. Attach that lowest layer first, then fit armour over it and
+	# the universal prebaked bra, shirt and trousers.
 	var fitting_cache: Dictionary = {}
+	var briefs_result: Dictionary = GENERATOR.attach_equipped_garments(
+		wearer,
+		"female",
+		{"briefs": {"material_id": "solid", "colour": "#080808", "opacity": 1.0, "fit_sliders": {"rise": 0.4, "front_coverage": 0.4, "back_coverage": 0.4, "leg_cut": 0.4, "fabric_tension": 0.4}, "bottom_cut": "string"}},
+		fitting_cache
+	)
+	assert(briefs_result.get("ok", false), String(briefs_result.get("error", "Wren runtime briefs generation failed")))
+	var briefs_attachments: Dictionary = briefs_result.get("attachments", {})
+	assert(briefs_attachments.has("briefs") and not briefs_attachments.briefs.is_empty(), "Wren's generated briefs must attach independently of the prebaked clothing.")
+
+	var fitting_ids: Array[String] = ["bra", "briefs", "trousers", "fatigue_shirt"]
+	var fitting_signatures: Dictionary = {
+		"bra": String(geometry_signatures["bra"]),
+		"briefs": "runtime-generated:briefs-v1",
+		"trousers": String(geometry_signatures["trousers"]),
+		"fatigue_shirt": String(geometry_signatures["fatigue_shirt"])
+	}
 	var armour_result: Dictionary = GENERATOR.attach_equipped_garments(
 		wearer,
 		"female",
 		{"leather_armor": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}},
 		fitting_cache,
 		fitting_ids,
-		{"bra": 12, "trousers": 20, "fatigue_shirt": 30, "leather_armor": 50},
+		{"briefs": 10, "bra": 12, "trousers": 20, "fatigue_shirt": 30, "leather_armor": 50},
 		fitting_signatures
 	)
 	assert(armour_result.get("ok", false), String(armour_result.get("error", "Layered armour generation failed")))
@@ -64,7 +80,7 @@ func _run() -> void:
 	for fitting_mesh in fitting_meshes:
 		captured_ids[String(fitting_mesh.get("garment_id", ""))] = true
 	for required_garment in fitting_ids:
-		assert(captured_ids.has(required_garment), "The extractor did not capture prebaked " + required_garment + " geometry.")
+		assert(captured_ids.has(required_garment), "The extractor did not capture equipped " + required_garment + " geometry.")
 	var fitted_body: AraRuntimeBody = fitting_cache.get("body")
 	assert(fitted_body != null and not fitted_body.layered_fit_triangles.is_empty(), "Prebaked outfit triangles must be in the cumulative fitting surface.")
 	for armour_instance_value in armour_attachments.leather_armor:
