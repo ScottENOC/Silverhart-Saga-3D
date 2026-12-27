@@ -15,6 +15,7 @@ on:
       - "tests/test_ara_runtime_prebaked_layered_equipment.gd"
       - "tests/test_generated_garment_save_restore.gd"
       - "tests/test_garment_layering_metadata.gd"
+      - "tests/test_npc_wardrobe_save_persistence.gd"
       - "tests/test_ara_runtime_garment_collision.gd"
       - "tools/ara_native/TOP_PARAMS.md"
       - "tests/test_ara_runtime_skinning.gd"
@@ -34,6 +35,7 @@ on:
       - "scripts/simulation/campaign_clothing_service.gd"
       - "scripts/ui/dev_tailor_panel.gd"
       - "data/garments/garment_catalog.json"
+      - "data/characters/hollowmere_npcs.json"
       - "data/items/item_definitions.json"
       - "tests/test_ara_runtime_cord_geometry.gd"
       - "tests/test_ara_runtime_mesh_adapter.gd"
@@ -91,10 +93,11 @@ jobs:
         run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_pipeline.gd
       - name: Test live female and male runtime equipment generation (including male tunic)
         run: timeout 360s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
-      - name: Test deterministic equipment layer ordering
+      - name: Test deterministic equipment layer ordering and special NPC loadouts
         run: |
           timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_layering.gd
           timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_garment_layering_metadata.gd
+          timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_wardrobe_save_persistence.gd
       - name: Test outer armour over universal starting-outfit prebakes
         run: timeout 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_prebaked_layered_equipment.gd
       - name: Test full generated equipment save and visual restoration
