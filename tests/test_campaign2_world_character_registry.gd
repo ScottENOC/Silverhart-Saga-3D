@@ -77,9 +77,11 @@ func _run() -> void:
 	if reyna != null:
 		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
 		_check(reyna.gender_presentation == "Feminine", "String-authored female gender must normalize to the female character-state code")
-		simulation.party_member_ids.append("companion_reyna_fletcher")
-		_check(simulation.is_party_member("companion_reyna_fletcher"), "Canonical Reyna ID must resolve party membership")
-		_check(simulation.is_party_member("reyna_fletcher"), "Legacy Reyna ID must resolve the same party membership")
+		var recruited_reyna := simulation.recruit_companion("reyna_fletcher")
+		_check(bool(recruited_reyna.get("ok", false)), "Recruiting through Reyna's legacy alias must resolve her canonical world character")
+		_check(simulation.party_member_ids.has("companion_reyna_fletcher"), "Alias-based recruitment must store the canonical Reyna party ID")
+		_check(not simulation.party_member_ids.has("reyna_fletcher"), "Alias-based recruitment must not store the legacy ID in the party roster")
+		_check(simulation.is_party_member("companion_reyna_fletcher") and simulation.is_party_member("reyna_fletcher"), "Canonical and legacy lookups must resolve the same recruited party member")
 
 	var mirabel: CharacterState = simulation.get_character("mirabel_quill")
 	var mirabel_placement: Dictionary = registry.get_placement("mirabel_quill")
