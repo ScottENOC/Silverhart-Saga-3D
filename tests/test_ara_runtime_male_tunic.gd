@@ -33,6 +33,8 @@ func _run() -> void:
 		if not _require(actor.configure(body_path), "Could not configure male body: %s" % body_path):
 			return
 		actor.body_variant = "male"
+		var started_usec := Time.get_ticks_usec()
+		print("MALE_TUNIC_START body=%s" % body_path)
 		# Isolate the shared torso fitter: this test deliberately requests only a
 		# generated tunic, with no per-character outfit or clothing GLB fallback.
 		actor.apply_equipment_visuals({
@@ -45,6 +47,7 @@ func _run() -> void:
 		for mesh in attachments["tunic"]:
 			if not _require(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male body %d tunic is not visibly skinned to its live skeleton." % index):
 				return
+		print("MALE_TUNIC_OK body=%s elapsed_ms=%.1f" % [body_path, float(Time.get_ticks_usec() - started_usec) / 1000.0])
 		actors.append(actor)
 	for actor in actors:
 		actor.queue_free()
