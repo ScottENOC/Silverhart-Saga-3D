@@ -55,6 +55,11 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	await process_frame
+	if OS.get_environment("SILVERHART_TEST_FILTER") == "wizard_tower":
+		await _test_wizard_vendetta_tower_ledger_interaction()
+		print("Wizard Tower quest service test passed.")
+		quit(0)
+		return
 	_test_registry_registration()
 	_test_campaign_coordinator_initialization()
 	_test_service_journal_facade()
