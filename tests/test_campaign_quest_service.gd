@@ -2255,6 +2255,8 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(500, 500))
 	simulation.register_character(player)
 	simulation.player_character_id = player.id
+	var registered := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registered.get("ok", false)))
 	var world_registry = WORLD_CHARACTER_REGISTRY_SCRIPT.new()
 	var world_population: Dictionary = world_registry.populate_simulation(simulation)
 	assert(bool(world_population.get("ok", false)), "The shared world-character registry must populate before the Wizard Tower is presented: %s" % str(world_population.get("errors", [])))
@@ -2263,8 +2265,6 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	assert(thessaly != null, "Court Wizard Thessaly must be registered before the Wizard Tower floor is presented.")
 	assert(thessaly != null and thessaly.axial == Vector2i(-7, -481), "Thessaly's CharacterState must use her authored Wizard Tower position.")
 	assert(thessaly_placement.get("position", Vector2i.ZERO) == Vector2i(-7, -481), "The shared world registry must index Thessaly's authored multi-story position.")
-	var registered := QUEST_REGISTRY.register_definitions(simulation)
-	assert(bool(registered.get("ok", false)))
 	assert(bool(simulation.campaign_journal.start_quest(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("ok", false)))
 	var runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
 	root.add_child(runtime_host)
