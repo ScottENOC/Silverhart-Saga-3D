@@ -4,6 +4,8 @@ set -euo pipefail
 mkdir -p artifacts/fresh-process-save-restore
 LOG_DIR="artifacts/fresh-process-save-restore"
 GODOT_BIN="${GODOT_BIN:-godot}"
+SUMMARY="$LOG_DIR/process-summary.tsv"
+: > "$SUMMARY"
 
 run_phase() {
   local cycle="$1"
@@ -14,16 +16,29 @@ run_phase() {
   timeout 900s "$GODOT_BIN" --headless --path . --script res://tests/fresh_process_save_restore_driver.gd -- --mode="${role}" --cycle="${cycle}" 2>&1 | tee "$log"
   local status=${PIPESTATUS[0]}
   set -e
+
+  local pid
+  pid=$(sed -nE "s/.*cycle=${cycle} role=${role} pid=([0-9]+).*/\\1/p" "$log" | head -n 1)
+  if [[ -z "$pid" ]]; then
+    echo "Could not establish ${role} process identity from ${log}" >&2
+    return 1
+  fi
+  printf "%s\t%s\t%s\t%s\n" "$cycle" "$role" "$pid" "$status" >> "$SUMMARY"
+
   if [[ "$status" -ne 0 ]]; then
     echo "Godot ${role} process failed with exit code ${status}" >&2
     return "$status"
   fi
-  if ! grep -q "\[FreshProcessSave\].*role=" "$log" && [[ "$role" == "writer" ]]; then
-    echo "Writer did not emit its startup marker" >&2
+  if [[ "$role" == "writer" ]] && ! grep -q "\[FreshProcessSave\] cycle=${cycle} writer_saved" "$log"; then
+    echo "Writer did not complete its production save assertions" >&2
+    return 1
+  fi
+  if [[ "$role" == "reader" ]] && ! grep -q "\[FreshProcessSave\] cycle=${cycle} reader_restored" "$log"; then
+    echo "Reader did not complete its fresh-process restore assertions" >&2
     return 1
   fi
   if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed loading resource|ERROR:|ObjectDB instances leaked|resources still in use|RID allocations" "$log"; then
-    echo "Engine diagnostics detected in ${log}" >&2
+    echo "Engine diagnostics detected in ${log}; classify against the recorded clean-dev baseline rather than suppressing them." >&2
     return 1
   fi
 }
@@ -31,6 +46,13 @@ run_phase() {
 for cycle in 1 2; do
   run_phase "$cycle" writer
   run_phase "$cycle" reader
+  writer_pid=$(awk -F '\t' -v c="$cycle" '$1 == c && $2 == "writer" {print $3}' "$SUMMARY")
+  reader_pid=$(awk -F '\t' -v c="$cycle" '$1 == c && $2 == "reader" {print $3}' "$SUMMARY")
+  if [[ -z "$writer_pid" || -z "$reader_pid" || "$writer_pid" == "$reader_pid" ]]; then
+    echo "Cycle ${cycle} did not prove distinct writer and reader processes." >&2
+    exit 1
+  fi
+  echo "Cycle ${cycle}: writer PID ${writer_pid} exited before reader PID ${reader_pid} started."
 done
 
 echo "Two complete fresh-process campaign save/restore cycles passed."
