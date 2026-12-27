@@ -704,17 +704,20 @@ func build_and_register_npc(state: CharacterState, options: Dictionary) -> Dicti
 
 ## Recruitment is a one-time progression transition; rejoining only restores party membership.
 func recruit_companion(character_id: String, preferred_skills: Dictionary = {}, seed: String = "") -> Dictionary:
-    var state := get_character(character_id)
+    # Resolve legacy callers before changing party state. Aliases may locate the
+    # canonical CharacterState, but must never become a second party identity.
+    var canonical_id := _canonical_character_id(character_id)
+    var state := get_character(canonical_id)
     if state == null:
         return {"ok": false, "reason": "unknown_character"}
-    if character_id == player_character_id:
+    if canonical_id == player_character_id:
         return {"ok": false, "reason": "player_is_not_recruitable"}
     var result := NPCSkillSpending.recruit_companion(state, preferred_skills, seed)
     var reason := String(result.get("reason", ""))
     if not bool(result.get("ok", false)) and reason != "already_recruited_once":
         return result
-    if not party_member_ids.has(character_id):
-        party_member_ids.append(character_id)
+    if not party_member_ids.has(canonical_id):
+        party_member_ids.append(canonical_id)
     state.side = "player"
     state.combat_dormant = false
     state.time_points = 100.0
