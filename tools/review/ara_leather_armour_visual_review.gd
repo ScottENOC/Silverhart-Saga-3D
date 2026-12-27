@@ -69,12 +69,14 @@ func _run() -> void:
 		var component_counts: Dictionary = {}
 		var regions: Array[String] = []
 		var vertices := 0
+		var total_components := 0
 		for garment_id in expected_garments:
 			var meshes: Array = actor.garment_attachments.get(garment_id, [])
 			if meshes.is_empty():
 				_fail("%s did not receive generated %s. Check runtime generator diagnostics." % [String(wearer.name), garment_id])
 				return
 			component_counts[garment_id] = meshes.size()
+			total_components += meshes.size()
 			for value in meshes:
 				var mesh_instance := value as MeshInstance3D
 				if mesh_instance == null or mesh_instance.mesh == null:
@@ -123,7 +125,7 @@ func _run() -> void:
 				_fail("Could not save %s (error %d)." % [filename, save_error])
 				return
 			report["renders"].append(filename)
-			print("LEATHER_ARMOUR_VISUAL_OK wearer=%s view=%s components=%d path=%s" % [String(wearer.id), view, meshes.size(), filename])
+			print("LEATHER_ARMOUR_VISUAL_OK wearer=%s view=%s components=%d path=%s" % [String(wearer.id), view, total_components, filename])
 		camera.queue_free()
 		camera = null
 		actor.queue_free()
