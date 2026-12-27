@@ -141,7 +141,10 @@ func _test_gender_neutral_equipping_with_npc_eligibility() -> void:
 	assert(masculine_state.equip_inventory_item("masculine_bra_test"), "The equipment system should not gender-restrict the bra slot")
 
 	var male_npc_candidates := GarmentCatalog.get_garments_for_slot("underBottom", "male", "male")
+	var male_briefs_are_eligible := false
 	for garment in male_npc_candidates:
-		assert(String(garment.get("garment_type", "")) != "briefs", "Briefs should not be selected for male NPC procedural outfits")
+		if String(garment.get("id", "")) == "briefs":
+			male_briefs_are_eligible = String(garment.get("wear_category", "")) in ["male", "unisex"]
+	assert(male_briefs_are_eligible, "Shared unisex briefs should remain eligible for male NPC procedural outfits")
 
 
