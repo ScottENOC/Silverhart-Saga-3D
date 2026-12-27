@@ -331,6 +331,15 @@ func _collect_existing_fitting_layers(
 	return {"ids": fitting_ids, "signatures": fitting_signatures}
 
 
+func _runtime_garment_prebake_signature(garment_id: String, appearance: Dictionary) -> String:
+	# Universal starting-outfit scenes are baked as a complete ordered outfit.
+	# Their per-garment signatures predate dependency signatures, so compare the
+	# base garment geometry when attaching the complete initial outfit only.
+	var base_appearance := appearance.duplicate(true)
+	base_appearance.erase("fitting_layers")
+	return _runtime_garment_geometry_signature(garment_id, base_appearance)
+
+
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
@@ -665,11 +674,14 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# Authored character starting outfits, including the authored player avatar,
 	# are baked against their exact body GLB, body shape and per-garment signatures.
 	# Any unmatched or subsequently changed garments retain the runtime fallback.
-	if not runtime_requests.is_empty():
+	# Attach a universal starting-outfit prebake only before this actor has any
+	# fitted attachments. Later wardrobe changes must use dependency-aware
+	# runtime generation so an old prebake cannot reintroduce stale outer layers.
+	if not runtime_requests.is_empty() and garment_attachments.is_empty():
 		var starting_geometry_signatures: Dictionary = {}
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
-			starting_geometry_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+			starting_geometry_signatures[garment_id] = _runtime_garment_prebake_signature(garment_id, runtime_requests[garment_id])
 		var starting_outfit := ARA_PREBAKED_STARTING_OUTFIT.attach(
 			model_root,
 			loaded_asset_path,
@@ -684,7 +696,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				if is_instance_valid(old_instance):
 					old_instance.queue_free()
 			garment_attachments[garment_id] = prebaked_attachments[garment_id]
-			garment_attachment_signatures[garment_id] = starting_geometry_signatures[garment_id]
+			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(
+				garment_id, garment_appearances.get(garment_id, {})
+			)
 			runtime_requests.erase(garment_id)
 		if not prebaked_attachments.is_empty():
 			print("[Ara prebaked starting outfit] character=%s garments=%s source=%s" % [character_id, str(prebaked_attachments.keys()), String(starting_outfit.get("source", ""))])
