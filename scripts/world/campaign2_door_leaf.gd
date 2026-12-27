@@ -88,19 +88,19 @@ func _get_door() -> BuildingDoorState:
 		return null
 	if not door_id.is_empty():
 		return _simulation.building_registry.get_door(door_id)
-	return _simulation.building_registry.get_door_at(door_hex)
+	return _get_door()
 
 func _on_door_state_changed(changed_door_id: String) -> void:
 	if _simulation == null:
 		return
-	var door := _simulation.building_registry.get_door_at(door_hex)
+	var door := _get_door()
 	if door != null and door.id == changed_door_id:
 		_sync_from_simulation()
 
 func _sync_from_simulation() -> void:
 	if _simulation == null:
 		return
-	var door := _simulation.building_registry.get_door_at(door_hex)
+	var door := _get_door()
 	if door == null:
 		return
 	var target_angle := OPEN_ANGLE * _hinge_sign if door.is_open() else 0.0
