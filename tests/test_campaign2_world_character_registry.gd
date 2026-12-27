@@ -4,6 +4,7 @@ const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_ch
 const WORLD_SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const CHARACTER_DEFINITION_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
+const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 
 var failures: int = 0
 
@@ -77,8 +78,9 @@ func _run() -> void:
 	if reyna != null:
 		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
 		_check(reyna.gender_presentation == "Feminine", "String-authored female gender must normalize to the female character-state code")
-		var recruited_reyna := simulation.recruit_companion("reyna_fletcher")
+		var recruited_reyna := COMPANION_CAMPAIGN_CONTENT.recruit_staged_companion(simulation, "reyna_fletcher")
 		_check(bool(recruited_reyna.get("ok", false)), "Recruiting through Reyna's legacy alias must resolve her canonical world character")
+		_check(String(recruited_reyna.get("character_id", "")) == "companion_reyna_fletcher", "Staged recruitment must return Reyna's canonical live character ID")
 		_check(simulation.party_member_ids.has("companion_reyna_fletcher"), "Alias-based recruitment must store the canonical Reyna party ID")
 		_check(not simulation.party_member_ids.has("reyna_fletcher"), "Alias-based recruitment must not store the legacy ID in the party roster")
 		_check(simulation.is_party_member("companion_reyna_fletcher") and simulation.is_party_member("reyna_fletcher"), "Canonical and legacy lookups must resolve the same recruited party member")
