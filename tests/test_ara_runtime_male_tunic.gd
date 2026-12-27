@@ -24,6 +24,8 @@ func _require(condition: bool, message: String) -> bool:
 func _run() -> void:
 	var actors: Array[AraCharacterActor] = []
 	var collision_failures: Array[String] = []
+	# Continue through every authored body after a fit failure so one run captures
+	# whether the defect is shared or specific to a particular proportion set.
 	for index in range(MALE_BODY_PATHS.size()):
 		var body_path := MALE_BODY_PATHS[index]
 		if not _require(ResourceLoader.exists(body_path), "Missing male body fixture: %s" % body_path):
