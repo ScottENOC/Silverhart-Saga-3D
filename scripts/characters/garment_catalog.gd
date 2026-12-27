@@ -227,10 +227,13 @@ static func get_layer_order_for_item(item: Dictionary) -> int:
 	var mode_orders: Dictionary = garment.get("layer_mode_orders", item.get("layer_mode_orders", {}))
 	if not layer_mode.is_empty() and mode_orders.has(layer_mode):
 		return clampi(int(mode_orders[layer_mode]), 0, 127)
-	var default_order := 50 if String(item.get("equipment_slot", "")) == "armour" else 30
+	var equipment_slot := String(item.get("equipment_slot", ""))
+	var default_order := 50 if equipment_slot == "armour" else (25 if equipment_slot == "pants" else 30)
 	return clampi(int(garment.get("layer_order", item.get("layer_order", default_order))), 0, 127)
 
 static func get_render_priority_for_visual(visual_id: String) -> int:
+	if visual_id == "pants":
+		return 25
 	var garment := get_garment_for_visual(visual_id)
 	if garment.is_empty():
 		return 30
