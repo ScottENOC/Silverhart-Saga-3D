@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/garments/ara_runtime_leather_armour_*.gd"
       - "scripts/garments/ara_runtime_garment_generator.gd"
+      - "scripts/characters/garment_catalog.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "tools/review/ara_leather_armour_visual_review.gd"
       - "tests/test_ara_runtime_leather_armour.gd"
