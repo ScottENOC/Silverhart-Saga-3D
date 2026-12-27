@@ -51,9 +51,19 @@ func _run() -> void:
 			if not _require(attachments.has(garment_id) and not attachments[garment_id].is_empty(), "Male body %d did not generate its equipped %s." % [index, garment_id]):
 				return
 			for mesh in attachments[garment_id]:
-				if not _require(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male body %d %s is not visibly skinned to its live skeleton." % [index, garment_id]):
+				if not _require(is_instance_valid(mesh) and mesh.visible and mesh.skin != null and not mesh.skeleton.is_empty(), "Male body %d %s is not visibly skinned to its live skeleton." % [index, garment_id]):
 					return
 		print("MALE_TUNIC_OK body=%s elapsed_ms=%.1f" % [body_path, float(Time.get_ticks_usec() - started_usec) / 1000.0])
+		var collision_diagnostics: Dictionary = actor.get_meta("ara_runtime_garment_diagnostics", {})
+		var collision_corrections: Array = collision_diagnostics.get("collision_correction", [])
+		var tunic_corrections := 0
+		for correction in collision_corrections:
+			if String(correction.get("garment_id", "")) == "tunic":
+				tunic_corrections += 1
+				if not _require(int(correction.get("unresolved_penetrations", 0)) == 0, "Male body %d tunic still penetrates the wearer at %d vertices." % [index, int(correction.get("unresolved_penetrations", 0))]):
+					return
+		if not _require(tunic_corrections > 0, "Male body %d did not report tunic collision diagnostics." % index):
+			return
 		actors.append(actor)
 	for actor in actors:
 		actor.queue_free()

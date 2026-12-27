@@ -737,6 +737,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_attachments[garment_id] = new_attachments[garment_id]
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
 		if generated_batch.has("diagnostics"):
+			set_meta("ara_runtime_garment_diagnostics", generated_batch.diagnostics)
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 
 	if profile_garment_startup:

@@ -54,13 +54,19 @@ func _run() -> void:
 		else:
 			equipment = {
 				"underBottom": {"id": "briefs", "garment_visual": "briefs"},
-				"shirt": {"id": "tunic", "garment_visual": "tunic", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 0.9}},
+				"shirt": {"id": "tunic", "garment_visual": "tunic", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 1.0}},
 				"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
 				"armour": {"id": "light_armor", "garment_visual": "leather_armor", "garment_appearance": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}}
 			}
 		actor.apply_equipment_visuals(equipment)
 		await process_frame
 		await process_frame
+		var collision_diagnostics: Dictionary = actor.get_meta("ara_runtime_garment_diagnostics", {})
+		var collision_corrections: Array = collision_diagnostics.get("collision_correction", [])
+		for correction in collision_corrections:
+			if int(correction.get("unresolved_penetrations", 0)) > 0:
+				_fail("%s %s has %d unresolved garment/body penetrations (max required correction %.3f dm)." % [String(wearer.name), String(correction.get("garment_id", "unknown")), int(correction.get("unresolved_penetrations", 0)), float(correction.get("maximum_required_correction_dm", 0.0))])
+				return
 		var expected_garments: Array[String] = ["briefs", "trousers", "leather_armor"]
 		if String(wearer.body) == "female":
 			expected_garments.append_array(["bra", "shirt"])
@@ -107,7 +113,8 @@ func _run() -> void:
 			"regions": regions,
 			"vertex_count": vertices,
 			"ordinary_clothing_equipped": true,
-			"live_skeleton_skinned": true
+			"live_skeleton_skinned": true,
+			"collision_corrections": collision_corrections
 		})
 		_create_camera(actor.model_root)
 		for view in ["front", "back", "right"]:

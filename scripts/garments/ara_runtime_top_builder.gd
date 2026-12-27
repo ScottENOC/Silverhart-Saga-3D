@@ -43,6 +43,7 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 	var shoulder_transition := lerpf(0.18, 0.34, float(params.armhole)) if has_sleeves else 0.0
 	var ring_count := maxi(8, ceili((top_y - hem_y) / 0.06))
 	var rings: Array = []
+	var ring_centres: Array[Vector2] = []
 	var shoulder_span := 0.0
 	for row in range(ring_count + 1):
 		var progress := float(row) / float(ring_count)
@@ -70,12 +71,18 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		var ring := _fit_over_layered_section(body, body_ring, y, offset)
 		if ring.is_empty():
 			return _failure("Could not construct torso ring %d/%d at y=%.4f." % [row, ring_count, y])
-		_apply_hem_shape(ring, progress, params, Vector3(0.0, y, float(body.landmarks.torso_z)) )
+		# Continue shaping around the actual fitted ring centre. The body hull is
+		# not guaranteed to be centred on the skeleton origin, especially on male
+		# player and authored NPC meshes.
+		var ring_centre := _ring_centroid(ring)
+		var ring_centre_3d := Vector3(ring_centre.x, y, ring_centre.y)
+		_apply_hem_shape(ring, progress, params, ring_centre_3d)
 		if row == 0:
-			_apply_neckline_edge(ring, params, Vector3(0.0, y, float(body.landmarks.torso_z)))
+			_apply_neckline_edge(ring, params, ring_centre_3d)
 			for point in ring:
-				shoulder_span = maxf(shoulder_span, absf(point.x))
+				shoulder_span = maxf(shoulder_span, absf(point.x - ring_centre.x))
 		rings.append(ring)
+		ring_centres.append(ring_centre)
 
 	var torso_result := RING.loft_rings(rings, {
 		"closed_around": true,
@@ -85,7 +92,11 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 	})
 	if not torso_result.get("ok", false):
 		return _failure(String(torso_result.get("error", "Torso loft failed.")))
-	var centre := Vector3(0.0, (top_y + hem_y) * 0.5, float(body.landmarks.torso_z))
+	var centre_2d := Vector2.ZERO
+	for ring_centre in ring_centres:
+		centre_2d += ring_centre
+	centre_2d /= float(maxi(1, ring_centres.size()))
+	var centre := Vector3(centre_2d.x, (top_y + hem_y) * 0.5, centre_2d.y)
 	var torso_mesh: Dictionary = RING.orient_outward(torso_result.mesh, centre)
 	var parts: Array = [{
 		"mesh": torso_mesh,
@@ -117,6 +128,13 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 ## Expand a body-derived ring only to the exact horizontal cross-section of
 ## previously generated garments. Vertices in a broad vertical slab can
 ## otherwise inflate the shirt circumference even when they are not at this y.
+static func _ring_centroid(ring: Array[Vector3]) -> Vector2:
+	var centre := Vector2.ZERO
+	for point in ring:
+		centre += Vector2(point.x, point.z)
+	return centre / float(maxi(1, ring.size()))
+
+
 static func _fit_over_layered_section(
 	body: AraRuntimeBody,
 	body_ring: Array[Vector3],
