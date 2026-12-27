@@ -158,7 +158,7 @@ func _run() -> void:
 	for index in range(male_body_paths.size()):
 		var male := ACTOR_SCRIPT.new() as AraCharacterActor
 		root.add_child(male)
-		male.character_id = "ara_equipment_test_male_%d" % index
+		male.character_id = "player" if index == 0 else "ara_equipment_test_male_%d" % index
 		if not _require(ResourceLoader.exists(male_body_paths[index]), "Missing male body fixture: %s" % male_body_paths[index]):
 			return
 		if not _require(male.configure(male_body_paths[index]), "Could not configure male Ara body: %s" % male_body_paths[index]):
