@@ -49,7 +49,7 @@ jobs:
           grep -F "Campaign2 world character registry tests passed." world-character-registry.log
           grep -F "Campaign quest service tests passed." campaign-quest-service-full.log
           grep -F "Wizard Tower quest service test passed." wizard-tower-isolated.log
-          if grep -E "ObjectDB instances were leaked|resources still in use at exit|RID allocations of type|Leaked instance:|Cannot get path of node as it is not in a scene tree" world-character-registry.log campaign-quest-service-full.log wizard-tower-isolated.log; then
+          if grep -E "SCRIPT ERROR|Assertion failed|ObjectDB instances were leaked|resources still in use at exit|RID allocations of type|Leaked instance:|Cannot get path of node as it is not in a scene tree" world-character-registry.log campaign-quest-service-full.log wizard-tower-isolated.log; then
             echo "::error::Godot shutdown leak diagnostics remain in the campaign quest service or isolated Wizard Tower test."
             exit 1
           fi
