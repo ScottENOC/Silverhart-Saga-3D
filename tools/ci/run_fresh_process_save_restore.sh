@@ -66,7 +66,7 @@ classify_diagnostics() {
         printf "%s\t%s\tKNOWN_BLOCKER\t#1057\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
         printf "Wren fitted combat_boots is still missing (#1057); real footwear acceptance remains blocked. Seen in cycle %s %s.\n" "$cycle" "$role" >> "$BASELINE_BLOCKERS"
         ;;
-      *"ObjectDB instances were leaked at exit."*)
+      *"ObjectDB instances were leaked at exit"*)
         printf "%s\t%s\tKNOWN_BASELINE\t#1056\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
         ;;
       *"resources still in use at exit"*)
