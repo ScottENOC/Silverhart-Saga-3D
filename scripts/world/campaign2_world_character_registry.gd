@@ -62,6 +62,17 @@ func populate_simulation(simulation: WorldSimulation) -> Dictionary:
 	if not validation_errors.is_empty():
 		return _result(false, placements_by_id.size(), [], [], [])
 
+	# Publish the character catalogue's legacy-ID aliases to the runtime world
+	# registry before population. Authored placements are canonicalised below,
+	# while old callers can still resolve the same state through historical IDs.
+	for legacy_id_variant in CHARACTER_DEFINITION_REGISTRY_SCRIPT.CHARACTER_ID_ALIASES:
+		var legacy_id := String(legacy_id_variant)
+		var canonical_id := CHARACTER_DEFINITION_REGISTRY_SCRIPT.canonical_character_id(legacy_id)
+		if not simulation.register_character_id_alias(legacy_id, canonical_id):
+			validation_errors.append("Could not register world character ID alias %s -> %s." % [legacy_id, canonical_id])
+	if not validation_errors.is_empty():
+		return _result(false, placements_by_id.size(), [], [], [])
+
 	_migrate_known_legacy_positions(simulation)
 	if not validation_errors.is_empty():
 		return _result(false, placements_by_id.size(), [], [], [])
