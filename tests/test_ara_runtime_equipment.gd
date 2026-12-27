@@ -163,7 +163,10 @@ func _run() -> void:
 			return
 		if not _require(male.configure(male_body_paths[index]), "Could not configure male Ara body: %s" % male_body_paths[index]):
 			return
-		male.apply_player_profile({"body_variant": "male"})
+		if index == 0:
+			male.apply_player_profile({"body_variant": "male"})
+		else:
+			male.body_variant = "male"
 		male.apply_equipment_visuals({
 			"underBottom": {"id": "briefs", "garment_visual": "briefs"},
 			"shirt": {"id": "tunic", "garment_visual": "tunic"},
