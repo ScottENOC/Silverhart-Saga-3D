@@ -749,15 +749,23 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			continue
 		var appearance: Variant = garment_appearances.get(garment_id, {})
 		var should_show_garment := garment_id != "leather_cap" or helmet_visible
-		_set_garment_attachment_visible(garment_id, should_show_garment, appearance if appearance is Dictionary else {}, int(garment_render_priorities.get(garment_id, -1)))
+		var had_attachment := garment_attachments.has(garment_id)
+		if had_attachment and appearance is Dictionary and not appearance.is_empty():
+			var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
+			GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+		_set_garment_attachment_visible(
+			garment_id,
+			should_show_garment,
+			appearance if appearance is Dictionary else {},
+			int(garment_render_priorities.get(garment_id, -1))
+		)
+		# Legacy, non-generated attachments may be loaded by the visibility call
+		# above; apply their appearance and priority after that one-time load.
+		if not had_attachment and garment_attachments.has(garment_id) and appearance is Dictionary and not appearance.is_empty():
+			GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, true)
+			_set_garment_attachment_visible(garment_id, should_show_garment, appearance, int(garment_render_priorities.get(garment_id, -1)))
 		if garment_attachments.has(garment_id):
 			active_replacements.append(garment_id)
-			if appearance is Dictionary and not appearance.is_empty():
-				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
-				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
-				# GarmentAppearance duplicates its base material; reapply the item
-				# layer priority after colour/transparency overrides.
-				_set_garment_attachment_visible(garment_id, should_show_garment, appearance, int(garment_render_priorities.get(garment_id, -1)))
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
