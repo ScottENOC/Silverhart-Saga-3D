@@ -29,6 +29,9 @@ func _run() -> void:
 	)
 	if not _check(tied == ["briefs", "skirt", "tunic"], "equal-priority layers must use stable garment-ID ordering"):
 		return
+	var catalogue_order := GENERATOR.ordered_layer_ids(["leather_armor", "skirt", "tunic", "trousers", "briefs"])
+	if not _check(catalogue_order == ["briefs", "trousers", "tunic", "skirt", "leather_armor"], "default generator ordering must follow the garment catalogue"):
+		return
 
 	var body := BODY.new() as AraRuntimeBody
 	var mesh := {
