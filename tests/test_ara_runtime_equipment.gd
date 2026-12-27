@@ -53,7 +53,66 @@ func _run() -> void:
 	if not _assert_visible_skinned_attachments(female, ["bra", "briefs", "shirt", "trousers"], "Female"):
 		return
 
-	# A second generated garment verifies equipment replacement.
+	# Add leather armour after the starting clothing has already been attached.
+	# The generator must extract those actual attached meshes and fit armour over
+	# them, rather than replacing or hiding unrelated garments.
+	var old_shirt_parts: Array = female.garment_attachments.get("shirt", []).duplicate()
+	female.apply_equipment_visuals({
+		"underTop": {"id": "bra", "garment_visual": "bra"},
+		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+		"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 0.9}},
+		"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
+		"armour": {"id": "light_armor", "garment_visual": "leather_armor", "garment_appearance": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}}
+	})
+	await process_frame
+	if not _assert_visible_skinned_attachments(female, ["bra", "briefs", "shirt", "trousers", "leather_armor"], "Female layered armour"):
+		return
+	var fitting_cache: Dictionary = female.get_meta("ara_runtime_garment_fitting_cache", {})
+	var extracted: Dictionary = fitting_cache.get("extracted", {})
+	var fitting_meshes: Array = extracted.get("fitting_meshes", [])
+	var fitted_ids: Dictionary = {}
+	for fitting_mesh in fitting_meshes:
+		fitted_ids[String(fitting_mesh.get("garment_id", ""))] = true
+	for required_id in ["bra", "briefs", "shirt", "trousers"]:
+		if not _require(fitted_ids.has(required_id), "Existing equipped garment was not included in the outer fitting surface: %s" % required_id):
+			return
+	var shirt_material := female.garment_attachments["shirt"][0].get_active_material(0) as BaseMaterial3D
+	var trousers_material := female.garment_attachments["trousers"][0].get_active_material(0) as BaseMaterial3D
+	if not _require(shirt_material != null and is_equal_approx(shirt_material.albedo_color.a, 0.9), "Shirt opacity must survive layered rendering."):
+		return
+	if not _require(trousers_material != null and is_equal_approx(trousers_material.albedo_color.a, 0.9), "Trousers opacity must survive layered rendering."):
+		return
+
+	# Replace only the shirt. Its old mesh must hide, the new tunic must attach,
+	# and outer armour must be refitted over the replacement.
+	female.apply_equipment_visuals({
+		"underTop": {"id": "bra", "garment_visual": "bra"},
+		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+		"shirt": {"id": "tunic", "garment_visual": "tunic"},
+		"pants": {"id": "trousers", "garment_visual": "trousers"},
+		"armour": {"id": "light_armor", "garment_visual": "leather_armor"}
+	})
+	await process_frame
+	if not _assert_visible_skinned_attachments(female, ["bra", "briefs", "tunic", "trousers", "leather_armor"], "Female replaced shirt"):
+		return
+	for old_part in old_shirt_parts:
+		if is_instance_valid(old_part) and not _require(not old_part.visible, "Replaced shirt remained visible beside the tunic."):
+			return
+
+	# Unequip only underwear bottoms. Other clothing and armour must remain.
+	female.apply_equipment_visuals({
+		"underTop": {"id": "bra", "garment_visual": "bra"},
+		"shirt": {"id": "tunic", "garment_visual": "tunic"},
+		"pants": {"id": "trousers", "garment_visual": "trousers"},
+		"armour": {"id": "light_armor", "garment_visual": "leather_armor"}
+	})
+	await process_frame
+	if not _require(not female.garment_attachments["briefs"][0].visible, "Unequipping briefs must hide only the briefs layer."):
+		return
+	if not _assert_visible_skinned_attachments(female, ["bra", "tunic", "trousers", "leather_armor"], "Female after individual unequip"):
+		return
+
+	# A separate generated garment verifies replacement in the underwear slot.
 	female.apply_equipment_visuals({
 		"underTop": {"id": "bikini_top", "garment_visual": "bikini_top"}
 	})
