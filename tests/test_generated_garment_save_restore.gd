@@ -2,6 +2,7 @@ extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
+const ITEM_CATALOG = preload("res://scripts/simulation/item_catalog.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
@@ -54,6 +55,26 @@ func _run() -> void:
 	var runtime_briefs: Dictionary = male.equipped_item_data.get("underBottom", {}).duplicate(true)
 	_check(String(runtime_briefs.get("garment_style_id", "")) == "briefs", "The generic male NPC should receive the runtime-generated briefs garment.")
 	_check(not String(runtime_briefs.get("instance_id", "")).is_empty(), "The runtime-generated briefs should have a stable item instance ID.")
+	for slot in ["shirt", "pants", "armour"]:
+		if male.equipped_item_data.has(slot):
+			male.unequip_equipment_slot(slot)
+	for item_data in [
+		{"id": "tunic", "instance_id": "save_restore_male_tunic"},
+		{"id": "trousers", "instance_id": "save_restore_male_trousers"},
+		{"id": "light_armor", "instance_id": "save_restore_male_leather"}
+	]:
+		var item: Dictionary = ITEM_CATALOG.create_instance(String(item_data.id), String(item_data.instance_id))
+		_check(not item.is_empty(), "Save/restore fixture item should exist: %s" % item_data.id)
+		if item.is_empty():
+			continue
+		_check(male.add_inventory_item(item), "Could not add save/restore fixture item: %s" % item_data.id)
+		_check(male.equip_inventory_item(String(item.get("instance_id", ""))), "Could not equip save/restore fixture item: %s" % item_data.id)
+	var authored_male_tunic: Dictionary = male.equipped_item_data.get("shirt", {}).duplicate(true)
+	var authored_male_trousers: Dictionary = male.equipped_item_data.get("pants", {}).duplicate(true)
+	var authored_male_armour: Dictionary = male.equipped_item_data.get("armour", {}).duplicate(true)
+	_check(String(authored_male_tunic.get("garment_visual", "")) == "tunic", "Male save fixture should include a generated tunic.")
+	_check(String(authored_male_trousers.get("garment_visual", "")) == "trousers", "Male save fixture should include generated trousers.")
+	_check(String(authored_male_armour.get("garment_visual", "")) == "leather_armor", "Male save fixture should include generated leather armour.")
 
 	var character_diffs := {
 		"companion_wren_talbot": {"__full_record": wren.to_dict()},
@@ -99,6 +120,9 @@ func _run() -> void:
 		var loaded_male_record: Dictionary = loaded_characters.get("generic_male_garment_round_trip", {})
 		_check(loaded_wren_record.get("equipped_item_data", {}).get("shirt", {}) == authored_shirt, "SaveManager should preserve Wren's exact authored procedural shirt record.")
 		_check(loaded_male_record.get("equipped_item_data", {}).get("underBottom", {}) == runtime_briefs, "SaveManager should preserve the exact runtime-generated briefs record.")
+		_check(loaded_male_record.get("equipped_item_data", {}).get("shirt", {}) == authored_male_tunic, "SaveManager should preserve the exact generated male tunic record.")
+		_check(loaded_male_record.get("equipped_item_data", {}).get("pants", {}) == authored_male_trousers, "SaveManager should preserve the exact generated male trousers record.")
+		_check(loaded_male_record.get("equipped_item_data", {}).get("armour", {}) == authored_male_armour, "SaveManager should preserve the exact generated leather armour record.")
 
 		var full_restore := WorldSimulation.new()
 		full_restore.load_dict(loaded_world)
@@ -106,6 +130,9 @@ func _run() -> void:
 		var full_male := full_restore.get_character("generic_male_garment_round_trip")
 		_assert_equipped_item(full_wren, "shirt", authored_shirt, "WorldSimulation.load_dict should restore Wren's authored shirt.")
 		_assert_equipped_item(full_male, "underBottom", runtime_briefs, "WorldSimulation.load_dict should restore runtime-generated briefs.")
+		_assert_equipped_item(full_male, "shirt", authored_male_tunic, "WorldSimulation.load_dict should restore the male tunic.")
+		_assert_equipped_item(full_male, "pants", authored_male_trousers, "WorldSimulation.load_dict should restore the male trousers.")
+		_assert_equipped_item(full_male, "armour", authored_male_armour, "WorldSimulation.load_dict should restore the male leather armour.")
 
 		var campaign_restore := WorldSimulation.new()
 		var restore_result: Dictionary = SNAPSHOT_RESTORER.restore(campaign_restore, loaded_snapshot)
@@ -113,8 +140,16 @@ func _run() -> void:
 		if bool(restore_result.get("ok", false)):
 			_assert_equipped_item(campaign_restore.get_character("companion_wren_talbot"), "shirt", authored_shirt, "Campaign snapshot restoration should preserve Wren's authored shirt.")
 			_assert_equipped_item(campaign_restore.get_character("generic_male_garment_round_trip"), "underBottom", runtime_briefs, "Campaign snapshot restoration should preserve runtime-generated briefs.")
+			_assert_equipped_item(campaign_restore.get_character("generic_male_garment_round_trip"), "shirt", authored_male_tunic, "Campaign snapshot restoration should preserve the male tunic.")
+			_assert_equipped_item(campaign_restore.get_character("generic_male_garment_round_trip"), "pants", authored_male_trousers, "Campaign snapshot restoration should preserve the male trousers.")
+			_assert_equipped_item(campaign_restore.get_character("generic_male_garment_round_trip"), "armour", authored_male_armour, "Campaign snapshot restoration should preserve the male leather armour.")
 			await _rebuild_visuals(campaign_restore.get_character("companion_wren_talbot"), "shirt", WREN_BODY_PATH, "female", "fatigue_shirt")
-			await _rebuild_visuals(campaign_restore.get_character("generic_male_garment_round_trip"), "underBottom", MALE_BODY_PATH, "male", "briefs")
+			await _rebuild_equipped_visuals(
+				campaign_restore.get_character("generic_male_garment_round_trip"),
+				MALE_BODY_PATH,
+				"male",
+				["briefs", "tunic", "trousers", "leather_armor"]
+			)
 
 	save_manager.delete_slot("test_slot", true)
 	save_manager.queue_free()
@@ -166,6 +201,29 @@ func _rebuild_visuals(state: CharacterState, slot: String, body_path: String, va
 		var attachments: Array = actor.garment_attachments.get(expected_visual, [])
 		_check(not attachments.is_empty(), "Restored %s should reconstruct a %s visual attachment from saved item data." % [state.id, expected_visual])
 		_check(actor.has_meta("ara_runtime_garment_fitting_cache"), "Restored %s should use the shared runtime garment fitting path." % state.id)
+	actor.queue_free()
+	await process_frame
+
+
+func _rebuild_equipped_visuals(state: CharacterState, body_path: String, variant: String, expected_visuals: Array[String]) -> void:
+	_check(state != null, "Restored character should exist before full outfit reconstruction.")
+	if state == null:
+		return
+	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
+	actor.character_id = state.id
+	actor.body_variant = variant
+	root.add_child(actor)
+	var configured := actor.configure(body_path)
+	_check(configured, "Restored character body should configure for full outfit reconstruction.")
+	if configured:
+		actor.apply_equipment_visuals(state.equipped_item_data)
+		await process_frame
+		await process_frame
+		for visual_id in expected_visuals:
+			var attachments: Array = actor.garment_attachments.get(visual_id, [])
+			_check(not attachments.is_empty(), "Restored %s should reconstruct equipped %s." % [state.id, visual_id])
+			for attachment in attachments:
+				_check(is_instance_valid(attachment) and attachment.visible and attachment.skin != null, "Restored %s visual %s should be visible and skinned." % [state.id, visual_id])
 	actor.queue_free()
 	await process_frame
 
