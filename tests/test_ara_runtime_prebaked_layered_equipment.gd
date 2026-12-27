@@ -39,24 +39,27 @@ func _run() -> void:
 	for required_garment in ["bra", "fatigue_shirt", "trousers"]:
 		assert(prebaked_attachments.has(required_garment) and not prebaked_attachments[required_garment].is_empty(), "The production prebake must include " + required_garment + ".")
 
-	# Wren's briefs are generated at runtime rather than being a separate
-	# clothing GLB. Attach that lowest layer first, then fit armour over it and
-	# the universal prebaked bra, shirt and trousers.
+	# Wren's briefs may be in the universal prebake after the all-character bake,
+	# or may be generated at runtime when the manifest is stale/missing. Either
+	# path must provide one attached generated layer before armour fitting.
 	var fitting_cache: Dictionary = {}
-	var briefs_result: Dictionary = GENERATOR.attach_equipped_garments(
-		wearer,
-		"female",
-		{"briefs": {"material_id": "solid", "colour": "#080808", "opacity": 1.0, "fit_sliders": {"rise": 0.4, "front_coverage": 0.4, "back_coverage": 0.4, "leg_cut": 0.4, "fabric_tension": 0.4}, "bottom_cut": "string"}},
-		fitting_cache
-	)
-	assert(briefs_result.get("ok", false), String(briefs_result.get("error", "Wren runtime briefs generation failed")))
-	var briefs_attachments: Dictionary = briefs_result.get("attachments", {})
-	assert(briefs_attachments.has("briefs") and not briefs_attachments.briefs.is_empty(), "Wren's generated briefs must attach independently of the prebaked clothing.")
+	var briefs_attachments: Array = prebaked_attachments.get("briefs", [])
+	if briefs_attachments.is_empty():
+		var briefs_result: Dictionary = GENERATOR.attach_equipped_garments(
+			wearer,
+			"female",
+			{"briefs": {"material_id": "solid", "colour": "#080808", "opacity": 1.0, "fit_sliders": {"rise": 0.4, "front_coverage": 0.4, "back_coverage": 0.4, "leg_cut": 0.4, "fabric_tension": 0.4}, "bottom_cut": "string"}},
+			fitting_cache
+		)
+		assert(briefs_result.get("ok", false), String(briefs_result.get("error", "Wren runtime briefs generation failed")))
+		var runtime_briefs: Dictionary = briefs_result.get("attachments", {})
+		briefs_attachments = runtime_briefs.get("briefs", [])
+	assert(not briefs_attachments.is_empty(), "Wren's generated briefs must be attached, prebaked or runtime-generated.")
 
 	var fitting_ids: Array[String] = ["bra", "briefs", "trousers", "fatigue_shirt"]
 	var fitting_signatures: Dictionary = {
 		"bra": String(geometry_signatures["bra"]),
-		"briefs": "runtime-generated:briefs-v1",
+		"briefs": String(geometry_signatures.get("briefs", "runtime-generated:briefs-v1")),
 		"trousers": String(geometry_signatures["trousers"]),
 		"fatigue_shirt": String(geometry_signatures["fatigue_shirt"])
 	}
