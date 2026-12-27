@@ -42,6 +42,7 @@ const DRUID_GROVE_ENCOUNTER_SERVICE = preload("res://scripts/simulation/druid_gr
 const UNICORN_TRACKING_SERVICE = preload("res://scripts/simulation/unicorn_tracking_service.gd")
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
+const WORLD_CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_world_character_registry.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const MULTISTORY_LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const MULTISTORY_LOCATION_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_runtime.gd")
@@ -55,6 +56,11 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	await process_frame
+	if OS.get_environment("SILVERHART_TEST_FILTER") == "wizard_tower":
+		await _test_wizard_vendetta_tower_ledger_interaction()
+		print("Wizard Tower quest service test passed.")
+		quit(0)
+		return
 	_test_registry_registration()
 	_test_campaign_coordinator_initialization()
 	_test_service_journal_facade()
@@ -125,6 +131,7 @@ func _test_registry_registration() -> void:
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
+	simulation.free()
 
 
 func _test_campaign_coordinator_initialization() -> void:
@@ -147,6 +154,7 @@ func _test_campaign_coordinator_initialization() -> void:
 	var repeated: Dictionary = coordinator.quest_service.register_definitions()
 	assert(bool(repeated.get("ok", false)), "Campaign registration should be safe to repeat.")
 	coordinator.free()
+	simulation.free()
 
 
 func _test_service_journal_facade() -> void:
@@ -174,6 +182,7 @@ func _test_service_journal_facade() -> void:
 	var failed := service.fail(ABANDONED_HOUSE.QUEST_ID, "service regression test")
 	assert(bool(failed.get("ok", false)), "Quest failures should pass through the service facade.")
 	assert(String(service.state(ABANDONED_HOUSE.QUEST_ID).get("status", "")) == "failed")
+	simulation.free()
 
 
 func _test_unconfigured_service_fails_safely() -> void:
@@ -253,6 +262,9 @@ func _test_missing_child_quest_time_branches() -> void:
 	assert(late_player.gold == MISSING_CHILD.REWARD_CORPSE_GOLD and late_player.experience == MISSING_CHILD.REWARD_CORPSE_EXPERIENCE, "The corpse outcome grants its lower source rewards.")
 	assert(is_equal_approx(late_simulation.campaign_journal.npc_standing(MISSING_CHILD.HENDRA_ID), MISSING_CHILD.REWARD_CORPSE_REPUTATION), "The corpse outcome grants the lower source reputation.")
 	assert(MISSING_CHILD.corpse_encounter_text(false).contains("Something got to him"), "Without Nature knowledge the corpse discovery uses the source's uncertain wording.")
+	simulation.free()
+	restored.free()
+	late_simulation.free()
 
 
 func _test_ore_road_reopened_source_flow() -> void:
@@ -290,6 +302,7 @@ func _test_ore_road_reopened_source_flow() -> void:
 	assert(is_equal_approx(peaceful_simulation.campaign_journal.region_stat_value("emberlode", "prosperity"), 24.0), "The dialogue adapter applies the source donation's four Emberlode prosperity once to its audited base of 20.")
 	var repeated_departure := LOCAL_QUEST_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_depart"})
 	assert(not bool(repeated_departure.get("ok", false)), "The wagon cannot depart and pay twice.")
+	peaceful_simulation.free()
 
 	var ambush_simulation := WorldSimulation.new()
 	var ambush_player := CharacterState.new("player", "Player")
@@ -1841,6 +1854,9 @@ func _test_deepholds_infestation_and_last_hold_chain() -> void:
 				assert(String(saved_policy.get("mode", "")) == "survey" and not bool(saved_policy.get("extraction", true)))
 			"bounded_reclamation":
 				assert(String(saved_policy.get("extraction_limit", "")) == "upper_safe_seam_only")
+		creature_group.free()
+		runtime.free()
+		simulation.free()
 
 
 func _test_kragmoor_runesmith_quest_chain() -> void:
@@ -1879,6 +1895,7 @@ func _test_kragmoor_runesmith_quest_chain() -> void:
 		assert(int(player.skills.get("runesmithing", 0)) == 1)
 		assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_RUNESMITH_CONTENT.TEACH_QUEST_ID).get("status", "")) == "completed")
 		assert(KRAGMOOR_RUNESMITH_CONTENT._ore_count(player) == 0)
+		simulation.free()
 
 
 func _test_elven_gift_source_flow() -> void:
@@ -2235,11 +2252,20 @@ func _test_wizard_vendetta_three_resolutions() -> void:
 func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var simulation := WorldSimulation.new()
 	root.add_child(simulation)
-	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(-7, -478))
-	simulation.register_character(player)
+	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(500, 500))
+	player.side = "player"
 	simulation.player_character_id = player.id
+	simulation.register_character(player)
 	var registered := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(registered.get("ok", false)))
+	var world_registry = WORLD_CHARACTER_REGISTRY_SCRIPT.new()
+	var world_population: Dictionary = world_registry.populate_simulation(simulation)
+	assert(bool(world_population.get("ok", false)), "The shared world-character registry must populate before the Wizard Tower is presented: %s" % str(world_population.get("errors", [])))
+	var thessaly_placement: Dictionary = world_registry.get_placement(WIZARD_VENDETTA_CONTENT.THESSALY_ID)
+	var thessaly: CharacterState = simulation.get_character(WIZARD_VENDETTA_CONTENT.THESSALY_ID)
+	assert(thessaly != null, "Court Wizard Thessaly must be registered before the Wizard Tower floor is presented.")
+	assert(thessaly != null and thessaly.axial == Vector2i(-7, -481), "Thessaly's CharacterState must use her authored Wizard Tower position.")
+	assert(thessaly_placement.get("position", Vector2i.ZERO) == Vector2i(-7, -481), "The shared world registry must index Thessaly's authored multi-story position.")
 	assert(bool(simulation.campaign_journal.start_quest(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("ok", false)))
 	var runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
 	root.add_child(runtime_host)
@@ -2249,6 +2275,17 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	assert(bool(activation.get("ok", false)), "Wizard's Tower must activate through the campaign runtime host.")
 	var runtime := runtime_host.get_active_runtime()
 	assert(runtime != null)
+	if runtime == null:
+		runtime_host.free()
+		simulation.free()
+		return
+	var thessaly_actor := runtime.find_child("NPC_court_wizard_thessaly", true, false) as Node3D
+	assert(thessaly_actor != null, "The registered Thessaly state must produce the authored Wizard Tower actor.")
+	if thessaly_actor != null:
+		var actor_character_id := String(thessaly_actor.get_meta("campaign2_npc_id", ""))
+		assert(actor_character_id == WIZARD_VENDETTA_CONTENT.THESSALY_ID, "The spawned actor must retain Thessaly's stable world-character ID.")
+		var thessaly_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, actor_character_id)
+		assert(String(thessaly_dialogue.get("speaker", "")) == "Court Wizard Thessaly", "Thessaly's spawned actor stable ID must resolve through the shared Wizard Vendetta dialogue service.")
 	assert(runtime.has_floor_object(0, "wizard_corruption_ledger"))
 	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
 	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
@@ -2297,6 +2334,7 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	assert(float(simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("objectives", {}).get(WIZARD_VENDETTA_CONTENT.OBJECTIVE_ID, {}).get("progress", 0.0)) >= 1.0)
 	conversation_controller.select_choice("conversation_end")
 	assert(not conversation_controller.session.active and not dialogue_panel.visible)
+	camera.free()
 	world_interaction.free()
 	conversation_controller.free()
 	dialogue_panel.free()

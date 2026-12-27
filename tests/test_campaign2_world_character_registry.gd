@@ -66,6 +66,17 @@ func _run() -> void:
 		_check(old_mac.axial == Vector2i(1, 194), "Old Mac must use the canonical Old Mac Farmstead placement")
 		_check(old_mac.gender_presentation == "Masculine", "String-authored male gender must normalize to the male character-state code")
 
+	var thessaly_definition: Dictionary = definition_registry.get_npc_definition("court_wizard_thessaly")
+	_check(not thessaly_definition.is_empty(), "Court Wizard Thessaly must resolve from the authoritative character definition catalogue.")
+	_check(String(thessaly_definition.get("name", "")) == "Court Wizard Thessaly", "Thessaly's authoritative definition must retain her canonical display name.")
+	var thessaly: CharacterState = simulation.get_character("court_wizard_thessaly")
+	var thessaly_placement: Dictionary = registry.get_placement("court_wizard_thessaly")
+	_check(thessaly != null, "Court Wizard Thessaly must be registered from the authored multi-story floor placement.")
+	_check(registry.get_character_ids().has("court_wizard_thessaly"), "The world placement index must include Thessaly's stable character ID.")
+	_check(thessaly_placement.get("position", Vector2i.ZERO) == Vector2i(-7, -481), "Thessaly's placement must remain her authored Wizard Tower position.")
+	if thessaly != null:
+		_check(thessaly.axial == Vector2i(-7, -481), "Thessaly's CharacterState must use her authored Wizard Tower position.")
+
 	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
 	var legacy_reyna: CharacterState = simulation.get_character("reyna_fletcher")
 	_check(reyna != null, "Reyna must be registered under her canonical companion ID before her farmstead chunk loads")
