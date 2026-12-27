@@ -6,6 +6,7 @@ const UPPER_ROOMS = preload("res://data/settlements/hollowmere/interiors/hollow_
 const STRUCTURE = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_structure.gd")
 const LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const PRESENTER = preload("res://scripts/world/world_interior_layout_presenter.gd")
+const DOOR_LEAF = preload("res://scripts/world/campaign2_door_leaf.gd")
 const TAVERN = preload("res://scripts/world/hollow_tankard.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const LOCATION_COMPONENT = preload("res://tests/fixtures/test_location_component.gd")
@@ -21,6 +22,7 @@ func _initialize() -> void:
 	_test_upper_rooms_use_authored_data()
 	_test_building_structure_uses_authored_data()
 	_test_tavern_building_assembly_keeps_live_door_and_floor_groups()
+	_test_stable_door_id_binding()
 	_test_location_loader_instantiates_data_components()
 	_test_authored_logical_interior_registration()
 	print("World interior feature tests passed.")
@@ -138,6 +140,22 @@ func _test_building_structure_uses_authored_data() -> void:
 	var foundation := shell.get_node("StoneFloorFoundation") as MeshInstance3D
 	assert((foundation.mesh as BoxMesh).size == Vector3(16.7, 0.16, 11.7))
 	parent.free()
+
+
+func _test_stable_door_id_binding() -> void:
+	var simulation := WorldSimulation.new()
+	assert(simulation.building_registry.register_building({"id": "first_building", "entrance_hex": Vector2i(0, 4)}))
+	assert(simulation.building_registry.register_building({"id": "target_building", "entrance_hex": Vector2i(0, 4)}))
+	assert(simulation.building_registry.register_door("first_door", "first_building", Vector2i(0, 4), false, false))
+	assert(simulation.building_registry.register_door("target_door", "target_building", Vector2i(0, 4), false, false))
+	var leaf := DOOR_LEAF.new() as Campaign2DoorLeaf
+	leaf.configure(Vector2i(0, 4), "south", 1.3, Color.WHITE, "target_door")
+	leaf.set("_simulation", simulation)
+	assert(leaf.call("_get_door") == simulation.building_registry.get_door("target_door"), "A configured stable door ID must resolve its exact registry entry even when another door shares its hex")
+	leaf.set("door_id", "")
+	assert(leaf.call("_get_door") == simulation.building_registry.get_door_at(Vector2i(0, 4)), "Legacy leaves without a stable ID must retain hex-based lookup")
+	leaf.free()
+	simulation.free()
 
 func _test_location_loader_instantiates_data_components() -> void:
 	var parent := Node3D.new()
