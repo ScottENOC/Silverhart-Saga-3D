@@ -838,7 +838,14 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		var character_state := _get_or_create_settlement_character_state(character_definition, character_id, hex)
 		if character_state == null:
 			continue
-		var actor := _create_settlement_actor_presentation(character_definition, local_position, character_state)
+		# Floor-authored dialogue routes are location presentation data. Preserve
+		# the explicit route when it differs from the character catalogue's
+		# legacy dialogue alias, without mutating the authoritative profile.
+		var presentation_definition := character_definition.duplicate(true)
+		var authored_dialogue_id := String(actor_data.get("dialogue_id", "")).strip_edges()
+		if not authored_dialogue_id.is_empty():
+			presentation_definition["dialogue_id"] = authored_dialogue_id
+		var actor := _create_settlement_actor_presentation(presentation_definition, local_position, character_state)
 		if actor == null:
 			continue
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
