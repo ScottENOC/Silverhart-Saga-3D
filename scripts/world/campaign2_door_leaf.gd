@@ -88,7 +88,7 @@ func _get_door() -> BuildingDoorState:
 		return null
 	if not door_id.is_empty():
 		return _simulation.building_registry.get_door(door_id)
-	return _get_door()
+	return _simulation.building_registry.get_door_at(door_hex)
 
 func _on_door_state_changed(changed_door_id: String) -> void:
 	if _simulation == null:
