@@ -130,13 +130,21 @@ func _run() -> void:
 	if not _assert_visible_skinned_attachments(female, ["bra", "tunic", "trousers", "leather_armor"], "Female after individual unequip"):
 		return
 
-	# A separate generated garment verifies replacement in the underwear slot.
+	# Replace only the upper-underwear item while keeping unrelated clothing
+	# and armour equipped.
+	var old_bra_parts: Array = female.garment_attachments.get("bra", []).duplicate()
 	female.apply_equipment_visuals({
-		"underTop": {"id": "bikini_top", "garment_visual": "bikini_top"}
+		"underTop": {"id": "bikini_top", "garment_visual": "bikini_top"},
+		"shirt": {"id": "tunic", "garment_visual": "tunic"},
+		"pants": {"id": "trousers", "garment_visual": "trousers"},
+		"armour": {"id": "light_armor", "garment_visual": "leather_armor"}
 	})
 	await process_frame
-	if not _assert_visible_skinned_attachments(female, ["bikini_top"], "Female alternate"):
+	if not _assert_visible_skinned_attachments(female, ["bikini_top", "tunic", "trousers", "leather_armor"], "Female upper-underwear replacement"):
 		return
+	for old_part in old_bra_parts:
+		if is_instance_valid(old_part) and not _require(not old_part.visible, "Replaced bra remained visible beside the bikini top."):
+			return
 
 	var female_attachments: Dictionary = female.get("garment_attachments")
 	female.apply_equipment_visuals({})
