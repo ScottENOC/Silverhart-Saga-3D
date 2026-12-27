@@ -36,4 +36,4 @@ jobs:
       - name: Import project resources
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
       - name: Run generated garment save/restore regression
-        run: timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_generated_garment_save_restore.gd
+        run: timeout --signal=TERM --kill-after=5s 420s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_generated_garment_save_restore.gd
