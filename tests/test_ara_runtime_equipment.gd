@@ -75,15 +75,16 @@ func _run() -> void:
 	if not _require(male.configure(MALE_BODY), "Could not configure male Ara body"):
 		return
 	male.apply_player_profile({"body_variant": "male"})
-	# Male tunic generation is a pre-existing dev defect (torso-ring
-	# construction fails on the current male body). Track it separately;
-	# it is deliberately not an acceptance condition for this regression.
+	# Male tunics are a required shared generated garment, not an optional
+	# character-specific exception. Keep the underwear and trousers equipped
+	# simultaneously to exercise the full clothing stack.
 	male.apply_equipment_visuals({
 		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+		"shirt": {"id": "tunic", "garment_visual": "tunic"},
 		"pants": {"id": "trousers", "garment_visual": "trousers"}
 	})
 	await process_frame
-	if not _assert_visible_skinned_attachments(male, ["briefs", "trousers"], "Male"):
+	if not _assert_visible_skinned_attachments(male, ["briefs", "tunic", "trousers"], "Male"):
 		return
 
 	female.queue_free()
