@@ -5,6 +5,10 @@
 	"character_id": "deepholds_runesmith",
 	"display_name": "Thrain Emberhand",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.821839421462193,\"fabric_tension\":0.437486423569492,\"front_coverage\":0.488626722939604,\"leg_cut\":0.418404069784286,\"rise\":0.68156218984237},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.28,\"fit_sliders\":{\"calf_fit\":0.33,\"hem_fit\":0.37,\"length\":1.0,\"seat_fit\":0.35,\"thigh_fit\":0.31,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

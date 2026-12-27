@@ -5,6 +5,10 @@
 	"character_id": "emberlode_dorrin_slate",
 	"display_name": "Dorrin Slate",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.699830236635092,\"fabric_tension\":0.633429777917187,\"front_coverage\":0.692479776447862,\"leg_cut\":0.518189204958356,\"rise\":0.624370188510218},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.28,\"fit_sliders\":{\"calf_fit\":0.31,\"hem_fit\":0.31,\"length\":1.0,\"seat_fit\":0.33,\"thigh_fit\":0.34,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

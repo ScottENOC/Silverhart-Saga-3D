@@ -5,6 +5,10 @@
 	"character_id": "corvin_ashe",
 	"display_name": "Corvin Ashe",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.716309444823446,\"fabric_tension\":0.516777455255751,\"front_coverage\":0.640594574967676,\"leg_cut\":0.634401049946621,\"rise\":0.460065855858878},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.26,\"fit_sliders\":{\"calf_fit\":0.37,\"hem_fit\":0.36,\"length\":1.0,\"seat_fit\":0.35,\"thigh_fit\":0.31,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

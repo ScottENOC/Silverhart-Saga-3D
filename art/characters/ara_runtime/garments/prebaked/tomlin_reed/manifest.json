@@ -5,6 +5,10 @@
 	"character_id": "tomlin_reed",
 	"display_name": "Tomlin Reed",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.687016851984438,\"fabric_tension\":0.658722889916377,\"front_coverage\":0.613550651452295,\"leg_cut\":0.500695419218715,\"rise\":0.671901540165721},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.29,\"fit_sliders\":{\"calf_fit\":0.32,\"hem_fit\":0.36,\"length\":1.0,\"seat_fit\":0.31,\"thigh_fit\":0.33,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

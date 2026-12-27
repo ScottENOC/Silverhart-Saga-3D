@@ -5,6 +5,10 @@
 	"character_id": "tam_wells",
 	"display_name": "Tam Wells",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.563281186210588,\"fabric_tension\":0.677075677680353,\"front_coverage\":0.571517082849293,\"leg_cut\":0.62283609263731,\"rise\":0.456576165722951},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.35,\"length\":1.0,\"seat_fit\":0.33,\"thigh_fit\":0.34,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

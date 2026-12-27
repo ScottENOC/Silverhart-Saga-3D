@@ -5,6 +5,10 @@
 	"character_id": "emberlode_hobb_fen",
 	"display_name": "Hobb Fen",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.682729938920927,\"fabric_tension\":0.404711966637854,\"front_coverage\":0.519825667338365,\"leg_cut\":0.671668501045401,\"rise\":0.480236207079252},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.36,\"hem_fit\":0.32,\"length\":1.0,\"seat_fit\":0.31,\"thigh_fit\":0.32,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

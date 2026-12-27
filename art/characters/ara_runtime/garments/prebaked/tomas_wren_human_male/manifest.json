@@ -5,6 +5,10 @@
 	"character_id": "tomas_wren_human_male",
 	"display_name": "Tomas Wren",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.608163636437693,\"fabric_tension\":0.50618106248145,\"front_coverage\":0.585318798797819,\"leg_cut\":0.507287642875355,\"rise\":0.676324517501669},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"shorts": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.28,\"fit_sliders\":{\"calf_fit\":0.34,\"hem_fit\":0.33,\"length\":0.48,\"seat_fit\":0.36,\"thigh_fit\":0.32,\"top\":0.55},\"garment\":\"shorts\"}",
 			"mesh_parts": 1

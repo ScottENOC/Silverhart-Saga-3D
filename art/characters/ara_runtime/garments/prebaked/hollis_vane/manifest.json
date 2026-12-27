@@ -5,6 +5,10 @@
 	"character_id": "hollis_vane",
 	"display_name": "Hollis Vane",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.791704676040311,\"fabric_tension\":0.668269134158394,\"front_coverage\":0.454934584933768,\"leg_cut\":0.658704298994832,\"rise\":0.565161227744613},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.28,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.36,\"length\":1.0,\"seat_fit\":0.37,\"thigh_fit\":0.35,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
