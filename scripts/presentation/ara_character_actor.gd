@@ -270,6 +270,14 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 ## Add exact lower-layer geometry to every outer garment's signature. This
 ## makes replacement/removal of an underlayer rebuild only the garments that
 ## depend on it, without special-casing a particular character or armour grade.
+func _has_valid_garment_attachment(garment_id: String) -> bool:
+	for instance_value in garment_attachments.get(garment_id, []):
+		var instance := instance_value as MeshInstance3D
+		if is_instance_valid(instance) and instance.mesh != null and instance.skin != null:
+			return true
+	return false
+
+
 func _prepare_equipment_layer_signatures(
 	visible_garments: Array[String],
 	garment_appearances: Dictionary,
@@ -310,7 +318,7 @@ func _collect_existing_fitting_layers(
 		var inner_id := String(inner_value)
 		if not RUNTIME_GENERATED_GARMENTS.has(inner_id) or runtime_requests.has(inner_id):
 			continue
-		if not garment_attachments.has(inner_id):
+		if not _has_valid_garment_attachment(inner_id):
 			continue
 		var inner_priority := int(garment_render_priorities.get(inner_id, GarmentCatalog.get_render_priority_for_visual(inner_id)))
 		var supports_a_requested_outer_layer := false
@@ -654,7 +662,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
 		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
-		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
+		if not _has_valid_garment_attachment(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
 	# Authored character starting outfits, including the authored player avatar,
 	# are baked against their exact body GLB, body shape and per-garment signatures.
