@@ -1,0 +1,53 @@
+extends SceneTree
+
+const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
+const MALE_BODY_PATHS: Array[String] = [
+	"res://art/characters/ara_runtime/ara_player_male_body.glb",
+	"res://art/characters/hollowmere/brother_alden.glb",
+	"res://art/characters/hollowmere/ser_aldric_thorne.glb",
+	"res://art/characters/hollowmere/warlord_grukk_ironhide.glb"
+]
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _require(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error(message)
+	quit(1)
+	return false
+
+
+func _run() -> void:
+	var actors: Array[AraCharacterActor] = []
+	for index in range(MALE_BODY_PATHS.size()):
+		var body_path := MALE_BODY_PATHS[index]
+		if not _require(ResourceLoader.exists(body_path), "Missing male body fixture: %s" % body_path):
+			return
+		var actor := ACTOR_SCRIPT.new() as AraCharacterActor
+		root.add_child(actor)
+		actor.character_id = "male_tunic_regression_%d" % index
+		if not _require(actor.configure(body_path), "Could not configure male body: %s" % body_path):
+			return
+		actor.body_variant = "male"
+		# Isolate the shared torso fitter: this test deliberately requests only a
+		# generated tunic, with no per-character outfit or clothing GLB fallback.
+		actor.apply_equipment_visuals({
+			"shirt": {"id": "tunic", "garment_visual": "tunic"}
+		})
+		await process_frame
+		var attachments: Dictionary = actor.get("garment_attachments")
+		if not _require(attachments.has("tunic") and not attachments["tunic"].is_empty(), "Male body %d did not generate its equipped tunic." % index):
+			return
+		for mesh in attachments["tunic"]:
+			if not _require(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male body %d tunic is not visibly skinned to its live skeleton." % index):
+				return
+		actors.append(actor)
+	for actor in actors:
+		actor.queue_free()
+	await process_frame
+	print("ARA_RUNTIME_MALE_TUNIC_TEST: PASS bodies=%d" % MALE_BODY_PATHS.size())
+	quit(0)
