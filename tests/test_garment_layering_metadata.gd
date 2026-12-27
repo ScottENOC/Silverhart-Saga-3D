@@ -104,7 +104,10 @@ func _test_layer_mode_overrides() -> void:
 	assert(not GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {"armour": {"id": "light_armor"}}).has("over_armour"), "Light armour should not support the cloak over-armour mode")
 	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {"armour": {"id": "heavy_armor"}}).has("over_armour"), "Heavy armour should support the cloak over-armour mode")
 	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {}).is_empty(), "Cloak layer modes should not be offered without armour")
-	assert(GarmentCatalog.get_render_priority_for_visual("skirt") == 30, "Skirt should use its catalogue visual layer order")
+	assert(GarmentCatalog.get_render_priority_for_visual("trousers") == 25, "Trousers should sit above underwear and below shirts.")
+	assert(GarmentCatalog.get_render_priority_for_visual("tunic") == 30, "Shirts and tunics should sit over trousers.")
+	assert(GarmentCatalog.get_render_priority_for_visual("skirt") == 35, "Skirts should sit over lower-body garments.")
+	assert(GarmentCatalog.get_render_priority_for_visual("leather_armor") == 50, "Leather armour should sit over clothing.")
 
 
 func _test_gender_neutral_equipping_with_npc_eligibility() -> void:
