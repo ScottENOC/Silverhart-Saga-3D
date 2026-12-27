@@ -1,6 +1,6 @@
 extends SceneTree
-## Focused visual acceptance render for the existing Leather armour only.
-## Uses the production runtime generator on both canonical Ara body GLBs.
+## Visual acceptance render for generated clothing layers plus Leather armour.
+## Uses the shared runtime generator on both canonical Ara body GLBs.
 
 const OUTPUT_DIR := "res://build/leather-armour-visual-review"
 const VIEW_SIZE := Vector2i(900, 1100)
@@ -12,7 +12,7 @@ const WEARERS := [
 
 var stage: Node3D
 var camera: Camera3D
-var report: Dictionary = {"status": "running", "scope": "leather_armour_only", "wearers": [], "renders": []}
+var report: Dictionary = {"status": "running", "scope": "layered_clothing_and_leather_armour", "wearers": [], "renders": []}
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -40,41 +40,71 @@ func _run() -> void:
 			_fail("Could not load production body: " + body_path)
 			return
 
-		# The same canonical Leather item used by the player and Wren in-game.
-		# No shirt, trousers, underwear, helmet or other equipment is equipped.
-		actor.apply_equipment_visuals({"armour": {"id": "light_armor"}})
-		var meshes: Array = actor.garment_attachments.get("leather_armor", [])
-		if meshes.is_empty():
-			_fail("%s did not receive generated Leather armour. Check the runtime generator diagnostics." % String(wearer.name))
-			return
+		# Render actual generated underlayers and Leather armour together. The
+		# same actor/equipment path is used for player and NPC appearances.
+		var equipment: Dictionary = {}
+		if String(wearer.body) == "female":
+			equipment = {
+				"underTop": {"id": "bra", "garment_visual": "bra"},
+				"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+				"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 0.9}},
+				"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
+				"armour": {"id": "light_armor", "garment_visual": "leather_armor", "garment_appearance": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}}
+			}
+		else:
+			equipment = {
+				"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+				"shirt": {"id": "tunic", "garment_visual": "tunic", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 0.9}},
+				"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
+				"armour": {"id": "light_armor", "garment_visual": "leather_armor", "garment_appearance": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}}
+			}
+		actor.apply_equipment_visuals(equipment)
+		await process_frame
+		await process_frame
+		var expected_garments: Array[String] = ["briefs", "trousers", "leather_armor"]
+		if String(wearer.body) == "female":
+			expected_garments.append_array(["bra", "shirt"])
+		else:
+			expected_garments.append("tunic")
+		var component_counts: Dictionary = {}
 		var regions: Array[String] = []
 		var vertices := 0
-		for value in meshes:
-			var mesh_instance := value as MeshInstance3D
-			if mesh_instance == null or mesh_instance.mesh == null:
-				_fail("%s has an invalid Leather armour mesh component." % String(wearer.name))
+		for garment_id in expected_garments:
+			var meshes: Array = actor.garment_attachments.get(garment_id, [])
+			if meshes.is_empty():
+				_fail("%s did not receive generated %s. Check runtime generator diagnostics." % [String(wearer.name), garment_id])
 				return
-			if mesh_instance.skin == null or mesh_instance.skeleton.is_empty():
-				_fail("%s Leather armour component is not skinned to the live body." % String(wearer.name))
+			component_counts[garment_id] = meshes.size()
+			for value in meshes:
+				var mesh_instance := value as MeshInstance3D
+				if mesh_instance == null or mesh_instance.mesh == null:
+					_fail("%s has an invalid %s mesh component." % [String(wearer.name), garment_id])
+					return
+				if mesh_instance.skin == null or mesh_instance.skeleton.is_empty():
+					_fail("%s %s component is not skinned to the live body." % [String(wearer.name), garment_id])
+					return
+				if not mesh_instance.visible:
+					_fail("%s %s component is not visible after equipment application." % [String(wearer.name), garment_id])
+					return
+				regions.append("%s:%s" % [garment_id, String(mesh_instance.get_meta("garment_region", "unknown"))])
+				for surface in range(mesh_instance.mesh.get_surface_count()):
+					var arrays := mesh_instance.mesh.surface_get_arrays(surface)
+					if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+						vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			var material := meshes[0].get_active_material(0) as BaseMaterial3D
+			if material == null or material.render_priority != GarmentCatalog.get_render_priority_for_visual(garment_id):
+				_fail("%s %s material does not retain its catalogue render priority." % [String(wearer.name), garment_id])
 				return
-			if not mesh_instance.visible:
-				_fail("%s Leather armour component is not visible after equipment application." % String(wearer.name))
-				return
-			regions.append(String(mesh_instance.get_meta("garment_region", "unknown")))
-			for surface in range(mesh_instance.mesh.get_surface_count()):
-				var arrays := mesh_instance.mesh.surface_get_arrays(surface)
-				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
-					vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 
 		report["wearers"].append({
 			"id": wearer.id,
 			"name": wearer.name,
 			"body_glb": body_path,
-			"armour_item": "light_armor",
-			"generated_components": meshes.size(),
+			"equipped_garments": expected_garments,
+			"generated_components_by_garment": component_counts,
 			"regions": regions,
 			"vertex_count": vertices,
-			"ordinary_clothing_equipped": false,
+			"ordinary_clothing_equipped": true,
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
@@ -100,7 +130,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "passed"
-	report["note"] = "Production Leather armour runtime geometry rendered on both canonical Ara body GLBs. Ordinary clothing was not equipped; armour was generated and skinned to each live body."
+	report["note"] = "Generated underwear, trousers, shirt/tunic and Leather armour rendered together on both canonical Ara body GLBs; all layers were skinned to the same live wearer and retained catalogue render priorities."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
