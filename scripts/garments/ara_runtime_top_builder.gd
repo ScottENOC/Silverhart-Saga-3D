@@ -164,7 +164,16 @@ static func _fit_over_layered_section(
 			contour_segments.append({"a": best_a, "b": best_b})
 
 	var output: Array[Vector3] = []
-	var centre := Vector2(origin.x, origin.z)
+	# The body-derived hull may be offset from the skeleton centreline (male
+	# torso meshes and authored NPC proportions are not guaranteed symmetric).
+	# Ray-casting from the skeleton origin can therefore miss a valid ring and
+	# turn an otherwise valid tunic into an empty section. Use the actual ring
+	# centroid as the radial origin; this also keeps the fallback ellipse and
+	# ordinary convex-hull rings on the same fitting path.
+	var centre := Vector2.ZERO
+	for point in body_ring:
+		centre += Vector2(point.x, point.z)
+	centre /= float(body_ring.size())
 	for sample in range(RING_SAMPLES * 2):
 		var angle := TAU * float(sample) / float(RING_SAMPLES * 2)
 		var direction := Vector2(sin(angle), cos(angle))
