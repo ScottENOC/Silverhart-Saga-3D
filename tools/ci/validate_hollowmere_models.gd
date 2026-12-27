@@ -1,5 +1,5 @@
 extends SceneTree
-## Loads every Ara GLB in the Hollowmere village cast and verifies imported animation tracks.
+## Loads every Ara GLB in the Hollowmere cast and verifies authored animation requirements.
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -12,6 +12,7 @@ func _run() -> void:
         return
 
     var expected: Dictionary = {}
+    var source_by_id: Dictionary = {}
     var source_characters: Array = source.get("characters", [])
     if source_characters.is_empty():
         _fail("Source Hollowmere character roster is empty.")
@@ -26,6 +27,7 @@ func _run() -> void:
             _fail("Source Hollowmere character roster has a missing or duplicate ID.")
             return
         expected[source_id] = true
+        source_by_id[source_id] = source_profile
 
     var profiles: Array = generated.get("characters", [])
     if profiles.size() != expected.size():
@@ -43,7 +45,24 @@ func _run() -> void:
             _fail("Generated Hollowmere profile has an unknown, missing or duplicate ID: " + character_id)
             return
         generated_ids[character_id] = true
-        var model_path := "res://art/characters/hollowmere/%s.glb" % character_id
+
+        var source_profile: Dictionary = source_by_id[character_id]
+        var external_model := str(source_profile.get("external_model", "")).strip_edges()
+        var declared_model := str(profile.get("model", "")).strip_edges()
+        var model_path := ""
+        if not external_model.is_empty():
+            var expected_external_path := external_model if external_model.begins_with("res://") else "res://" + external_model
+            if declared_model != expected_external_path:
+                _fail("%s: external model mismatch; expected %s, found %s" % [character_id, expected_external_path, declared_model])
+                return
+            model_path = expected_external_path
+        else:
+            var expected_model_name := character_id + ".glb"
+            if declared_model != expected_model_name:
+                _fail("%s: unexpected generated model path %s; expected %s" % [character_id, declared_model, expected_model_name])
+                return
+            model_path = "res://art/characters/hollowmere/%s" % expected_model_name
+
         var packed := load(model_path) as PackedScene
         if packed == null:
             _fail("Godot could not import/load " + model_path)
@@ -51,18 +70,21 @@ func _run() -> void:
         var instance := packed.instantiate()
         if not (instance is Node3D):
             _fail("Ara model root is not Node3D: " + character_id)
-            return
-        var animation_player := _find_animation_player(instance)
-        if animation_player == null or animation_player.get_animation_list().is_empty():
-            _fail("Ara animation track is missing after import: " + character_id)
             instance.free()
             return
+        var params: Dictionary = profile.get("params", {})
+        if bool(params.get("animations", true)):
+            var animation_player := _find_animation_player(instance)
+            if animation_player == null or animation_player.get_animation_list().is_empty():
+                _fail("Ara animation track is missing after import: " + character_id)
+                instance.free()
+                return
         instance.free()
 
     if generated_ids.size() != expected.size():
         _fail("Generated Ara profiles do not cover the complete source Hollowmere character roster.")
         return
-    print("Godot imported all %d source-authored Hollowmere Ara models with animation tracks." % generated_ids.size())
+    print("Godot imported all %d source-authored Hollowmere character models and verified declared animation requirements." % generated_ids.size())
     quit(0)
 
 func _read_json(path: String) -> Dictionary:
