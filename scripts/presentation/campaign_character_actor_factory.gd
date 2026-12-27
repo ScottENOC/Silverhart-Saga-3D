@@ -186,8 +186,25 @@ static func _connect_equipment_refresh(actor: Node3D, state: CharacterState) -> 
 	var callback := func() -> void:
 		if is_instance_valid(actor):
 			apply_equipment_visuals(actor, state)
-	if not state.equipment_changed.is_connected(callback):
-		state.equipment_changed.connect(callback)
+	var has_entered_tree := actor.is_inside_tree()
+	var connect_callback := func() -> void:
+		if not is_instance_valid(actor) or not is_instance_valid(state):
+			return
+		if not state.equipment_changed.is_connected(callback):
+			state.equipment_changed.connect(callback)
+		# The initial actor build already schedules its first equipment render.
+		# If a streamed actor re-enters the tree, refresh from the current saved
+		# CharacterState after its child Ara model has entered as well.
+		if has_entered_tree:
+			callback.call_deferred()
+		has_entered_tree = true
+	var disconnect_callback := func() -> void:
+		if is_instance_valid(state) and state.equipment_changed.is_connected(callback):
+			state.equipment_changed.disconnect(callback)
+	actor.tree_entered.connect(connect_callback)
+	actor.tree_exiting.connect(disconnect_callback)
+	if actor.is_inside_tree():
+		connect_callback.call()
 
 
 static func apply_equipment_visuals(actor: Node3D, state: CharacterState) -> void:
