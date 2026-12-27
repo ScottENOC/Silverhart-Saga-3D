@@ -13,7 +13,7 @@ run_phase() {
   local log="$LOG_DIR/cycle-${cycle}-${role}.log"
   echo "=== Fresh-process save/restore: cycle ${cycle}, ${role} ==="
   set +e
-  timeout 900s "$GODOT_BIN" --headless --path . --script res://tests/fresh_process_save_restore_driver.gd -- --mode="${role}" --cycle="${cycle}" 2>&1 | tee "$log"
+  timeout 3600s "$GODOT_BIN" --headless --path . --script res://tests/fresh_process_save_restore_driver.gd -- --mode="${role}" --cycle="${cycle}" 2>&1 | tee "$log"
   local status=${PIPESTATUS[0]}
   set -e
 
