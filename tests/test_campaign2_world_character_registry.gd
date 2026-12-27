@@ -78,6 +78,9 @@ func _run() -> void:
 	if reyna != null:
 		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
 		_check(reyna.gender_presentation == "Feminine", "String-authored female gender must normalize to the female character-state code")
+		var recruitment_player := CharacterState.new("player", "Recruitment Test Player", Vector2i(500, 500))
+		recruitment_player.side = "player"
+		simulation.register_character(recruitment_player)
 		var recruited_reyna := COMPANION_CAMPAIGN_CONTENT.recruit_staged_companion(simulation, "reyna_fletcher")
 		_check(bool(recruited_reyna.get("ok", false)), "Recruiting through Reyna's legacy alias must resolve her canonical world character")
 		_check(String(recruited_reyna.get("character_id", "")) == "companion_reyna_fletcher", "Staged recruitment must return Reyna's canonical live character ID")
