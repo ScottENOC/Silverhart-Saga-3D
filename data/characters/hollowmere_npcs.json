@@ -1285,11 +1285,10 @@
       "dialogue_id": "nix_sharpear",
       "companion_dialogue_id": "companion_nix_sharpear",
       "starting_equipment": [
-        "dagger",
-        "light_armor"
+        "dagger"
       ],
       "clothing_loadout": {
-        "excluded_slots": ["shirt", "pants"]
+        "excluded_slots": ["shirt", "pants", "armour"]
       }
     },
     {
