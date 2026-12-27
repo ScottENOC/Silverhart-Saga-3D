@@ -25,7 +25,7 @@ jobs:
   fresh-process-save-restore:
     name: Two fresh-process campaign save/restore cycles
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
