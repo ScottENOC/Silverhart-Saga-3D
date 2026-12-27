@@ -86,8 +86,7 @@
         "torch",
         "potion_health",
         "pickaxe",
-        "provisions",
-        "reinforced_leather_armor"
+        "provisions"
       ],
       "source": "Hex-crpg/campaign2Content.js:hollowmereStoreItems"
     },
@@ -118,8 +117,7 @@
         "nasal_helm",
         "torch",
         "potion_health",
-        "provisions",
-        "reinforced_leather_armor"
+        "provisions"
       ],
       "source": "Hex-crpg/campaign2Content.js:campaign2SilverhartGeneralGoodsItems"
     },
@@ -141,11 +139,11 @@
       "item_ids": [
         "sword",
         "axe",
-        "reinforced_leather_armor",
         "medium_armor",
         "heavy_armor",
         "wooden_shield",
-        "nasal_helm"
+        "nasal_helm",
+        "light_armor"
       ],
       "source": "Hex-crpg campaign2DwarfTrader shop inventory, plus reinforced leather armour"
     }
