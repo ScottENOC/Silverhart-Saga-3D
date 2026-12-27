@@ -37,16 +37,22 @@ func _run() -> void:
 		print("MALE_TUNIC_START body=%s" % body_path)
 		# Isolate the shared torso fitter: this test deliberately requests only a
 		# generated tunic, with no per-character outfit or clothing GLB fallback.
-		actor.apply_equipment_visuals({
-			"shirt": {"id": "tunic", "garment_visual": "tunic"}
-		})
+		var equipment := {"shirt": {"id": "tunic", "garment_visual": "tunic"}}
+		var expected_garments: Array[String] = ["tunic"]
+		if index == 0:
+			# The generic player also proves the ordinary lower-body -> tunic
+			# fitting order; authored NPC bodies isolate the shared tunic fitter.
+			equipment["pants"] = {"id": "trousers", "garment_visual": "trousers"}
+			expected_garments.append("trousers")
+		actor.apply_equipment_visuals(equipment)
 		await process_frame
 		var attachments: Dictionary = actor.get("garment_attachments")
-		if not _require(attachments.has("tunic") and not attachments["tunic"].is_empty(), "Male body %d did not generate its equipped tunic." % index):
-			return
-		for mesh in attachments["tunic"]:
-			if not _require(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male body %d tunic is not visibly skinned to its live skeleton." % index):
+		for garment_id in expected_garments:
+			if not _require(attachments.has(garment_id) and not attachments[garment_id].is_empty(), "Male body %d did not generate its equipped %s." % [index, garment_id]):
 				return
+			for mesh in attachments[garment_id]:
+				if not _require(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male body %d %s is not visibly skinned to its live skeleton." % [index, garment_id]):
+					return
 		print("MALE_TUNIC_OK body=%s elapsed_ms=%.1f" % [body_path, float(Time.get_ticks_usec() - started_usec) / 1000.0])
 		actors.append(actor)
 	for actor in actors:
