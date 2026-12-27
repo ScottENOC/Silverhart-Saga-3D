@@ -77,7 +77,7 @@ func _run_writer() -> void:
 	_check(simulation != null, "Writer must access WorldRoot's shared WorldSimulation")
 	if simulation == null:
 		return
-	var player := simulation.get_character("player")
+	var player: Variant = simulation.get_character("player")
 	_check(player != null, "Live campaign must contain the player")
 	if player == null:
 		return
@@ -143,7 +143,7 @@ func _run_reader() -> void:
 	_check(simulation != null, "Restored WorldRoot must own the campaign simulation")
 	if simulation == null:
 		return
-	var player := simulation.get_character("player")
+	var player: Variant = simulation.get_character("player")
 	_check(player != null, "Restored campaign must contain the player")
 	if player != null:
 		_check(player.gold == expected_gold, "Restored player gold must match the writer process")
