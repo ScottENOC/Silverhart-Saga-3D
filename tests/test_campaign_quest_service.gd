@@ -2254,8 +2254,8 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	root.add_child(simulation)
 	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(500, 500))
 	player.side = "player"
-	simulation.register_character(player)
 	simulation.player_character_id = player.id
+	simulation.register_character(player)
 	var registered := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(registered.get("ok", false)))
 	var world_registry = WORLD_CHARACTER_REGISTRY_SCRIPT.new()
