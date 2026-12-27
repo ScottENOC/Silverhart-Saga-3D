@@ -113,22 +113,35 @@ func _test_faction_colours_are_applied_to_authored_npc_loadouts() -> void:
 		return
 
 func _test_wren_and_player_start_with_light_armour() -> void:
-	var loadouts := CHARACTER_FACTORY.load_starting_loadouts()
-	var wren_profile := {"race": "human", "gender": "female", "body_variant": "female"}
-	var wren := CHARACTER_FACTORY.create_npc_state("companion_wren_talbot", "Wren", Vector2i.ZERO, wren_profile, loadouts)
-	var wren_has_armour := false
-	for item in wren.inventory:
-		if String(item.get("id", "")) == "light_armor":
-			wren_has_armour = true
-			break
-	if not wren_has_armour or wren.equipped_item_data.has("armour"):
-		push_error("Wren should carry reinforced leather armour while retaining her authored unequipped outfit.")
+	var parsed_value: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/hollowmere_npcs.json"))
+	if not parsed_value is Dictionary:
+		push_error("Canonical Hollowmere character profiles must parse before testing Wren's starting armour.")
 		quit(1)
 		return
+	var wren_profile: Dictionary = {}
+	for profile_value in parsed_value.get("characters", []):
+		if profile_value is Dictionary and String(profile_value.get("game_id", profile_value.get("id", ""))) == "companion_wren_talbot":
+			wren_profile = profile_value
+			break
+	if wren_profile.is_empty():
+		push_error("Canonical Wren profile must exist for her starting-equipment regression.")
+		quit(1)
+		return
+	var wren := CHARACTER_FACTORY.create_npc_state("companion_wren_talbot", "Wren", Vector2i.ZERO, wren_profile, CHARACTER_FACTORY.load_starting_loadouts())
+	var wren_armour: Dictionary = wren.equipped_item_data.get("armour", {})
+	if String(wren_armour.get("id", "")) != "light_armor":
+		push_error("Wren should start with Leather armour equipped through her canonical starting equipment.")
+		quit(1)
+		return
+	for slot in ["underTop", "underBottom", "shirt", "pants"]:
+		if not wren.equipped_item_data.has(slot):
+			push_error("Wren's Leather armour must coexist with her authored %s clothing layer." % slot)
+			quit(1)
+			return
 	var player_profile := {"race": "human", "character_class": "fighter", "body_variant": "male", "gender_presentation": "Masculine"}
 	var player := PLAYER_RULES.create_player_state(player_profile, "armour_test_player", Vector2i.ZERO)
 	if not player.equipped_item_data.has("armour") or String(player.equipped_item_data.armour.get("id", "")) != "light_armor":
-		push_error("The default male Fighter player should receive and equip reinforced leather armour.")
+		push_error("The default male Fighter player should receive and equip Leather armour.")
 		quit(1)
 		return
 	var female_profile := {"race": "human", "character_class": "fighter", "body_variant": "female", "gender_presentation": "Feminine"}
@@ -139,17 +152,16 @@ func _test_wren_and_player_start_with_light_armour() -> void:
 			female_has_armour = true
 			break
 	if not female_has_armour or female_player.equipped_item_data.has("armour"):
-		push_error("A female Fighter should retain light armour in inventory without replacing the authored starting outfit.")
+		push_error("A female Fighter should retain Leather armour in inventory without replacing the authored starting outfit.")
 		quit(1)
 		return
-
 
 func _test_shops_stock_the_live_leather_armour_item() -> void:
 	for merchant_id in ["wick_hallow", "silverhart_general_goods", "deepholds_trader"]:
 		var found := false
 		for stock_item in MERCHANTS.stock_for(merchant_id):
 			if String(stock_item.get("item_id", "")) == "light_armor":
-				found = int(stock_item.get("price", 0)) == 65
+				found = int(stock_item.get("price", 0)) == 25
 				break
 		if not found:
 			push_error("%s must sell reinforced leather armour at its authored price." % merchant_id)
