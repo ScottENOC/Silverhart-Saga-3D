@@ -572,21 +572,6 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_appearances[garment_id] = appearance
 			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
-			"armour":
-				# Armour presentation is data-driven: Leather currently supplies a
-				# generated visual; future Mail/Plate items can join the same layer
-				# pipeline by declaring their garment_visual and catalogue priority.
-				var armour_visual := _safe_text(item.get("garment_visual", ""))
-				if not armour_visual.is_empty():
-					var armour_garment_id := _garment_asset_id(armour_visual)
-					if not visible_garments.has(armour_garment_id):
-						visible_garments.append(armour_garment_id)
-					garment_render_priorities[armour_garment_id] = GarmentCatalog.get_layer_order_for_item(item)
-					var armour_appearance_value: Variant = item.get("garment_appearance", {})
-					var armour_appearance: Dictionary = armour_appearance_value.duplicate(true) if armour_appearance_value is Dictionary else {}
-					if armour_appearance.is_empty() and armour_garment_id == "leather_armor":
-						armour_appearance = _default_leather_appearance("leather_armor")
-					garment_appearances[armour_garment_id] = armour_appearance
 			"weapon":
 				weapon_id = item_id
 			"offhand":
