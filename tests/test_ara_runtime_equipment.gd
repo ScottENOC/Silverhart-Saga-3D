@@ -147,12 +147,14 @@ func _run() -> void:
 				return
 
 	# Exercise the same generated tunic on the generic male player body and
-	# two authored male NPC bodies with different proportions. No per-character
-	# generation branch or clothing GLB is permitted.
+	# three authored male NPC bodies with different proportions, including the
+	# high-mass Warlord Grukk body. No per-character generation branch or
+	# clothing GLB is permitted.
 	var male_body_paths: Array[String] = [
 		MALE_BODY,
 		"res://art/characters/hollowmere/brother_alden.glb",
-		"res://art/characters/hollowmere/ser_aldric_thorne.glb"
+		"res://art/characters/hollowmere/ser_aldric_thorne.glb",
+		"res://art/characters/hollowmere/warlord_grukk_ironhide.glb"
 	]
 	var male_actors: Array[AraCharacterActor] = []
 	for index in range(male_body_paths.size()):
