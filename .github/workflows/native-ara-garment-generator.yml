@@ -13,6 +13,7 @@ on:
       - "tests/test_ara_runtime_garment_layering.gd"
       - "tests/test_ara_runtime_prebaked_layered_equipment.gd"
       - "tests/test_generated_garment_save_restore.gd"
+      - "tests/test_garment_layering_metadata.gd"
       - "tests/test_ara_runtime_garment_collision.gd"
       - "tools/ara_native/TOP_PARAMS.md"
       - "tests/test_ara_runtime_skinning.gd"
@@ -90,7 +91,9 @@ jobs:
       - name: Test live female and male runtime equipment generation (including male tunic)
         run: timeout 360s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
       - name: Test deterministic equipment layer ordering
-        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_layering.gd
+        run: |
+          timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_layering.gd
+          timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_garment_layering_metadata.gd
       - name: Test outer armour over universal starting-outfit prebakes
         run: timeout 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_prebaked_layered_equipment.gd
       - name: Test full generated equipment save and visual restoration
