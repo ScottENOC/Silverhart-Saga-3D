@@ -110,6 +110,9 @@ func _test_layer_mode_overrides() -> void:
 	assert(GarmentCatalog.get_render_priority_for_visual("tunic") == 30, "Shirts and tunics should sit over trousers.")
 	assert(GarmentCatalog.get_render_priority_for_visual("skirt") == 35, "Skirts should sit over lower-body garments.")
 	assert(GarmentCatalog.get_render_priority_for_visual("leather_armor") == 50, "Leather armour should sit over clothing.")
+	assert(GarmentCatalog.get_layer_order_for_item({"id": "generic_pants", "equipment_slot": "pants", "garment_visual": "pants"}) == 25, "Generic lower-body items should use the lower-body layer.")
+	assert(GarmentCatalog.get_layer_order_for_item({"id": "future_mail", "equipment_slot": "armour", "garment_visual": "mail_armor"}) == 50, "Future Mail visuals should enter the shared outer armour layer.")
+	assert(GarmentCatalog.get_layer_order_for_item({"id": "future_plate", "equipment_slot": "armour", "garment_visual": "plate_armor"}) == 50, "Future Plate visuals should enter the shared outer armour layer.")
 
 
 func _test_armour_grades_remain_stable() -> void:
