@@ -53,7 +53,7 @@ static func attach_equipped_garments(
 		if String(garment_variant) not in ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
-	var sorted_fitting_ids := fitting_garment_ids.duplicate()
+	var sorted_fitting_ids: Array[String] = fitting_garment_ids.duplicate()
 	sorted_fitting_ids.sort()
 	var fitting_signature_parts: Array[String] = []
 	for fitting_id in sorted_fitting_ids:
