@@ -66,6 +66,9 @@ func _run() -> void:
 		_check(old_mac.axial == Vector2i(1, 194), "Old Mac must use the canonical Old Mac Farmstead placement")
 		_check(old_mac.gender_presentation == "Masculine", "String-authored male gender must normalize to the male character-state code")
 
+	var thessaly_definition: Dictionary = definition_registry.get_npc_definition("court_wizard_thessaly")
+	_check(not thessaly_definition.is_empty(), "Court Wizard Thessaly must resolve from the authoritative character definition catalogue.")
+	_check(String(thessaly_definition.get("name", "")) == "Court Wizard Thessaly", "Thessaly's authoritative definition must retain her canonical display name.")
 	var thessaly: CharacterState = simulation.get_character("court_wizard_thessaly")
 	var thessaly_placement: Dictionary = registry.get_placement("court_wizard_thessaly")
 	_check(thessaly != null, "Court Wizard Thessaly must be registered from the authored multi-story floor placement.")
