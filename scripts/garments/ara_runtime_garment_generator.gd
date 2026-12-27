@@ -31,7 +31,10 @@ static func attach_equipped_garments(
 	model_root: Node3D,
 	body_variant: String,
 	garment_appearances: Dictionary,
-	cache: Dictionary = {}
+	cache: Dictionary = {},
+	fitting_garment_ids: Array[String] = [],
+	fit_priorities: Dictionary = {},
+	fitting_garment_signatures: Dictionary = {}
 ) -> Dictionary:
 	var total_started := Time.get_ticks_usec()
 	var extraction_ms := 0.0
@@ -50,10 +53,17 @@ static func attach_equipped_garments(
 		if String(garment_variant) not in ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
+	var sorted_fitting_ids := fitting_garment_ids.duplicate()
+	sorted_fitting_ids.sort()
+	var fitting_signature_parts: Array[String] = []
+	for fitting_id in sorted_fitting_ids:
+		fitting_signature_parts.append("%s:%s" % [fitting_id, String(fitting_garment_signatures.get(fitting_id, ""))])
+	var fitting_signature := "|".join(fitting_signature_parts)
 	var cache_matches := (
 		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
 		and String(cache.get("body_variant", "")) == body_variant
 		and float(cache.get("male_support", -1.0)) == float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+		and String(cache.get("fitting_signature", "")) == fitting_signature
 		and cache.has("extracted") and cache.has("assembled") and cache.has("body")
 	)
 	var extracted: Dictionary
@@ -65,7 +75,7 @@ static func attach_equipped_garments(
 		body = cache.body as AraRuntimeBody
 	else:
 		stage_started = Time.get_ticks_usec()
-		extracted = AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
+		extracted = AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant, sorted_fitting_ids)
 		extraction_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 		if not extracted.get("ok", false):
 			return _failure(String(extracted.get("error", "Could not extract the wearer's live body GLB.")))
@@ -83,6 +93,7 @@ static func attach_equipped_garments(
 		cache["model_root_id"] = model_root.get_instance_id()
 		cache["body_variant"] = body_variant
 		cache["male_support"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+		cache["fitting_signature"] = fitting_signature
 		cache["extracted"] = extracted
 		cache["assembled"] = assembled
 		cache["body"] = body
@@ -94,18 +105,67 @@ static func attach_equipped_garments(
 	var errors: Dictionary = {}
 	var collision_diagnostics: Array[Dictionary] = []
 	var geometry_diagnostics: Dictionary = {}
+	var existing_fitting_triangles := 0
 	body.clear_layered_fit_surface()
+
+	# Group the actual attached prebaked/runtime meshes by garment identity.
+	# These are inserted at their catalogue priorities alongside new requests.
+	var fitting_meshes_by_garment: Dictionary = {}
+	for fitting_mesh_value in extracted.get("fitting_meshes", []):
+		if not fitting_mesh_value is Dictionary:
+			continue
+		var fitting_mesh: Dictionary = fitting_mesh_value
+		var fitting_id := String(fitting_mesh.get("garment_id", ""))
+		if fitting_id.is_empty():
+			continue
+		var fitting_parts: Array = fitting_meshes_by_garment.get(fitting_id, [])
+		fitting_parts.append(fitting_mesh)
+		fitting_meshes_by_garment[fitting_id] = fitting_parts
+	var missing_fitting_surfaces: Array[String] = []
+	for fitting_id in sorted_fitting_ids:
+		if not fitting_meshes_by_garment.has(fitting_id):
+			missing_fitting_surfaces.append(fitting_id)
+	if not missing_fitting_surfaces.is_empty():
+		return {
+			"ok": false,
+			"error": "Could not extract attached fitting surfaces for: " + ", ".join(missing_fitting_surfaces),
+			"errors": {},
+			"attachments": {}
+		}
+
 	var ordered_garments: Array[String] = []
 	for garment_variant in garment_appearances.keys():
 		ordered_garments.append(String(garment_variant))
-	ordered_garments.sort_custom(func(a: String, b: String) -> bool:
-		var a_layer := _garment_layer_order(a)
-		var b_layer := _garment_layer_order(b)
-		return a_layer < b_layer if a_layer != b_layer else a < b
-	)
+	for fitting_variant in fitting_meshes_by_garment.keys():
+		if not ordered_garments.has(String(fitting_variant)):
+			ordered_garments.append(String(fitting_variant))
+	ordered_garments = ordered_layer_ids(ordered_garments, fit_priorities)
+	var processed_layers: Dictionary = {}
 	for garment_id in ordered_garments:
+		# Existing attachments are already skinned and rendered. Add their bind
+		# geometry to the fitting surface at their actual position in the stack.
+		if not garment_appearances.has(garment_id):
+			var added_existing := 0
+			for fitting_part in fitting_meshes_by_garment.get(garment_id, []):
+				added_existing += body.add_layered_fit_mesh(fitting_part)
+			existing_fitting_triangles += added_existing
+			if added_existing <= 0:
+				errors[garment_id] = "Attached fitting surface contains no valid triangles."
+				continue
+			processed_layers[garment_id] = true
+			continue
+
 		var built_parts: Array[Dictionary] = []
 		var appearance: Dictionary = garment_appearances[garment_id].duplicate(true)
+		var required_layers: Dictionary = appearance.get("fitting_layers", {})
+		var missing_layers: Array[String] = []
+		for required_layer_value in required_layers.keys():
+			var required_layer_id := String(required_layer_value)
+			if not processed_layers.has(required_layer_id):
+				missing_layers.append(required_layer_id)
+		if not missing_layers.is_empty():
+			errors[garment_id] = "Cannot fit %s because required inner layers were not generated or extracted: %s" % [garment_id, ", ".join(missing_layers)]
+			continue
 		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
 		var garment_geometry_diagnostics: Dictionary = {}
 		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts, garment_geometry_diagnostics)
@@ -130,10 +190,15 @@ static func attach_equipped_garments(
 		if garment_collision_failed:
 			continue
 		collision_diagnostics.append_array(garment_collision_reports)
+		var added_generated_triangles := 0
 		for part in built_parts:
 			raw_parts.append(part)
 			part_garments.append(garment_id)
-			body.add_layered_fit_mesh(part.get("mesh", {}))
+			added_generated_triangles += body.add_layered_fit_mesh(part.get("mesh", {}))
+		if added_generated_triangles <= 0:
+			errors[garment_id] = "Generated garment has no valid fitting triangles."
+			continue
+		processed_layers[garment_id] = true
 	geometry_build_ms = float(Time.get_ticks_usec() - geometry_started) / 1000.0
 	if raw_parts.is_empty():
 		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
@@ -217,6 +282,8 @@ static func attach_equipped_garments(
 			"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
 			"generated_garments": attachments.size(),
 			"garment_parts": raw_parts.size(),
+			"existing_fitting_triangles": existing_fitting_triangles,
+			"fitting_garments": sorted_fitting_ids,
 			"body_cache_hit": cache_matches,
 			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
 			"timings_ms": {
@@ -468,6 +535,20 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 		"pattern_id": pattern_id,
 		"doubleSided": true
 	}
+
+
+static func ordered_layer_ids(garment_ids: Array, fit_priorities: Dictionary = {}) -> Array[String]:
+	var ordered: Array[String] = []
+	for garment_value in garment_ids:
+		var garment_id := String(garment_value)
+		if not garment_id.is_empty() and not ordered.has(garment_id):
+			ordered.append(garment_id)
+	ordered.sort_custom(func(a: String, b: String) -> bool:
+		var priority_a := int(fit_priorities.get(a, _garment_layer_order(a)))
+		var priority_b := int(fit_priorities.get(b, _garment_layer_order(b)))
+		return priority_a < priority_b if priority_a != priority_b else a < b
+	)
+	return ordered
 
 
 static func _garment_layer_order(garment_id: String) -> int:
