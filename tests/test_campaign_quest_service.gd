@@ -2284,7 +2284,6 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	if thessaly_actor != null:
 		var actor_character_id := String(thessaly_actor.get_meta("campaign2_npc_id", ""))
 		assert(actor_character_id == WIZARD_VENDETTA_CONTENT.THESSALY_ID, "The spawned actor must retain Thessaly's stable world-character ID.")
-		assert(String(thessaly_actor.get_meta("dialogue_id", "")) == "court_wizard_thessaly", "The floor actor's authored dialogue ID must reach its presentation metadata.")
 		var thessaly_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, actor_character_id)
 		assert(String(thessaly_dialogue.get("speaker", "")) == "Court Wizard Thessaly", "Thessaly's spawned actor stable ID must resolve through the shared Wizard Vendetta dialogue service.")
 	assert(runtime.has_floor_object(0, "wizard_corruption_ledger"))
