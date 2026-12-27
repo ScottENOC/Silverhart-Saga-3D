@@ -183,24 +183,32 @@ static func _create_monster_settlement_actor(npc: Dictionary, world_position: Ve
 static func _connect_equipment_refresh(actor: Node3D, state: CharacterState) -> void:
 	if actor == null or state == null or not is_instance_valid(actor):
 		return
+	# Actor-owned lifecycle callbacks must not keep RefCounted simulation state
+	# alive while a streamed actor is detached. Every closure captures WeakRefs.
+	var actor_ref: WeakRef = weakref(actor)
+	var state_ref: WeakRef = weakref(state)
 	var callback := func() -> void:
-		if is_instance_valid(actor):
-			apply_equipment_visuals(actor, state)
+		var live_actor := actor_ref.get_ref() as Node3D
+		var live_state := state_ref.get_ref() as CharacterState
+		if live_actor != null and live_state != null:
+			apply_equipment_visuals(live_actor, live_state)
 	var has_entered_tree := actor.is_inside_tree()
 	var connect_callback := func() -> void:
-		if not is_instance_valid(actor) or not is_instance_valid(state):
+		var live_actor := actor_ref.get_ref() as Node3D
+		var live_state := state_ref.get_ref() as CharacterState
+		if live_actor == null or live_state == null:
 			return
-		if not state.equipment_changed.is_connected(callback):
-			state.equipment_changed.connect(callback)
+		if not live_state.equipment_changed.is_connected(callback):
+			live_state.equipment_changed.connect(callback)
 		# The initial actor build already schedules its first equipment render.
-		# If a streamed actor re-enters the tree, refresh from the current saved
-		# CharacterState after its child Ara model has entered as well.
+		# If a streamed actor re-enters the tree, refresh after its child Ara model.
 		if has_entered_tree:
 			callback.call_deferred()
 		has_entered_tree = true
 	var disconnect_callback := func() -> void:
-		if is_instance_valid(state) and state.equipment_changed.is_connected(callback):
-			state.equipment_changed.disconnect(callback)
+		var live_state := state_ref.get_ref() as CharacterState
+		if live_state != null and live_state.equipment_changed.is_connected(callback):
+			live_state.equipment_changed.disconnect(callback)
 	actor.tree_entered.connect(connect_callback)
 	actor.tree_exiting.connect(disconnect_callback)
 	if actor.is_inside_tree():
