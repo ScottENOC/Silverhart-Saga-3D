@@ -50,7 +50,7 @@ static func attach_equipped_garments(
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "fatigue_pants", "leather_armor", "leather_cap"]:
+		if String(garment_variant) not in ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
 	var sorted_fitting_ids := fitting_garment_ids.duplicate()
@@ -393,7 +393,7 @@ static func _build_garment_parts(
 				return _failure("Briefs mesh assembly omitted one or more panels, gusset or trims.")
 		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress":
 			return _build_top_parts(body, garment_id, appearance, output)
-		"pants", "trousers", "shorts", "fatigue_pants":
+		"pants", "trousers", "shorts":
 			var pants_part_start := output.size()
 			var pants_appearance := appearance.duplicate(true)
 			var pants_fit: Dictionary = pants_appearance.get("fit_sliders", {})
@@ -552,15 +552,9 @@ static func ordered_layer_ids(garment_ids: Array, fit_priorities: Dictionary = {
 
 
 static func _garment_layer_order(garment_id: String) -> int:
-	match garment_id:
-		"briefs", "lace_briefs", "fishnet_briefs": return 10
-		"bra", "bikini_top": return 12
-		"corset": return 16
-		"pants", "trousers", "shorts": return 20
-		"skirt": return 25
-		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress": return 30
-		"leather_armor", "leather_cap": return 40
-	return 50
+	# Catalogue metadata is the single source of truth for render and fitting
+	# order. Stable garment-ID sorting resolves equal-priority layers.
+	return GarmentCatalog.get_render_priority_for_visual(garment_id)
 
 
 static func _find_skeleton(node: Node) -> Skeleton3D:
