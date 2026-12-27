@@ -43,11 +43,13 @@ jobs:
           SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
         run: |
           set -o pipefail
+          godot --headless --verbose --path . --script res://tests/test_campaign2_world_character_registry.gd 2>&1 | tee world-character-registry.log
           godot --headless --verbose --path . --script res://tests/test_campaign_quest_service.gd 2>&1 | tee campaign-quest-service-full.log
           SILVERHART_TEST_FILTER=wizard_tower godot --headless --verbose --path . --script res://tests/test_campaign_quest_service.gd 2>&1 | tee wizard-tower-isolated.log
+          grep -F "Campaign2 world character registry tests passed." world-character-registry.log
           grep -F "Campaign quest service tests passed." campaign-quest-service-full.log
           grep -F "Wizard Tower quest service test passed." wizard-tower-isolated.log
-          if grep -E "ObjectDB instances were leaked|resources still in use at exit|RID allocations of type" campaign-quest-service-full.log wizard-tower-isolated.log; then
+          if grep -E "ObjectDB instances were leaked|resources still in use at exit|RID allocations of type|Leaked instance:|Cannot get path of node as it is not in a scene tree" world-character-registry.log campaign-quest-service-full.log wizard-tower-isolated.log; then
             echo "::error::Godot shutdown leak diagnostics remain in the campaign quest service or isolated Wizard Tower test."
             exit 1
           fi
