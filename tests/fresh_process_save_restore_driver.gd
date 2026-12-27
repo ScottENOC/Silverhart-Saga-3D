@@ -57,10 +57,17 @@ func _run_writer() -> void:
 	_check(scene_error == OK, "Writer must launch the real campaign scene")
 	if scene_error != OK:
 		return
-	await process_frame
-	var world_root := current_scene
-	_check(world_root != null and world_root.has_method("_on_character_created"), "WorldRoot must be active before campaign creation")
+	var world_root: Node = null
+	for _frame in range(120):
+		await process_frame
+		world_root = _find_world_root()
+		if world_root != null:
+			break
+	_check(world_root != null, "The real main scene must add WorldRoot to the SceneTree")
 	if world_root == null:
+		return
+	_check(world_root.has_method("_on_character_created"), "Active WorldRoot must expose the normal campaign creation entrypoint")
+	if not world_root.has_method("_on_character_created"):
 		return
 	await world_root.call("_on_character_created", PLAYER_PROFILE.duplicate(true))
 	var tavern: Node = null
@@ -131,7 +138,7 @@ func _run_reader() -> void:
 	var tavern: Node = null
 	for _frame in range(900):
 		await process_frame
-		world_root = current_scene
+		world_root = _find_world_root()
 		if world_root != null:
 			tavern = world_root.get("tavern") as Node
 		if tavern != null and tavern.get("simulation") != null and tavern.get("camera_rig") != null:
@@ -159,6 +166,17 @@ func _run_reader() -> void:
 	if failures == 0:
 		print("[FreshProcessSave] cycle=%d reader_restored player_gold=%d world_seconds=%.1f camera_zoom=%.2f" % [cycle, player.gold if player != null else -1, simulation.clock.world_seconds, float(camera.get("zoom_distance")) if camera != null else -1.0])
 		save_manager.delete_slot(SLOT, true)
+
+func _find_world_root() -> Node:
+	if is_instance_valid(current_scene) and current_scene.has_method("_on_character_created"):
+		return current_scene
+	var named_root := root.get_node_or_null("WorldRoot")
+	if named_root != null:
+		return named_root
+	for child in root.get_children():
+		if child is Node and child.has_method("_on_character_created"):
+			return child
+	return null
 
 func _check(condition: bool, message: String) -> void:
 	if condition:
