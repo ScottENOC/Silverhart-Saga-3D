@@ -33,7 +33,7 @@ func _run() -> void:
 			return
 		var actor := ARA_ACTOR.new() as AraCharacterActor
 		actor.name = String(wearer.id)
-		actor.character_id = "player"
+		actor.character_id = "layered_equipment_preview_%s" % String(wearer.id)
 		actor.body_variant = String(wearer.body)
 		stage.add_child(actor)
 		if not actor.configure(body_path):
