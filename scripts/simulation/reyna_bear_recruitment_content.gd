@@ -5,7 +5,7 @@ extends RefCounted
 ## this module owns dialogue and recruitment, not its map position or combat.
 
 const BEAR_ID := "grain_raiding_bear"
-const REYNA_ID := "reyna_fletcher"
+const REYNA_ID := "companion_reyna_fletcher"
 const COMPANION_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 
 static func conversation(simulation: WorldSimulation, character_id: String) -> Dictionary:
