@@ -228,7 +228,7 @@ static func get_layer_order_for_item(item: Dictionary) -> int:
 	if not layer_mode.is_empty() and mode_orders.has(layer_mode):
 		return clampi(int(mode_orders[layer_mode]), 0, 127)
 	var equipment_slot := String(item.get("equipment_slot", ""))
-	var default_order := 50 if equipment_slot == "armour" else (25 if equipment_slot == "pants" else 30)
+	var default_order := 50 if equipment_slot == "armour" else (40 if equipment_slot == "outerwear" else (25 if equipment_slot == "pants" else 30))
 	return clampi(int(garment.get("layer_order", item.get("layer_order", default_order))), 0, 127)
 
 static func get_render_priority_for_visual(visual_id: String) -> int:
