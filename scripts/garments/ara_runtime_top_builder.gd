@@ -67,7 +67,7 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 			"offset": 0.0,
 			"slab": 0.16
 		})
-		var ring := _fit_over_layered_section(body, body_ring, y, ring_origin, offset)
+		var ring := _fit_over_layered_section(body, body_ring, y, offset)
 		if ring.is_empty():
 			return _failure("Could not construct torso ring %d/%d at y=%.4f." % [row, ring_count, y])
 		_apply_hem_shape(ring, progress, params, Vector3(0.0, y, float(body.landmarks.torso_z)) )
@@ -121,7 +121,6 @@ static func _fit_over_layered_section(
 	body: AraRuntimeBody,
 	body_ring: Array[Vector3],
 	y: float,
-	origin: Vector3,
 	offset: float
 ) -> Array[Vector3]:
 	if body_ring.size() < 3:
