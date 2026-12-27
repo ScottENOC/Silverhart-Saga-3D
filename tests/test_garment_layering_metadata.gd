@@ -16,6 +16,7 @@ func _run() -> void:
 	_test_legacy_skirt_save_migration()
 	_test_coverage_is_not_slot_occupancy()
 	_test_layer_mode_overrides()
+	_test_armour_grades_remain_stable()
 	_test_gender_neutral_equipping_with_npc_eligibility()
 	print("GARMENT_LAYERING_METADATA_TEST: PASS")
 	quit(0)
@@ -108,6 +109,22 @@ func _test_layer_mode_overrides() -> void:
 	assert(GarmentCatalog.get_render_priority_for_visual("tunic") == 30, "Shirts and tunics should sit over trousers.")
 	assert(GarmentCatalog.get_render_priority_for_visual("skirt") == 35, "Skirts should sit over lower-body garments.")
 	assert(GarmentCatalog.get_render_priority_for_visual("leather_armor") == 50, "Leather armour should sit over clothing.")
+
+
+func _test_armour_grades_remain_stable() -> void:
+	var file := FileAccess.open("res://data/items/item_definitions.json", FileAccess.READ)
+	assert(file != null, "Armour item definitions should be readable.")
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	assert(parsed is Dictionary and parsed.get("items", {}) is Dictionary, "Armour item definitions should have a keyed item catalogue.")
+	if not parsed is Dictionary or not parsed.get("items", {}) is Dictionary:
+		return
+	var items: Dictionary = parsed.get("items", {})
+	assert(int(items.get("light_armor", {}).get("reduction", -1)) == 1, "Leather armour must retain DR 1.")
+	assert(int(items.get("medium_armor", {}).get("reduction", -1)) == 2, "Mail must retain DR 2.")
+	assert(int(items.get("heavy_armor", {}).get("reduction", -1)) == 3, "Plate must retain DR 3.")
 
 
 func _test_gender_neutral_equipping_with_npc_eligibility() -> void:
