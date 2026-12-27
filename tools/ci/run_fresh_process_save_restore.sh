@@ -58,6 +58,10 @@ classify_diagnostics() {
       *"String formatting error: not all arguments converted during string formatting."*)
         printf "%s\t%s\tKNOWN_BASELINE\t#1061\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
         ;;
+      *"UVs are required to generate tangents."*)
+        # Exact signature was observed on the clean dev baseline (run 51929185288).
+        printf "%s\t%s\tKNOWN_BASELINE\tdev-baseline-51929185288\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
+        ;;
       *"Missing wearer-fitted Ara garment: character=companion_wren_talbot garment=combat_boots"*)
         printf "%s\t%s\tKNOWN_BLOCKER\t#1057\t%s\n" "$cycle" "$role" "$line" >> "$CLASSIFICATIONS"
         printf "Wren fitted combat_boots is still missing (#1057); real footwear acceptance remains blocked. Seen in cycle %s %s.\n" "$cycle" "$role" >> "$BASELINE_BLOCKERS"
