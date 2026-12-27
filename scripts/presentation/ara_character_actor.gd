@@ -696,7 +696,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# Existing fitted inner garments are inserted into the same cumulative
 	# fitting surface as newly generated layers. Only layers below at least one
 	# requested garment are needed; the generator merges both sets by priority.
-	var fitting_layers := _collect_existing_fitting_layers(visible_garments, runtime_requests, garment_render_priorities)
+	var fitting_layers: Dictionary = _collect_existing_fitting_layers(visible_garments, runtime_requests, garment_render_priorities)
+	var existing_fitting_ids: Array[String] = fitting_layers.get("ids", [])
+	var existing_fitting_signatures: Dictionary = fitting_layers.get("signatures", {})
 	var failed_runtime_garments: Dictionary = {}
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
@@ -709,9 +711,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			body_variant,
 			runtime_requests,
 			fitting_cache,
-			fitting_layers.ids,
+			existing_fitting_ids,
 			garment_render_priorities,
-			fitting_layers.signatures
+			existing_fitting_signatures
 		)
 		set_meta("ara_runtime_garment_fitting_cache", fitting_cache)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
