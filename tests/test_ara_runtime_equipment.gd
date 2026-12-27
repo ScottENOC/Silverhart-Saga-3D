@@ -41,8 +41,8 @@ func _run() -> void:
 	female.apply_equipment_visuals({
 		"underTop": {"id": "bra", "garment_visual": "bra"},
 		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
-		"shirt": {"id": "shirt", "garment_visual": "shirt"},
-		"pants": {"id": "trousers", "garment_visual": "trousers"}
+		"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 0.9}},
+		"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}}
 	})
 	await process_frame
 	if not _assert_visible_skinned_attachments(female, ["bra", "briefs", "shirt", "trousers"], "Female base outfit"):
