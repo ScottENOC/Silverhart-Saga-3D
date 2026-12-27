@@ -87,6 +87,8 @@ func _run() -> void:
 		_check(not state.equipped_item_data.has("shirt"), "%s must not receive a generated shirt/tunic." % character_id)
 		_check(not state.equipped_item_data.has("pants"), "%s must not receive generated trousers." % character_id)
 		_check(not state.equipped_item_data.has("armour"), "%s must not receive an armour item under its starting loadout." % character_id)
+		for inventory_item in state.inventory:
+			_check(String(inventory_item.get("id", "")) not in ["light_armor", "medium_armor", "heavy_armor"], "%s must not receive armour in starting inventory." % character_id)
 
 	# Legacy saves with no clothing still need the existing one-time backfill.
 	var legacy_simulation := WorldSimulation.new()
