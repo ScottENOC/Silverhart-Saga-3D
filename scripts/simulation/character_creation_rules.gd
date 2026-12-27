@@ -104,14 +104,14 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	var feminine_body := String(profile.get("body_variant", "female")).to_lower() == "female"
 	var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
 	if feminine_body:
-		starting_clothing = ["bikini_top", "briefs", "skirt"]
+		starting_clothing = ["bikini_top", "briefs", "skirt", "fatigue_shirt"]
 	for clothing_id in starting_clothing:
 		var clothing_instance_id := "start_%s_clothing_%s" % [character_id, clothing_id]
 		var clothing_item := ITEM_CATALOG.create_instance(clothing_id, clothing_instance_id)
 		if clothing_item.is_empty():
 			push_error("Could not create starting clothing item: %s" % clothing_id)
 			continue
-		if clothing_id in ["bikini_top", "briefs", "skirt", "long_tunic"]:
+		if clothing_id in ["bikini_top", "briefs", "skirt", "fatigue_shirt", "long_tunic"]:
 			clothing_item["garment_style_id"] = clothing_id
 			var garment_definition := GarmentCatalog.get_garment(clothing_id)
 			var garment_appearance := NpcGarmentAllocator.make_starting_appearance(garment_definition, character_id)
@@ -119,7 +119,7 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 				var fit_sliders: Dictionary = garment_appearance.get("fit_sliders", {}).duplicate(true)
 				fit_sliders["back_coverage"] = clampf(float(fit_sliders.get("back_coverage", 0.55)) + 0.15, 0.0, 1.0)
 				garment_appearance["fit_sliders"] = fit_sliders
-			if clothing_id == "long_tunic":
+			if clothing_id in ["fatigue_shirt", "long_tunic"]:
 				garment_appearance["material_id"] = "solid"
 				garment_appearance["colour_id"] = "grey"
 				garment_appearance["colour"] = "#777777"
