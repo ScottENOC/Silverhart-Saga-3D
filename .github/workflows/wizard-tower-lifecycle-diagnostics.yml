@@ -45,6 +45,16 @@ jobs:
           set -o pipefail
           godot --headless --verbose --path . --script res://tests/test_campaign_quest_service.gd 2>&1 | tee campaign-quest-service-full.log
           SILVERHART_TEST_FILTER=wizard_tower godot --headless --verbose --path . --script res://tests/test_campaign_quest_service.gd 2>&1 | tee wizard-tower-isolated.log
+          grep -F "Campaign quest service tests passed." campaign-quest-service-full.log
+          grep -F "Wizard Tower quest service test passed." wizard-tower-isolated.log
+          if grep -E "ObjectDB instances were leaked|resources still in use at exit|RID allocations of type" campaign-quest-service-full.log wizard-tower-isolated.log; then
+            echo "::error::Godot shutdown leak diagnostics remain in the campaign quest service or isolated Wizard Tower test."
+            exit 1
+          fi
+          if grep -E "Multi-story actor court_wizard_thessaly reached floor presentation without a pre-registered CharacterState|references missing character court_wizard_thessaly" campaign-quest-service-full.log wizard-tower-isolated.log; then
+            echo "::error::Court Wizard Thessaly is missing from the shared world character population."
+            exit 1
+          fi
       - name: Upload full Godot diagnostic log
         if: always()
         uses: actions/upload-artifact@v4
