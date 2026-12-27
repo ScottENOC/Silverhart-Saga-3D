@@ -95,7 +95,8 @@ static func present(
 		door_definition.get("door_hex", Vector2i.ZERO),
 		String(door_definition.get("door_side", "south")),
 		leaf_size.x if String(door_definition.get("door_side", "south")) in ["north", "south"] else leaf_size.z,
-		door_colour
+		door_colour,
+		String(door_definition.get("door_id", door_definition.get("id", "")))
 	)
 	door_leaf.position = door_definition.get("pivot_position", Vector3.ZERO)
 	shell.add_child(door_leaf)
