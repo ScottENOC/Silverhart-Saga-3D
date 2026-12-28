@@ -42,6 +42,7 @@ func _run_tests() -> void:
 	var stream := TestRegionalWorldStream.new()
 	stream.ecology_simulation = simulation
 	root.add_child(stream)
+	stream.set_process(false)
 	stream._wanted_chunk_keys["0,0"] = true
 	stream._pending_chunk_queue.append(Vector2i.ZERO)
 	await stream._process_chunk_stream_queue()
