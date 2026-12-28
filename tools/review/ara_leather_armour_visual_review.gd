@@ -52,6 +52,7 @@ func _run() -> void:
 			}
 		else:
 			equipment = {
+				"underTop": {"id": "bra", "garment_visual": "bra"},
 				"underBottom": {"id": "briefs", "garment_visual": "briefs"},
 				"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 1.0}},
 				"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
