@@ -54,13 +54,19 @@ func _run() -> void:
 	var diagnostics: Dictionary = female.get_meta("ara_runtime_garment_diagnostics", {})
 	var layer_order: Array = diagnostics.get("fitting_layer_order", [])
 	var layer_triangles: Dictionary = diagnostics.get("fitting_triangles_by_layer", {})
+	var fitting_dependencies: Dictionary = diagnostics.get("fitting_dependencies_by_layer", {})
 	for required_id in ["bra", "briefs", "shirt", "trousers"]:
 		if not _require(int(layer_triangles.get(required_id, 0)) > 0, "Generated garment was not added to the cumulative fitting surface: %s" % required_id):
 			return
-	if not _require(layer_order.find("bra") >= 0 and layer_order.find("bra") < layer_order.find("shirt"), "Shirt must be generated after the bra has entered the cumulative fitting surface."):
+	if not _require(layer_order == ["bra", "briefs", "trousers", "shirt"], "Four-layer outfit must be generated in underwear, trousers, shirt order; got %s." % str(layer_order)):
 		return
-	if not _require(layer_order.find("briefs") >= 0 and layer_order.find("briefs") < layer_order.find("trousers"), "Trousers must be generated after briefs have entered the cumulative fitting surface."):
+	var trouser_dependencies: Array = fitting_dependencies.get("trousers", [])
+	var shirt_dependencies: Array = fitting_dependencies.get("shirt", [])
+	if not _require(trouser_dependencies.has("briefs"), "Trousers must explicitly fit over briefs."):
 		return
+	for inner_layer in ["bra", "briefs", "trousers"]:
+		if not _require(shirt_dependencies.has(inner_layer), "Shirt must explicitly fit over %s." % inner_layer):
+			return
 	var shirt_material := female.garment_attachments["shirt"][0].get_active_material(0) as BaseMaterial3D
 	var trousers_material := female.garment_attachments["trousers"][0].get_active_material(0) as BaseMaterial3D
 	if not _require(shirt_material != null and is_equal_approx(shirt_material.albedo_color.a, 0.9), "Shirt opacity must survive layered rendering."):
