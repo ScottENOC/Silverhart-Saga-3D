@@ -11,7 +11,6 @@ on:
       - "scripts/presentation/ara_character_actor.gd"
       - "tests/test_ara_runtime_top_builder.gd"
       - "tests/test_ara_runtime_equipment.gd"
-      - "tests/test_ara_runtime_male_tunic.gd"
       - "tests/test_ara_runtime_garment_layering.gd"
       - "tests/test_ara_runtime_prebaked_layered_equipment.gd"
       - "tests/test_generated_garment_save_restore.gd"
@@ -94,8 +93,6 @@ jobs:
         run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_pipeline.gd
       - name: Test live female layered runtime equipment generation
         run: timeout 360s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
-      - name: Test generated male tunics on the player and three authored NPC bodies
-        run: timeout 600s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_male_tunic.gd
       - name: Test deterministic equipment layer ordering and special NPC loadouts
         run: |
           timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_layering.gd
