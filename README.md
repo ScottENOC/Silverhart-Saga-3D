@@ -1,6 +1,9 @@
 # Silverhart Saga 3D
 
+> **Proprietary, closed-source project.** Public repository visibility does not grant general reuse or redistribution rights. See [PROPRIETARY.md](PROPRIETARY.md); third-party asset licences remain separate.
+
 A standalone Godot 4 project exploring a 3D implementation of the existing Silverhart Saga / Hex-crpg game. The original browser game remains independent and is the behavioural reference.
+
 
 ## Current status
 
