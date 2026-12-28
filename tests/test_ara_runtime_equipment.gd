@@ -74,7 +74,8 @@ func _run() -> void:
 			return
 	if not _require(not shirt_surface_sources.has("unknown"), "Shirt collision diagnostics must identify the source of every nearest fitting surface."):
 		return
-	if not _require(not shirt_surface_sources.is_empty(), "Shirt collision diagnostics must report which surfaces it fitted against.")
+	if not _require(not shirt_surface_sources.is_empty(), "Shirt collision diagnostics must report which surfaces it fitted against."):
+		return
 	for required_id in ["bra", "briefs", "shirt", "trousers"]:
 		if not _require(int(layer_triangles.get(required_id, 0)) > 0, "Generated garment was not added to the cumulative fitting surface: %s" % required_id):
 			return
