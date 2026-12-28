@@ -21,6 +21,7 @@ func _run() -> void:
 	caster.skills["learn_summon_animal"] = 1
 	caster.skills["learn_boar_summon"] = 1
 	caster.skills["learn_tiger_summon"] = 1
+	caster.skills["learn_unicorn_summon"] = 1
 	var target := CharacterState.new("spell_ui_target", "Training Target", Vector2i(2, 0))
 	target.side = "enemy"
 	target.health = 30
@@ -89,6 +90,17 @@ func _run() -> void:
 		if creature_selector != null and creature_selector.item_count == 3:
 			_check(String(creature_selector.get_item_metadata(0)) == "wolf", "wolf remains the default summon form")
 			_check(String(creature_selector.get_item_metadata(2)) == "tiger", "creature choices preserve stable summon IDs")
+			var unicorn_visible_without_companion := false
+			for index in range(creature_selector.item_count):
+				unicorn_visible_without_companion = unicorn_visible_without_companion or String(creature_selector.get_item_metadata(index)) == "unicorn"
+			_check(not unicorn_visible_without_companion, "Unicorn Bond alone does not expose the companion-only summon form")
+			caster.skills["animal_companion"] = 1
+			spellbook.refresh()
+			creature_selector = _find_named(spellbook, "SummonCreatureSelector") as OptionButton
+			_check(creature_selector != null and creature_selector.item_count == 4, "the companion-only Unicorn appears after the animal companion requirement is met")
+			if creature_selector != null and creature_selector.item_count == 4:
+				_check(String(creature_selector.get_item_metadata(3)) == "unicorn", "the companion-only form keeps its stable creature ID")
+				_check(creature_selector.get_item_text(3).contains("animal companion"), "the UI labels Unicorn as an animal companion")
 			creature_selector.item_selected.emit(2)
 			_check(_has_label_text(spellbook, "Creature: Tiger"), "the builder preview identifies the selected summon creature")
 			_check(_has_label_text(spellbook, "Mana 25"), "the builder preview includes the tiger's creature-specific mana surcharge")
