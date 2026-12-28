@@ -1,5 +1,7 @@
 # Campaign save system
 
+For the code-backed inventory of persistent state owners, restore boundaries, unsupported state and remaining audit work, see [the save-state ownership register](save_state_ownership_register.md).
+
 ## Current implementation
 
 The campaign save service is an autoload (SaveManager) and writes to user://saves/.
