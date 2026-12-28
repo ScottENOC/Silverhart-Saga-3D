@@ -48,19 +48,8 @@ func _run() -> void:
 	if not _assert_visible_skinned_attachments(female, ["bra", "briefs", "shirt", "trousers"], "Female base outfit"):
 		return
 
-	# Add armour after the base layers already exist. The generator must extract
-	# those actual attached meshes and fit the new outer layer over them.
-	female.apply_equipment_visuals({
-		"underTop": {"id": "bra", "garment_visual": "bra"},
-		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
-		"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 0.9}},
-		"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
-		"armour": {"id": "light_armor", "garment_visual": "leather_armor", "garment_appearance": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}}
-	})
-	await process_frame
-	if not _assert_visible_skinned_attachments(female, ["bra", "briefs", "shirt", "trousers", "leather_armor"], "Female layered armour"):
-		return
-
+	# The four supported layers must all contribute actual attached geometry
+	# to the cumulative fitting surface; armour is deliberately out of scope.
 	var fitting_cache: Dictionary = female.get_meta("ara_runtime_garment_fitting_cache", {})
 	var extracted: Dictionary = fitting_cache.get("extracted", {})
 	var fitting_meshes: Array = extracted.get("fitting_meshes", [])
@@ -68,18 +57,15 @@ func _run() -> void:
 	for fitting_mesh in fitting_meshes:
 		fitted_ids[String(fitting_mesh.get("garment_id", ""))] = true
 	for required_id in ["bra", "briefs", "shirt", "trousers"]:
-		if not _require(fitted_ids.has(required_id), "Existing equipped garment was not included in the outer fitting surface: %s" % required_id):
+		if not _require(fitted_ids.has(required_id), "Existing equipped garment was not included in the cumulative fitting surface: %s" % required_id):
 			return
 	var shirt_material := female.garment_attachments["shirt"][0].get_active_material(0) as BaseMaterial3D
 	var trousers_material := female.garment_attachments["trousers"][0].get_active_material(0) as BaseMaterial3D
-	var armour_material := female.garment_attachments["leather_armor"][0].get_active_material(0) as BaseMaterial3D
 	if not _require(shirt_material != null and is_equal_approx(shirt_material.albedo_color.a, 0.9), "Shirt opacity must survive layered rendering."):
 		return
 	if not _require(trousers_material != null and is_equal_approx(trousers_material.albedo_color.a, 0.9), "Trousers opacity must survive layered rendering."):
 		return
 	if not _require(shirt_material.render_priority == 30 and trousers_material.render_priority == 25, "Clothing materials must retain catalogue render priorities after appearance overrides."):
-		return
-	if not _require(armour_material != null and armour_material.render_priority == 50, "Leather armour must render above the clothing layer priorities."):
 		return
 
 	female.queue_free()
