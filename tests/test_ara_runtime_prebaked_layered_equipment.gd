@@ -41,7 +41,7 @@ func _run() -> void:
 
 	# Wren's briefs may be in the universal prebake after the all-character bake,
 	# or may be generated at runtime when the manifest is stale/missing. Either
-	# path must provide one attached generated layer before the clothing-layer fit check.
+	# path must provide one attached generated layer before the clothing visual check.
 	var briefs_attachments: Array = prebaked_attachments.get("briefs", [])
 	if briefs_attachments.is_empty():
 		var briefs_result: Dictionary = GENERATOR.attach_equipped_garments(
@@ -55,5 +55,4 @@ func _run() -> void:
 		briefs_attachments = runtime_briefs.get("briefs", [])
 	assert(not briefs_attachments.is_empty(), "Wren's generated briefs must be attached, prebaked or runtime-generated.")
 	print("ARA_RUNTIME_PREBAKED_CLOTHING_OK prebaked_layers=", prebaked_attachments.size(), " briefs_components=", briefs_attachments.size())
-	quit(0)
 	quit(0)
