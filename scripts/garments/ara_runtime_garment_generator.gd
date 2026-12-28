@@ -106,6 +106,8 @@ static func attach_equipped_garments(
 	var collision_diagnostics: Array[Dictionary] = []
 	var geometry_diagnostics: Dictionary = {}
 	var existing_fitting_triangles := 0
+	var fitting_layer_order: Array[String] = []
+	var fitting_triangles_by_layer: Dictionary = {}
 	body.clear_layered_fit_surface()
 
 	# Group the actual attached prebaked/runtime meshes by garment identity.
@@ -152,6 +154,8 @@ static func attach_equipped_garments(
 			if added_existing <= 0:
 				errors[garment_id] = "Attached fitting surface contains no valid triangles."
 				continue
+			fitting_layer_order.append(garment_id)
+			fitting_triangles_by_layer[garment_id] = added_existing
 			processed_layers[garment_id] = true
 			continue
 
@@ -198,6 +202,8 @@ static func attach_equipped_garments(
 		if added_generated_triangles <= 0:
 			errors[garment_id] = "Generated garment has no valid fitting triangles."
 			continue
+		fitting_layer_order.append(garment_id)
+		fitting_triangles_by_layer[garment_id] = added_generated_triangles
 		processed_layers[garment_id] = true
 	geometry_build_ms = float(Time.get_ticks_usec() - geometry_started) / 1000.0
 	if raw_parts.is_empty():
@@ -284,6 +290,8 @@ static func attach_equipped_garments(
 			"garment_parts": raw_parts.size(),
 			"existing_fitting_triangles": existing_fitting_triangles,
 			"fitting_garments": sorted_fitting_ids,
+			"fitting_layer_order": fitting_layer_order,
+			"fitting_triangles_by_layer": fitting_triangles_by_layer,
 			"body_cache_hit": cache_matches,
 			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
 			"timings_ms": {
