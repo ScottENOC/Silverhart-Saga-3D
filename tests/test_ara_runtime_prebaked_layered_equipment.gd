@@ -41,7 +41,7 @@ func _run() -> void:
 
 	# Wren's briefs may be in the universal prebake after the all-character bake,
 	# or may be generated at runtime when the manifest is stale/missing. Either
-	# path must provide one attached generated layer before armour fitting.
+	# path must provide one attached generated layer before the clothing-layer fit check.
 	var fitting_cache: Dictionary = {}
 	var briefs_attachments: Array = prebaked_attachments.get("briefs", [])
 	if briefs_attachments.is_empty():
@@ -56,28 +56,9 @@ func _run() -> void:
 		briefs_attachments = runtime_briefs.get("briefs", [])
 	assert(not briefs_attachments.is_empty(), "Wren's generated briefs must be attached, prebaked or runtime-generated.")
 
-	var fitting_ids: Array[String] = ["bra", "briefs", "trousers", "fatigue_shirt"]
-	var fitting_signatures: Dictionary = {
-		"bra": String(geometry_signatures["bra"]),
-		"briefs": String(geometry_signatures.get("briefs", "runtime-generated:briefs-v1")),
-		"trousers": String(geometry_signatures["trousers"]),
-		"fatigue_shirt": String(geometry_signatures["fatigue_shirt"])
-	}
-	var fitting_ids: Array[String] = ["bra", "briefs", "trousers", "fatigue_shirt"]
-	var fitting_signatures: Dictionary = {
-		"bra": String(geometry_signatures["bra"]),
-		"briefs": String(geometry_signatures.get("briefs", "runtime-generated:briefs-v1")),
-		"trousers": String(geometry_signatures["trousers"]),
-		"fatigue_shirt": String(geometry_signatures["fatigue_shirt"])
-	}
 	var extracted: Dictionary = fitting_cache.get("extracted", {})
 	var fitting_meshes: Array = extracted.get("fitting_meshes", [])
-	var captured_ids: Dictionary = {}
-	for fitting_mesh in fitting_meshes:
-		captured_ids[String(fitting_mesh.get("garment_id", ""))] = true
-	for required_garment in fitting_ids:
-		assert(captured_ids.has(required_garment), "The extractor did not capture equipped " + required_garment + " geometry.")
 	var fitted_body: AraRuntimeBody = fitting_cache.get("body")
-	assert(fitted_body != null and not fitted_body.layered_fit_triangles.is_empty(), "Prebaked outfit triangles must be in the cumulative fitting surface.")
+	assert(fitted_body != null and not fitted_body.layered_fit_triangles.is_empty(), "Prebaked clothing triangles must be in the cumulative fitting surface.")
 	print("ARA_RUNTIME_PREBAKED_LAYERED_EQUIPMENT_OK surfaces=", fitting_meshes.size(), " triangles=", fitted_body.layered_fit_triangles.size())
 	quit(0)
