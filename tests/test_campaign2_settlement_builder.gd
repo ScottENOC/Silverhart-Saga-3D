@@ -199,8 +199,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	var sheep_a := _find_creature_actor(pasture_chunk, "animal_oldmacsheepa")
-	var sheep_b := _find_creature_actor(pasture_chunk, "animal_oldmacsheepb")
+	var sheep_a := pasture_chunk.get_node_or_null("OldMacSheepA") as CreatureActor
+	var sheep_b := pasture_chunk.get_node_or_null("OldMacSheepB") as CreatureActor
 	if sheep_a == null or sheep_b == null:
 		push_error("Old Mac pasture sheep must be presented from persistent animal states.")
 		quit(1)
@@ -209,7 +209,7 @@ func _initialize() -> void:
 	# SceneTree._initialize runs before the first process frame; wait for the newly
 	# added CreatureActor nodes to enter the tree and execute _ready/_load_model.
 	await process_frame
-	var sheep_actor := _find_creature_actor(pasture_chunk, "animal_oldmacsheepa")
+	var sheep_actor := pasture_chunk.get_node_or_null("OldMacSheepA") as CreatureActor
 	if sheep_actor == null or sheep_actor.model_root == null or sheep_actor.dialogue_id != "farm_sheep":
 		push_error("Old Mac's first sheep must load its generated 3D model and retain dialogue identity.")
 		quit(1)
@@ -228,7 +228,7 @@ func _initialize() -> void:
 	var wilderness_chunk := Node3D.new()
 	root.add_child(wilderness_chunk)
 	_add_and_present(ecology_builder, wilderness_chunk, Vector2i(-48, 0), 24, "chunked")
-	var deer := _find_creature_actor(wilderness_chunk, "animal_wildernessdeer")
+	var deer := wilderness_chunk.get_node_or_null("WildernessDeer") as CreatureActor
 	if deer == null:
 		push_error("Authored Hollowmere wildlife should be presented by its owning chunk.")
 		quit(1)
@@ -254,7 +254,7 @@ func _initialize() -> void:
 	var destination_chunk := Node3D.new()
 	root.add_child(destination_chunk)
 	_add_and_present(ecology_builder, destination_chunk, Vector2i(24, 72), 24, "chunked")
-	var restored_deer := _find_creature_actor(destination_chunk, "animal_wildernessdeer")
+	var restored_deer := destination_chunk.get_node_or_null("WildernessDeer") as CreatureActor
 	if restored_deer == null or restored_deer.axial_hex != Vector2i(30, 80):
 		push_error("Rebuilt chunks must restore creature actors at their persistent simulation positions.")
 		quit(1)
