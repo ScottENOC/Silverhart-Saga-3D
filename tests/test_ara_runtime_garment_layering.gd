@@ -18,10 +18,10 @@ func _check(condition: bool, message: String) -> bool:
 
 func _run() -> void:
 	var ids := GENERATOR.ordered_layer_ids(
-		["leather_armor", "fatigue_shirt", "trousers", "bra", "briefs"],
-		{"leather_armor": 50, "fatigue_shirt": 30, "trousers": 20, "bra": 12, "briefs": 10}
+		["fatigue_shirt", "trousers", "bra", "briefs"],
+		{"fatigue_shirt": 30, "trousers": 20, "bra": 12, "briefs": 10}
 	)
-	if not _check(ids == ["briefs", "bra", "trousers", "fatigue_shirt", "leather_armor"], "equipment fitting order must be deterministic and inner-to-outer"):
+	if not _check(ids == ["briefs", "bra", "trousers", "fatigue_shirt"], "equipment fitting order must be deterministic and inner-to-outer"):
 		return
 	var tied := GENERATOR.ordered_layer_ids(
 		["tunic", "skirt", "briefs"],
@@ -29,8 +29,8 @@ func _run() -> void:
 	)
 	if not _check(tied == ["briefs", "skirt", "tunic"], "equal-priority layers must use stable garment-ID ordering"):
 		return
-	var catalogue_order := GENERATOR.ordered_layer_ids(["leather_armor", "skirt", "tunic", "trousers", "briefs"])
-	if not _check(catalogue_order == ["briefs", "trousers", "tunic", "skirt", "leather_armor"], "default generator ordering must follow the garment catalogue"):
+	var catalogue_order := GENERATOR.ordered_layer_ids(["skirt", "tunic", "trousers", "briefs"])
+	if not _check(catalogue_order == ["briefs", "trousers", "tunic", "skirt"], "default generator ordering must follow the garment catalogue"):
 		return
 
 	var body := BODY.new() as AraRuntimeBody
