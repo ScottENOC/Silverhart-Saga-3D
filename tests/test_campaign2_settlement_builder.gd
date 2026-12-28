@@ -4,6 +4,7 @@ const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.g
 const SETTLEMENT_BUILDER = preload("res://scripts/world/campaign2_settlement_builder.gd")
 const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
 const ENTITY_PRESENTER = preload("res://scripts/presentation/campaign2_world_entity_chunk_presenter.gd")
+const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
@@ -102,6 +103,12 @@ func _initialize() -> void:
 		push_error("Campaign-owned Baron Corwin must not be duplicated as an overworld settlement NPC.")
 		quit(1)
 		return
+	var manor_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "reddale_manor", test_simulation, {}, {"skip_expensive_character_meshes": true})
+	var manor_runtime: Campaign2MultiStoryLocationRuntime = manor_load.get("runtime") as Campaign2MultiStoryLocationRuntime
+	if not bool(manor_load.get("ok", false)) or manor_runtime == null or not manor_runtime.has_floor_actor(0, "baron_corwin_aldervale_human_male"):
+		push_error("Campaign-owned Baron Corwin must be presented by the Reddale Manor interior runtime.")
+		quit(1)
+		return
 	var reddale_southeast_chunk := Node3D.new()
 	root.add_child(reddale_southeast_chunk)
 	_add_and_present(builder, reddale_southeast_chunk, Vector2i(144, 24), 24)
@@ -117,6 +124,12 @@ func _initialize() -> void:
 		return
 	if _has_campaign2_npc(reddale_southeast_chunk, "guildmaster_petra_voss_human_female"):
 		push_error("Campaign-owned Guildmaster Petra Voss must not be duplicated as an overworld settlement NPC.")
+		quit(1)
+		return
+	var guildhouse_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "reddale_guildhouse", test_simulation, {}, {"skip_expensive_character_meshes": true})
+	var guildhouse_runtime: Campaign2MultiStoryLocationRuntime = guildhouse_load.get("runtime") as Campaign2MultiStoryLocationRuntime
+	if not bool(guildhouse_load.get("ok", false)) or guildhouse_runtime == null or not guildhouse_runtime.has_floor_actor(0, "guildmaster_petra_voss_human_female"):
+		push_error("Campaign-owned Guildmaster Petra Voss must be presented by the Reddale Guildhouse interior runtime.")
 		quit(1)
 		return
 
