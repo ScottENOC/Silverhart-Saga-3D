@@ -48,17 +48,19 @@ func _run() -> void:
 	if not _assert_visible_skinned_attachments(female, ["bra", "briefs", "shirt", "trousers"], "Female base outfit"):
 		return
 
-	# The four supported layers must all contribute actual attached geometry
-	# to the cumulative fitting surface; armour is deliberately out of scope.
-	var fitting_cache: Dictionary = female.get_meta("ara_runtime_garment_fitting_cache", {})
-	var extracted: Dictionary = fitting_cache.get("extracted", {})
-	var fitting_meshes: Array = extracted.get("fitting_meshes", [])
-	var fitted_ids: Dictionary = {}
-	for fitting_mesh in fitting_meshes:
-		fitted_ids[String(fitting_mesh.get("garment_id", ""))] = true
+	# Freshly generated layers are not extractor "existing fitting meshes".
+	# Verify each completed garment enters the cumulative fitting surface,
+	# before dependent outer layers are generated.
+	var diagnostics: Dictionary = female.get_meta("ara_runtime_garment_diagnostics", {})
+	var layer_order: Array = diagnostics.get("fitting_layer_order", [])
+	var layer_triangles: Dictionary = diagnostics.get("fitting_triangles_by_layer", {})
 	for required_id in ["bra", "briefs", "shirt", "trousers"]:
-		if not _require(fitted_ids.has(required_id), "Existing equipped garment was not included in the cumulative fitting surface: %s" % required_id):
+		if not _require(int(layer_triangles.get(required_id, 0)) > 0, "Generated garment was not added to the cumulative fitting surface: %s" % required_id):
 			return
+	if not _require(layer_order.find("bra") >= 0 and layer_order.find("bra") < layer_order.find("shirt"), "Shirt must be generated after the bra has entered the cumulative fitting surface."):
+		return
+	if not _require(layer_order.find("briefs") >= 0 and layer_order.find("briefs") < layer_order.find("trousers"), "Trousers must be generated after briefs have entered the cumulative fitting surface."):
+		return
 	var shirt_material := female.garment_attachments["shirt"][0].get_active_material(0) as BaseMaterial3D
 	var trousers_material := female.garment_attachments["trousers"][0].get_active_material(0) as BaseMaterial3D
 	if not _require(shirt_material != null and is_equal_approx(shirt_material.albedo_color.a, 0.9), "Shirt opacity must survive layered rendering."):
