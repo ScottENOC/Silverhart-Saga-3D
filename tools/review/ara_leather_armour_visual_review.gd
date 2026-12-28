@@ -69,7 +69,7 @@ func _run() -> void:
 		if String(wearer.body) == "female":
 			expected_garments.append_array(["bra", "shirt"])
 		else:
-			expected_garments.append("shirt")
+			expected_garments.append_array(["bra", "shirt"])
 		var component_counts: Dictionary = {}
 		var regions: Array[String] = []
 		var vertices := 0
