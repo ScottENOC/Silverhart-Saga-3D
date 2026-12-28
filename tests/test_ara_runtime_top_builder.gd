@@ -156,7 +156,7 @@ func _run() -> void:
 		"leg_only": false,
 		"side": 0
 	})
-	var locally_fitted: Array[Vector3] = BUILDER._fit_over_layered_section(body, local_body_ring, 7.1, Vector3.ZERO, 0.015)
+	var locally_fitted: Array[Vector3] = BUILDER._fit_over_layered_section(body, local_body_ring, 7.1, 0.015)
 	assert(locally_fitted.size() == 192, "Local contour fitting should preserve the denser angular sampling.")
 	assert(locally_fitted[48].x > 3.2, "The outer garment should follow a raised local inner-garment feature.")
 	assert(locally_fitted[144].x < -2.3, "A local feature must not inflate the opposite side of the garment.")
