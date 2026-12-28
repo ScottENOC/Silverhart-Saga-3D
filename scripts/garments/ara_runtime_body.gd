@@ -88,7 +88,7 @@ func clear_layered_fit_surface() -> void:
 
 
 ## Add one completed garment mesh to the fitting surface for subsequent layers.
-func add_layered_fit_mesh(mesh: Dictionary) -> int:
+func add_layered_fit_mesh(mesh: Dictionary, source_layer: String = "unknown") -> int:
 	var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
 	var sizes: PackedByteArray = mesh.get("face_sizes", PackedByteArray())
 	var indices: PackedInt32Array = mesh.get("face_verts", PackedInt32Array())
@@ -120,7 +120,7 @@ func add_layered_fit_mesh(mesh: Dictionary) -> int:
 				var c_side := 1 if c.x >= 0.0 else -1
 				if a_side == b_side and b_side == c_side:
 					side = a_side
-				layered_fit_triangles.append({"points": PackedVector3Array([a, b, c]), "leg_only": side != 0, "side": side})
+				layered_fit_triangles.append({"points": PackedVector3Array([a, b, c]), "leg_only": side != 0, "side": side, "source_layer": source_layer})
 				added += 1
 		cursor += face_size
 	return added
