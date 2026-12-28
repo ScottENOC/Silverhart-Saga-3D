@@ -206,6 +206,11 @@ func _build_summon_modifier(limits: Dictionary) -> void:
 		_add_label("No animal forms are currently unlocked for Summon Animal.")
 		return
 	var companion_only: Array = limits.get("summon_companion_only_choices", [])
+	var available_companion_only: Array[String] = []
+	for value in choices:
+		var summon_id := String(value)
+		if companion_only.has(summon_id):
+			available_companion_only.append(summon_id)
 	var row := HBoxContainer.new()
 	row.name = "SummonModifierRow"
 	add_child(row)
@@ -227,7 +232,7 @@ func _build_summon_modifier(limits: Dictionary) -> void:
 			_summon_selector.select(_summon_selector.item_count - 1)
 	_summon_selector.item_selected.connect(_on_choice_selected.bind(_summon_selector, "summon_id"))
 	row.add_child(_summon_selector)
-	if not companion_only.is_empty():
+	if not available_companion_only.is_empty():
 		_add_label("Companion-only forms become your permanent animal companion; they are not temporary summons.")
 
 
