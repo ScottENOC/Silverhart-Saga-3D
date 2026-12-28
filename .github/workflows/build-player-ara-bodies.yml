@@ -177,8 +177,15 @@ jobs:
           cp art/characters/ara_runtime/ara_player_female_body.glb.import /tmp/player-ara-assets/
           cp art/characters/ara_runtime/ara_player_male_body.glb /tmp/player-ara-assets/
           cp art/characters/ara_runtime/ara_player_male_body.glb.import /tmp/player-ara-assets/
-          git fetch origin
+          git fetch origin "${GITHUB_REF_NAME}"
           git checkout -B "${GITHUB_REF_NAME}" "origin/${GITHUB_REF_NAME}"
+          # Godot's import pass can leave tracked .import and source assets
+          # modified outside the four generated files we intend to publish.
+          # This runner is disposable, and the generated outputs are safely
+          # preserved in /tmp, so restore a clean branch worktree before
+          # reapplying them. Otherwise the retry rebase can fail on unrelated
+          # unstaged import changes.
+          git reset --hard "origin/${GITHUB_REF_NAME}"
           cp /tmp/player-ara-assets/* art/characters/ara_runtime/
           python - <<'PY'
           import hashlib, json
