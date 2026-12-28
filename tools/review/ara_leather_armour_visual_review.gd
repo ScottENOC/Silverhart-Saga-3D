@@ -1,5 +1,5 @@
 extends SceneTree
-## Visual acceptance render for generated clothing layers plus Leather armour.
+## Visual acceptance render for supported generated clothing layers plus Leather armour.
 ## Uses the shared runtime generator on both canonical Ara body GLBs.
 
 const OUTPUT_DIR := "res://build/leather-armour-visual-review"
@@ -54,7 +54,7 @@ func _run() -> void:
 		else:
 			equipment = {
 				"underBottom": {"id": "briefs", "garment_visual": "briefs"},
-				"shirt": {"id": "tunic", "garment_visual": "tunic", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 1.0}},
+				"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 1.0}},
 				"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
 				"armour": {"id": "light_armor", "garment_visual": "leather_armor", "garment_appearance": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}}
 			}
@@ -70,7 +70,7 @@ func _run() -> void:
 		if String(wearer.body) == "female":
 			expected_garments.append_array(["bra", "shirt"])
 		else:
-			expected_garments.append("tunic")
+			expected_garments.append("shirt")
 		var component_counts: Dictionary = {}
 		var regions: Array[String] = []
 		var vertices := 0
@@ -146,7 +146,7 @@ func _run() -> void:
 		quit(1)
 		return
 	report["status"] = "passed"
-	report["note"] = "Generated opaque underwear, trousers, shirt/tunic and Leather armour rendered together on both canonical Ara body GLBs; all layers were skinned to the same live wearer and retained catalogue render priorities."
+	report["note"] = "Generated opaque underwear, trousers, shirt and Leather armour rendered together on both canonical Ara body GLBs; all layers were skinned to the same live wearer and retained catalogue render priorities."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
