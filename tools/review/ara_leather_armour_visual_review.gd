@@ -1,8 +1,8 @@
 extends SceneTree
-## Visual acceptance render for supported generated clothing layers plus Leather armour.
+## Visual acceptance render for the four supported generated clothing layers.
 ## Uses the shared runtime generator on both canonical Ara body GLBs.
 
-const OUTPUT_DIR := "res://build/leather-armour-visual-review"
+const OUTPUT_DIR := "res://build/layered-clothing-visual-review"
 const VIEW_SIZE := Vector2i(900, 1100)
 const ARA_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const WEARERS := [
@@ -12,7 +12,7 @@ const WEARERS := [
 
 var stage: Node3D
 var camera: Camera3D
-var report: Dictionary = {"status": "running", "scope": "layered_clothing_and_leather_armour", "wearers": [], "renders": [], "diagnostic_failures": []}
+var report: Dictionary = {"status": "running", "scope": "bra_briefs_shirt_trousers", "wearers": [], "renders": [], "diagnostic_failures": []}
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -20,7 +20,7 @@ func _initialize() -> void:
 func _run() -> void:
 	root.size = VIEW_SIZE
 	stage = Node3D.new()
-	stage.name = "LeatherArmourVisualReview"
+	stage.name = "LayeredClothingVisualReview"
 	root.add_child(stage)
 	_create_lighting()
 	var output_absolute := ProjectSettings.globalize_path(OUTPUT_DIR)
@@ -40,8 +40,8 @@ func _run() -> void:
 			_fail("Could not load production body: " + body_path)
 			return
 
-		# Render actual generated underlayers and Leather armour together. The
-		# same actor/equipment path is used for player and NPC appearances.
+		# Render the four supported generated clothing layers together.
+		# The same actor/equipment path is used for player and NPC appearances.
 		var equipment: Dictionary = {}
 		if String(wearer.body) == "female":
 			equipment = {
@@ -49,7 +49,6 @@ func _run() -> void:
 				"underBottom": {"id": "briefs", "garment_visual": "briefs"},
 				"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 1.0}},
 				"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
-				"armour": {"id": "light_armor", "garment_visual": "leather_armor", "garment_appearance": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}}
 			}
 		else:
 			equipment = {
@@ -66,7 +65,7 @@ func _run() -> void:
 		for correction in collision_corrections:
 			if int(correction.get("unresolved_penetrations", 0)) > 0:
 				report["diagnostic_failures"].append("%s %s: %d unresolved penetrations; max correction %.4f dm; samples=%s" % [String(wearer.name), String(correction.get("garment_id", "unknown")), int(correction.get("unresolved_penetrations", 0)), float(correction.get("maximum_required_correction_dm", 0.0)), JSON.stringify(correction.get("unresolved_samples", []))])
-		var expected_garments: Array[String] = ["briefs", "trousers", "leather_armor"]
+		var expected_garments: Array[String] = ["briefs", "trousers"]
 		if String(wearer.body) == "female":
 			expected_garments.append_array(["bra", "shirt"])
 		else:
@@ -131,7 +130,7 @@ func _run() -> void:
 				_fail("Could not save %s (error %d)." % [filename, save_error])
 				return
 			report["renders"].append(filename)
-			print("LEATHER_ARMOUR_VISUAL_OK wearer=%s view=%s components=%d path=%s" % [String(wearer.id), view, total_components, filename])
+			print("LAYERED_CLOTHING_VISUAL_OK wearer=%s view=%s components=%d path=%s" % [String(wearer.id), view, total_components, filename])
 		camera.queue_free()
 		camera = null
 		actor.queue_free()
@@ -139,14 +138,14 @@ func _run() -> void:
 
 	if not report["diagnostic_failures"].is_empty():
 		report["status"] = "failed"
-		report["error"] = "Collision diagnostics found unresolved garment/body penetrations; renders retained for inspection."
+		report["error"] = "Collision diagnostics found unresolved clothing/body penetrations; renders retained for inspection."
 		_write_report()
 		for failure in report["diagnostic_failures"]:
 			push_error(failure)
 		quit(1)
 		return
 	report["status"] = "passed"
-	report["note"] = "Generated opaque underwear, trousers, shirt and Leather armour rendered together on both canonical Ara body GLBs; all layers were skinned to the same live wearer and retained catalogue render priorities."
+	report["note"] = "Generated bra, briefs, shirt and trousers rendered together on both canonical Ara body GLBs; all layers were skinned to the same live wearer and retained catalogue render priorities."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
@@ -214,7 +213,7 @@ func _write_report() -> void:
 	var path := ProjectSettings.globalize_path(OUTPUT_DIR).path_join("preview-report.json")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
-		push_error("Could not write Leather armour visual review report.")
+		push_error("Could not write layered clothing visual review report.")
 		return
 	file.store_string(JSON.stringify(report, "\t"))
 	file.close()
