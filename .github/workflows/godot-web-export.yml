@@ -7,6 +7,7 @@ on:
     paths:
       - "tools/ci/validate_hollowmere_models.py"
       - "tools/ci/validate_hollowmere_models.gd"
+      - "art/environment/kenney_nature/**"
       - ".github/workflows/godot-web-export.yml"
   workflow_run:
     workflows:
@@ -26,6 +27,7 @@ on:
       - "data/**"
       - "tools/pwa/**"
       - "tools/ci/**"
+      - "art/environment/kenney_nature/**"
       - "tools/import_legacy_audio.py"
       - ".github/workflows/godot-web-export.yml"
 
@@ -51,8 +53,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || 'dev' }}
 
-      - name: Fetch verified Kenney Nature Kit models
-        run: python tools/ci/fetch_kenney_nature_assets.py
+      - name: Verify vendored Kenney Nature Kit models
+        run: python tools/ci/verify_kenney_nature_assets.py
 
       - name: Locate latest successful Hollowmere Ara character pack
         id: ara-pack
