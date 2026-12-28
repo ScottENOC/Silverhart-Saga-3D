@@ -74,7 +74,7 @@ func _run() -> void:
 		_check(male.equip_inventory_item(String(item.get("instance_id", ""))), "Could not equip save/restore fixture item: %s" % item_data.id)
 	var authored_male_shirt: Dictionary = male.equipped_item_data.get("shirt", {}).duplicate(true)
 	var authored_male_trousers: Dictionary = male.equipped_item_data.get("pants", {}).duplicate(true)
-	_check(String(authored_male_tunic.get("garment_visual", "")) == "fatigue_shirt", "Male save fixture should include a generated shirt.")
+	_check(String(authored_male_shirt.get("garment_visual", "")) == "fatigue_shirt", "Male save fixture should include a generated shirt.")
 	_check(String(authored_male_trousers.get("garment_visual", "")) == "trousers", "Male save fixture should include generated trousers.")
 
 	var character_diffs := {
@@ -124,7 +124,7 @@ func _run() -> void:
 		_check(loaded_wren_record.get("equipped_item_data", {}).get("shirt", {}) == authored_shirt, "SaveManager should preserve Wren's exact authored procedural shirt record.")
 		_check(loaded_wren_record.get("equipped_item_data", {}).get("pants", {}) == authored_trousers, "SaveManager should preserve Wren's exact generated trousers record.")
 		_check(loaded_male_record.get("equipped_item_data", {}).get("underBottom", {}) == runtime_briefs, "SaveManager should preserve the exact runtime-generated briefs record.")
-		_check(loaded_male_record.get("equipped_item_data", {}).get("shirt", {}) == authored_male_tunic, "SaveManager should preserve the exact generated male shirt record.")
+		_check(loaded_male_record.get("equipped_item_data", {}).get("shirt", {}) == authored_male_shirt, "SaveManager should preserve the exact generated male shirt record.")
 		_check(loaded_male_record.get("equipped_item_data", {}).get("pants", {}) == authored_male_trousers, "SaveManager should preserve the exact generated male trousers record.")
 
 		var full_restore := WorldSimulation.new()
@@ -136,7 +136,7 @@ func _run() -> void:
 		_assert_equipped_item(full_wren, "shirt", authored_shirt, "WorldSimulation.load_dict should restore Wren's authored shirt.")
 		_assert_equipped_item(full_wren, "pants", authored_trousers, "WorldSimulation.load_dict should restore Wren's generated trousers.")
 		_assert_equipped_item(full_male, "underBottom", runtime_briefs, "WorldSimulation.load_dict should restore runtime-generated briefs.")
-		_assert_equipped_item(full_male, "shirt", authored_male_tunic, "WorldSimulation.load_dict should restore the male shirt.")
+		_assert_equipped_item(full_male, "shirt", authored_male_shirt, "WorldSimulation.load_dict should restore the male shirt.")
 		_assert_equipped_item(full_male, "pants", authored_male_trousers, "WorldSimulation.load_dict should restore the male trousers.")
 
 		var campaign_restore := WorldSimulation.new()
@@ -148,7 +148,7 @@ func _run() -> void:
 			_assert_equipped_item(campaign_restore.get_character("companion_wren_talbot"), "shirt", authored_shirt, "Campaign snapshot restoration should preserve Wren's authored shirt.")
 			_assert_equipped_item(campaign_restore.get_character("companion_wren_talbot"), "pants", authored_trousers, "Campaign snapshot restoration should preserve Wren's generated trousers.")
 			_assert_equipped_item(campaign_restore.get_character("generic_male_garment_round_trip"), "underBottom", runtime_briefs, "Campaign snapshot restoration should preserve runtime-generated briefs.")
-			_assert_equipped_item(campaign_restore.get_character("generic_male_garment_round_trip"), "shirt", authored_male_tunic, "Campaign snapshot restoration should preserve the male shirt.")
+			_assert_equipped_item(campaign_restore.get_character("generic_male_garment_round_trip"), "shirt", authored_male_shirt, "Campaign snapshot restoration should preserve the male shirt.")
 			_assert_equipped_item(campaign_restore.get_character("generic_male_garment_round_trip"), "pants", authored_male_trousers, "Campaign snapshot restoration should preserve the male trousers.")
 			await _rebuild_equipped_visuals(
 				campaign_restore.get_character("companion_wren_talbot"),
