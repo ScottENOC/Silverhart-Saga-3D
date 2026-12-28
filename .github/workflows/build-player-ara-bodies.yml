@@ -205,6 +205,11 @@ jobs:
             exit 0
           fi
           git commit -m "Build player bodies with current gendered anatomy"
+          # Godot's import step can modify unrelated tracked assets in the
+          # checkout. They are not part of this generated player-body commit.
+          # Return the worktree to the just-created commit before rebasing so
+          # those incidental changes cannot block the rebase or enter the push.
+          git reset --hard HEAD
           for attempt in 1 2 3; do
             git fetch origin "${GITHUB_REF_NAME}"
             git rebase "origin/${GITHUB_REF_NAME}"
