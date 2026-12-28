@@ -5,7 +5,6 @@ extends RefCounted
 
 const OLD_FAITH_ID := "druid_grove"
 const SILVER_TRAIL_ID := "unicorn_tracking"
-const NESSA_IDS := ["elder_nessa_wren_elf_female", "elder_nessa_wren"]
 const UNICORN_ID := "wild_unicorn"
 const WOLF_IDS: Array[String] = [
 	"druid_grove_feral_wolf_01",
