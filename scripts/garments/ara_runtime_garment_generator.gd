@@ -108,6 +108,7 @@ static func attach_equipped_garments(
 	var existing_fitting_triangles := 0
 	var fitting_layer_order: Array[String] = []
 	var fitting_triangles_by_layer: Dictionary = {}
+	var fitting_dependencies_by_layer: Dictionary = {}
 	body.clear_layered_fit_surface()
 
 	# Group the actual attached prebaked/runtime meshes by garment identity.
@@ -170,6 +171,11 @@ static func attach_equipped_garments(
 		if not missing_layers.is_empty():
 			errors[garment_id] = "Cannot fit %s because required inner layers were not generated or extracted: %s" % [garment_id, ", ".join(missing_layers)]
 			continue
+		var fitting_dependencies: Array[String] = []
+		for required_layer_value in required_layers.keys():
+			fitting_dependencies.append(String(required_layer_value))
+		fitting_dependencies.sort()
+		fitting_dependencies_by_layer[garment_id] = fitting_dependencies
 		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
 		var garment_geometry_diagnostics: Dictionary = {}
 		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts, garment_geometry_diagnostics)
@@ -292,6 +298,7 @@ static func attach_equipped_garments(
 			"fitting_garments": sorted_fitting_ids,
 			"fitting_layer_order": fitting_layer_order,
 			"fitting_triangles_by_layer": fitting_triangles_by_layer,
+			"fitting_dependencies_by_layer": fitting_dependencies_by_layer,
 			"body_cache_hit": cache_matches,
 			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
 			"timings_ms": {
