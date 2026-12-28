@@ -1,8 +1,6 @@
 extends SceneTree
 
-const REGIONAL_STREAM_SCRIPT = preload("res://scripts/world/campaign2_regional_world_stream.gd")
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
-const ENTITY_PRESENTER_SCRIPT = preload("res://scripts/presentation/campaign2_world_entity_chunk_presenter.gd")
 
 class TestRegionalWorldStream:
 	extends Campaign2RegionalWorldStream
@@ -13,7 +11,7 @@ class TestRegionalWorldStream:
 		add_child(chunk_root)
 		if ecology_simulation != null:
 			if _world_entity_chunk_presenter == null:
-				_world_entity_chunk_presenter = ENTITY_PRESENTER_SCRIPT.new() as Campaign2WorldEntityChunkPresenter
+				_world_entity_chunk_presenter = Campaign2WorldEntityChunkPresenter.new()
 			var result: Dictionary = _world_entity_chunk_presenter.present_chunk(
 				chunk_root,
 				ecology_simulation,
