@@ -16,7 +16,11 @@ func _run() -> void:
 	caster.current_mana = 20
 	caster.max_mana = 20
 	caster.unlocked_base_spells.append("firebolt")
+	caster.unlocked_base_spells.append("summon_animal")
 	caster.skills["firebolt_hit"] = 10
+	caster.skills["learn_summon_animal"] = 1
+	caster.skills["learn_boar_summon"] = 1
+	caster.skills["learn_tiger_summon"] = 1
 	var target := CharacterState.new("spell_ui_target", "Training Target", Vector2i(2, 0))
 	target.side = "enemy"
 	target.health = 30
@@ -68,6 +72,34 @@ func _run() -> void:
 	var empty_mana_cast_button := _find_named(spellbook, "CastSpellButton") as Button
 	_check(empty_mana_cast_button != null and empty_mana_cast_button.disabled, "the Cast button is disabled when the caster cannot afford the spell")
 	_check(_has_label_text(spellbook, "Cannot cast: not enough mana"), "the Magic tab explains why casting is unavailable")
+
+	# The UI consumes the rules-provided summon choices and their calculated costs.
+	var base_selector := _find_named(spellbook, "SpellBaseSelector") as OptionButton
+	var summon_index := -1
+	for index in range(base_selector.item_count):
+		if String(base_selector.get_item_metadata(index)) == "summon_animal":
+			summon_index = index
+			break
+	_check(summon_index >= 0, "the known Summon Animal base spell is available in the builder")
+	if summon_index >= 0:
+		base_selector.item_selected.emit(summon_index)
+		spellbook = _find_named(panel, "SpellbookPanel")
+		var creature_selector := _find_named(spellbook, "SummonCreatureSelector") as OptionButton
+		_check(creature_selector != null and creature_selector.item_count == 3, "the creature modifier lists wolf and individually unlocked boar and tiger forms")
+		if creature_selector != null and creature_selector.item_count == 3:
+			_check(String(creature_selector.get_item_metadata(0)) == "wolf", "wolf remains the default summon form")
+			_check(String(creature_selector.get_item_metadata(2)) == "tiger", "creature choices preserve stable summon IDs")
+			creature_selector.item_selected.emit(2)
+			_check(_has_label_text(spellbook, "Creature: Tiger"), "the builder preview identifies the selected summon creature")
+			_check(_has_label_text(spellbook, "Mana 25"), "the builder preview includes the tiger's creature-specific mana surcharge")
+			var summon_prepare_button := _find_named(spellbook, "PrepareSpellButton") as Button
+			_check(summon_prepare_button != null and not summon_prepare_button.disabled, "an unlocked tiger summon variant can be prepared")
+			if summon_prepare_button != null and not summon_prepare_button.disabled:
+				summon_prepare_button.pressed.emit()
+				var saved_summon := PreparedSpell.from_dict(caster.prepared_spells.back())
+				_check(saved_summon != null and String(saved_summon.modifiers.get("summon_id", "")) == "tiger", "the prepared spell persists the selected creature modifier")
+				_check(_has_label_text(spellbook, "Creature: Tiger"), "the prepared spell detail keeps the selected creature visible")
+				_check(_has_label_text(spellbook, "+15 mana creature surcharge"), "prepared spell details explain the creature surcharge")
 
 	_finish()
 
