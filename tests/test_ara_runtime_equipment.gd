@@ -55,6 +55,26 @@ func _run() -> void:
 	var layer_order: Array = diagnostics.get("fitting_layer_order", [])
 	var layer_triangles: Dictionary = diagnostics.get("fitting_triangles_by_layer", {})
 	var fitting_dependencies: Dictionary = diagnostics.get("fitting_dependencies_by_layer", {})
+	var collision_reports: Array = diagnostics.get("collision_correction", [])
+	var shirt_surface_sources: Dictionary = {}
+	for collision_report_value in collision_reports:
+		if not collision_report_value is Dictionary:
+			continue
+		var collision_report: Dictionary = collision_report_value
+		if String(collision_report.get("garment_id", "")) != "shirt":
+			continue
+		var source_counts: Dictionary = collision_report.get("nearest_surface_vertex_counts_by_layer", {})
+		for source_layer in source_counts.keys():
+			shirt_surface_sources[String(source_layer)] = int(shirt_surface_sources.get(String(source_layer), 0)) + int(source_counts[source_layer])
+		var unresolved_by_layer: Dictionary = collision_report.get("unresolved_penetrations_by_surface_layer", {})
+		var unresolved_total := 0
+		for count in unresolved_by_layer.values():
+			unresolved_total += int(count)
+		if not _require(unresolved_total == int(collision_report.get("unresolved_penetrations", 0)), "Collision diagnostics must attribute every unresolved shirt penetration to a source layer."):
+			return
+	if not _require(not shirt_surface_sources.has("unknown"), "Shirt collision diagnostics must identify the source of every nearest fitting surface."):
+		return
+	if not _require(not shirt_surface_sources.is_empty(), "Shirt collision diagnostics must report which surfaces it fitted against.")
 	for required_id in ["bra", "briefs", "shirt", "trousers"]:
 		if not _require(int(layer_triangles.get(required_id, 0)) > 0, "Generated garment was not added to the cumulative fitting surface: %s" % required_id):
 			return
