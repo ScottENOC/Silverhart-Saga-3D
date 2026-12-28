@@ -130,6 +130,22 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var evergreen_dialogue = load("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 	if relationships == null or quest_chain == null or wren_arc == null or behaviour_memory == null or party_reactions == null or evergreen_dialogue == null:
 		return false
+	# Validate all fallible companion-runtime substores before mutating the
+	# remaining companion state. Snapshot preflight runs this against a disposable
+	# simulation, so malformed nested data is rejected before live state changes.
+	var personality_data: Variant = saved_state.get("personality_dialogue", {})
+	if saved_state.has("personality_dialogue") and (not personality_data is Dictionary or not PERSONALITY_DIALOGUE.restore(simulation, personality_data)):
+		return false
+	var contextual_banter_data: Variant = saved_state.get("companion_contextual_banter", {})
+	if saved_state.has("companion_contextual_banter") and (not contextual_banter_data is Dictionary or not CONTEXTUAL_BANTER.restore(simulation, contextual_banter_data)):
+		return false
+	var triad_data: Variant = saved_state.get("triad_conversations", {})
+	if saved_state.has("triad_conversations") and (not triad_data is Dictionary or not TRIAD_CONVERSATIONS.restore(simulation, triad_data)):
+		return false
+	var romance_data: Variant = saved_state.get("wren_romance_cutscenes", {})
+	if saved_state.has("wren_romance_cutscenes") and (not romance_data is Dictionary or not WREN_ROMANCE_CUTSCENES.restore(simulation, romance_data)):
+		return false
+
 	var relationship_data: Variant = saved_state.get("relationships", {})
 	var quest_chain_data: Variant = saved_state.get("quest_chain", {})
 	var wren_arc_data: Variant = saved_state.get("wren_character_arc", {})
@@ -148,18 +164,6 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var knowledge_data: Variant = saved_state.get("personality_knowledge", {})
 	if knowledge_data is Dictionary:
 		PERSONALITY_KNOWLEDGE.restore(simulation, knowledge_data)
-	var personality_data: Variant = saved_state.get("personality_dialogue", {})
-	if personality_data is Dictionary:
-		PERSONALITY_DIALOGUE.restore(simulation, personality_data)
-	var contextual_banter_data: Variant = saved_state.get("companion_contextual_banter", {})
-	if contextual_banter_data is Dictionary:
-		CONTEXTUAL_BANTER.restore(simulation, contextual_banter_data)
-	var triad_data: Variant = saved_state.get("triad_conversations", {})
-	if triad_data is Dictionary:
-		TRIAD_CONVERSATIONS.restore(simulation, triad_data)
-	var romance_data: Variant = saved_state.get("wren_romance_cutscenes", {})
-	if romance_data is Dictionary:
-		WREN_ROMANCE_CUTSCENES.restore(simulation, romance_data)
 	var evergreen_data: Variant = saved_state.get("evergreen_dialogue", {})
 	if evergreen_data is Dictionary:
 		evergreen_dialogue.restore(simulation, evergreen_data)
