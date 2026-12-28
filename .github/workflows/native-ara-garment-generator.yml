@@ -98,7 +98,7 @@ jobs:
           timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_layering.gd
           timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_garment_layering_metadata.gd
           timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_wardrobe_save_persistence.gd
-      - name: Test outer armour over universal starting-outfit prebakes
+      - name: Test four-layer clothing over universal starting-outfit prebakes
         run: timeout 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_prebaked_layered_equipment.gd
       - name: Test full generated equipment save and visual restoration
         run: timeout 420s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_generated_garment_save_restore.gd
