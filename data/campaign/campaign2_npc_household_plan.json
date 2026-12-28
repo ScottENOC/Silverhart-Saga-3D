@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "status": "proposed_not_runtime",
+  "description": "Evidence-labelled household and accommodation proposals for Millbrook and Emberlode. This plan does not spawn residents or alter runtime routines until the referenced buildings and interiors are implemented.",
+  "rules": [
+    "Co-residence does not establish kinship, marriage or romance.",
+    "Prefer shared household homes and communal lodging over one-person houses.",
+    "Inn and alehouse proprietors receive private quarters within their establishment, separate from guest beds.",
+    "Workers may live in suitable communal accommodation near their workplace; employment is not household membership.",
+    "Every persistent character not assigned a residence remains explicitly unknown, travelling or temporary rather than receiving an invented home."
+  ],
+  "settlements": [
+    {
+      "id": "millbrook",
+      "name": "Millbrook",
+      "accommodations": [
+        {
+          "id": "millbrook_innkeeper_quarters",
+          "building_id": "millbrook_inn",
+          "kind": "proprietor_quarters",
+          "status": "proposed_missing_building",
+          "occupants": [
+            "millbrook_edda_crowl"
+          ],
+          "sleeping_capacity": 1,
+          "beds": [
+            {
+              "type": "single",
+              "count": 1
+            }
+          ],
+          "evidence": "Supplemental profile identifies Edda Crowl as Innkeeper; Millbrook dialogue names the Northbound Hare and upstairs guest beds. Proprietor room is a design requirement."
+        },
+        {
+          "id": "millbrook_smith_quarters",
+          "building_id": "millbrook_smithy",
+          "kind": "workplace_quarters",
+          "status": "proposed_missing_building",
+          "occupants": [
+            "millbrook_bran_tallow"
+          ],
+          "sleeping_capacity": 1,
+          "beds": [
+            {
+              "type": "single",
+              "count": 1
+            }
+          ],
+          "evidence": "Supplemental profile identifies Bran Tallow as Village Smith; private sleeping room is proposed within the smithy, not a separate house."
+        },
+        {
+          "id": "millbrook_chapel_quarters",
+          "building_id": "millbrook_chapel",
+          "kind": "workplace_quarters",
+          "status": "proposed_missing_building",
+          "occupants": [
+            "millbrook_brother_cale"
+          ],
+          "sleeping_capacity": 1,
+          "beds": [
+            {
+              "type": "single",
+              "count": 1
+            }
+          ],
+          "evidence": "Supplemental profile identifies Brother Cale as Chapel Keeper; on-site cleric accommodation is proposed."
+        },
+        {
+          "id": "millbrook_storehouse_quarters",
+          "building_id": "millbrook_barn",
+          "kind": "workplace_quarters",
+          "status": "proposed_missing_building",
+          "occupants": [
+            "millbrook_marda_pell"
+          ],
+          "sleeping_capacity": 1,
+          "beds": [
+            {
+              "type": "single",
+              "count": 1
+            }
+          ],
+          "evidence": "Supplemental profile identifies Marda Pell as Storehouse Keeper, sourced to millbrook-barn."
+        },
+        {
+          "id": "millbrook_noll_household",
+          "building_id": "millbrook_house",
+          "kind": "shared_household",
+          "status": "proposed_existing_building",
+          "occupants": [
+            "millbrook_iven_noll",
+            "millbrook_rilla_noll"
+          ],
+          "sleeping_capacity": 2,
+          "beds": [
+            {
+              "type": "double",
+              "count": 1
+            }
+          ],
+          "relationship": "unconfirmed",
+          "evidence": "Both profiles point to Millbrook home slots and share the Noll surname. Iven mentions a wife but does not name her; do not encode Rilla as spouse without stronger source evidence."
+        },
+        {
+          "id": "millbrook_ewer_household",
+          "building_id": "millbrook_home_ewer",
+          "kind": "shared_household",
+          "status": "proposed_missing_building",
+          "occupants": [
+            "millbrook_tom_ewer",
+            "millbrook_mae_ewer"
+          ],
+          "sleeping_capacity": 2,
+          "beds": [
+            {
+              "type": "double",
+              "count": 1
+            }
+          ],
+          "relationship": "unconfirmed",
+          "evidence": "Both profiles point to Millbrook home slots and share the Ewer surname. Co-residence is proposed; kinship/marriage is not asserted."
+        },
+        {
+          "id": "millbrook_durn_household",
+          "building_id": "millbrook_home_durn",
+          "kind": "shared_household",
+          "status": "proposed_missing_building",
+          "occupants": [
+            "millbrook_pate_durn",
+            "millbrook_sella_durn"
+          ],
+          "sleeping_capacity": 2,
+          "beds": [
+            {
+              "type": "double",
+              "count": 1
+            }
+          ],
+          "relationship": "unconfirmed",
+          "evidence": "Both profiles point to Millbrook home slots and share the Durn surname. Co-residence is proposed; kinship/marriage is not asserted."
+        },
+        {
+          "id": "millbrook_shared_lodgers",
+          "building_id": "millbrook_shared_lodging",
+          "kind": "shared_lodging",
+          "status": "proposed_missing_building",
+          "occupants": [
+            "millbrook_elsin_ward",
+            "millbrook_nim_orrel"
+          ],
+          "sleeping_capacity": 2,
+          "beds": [
+            {
+              "type": "bunk",
+              "count": 1
+            }
+          ],
+          "relationship": "housemates_not_family",
+          "evidence": "Two otherwise unpaired resident profiles are assigned shared lodging to avoid two additional single-person houses. This is a proposed housing arrangement, not a family relationship."
+        },
+        {
+          "id": "millbrook_petra_hollis",
+          "building_id": null,
+          "kind": "unknown",
+          "status": "unknown",
+          "occupants": [
+            "petra_hollis"
+          ],
+          "sleeping_capacity": null,
+          "beds": [],
+          "evidence": "Current placement calls Petra a Millbrook Villager, but the inspected profile does not identify her residence."
+        },
+        {
+          "id": "millbrook_quartermaster_rurik",
+          "building_id": null,
+          "kind": "travelling_or_temporary",
+          "status": "unknown",
+          "occupants": [
+            "border_war_quartermaster"
+          ],
+          "sleeping_capacity": null,
+          "beds": [],
+          "evidence": "Quartermaster Rurik Voss is tied to the border-war quest and is placed at Millbrook; permanent local residence is not established."
+        }
+      ]
+    },
+    {
+      "id": "emberlode",
+      "name": "Emberlode",
+      "accommodations": [
+        {
+          "id": "emberlode_foreman_quarters",
+          "building_id": "emberlode_foremans_hall",
+          "kind": "workplace_quarters",
+          "status": "proposed_existing_building",
+          "occupants": [
+            "corran_vale"
+          ],
+          "sleeping_capacity": 1,
+          "beds": [
+            {
+              "type": "single",
+              "count": 1
+            }
+          ],
+          "evidence": "Corran is Foreman and the hall is already a manor-archetype building with a fireplace. Private quarters are proposed, not confirmed."
+        },
+        {
+          "id": "emberlode_crooked_pick_quarters",
+          "building_id": "emberlode_inn",
+          "kind": "proprietor_quarters",
+          "status": "proposed_missing_building",
+          "occupants": [
+            "emberlode_tansy_pike"
+          ],
+          "sleeping_capacity": 1,
+          "beds": [
+            {
+              "type": "single",
+              "count": 1
+            }
+          ],
+          "evidence": "Tansy's dialogue explicitly welcomes visitors to the Crooked Pick; she is the alehouse proprietor and should have private quarters separate from guests."
+        },
+        {
+          "id": "emberlode_marrow_household",
+          "building_id": "emberlode_marrow_home",
+          "kind": "shared_household",
+          "status": "proposed_missing_building",
+          "occupants": [
+            "bettina_marrow",
+            "emberlode_elka_marrow"
+          ],
+          "sleeping_capacity": 2,
+          "beds": [
+            {
+              "type": "double",
+              "count": 1
+            }
+          ],
+          "relationship": "sisters_confirmed",
+          "evidence": "Elka's dialogue explicitly says Bettina is her sister. A shared home is proposed; Bettina's current daytime placement at the bunkhouse remains a workplace/scene placement, not proof of residence."
+        },
+        {
+          "id": "emberlode_workers_bunkhouse",
+          "building_id": "emberlode_bunkhouse",
+          "kind": "communal_lodging",
+          "status": "proposed_existing_building",
+          "occupants": [
+            "emberlode_mara_quill",
+            "emberlode_hobb_fen",
+            "emberlode_dorrin_slate",
+            "emberlode_sister_anwen",
+            "emberlode_jory_kest",
+            "emberlode_perrin_doss",
+            "emberlode_nessa_vane",
+            "emberlode_cal_wren"
+          ],
+          "sleeping_capacity": 8,
+          "beds": [
+            {
+              "type": "bunk",
+              "count": 4
+            }
+          ],
+          "relationship": "unrelated_or_unconfirmed_housemates",
+          "evidence": "Eight working residents share the existing bunkhouse rather than each receiving a separate house. This is a proposed allocation; bunkhouse floor area, privacy and bed placement must be checked in the actual interior."
+        },
+        {
+          "id": "emberlode_rennik_coalmarrow",
+          "building_id": null,
+          "kind": "unknown",
+          "status": "unknown",
+          "occupants": [
+            "rennik_coalmarrow"
+          ],
+          "sleeping_capacity": null,
+          "beds": [],
+          "evidence": "Rennik is placed at the bunkhouse and has a fence role, but neither a permanent household nor a resident relationship is established."
+        }
+      ]
+    }
+  ]
+}
