@@ -101,7 +101,8 @@ func _run() -> void:
 			if creature_selector != null and creature_selector.item_count == 4:
 				_check(String(creature_selector.get_item_metadata(3)) == "unicorn", "the companion-only form keeps its stable creature ID")
 				_check(creature_selector.get_item_text(3).contains("animal companion"), "the UI labels Unicorn as an animal companion")
-			creature_selector.item_selected.emit(2)
+			if creature_selector != null:
+				creature_selector.item_selected.emit(2)
 			_check(_has_label_text(spellbook, "Creature: Tiger"), "the builder preview identifies the selected summon creature")
 			_check(_has_label_text(spellbook, "Mana 25"), "the builder preview includes the tiger's creature-specific mana surcharge")
 			var summon_prepare_button := _find_named(spellbook, "PrepareSpellButton") as Button
