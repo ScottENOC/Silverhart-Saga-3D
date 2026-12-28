@@ -55,7 +55,6 @@ func _run() -> void:
 				"underBottom": {"id": "briefs", "garment_visual": "briefs"},
 				"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {"colour": "#111111", "material_id": "solid", "opacity": 1.0}},
 				"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {"colour": "#222222", "material_id": "solid", "opacity": 0.9}},
-				"armour": {"id": "light_armor", "garment_visual": "leather_armor", "garment_appearance": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}}
 			}
 		actor.apply_equipment_visuals(equipment)
 		await process_frame
