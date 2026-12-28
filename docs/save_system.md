@@ -1,5 +1,7 @@
 # Campaign save system
 
+> **Completeness status:** this is a playable persistence implementation, not yet a guarantee that every mutable campaign value is saved. See [the save completeness audit](save_completeness_audit.md) for the state inventory, known gaps, restore risks and round-trip test criteria.
+
 ## Current implementation
 
 The campaign save service is an autoload (SaveManager) and writes to user://saves/.
