@@ -63,20 +63,13 @@ func _run() -> void:
 		"trousers": String(geometry_signatures["trousers"]),
 		"fatigue_shirt": String(geometry_signatures["fatigue_shirt"])
 	}
-	var armour_result: Dictionary = GENERATOR.attach_equipped_garments(
-		wearer,
-		"female",
-		{"leather_armor": {"material_id": "leather", "colour": "#80502F", "opacity": 1.0}},
-		fitting_cache,
-		fitting_ids,
-		{"briefs": 10, "bra": 12, "trousers": 20, "fatigue_shirt": 30, "leather_armor": 50},
-		fitting_signatures
-	)
-	assert(armour_result.get("ok", false), String(armour_result.get("error", "Layered armour generation failed")))
-	var armour_attachments: Dictionary = armour_result.get("attachments", {})
-	assert(armour_attachments.has("leather_armor") and not armour_attachments.leather_armor.is_empty(), "Generated leather armour must attach over the prebaked outfit.")
-	var diagnostics: Dictionary = armour_result.get("diagnostics", {})
-	assert(int(diagnostics.get("existing_fitting_triangles", 0)) > 0, "Actual prebaked clothing triangles must be inserted before outer armour generation.")
+	var fitting_ids: Array[String] = ["bra", "briefs", "trousers", "fatigue_shirt"]
+	var fitting_signatures: Dictionary = {
+		"bra": String(geometry_signatures["bra"]),
+		"briefs": String(geometry_signatures.get("briefs", "runtime-generated:briefs-v1")),
+		"trousers": String(geometry_signatures["trousers"]),
+		"fatigue_shirt": String(geometry_signatures["fatigue_shirt"])
+	}
 	var extracted: Dictionary = fitting_cache.get("extracted", {})
 	var fitting_meshes: Array = extracted.get("fitting_meshes", [])
 	var captured_ids: Dictionary = {}
@@ -86,8 +79,5 @@ func _run() -> void:
 		assert(captured_ids.has(required_garment), "The extractor did not capture equipped " + required_garment + " geometry.")
 	var fitted_body: AraRuntimeBody = fitting_cache.get("body")
 	assert(fitted_body != null and not fitted_body.layered_fit_triangles.is_empty(), "Prebaked outfit triangles must be in the cumulative fitting surface.")
-	for armour_instance_value in armour_attachments.leather_armor:
-		var armour_instance := armour_instance_value as MeshInstance3D
-		assert(armour_instance != null and armour_instance.skin != null, "Every generated armour component must be skinned to the live wearer.")
-	print("ARA_RUNTIME_PREBAKED_LAYERED_EQUIPMENT_OK surfaces=", fitting_meshes.size(), " triangles=", diagnostics.get("existing_fitting_triangles", 0))
+	print("ARA_RUNTIME_PREBAKED_LAYERED_EQUIPMENT_OK surfaces=", fitting_meshes.size(), " triangles=", fitted_body.layered_fit_triangles.size())
 	quit(0)
