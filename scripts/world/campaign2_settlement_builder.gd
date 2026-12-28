@@ -1,12 +1,11 @@
 class_name Campaign2SettlementBuilder
 extends RefCounted
-## Presents canonical settlement layout and placement data in streamed chunks.
-## Character identity/profile resolution is delegated to the character catalogue.
+## Presents settlement geometry, vegetation and continuous interior data in streamed chunks.
+## Persistent NPC and creature visuals are exclusively owned by the shared world entity presenter.
 
 const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
 const FEATURE_COMPOSER = preload("res://scripts/world/world_settlement_feature_composer.gd")
 const VEGETATION_GENERATOR = preload("res://scripts/world/world_vegetation_generator.gd")
-const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 const INTERIOR_LINK_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
 const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
@@ -14,7 +13,6 @@ const LOCATION_STATE_SCRIPT = preload("res://scripts/simulation/campaign2_multis
 const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
 
 var settlements: Array = []
-var character_registry: Campaign2CharacterDefinitionRegistry
 var simulation: WorldSimulation
 var _interior_links: Campaign2InteriorExteriorLinkRegistry
 var _interior_locations: Campaign2MultiStoryLocationRegistry
@@ -23,14 +21,11 @@ var _interior_boundary_cache: Dictionary = {}
 
 func _init(
 	canonical_entries: Array = [],
-	source_character_registry: Campaign2CharacterDefinitionRegistry = null,
+	_source_character_registry: Campaign2CharacterDefinitionRegistry = null,
 	source_simulation: WorldSimulation = null
 ) -> void:
 	settlements = canonical_entries.duplicate(true)
-	character_registry = source_character_registry
 	simulation = source_simulation
-	if character_registry == null:
-		character_registry = CHARACTER_REGISTRY_SCRIPT.new()
 	_configure_interior_catalogues()
 
 ## The simulation outlives chunk nodes. Reattaching it here restores animal
