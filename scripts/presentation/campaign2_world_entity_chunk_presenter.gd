@@ -159,11 +159,21 @@ func _create_creature_actor(parent: Node3D, state: CharacterState, world_positio
 	var creature_kind := state.creature_kind.to_lower()
 	if not CREATURE_MODEL_PATHS.has(creature_kind):
 		return false
+	var placement := world_character_registry.get_animal_placement(state.id)
 	var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
-	actor.name = state.id
+	actor.name = String(placement.get("creature_id", state.id))
 	actor.creature_kind = creature_kind
-	actor.behaviour = "predator" if state.temperament == "predator" else ("farm" if state.temperament == "domestic" else "passive_wildlife")
-	actor.model_path = String(CREATURE_MODEL_PATHS[creature_kind])
+	actor.behaviour = String(placement.get("behaviour", "predator" if state.temperament == "predator" else ("farm" if state.temperament == "domestic" else "passive_wildlife")))
+	actor.model_scale = float(placement.get("scale", 1.0))
+	var authored_asset_path := String(placement.get("asset_path", "")).strip_edges()
+	var authored_asset := String(placement.get("asset", "")).strip_edges()
+	if not authored_asset_path.is_empty():
+		actor.model_path = authored_asset_path
+	elif not authored_asset.is_empty():
+		actor.model_path = "res://art/creatures/quaternius/%s" % authored_asset
+	else:
+		actor.model_path = String(CREATURE_MODEL_PATHS[creature_kind])
+	actor.dialogue_id = String(placement.get("dialogue_id", ""))
 	actor.unicorn_horn_enabled = creature_kind == "unicorn"
 	actor.axial_hex = state.axial
 	actor.simulation_state = state
