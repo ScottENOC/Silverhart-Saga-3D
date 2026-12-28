@@ -43,15 +43,23 @@ def camera_for_view(name, centre, radius):
     camera_data = bpy.data.cameras.new("ReviewCamera_" + name)
     camera = bpy.data.objects.new("ReviewCamera_" + name, camera_data)
     bpy.context.collection.objects.link(camera)
-    camera.location = centre + {
-        "front": Vector((0, -radius * 2.8, radius * 0.15)),
-        "side": Vector((radius * 2.8, 0, radius * 0.15)),
-        "rear": Vector((0, radius * 2.8, radius * 0.15)),
-        "three_quarter": Vector((radius * 2.2, -radius * 2.2, radius * 0.2))
-    }[name]
+    if name == "pelvis_underside":
+        # The pelvis landmark is stable across the Ara body variants. Aim a
+        # close-up camera vertically upward so a through-opening is obvious.
+        centre = Vector((0.0, 0.01, 0.74))
+        offset = Vector((0.0, 0.0, -0.27))
+        camera.data.lens = 55
+    else:
+        offset = {
+            "front": Vector((0, -radius * 2.8, radius * 0.15)),
+            "side": Vector((radius * 2.8, 0, radius * 0.15)),
+            "rear": Vector((0, radius * 2.8, radius * 0.15)),
+            "three_quarter": Vector((radius * 2.2, -radius * 2.2, radius * 0.2))
+        }[name]
+        camera.data.lens = 55
+    camera.location = centre + offset
     direction = centre - camera.location
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-    camera.data.lens = 55
     return camera
 
 
@@ -99,7 +107,7 @@ def main():
     with open(os.path.join(args.output_dir, "model_report.json"), "w") as f:
         json.dump(report, f, indent=2)
 
-    for view in ("front", "side", "rear", "three_quarter"):
+    for view in ("front", "side", "rear", "three_quarter", "pelvis_underside"):
         camera = camera_for_view(view, centre, radius)
         scene.camera = camera
         scene.render.filepath = os.path.join(args.output_dir, view + ".png")

@@ -143,6 +143,22 @@ jobs:
             --input build/female-anatomy/ara_person_body_anatomy.glb \
             --output-dir build/female-anatomy/review
 
+      - name: Render underside diagnostic even if export validation fails
+        if: always()
+        run: |
+          set -u
+          folder="build/female-anatomy/morphs/low"
+          mkdir -p build/female-anatomy/underside-diagnostic
+          for stage in original anatomy; do
+            input="$folder/$stage.glb"
+            if [[ -s "$input" ]]; then
+              blender --background --python-exit-code 1 \
+                --python tools/blender/inspect_character.py -- \
+                --input "$input" \
+                --output-dir "build/female-anatomy/underside-diagnostic/$stage" || true
+            fi
+          done
+
       - name: Upload anatomy visual review before morph validation
         if: success()
         uses: actions/upload-artifact@v4
@@ -153,6 +169,18 @@ jobs:
             build/female-anatomy/anatomy-report.json
             build/female-anatomy/review/
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload underside diagnostics even after an earlier failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: female-anatomy-underside-diagnostic-${{ github.run_number }}
+          path: |
+            build/female-anatomy/morphs/low/original.glb
+            build/female-anatomy/morphs/low/anatomy.glb
+            build/female-anatomy/underside-diagnostic/
+          if-no-files-found: warn
           retention-days: 30
 
       - name: Verify topology and build relative muscle shape keys
