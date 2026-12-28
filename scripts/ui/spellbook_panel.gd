@@ -620,7 +620,7 @@ func _variant_summary(state: CharacterState, variant: Dictionary) -> String:
 	if String(variant.get("base_id", "")) == "summon_animal":
 		var summon_id := String(variant.get("summon_id", "wolf"))
 		var surcharge := int(variant.get("summon_mana_surcharge", 0))
-		summary += "\\nCreature: %s" % summon_id.capitalize()
+		summary += "\nCreature: %s" % summon_id.capitalize()
 		if surcharge > 0:
 			summary += " · includes +%d mana creature surcharge" % surcharge
 	return summary
