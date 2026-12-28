@@ -163,7 +163,7 @@ func _create_creature_actor(parent: Node3D, state: CharacterState, world_positio
 	var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 	actor.name = String(placement.get("creature_id", state.id))
 	actor.creature_kind = creature_kind
-	actor.behaviour = String(placement.get("behaviour", "predator" if state.temperament == "predator" else ("farm" if state.temperament == "domestic" else "passive_wildlife")))
+	actor.behaviour = String(placement.get("behaviour", "passive_wildlife")) if not placement.is_empty() else ("predator" if state.temperament == "predator" else ("farm" if state.temperament == "domestic" else "passive_wildlife"))
 	actor.model_scale = float(placement.get("scale", 1.0))
 	var authored_asset_path := String(placement.get("asset_path", "")).strip_edges()
 	var authored_asset := String(placement.get("asset", "")).strip_edges()
@@ -171,6 +171,8 @@ func _create_creature_actor(parent: Node3D, state: CharacterState, world_positio
 		actor.model_path = authored_asset_path
 	elif not authored_asset.is_empty():
 		actor.model_path = "res://art/creatures/quaternius/%s" % authored_asset
+	elif not placement.is_empty():
+		actor.model_path = "res://art/creatures/quaternius/%s.gltf" % creature_kind.capitalize()
 	else:
 		actor.model_path = String(CREATURE_MODEL_PATHS[creature_kind])
 	actor.dialogue_id = String(placement.get("dialogue_id", ""))
