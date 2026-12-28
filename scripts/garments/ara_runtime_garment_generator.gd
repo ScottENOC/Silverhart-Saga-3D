@@ -150,7 +150,7 @@ static func attach_equipped_garments(
 		if not garment_appearances.has(garment_id):
 			var added_existing := 0
 			for fitting_part in fitting_meshes_by_garment.get(garment_id, []):
-				added_existing += body.add_layered_fit_mesh(fitting_part, fitting_id)
+				added_existing += body.add_layered_fit_mesh(fitting_part, garment_id)
 			existing_fitting_triangles += added_existing
 			if added_existing <= 0:
 				errors[garment_id] = "Attached fitting surface contains no valid triangles."
