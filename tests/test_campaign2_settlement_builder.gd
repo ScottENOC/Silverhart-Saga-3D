@@ -455,6 +455,11 @@ func _add_and_present(builder: Campaign2SettlementBuilder, parent: Node3D, chunk
 	for chunk_q in range(first_chunk.x, last_chunk.x + 1):
 		for chunk_r in range(first_chunk.y, last_chunk.y + 1):
 			var result: Dictionary = presenter.present_chunk(parent, builder.simulation, Vector2i(chunk_q, chunk_r), 24)
+			if chunk_min == Vector2i(144, 0):
+				var diagnostic_state := builder.simulation.get_character("baron_corwin_aldervale_human_male") as CharacterState
+				var diagnostic_registry := WORLD_CHARACTER_REGISTRY.new()
+				var diagnostic_index: Dictionary = diagnostic_registry.rebuild_placement_index(builder.simulation.world_cell_loader.terrain_data)
+				print("REDDale BARON DIAG state=", diagnostic_state, " race=", diagnostic_state.race if diagnostic_state != null else "null", " axial=", diagnostic_state.axial if diagnostic_state != null else "null", " ids=", builder.simulation.get_character_ids_in_spatial_chunk(Vector2i(chunk_q, chunk_r)), " placement=", diagnostic_registry.get_placement("baron_corwin_aldervale_human_male"), " index=", diagnostic_index, " result=", result, " children=", parent.get_children().map(func(node): return node.name))
 			if not bool(result.get("ok", false)):
 				push_error("Shared world entity presenter failed in settlement test: %s" % result)
 
