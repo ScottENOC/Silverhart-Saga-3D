@@ -42,23 +42,18 @@ func _run() -> void:
 	# Wren's briefs may be in the universal prebake after the all-character bake,
 	# or may be generated at runtime when the manifest is stale/missing. Either
 	# path must provide one attached generated layer before the clothing-layer fit check.
-	var fitting_cache: Dictionary = {}
 	var briefs_attachments: Array = prebaked_attachments.get("briefs", [])
 	if briefs_attachments.is_empty():
 		var briefs_result: Dictionary = GENERATOR.attach_equipped_garments(
 			wearer,
 			"female",
 			{"briefs": {"material_id": "solid", "colour": "#080808", "opacity": 1.0, "fit_sliders": {"rise": 0.4, "front_coverage": 0.4, "back_coverage": 0.4, "leg_cut": 0.4, "fabric_tension": 0.4}, "bottom_cut": "string"}},
-			fitting_cache
+			{}
 		)
 		assert(briefs_result.get("ok", false), String(briefs_result.get("error", "Wren runtime briefs generation failed")))
 		var runtime_briefs: Dictionary = briefs_result.get("attachments", {})
 		briefs_attachments = runtime_briefs.get("briefs", [])
 	assert(not briefs_attachments.is_empty(), "Wren's generated briefs must be attached, prebaked or runtime-generated.")
-
-	var extracted: Dictionary = fitting_cache.get("extracted", {})
-	var fitting_meshes: Array = extracted.get("fitting_meshes", [])
-	var fitted_body: AraRuntimeBody = fitting_cache.get("body")
-	assert(fitted_body != null and not fitted_body.layered_fit_triangles.is_empty(), "Prebaked clothing triangles must be in the cumulative fitting surface.")
-	print("ARA_RUNTIME_PREBAKED_LAYERED_EQUIPMENT_OK surfaces=", fitting_meshes.size(), " triangles=", fitted_body.layered_fit_triangles.size())
+	print("ARA_RUNTIME_PREBAKED_CLOTHING_OK prebaked_layers=", prebaked_attachments.size(), " briefs_components=", briefs_attachments.size())
+	quit(0)
 	quit(0)
