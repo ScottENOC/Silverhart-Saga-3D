@@ -134,7 +134,7 @@ func _run() -> void:
 			var leak := _collect_inner_pixels_inside_mask(composite, mask, IDS[inner], IDS[outer])
 			var leak_image := composite.duplicate()
 			for point in leak.pixels:
-				leak_image.set_pixelv(point, Color.MAGENTA)
+				leak_image.set_pixelv(Vector2i(point[0], point[1]), Color.MAGENTA)
 			leak_image.save_png(out.path_join("%s-leak-%s-through-%s.png" % [view, inner, outer]))
 			pair_results.append({
 				"inner": inner,
@@ -213,7 +213,7 @@ func _collect_inner_pixels_inside_mask(composite: Image, mask: Image, inner_colo
 	for y in range(height):
 		for x in range(width):
 			if _matches_id(mask.get_pixel(x, y), outer_colour) and _matches_id(composite.get_pixel(x, y), inner_colour):
-				pixels.append(Vector2i(x, y))
+				pixels.append([x, y])
 				min_x = mini(min_x, x)
 				min_y = mini(min_y, y)
 				max_x = maxi(max_x, x)
