@@ -131,7 +131,7 @@ func _run() -> void:
 				_fail("Could not capture outer-layer mask: %s/%s" % [outer, view])
 				return
 			mask.save_png(out.path_join("%s-mask-%s.png" % [view, outer]))
-			var count := _count_inner_pixels_inside_mask(composite, mask, IDS[inner])
+			var count := _count_inner_pixels_inside_mask(composite, mask, IDS[inner], IDS[outer])
 			pair_results.append({"inner": inner, "outer": outer, "visible_inner_pixels_inside_outer_mask": count})
 			_restore_all_visible()
 			for frame in range(2):
@@ -189,17 +189,19 @@ func _restore_all_visible() -> void:
 	for mesh in all_meshes:
 		mesh.visible = bool(original_visibility.get(mesh, true))
 
-func _count_inner_pixels_inside_mask(composite: Image, mask: Image, inner_colour: Color) -> int:
+func _count_inner_pixels_inside_mask(composite: Image, mask: Image, inner_colour: Color, outer_colour: Color) -> int:
 	var count := 0
 	var width := mini(composite.get_width(), mask.get_width())
 	var height := mini(composite.get_height(), mask.get_height())
 	for y in range(height):
 		for x in range(width):
-			if mask.get_pixel(x, y).is_equal_approx(IDS["body"]):
-				continue
-			if composite.get_pixel(x, y).is_equal_approx(inner_colour):
+			if _matches_id(mask.get_pixel(x, y), outer_colour) and _matches_id(composite.get_pixel(x, y), inner_colour):
 				count += 1
 	return count
+
+func _matches_id(actual: Color, expected: Color) -> bool:
+	# Allow tiny renderer colour-space rounding while keeping IDs widely separated.
+	return absf(actual.r - expected.r) < 0.015 and absf(actual.g - expected.g) < 0.015 and absf(actual.b - expected.b) < 0.015
 
 func _create_camera(stage: Node3D) -> void:
 	camera = Camera3D.new()
