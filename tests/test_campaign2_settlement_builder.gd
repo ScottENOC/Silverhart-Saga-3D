@@ -482,6 +482,12 @@ func _initialize() -> void:
 	mirabel_simulation.free()
 
 	print("Campaign 2 canonical settlement builder tests passed.")
+	# This integration fixture creates many chunk and interior runtime roots.
+	# Tear down every root-owned node before SceneTree exit so Godot can report
+	# genuine resource leaks rather than test-fixture lifetime noise.
+	for child in root.get_children():
+		child.free()
+	await process_frame
 	quit(0)
 
 
