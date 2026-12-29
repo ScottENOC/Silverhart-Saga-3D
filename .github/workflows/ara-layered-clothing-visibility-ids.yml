@@ -1,0 +1,63 @@
+name: Ara layered clothing visibility ID diagnostic
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tools/review/ara_layered_outfit_visibility_ids.gd"
+      - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "art/characters/ara_runtime/ara_player_*_body.glb"
+      - ".github/workflows/ara-layered-clothing-visibility-ids.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ara-layered-clothing-visibility-ids-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render-visibility-ids:
+    name: Render ${{ matrix.body }} four-layer outfit visibility IDs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        body: [female, male]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Import production Ara body and garment resources
+        run: godot --headless --editor --path . --quit
+      - name: Render opaque layer-ID passes and visibility report
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.body }}" = "male" ]; then
+            ARGS="-- --male"
+          else
+            ARGS=""
+          fi
+          xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/ara_layered_outfit_visibility_ids.gd $ARGS
+      - name: Upload visibility ID images and report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ara-layered-visibility-ids-${{ matrix.body }}-${{ github.run_number }}
+          path: build/layered-clothing-visibility-ids/
+          if-no-files-found: warn
+          retention-days: 30
