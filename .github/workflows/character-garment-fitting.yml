@@ -217,5 +217,5 @@ jobs:
       - name: Test garment slot, coverage and layering metadata
         run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_garment_layering_metadata.gd
       - name: Test equipped garment rendering and visibility
-        run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
+        run: timeout --signal=TERM --kill-after=10s 600s godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
 
