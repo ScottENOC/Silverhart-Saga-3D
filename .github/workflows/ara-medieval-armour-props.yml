@@ -2,6 +2,10 @@ name: Build Ara Medieval Armour Props
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/ara/build_medieval_armor_props.py"
+      - ".github/workflows/ara-medieval-armour-props.yml"
   push:
     branches: [dev]
     paths:
