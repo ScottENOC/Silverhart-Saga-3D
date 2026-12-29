@@ -389,11 +389,15 @@ func _initialize() -> void:
 	var silverhart_warrens_chunk := Node3D.new()
 	root.add_child(silverhart_warrens_chunk)
 	_add_and_present(builder, silverhart_warrens_chunk, Vector2i(0, -432), 24)
-	for node_name in ["silverhart_thieves_guild", "silverhart_thieves_guild_vault", "NPC_tessa_nightshade", "NPC_corvin_ashe_guildmaster", "NPC_marsh_dobbins", "NPC_silas_crane"]:
+	for node_name in ["silverhart_thieves_guild", "silverhart_thieves_guild_vault", "NPC_marsh_dobbins", "NPC_silas_crane"]:
 		if silverhart_warrens_chunk.get_node_or_null(node_name) == null:
-			push_error("Silverhart Warrens feature or NPC was not presented in its owning chunk: " + node_name)
+			push_error("Silverhart Warrens feature or overworld NPC was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+	if _has_campaign2_npc(silverhart_warrens_chunk, "tessa_nightshade") or _has_campaign2_npc(silverhart_warrens_chunk, "corvin_ashe_guildmaster"):
+		push_error("Thieves Guild interior-owned actors must not be duplicated in the Warrens overworld chunk.")
+		quit(1)
+		return
 
 	# The production builder must merge the guild and hidden vault into the
 	# same continuous map while leaving the concealed door discovery-controlled.
@@ -421,6 +425,17 @@ func _initialize() -> void:
 		push_error("The concealed Guild vault must not become walkable before discovery.")
 		quit(1)
 		return
+	var guild_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", guild_simulation, {}, {"skip_expensive_character_meshes": true})
+	var guild_runtime: Campaign2MultiStoryLocationRuntime = guild_load.get("runtime") as Campaign2MultiStoryLocationRuntime
+	if not bool(guild_load.get("ok", false)) or guild_runtime == null:
+		push_error("The Thieves Guild interior runtime must load from its canonical multi-story definition.")
+		quit(1)
+		return
+	for interior_actor_id in ["tessa_nightshade", "corvin_ashe_guildmaster"]:
+		if not guild_runtime.has_floor_actor(0, interior_actor_id):
+			push_error("Thieves Guild floor runtime must present its interior-owned actor: " + interior_actor_id)
+			quit(1)
+			return
 
 	var vault_building := silverhart_warrens_chunk.get_node_or_null("silverhart_thieves_guild_vault")
 	if vault_building != null and vault_building.get_node_or_null("DoorFrame") != null:
