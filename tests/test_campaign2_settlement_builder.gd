@@ -7,6 +7,11 @@ const ENTITY_PRESENTER = preload("res://scripts/presentation/campaign2_world_ent
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 
 func _initialize() -> void:
+	await _run_settlement_builder_test()
+	quit(0)
+
+
+func _run_settlement_builder_test() -> void:
 	var terrain = TERRAIN_DATA.new()
 	# Settlement NPC actors now require persistent CharacterState inventory and
 	# equipment. Exercise the production contract rather than the retired
@@ -488,7 +493,6 @@ func _initialize() -> void:
 	for child in root.get_children():
 		child.free()
 	await process_frame
-	quit(0)
 
 
 func _add_and_present(builder: Campaign2SettlementBuilder, parent: Node3D, chunk_min: Vector2i, chunk_size: int = 24, presentation_mode_override: String = "") -> void:
