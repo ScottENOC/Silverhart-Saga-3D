@@ -67,9 +67,9 @@ func _run() -> void:
 		if restored_regions.has("cups"):
 			_check(String(restored_regions["cups"].get("colour", "")) == "#167C80", "Save/load must preserve per-region tailored colour")
 
-	# Nix and Snik keep their authored exceptions as data: no tunic/trousers,
-	# and Nix must not start in armour. The shared allocator must honour those
-	# exclusions without character-specific rendering branches.
+	# Nix and Snik keep their authored clothing exceptions as data: no
+	# generated shirt/tunic or trousers. The wardrobe allocator must not alter
+	# combat equipment authored by the character profile.
 	var registry := CHARACTER_REGISTRY.new() as Campaign2CharacterDefinitionRegistry
 	for character_id in ["companion_nix_sharpear", "companion_snik_fangtooth"]:
 		var profile: Dictionary = registry.get_character(character_id)
@@ -83,12 +83,20 @@ func _run() -> void:
 			profile,
 			{}
 		)
+		var initial_armour: Dictionary = state.equipped_item_data.get("armour", {}).duplicate(true)
+		var initial_armour_inventory: Array = []
+		for inventory_item in state.inventory:
+			if ["light_armor", "medium_armor", "heavy_armor"].has(String(inventory_item.get("id", ""))):
+				initial_armour_inventory.append(inventory_item.duplicate(true))
 		NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile)
 		_check(not state.equipped_item_data.has("shirt"), "%s must not receive a generated shirt/tunic." % character_id)
 		_check(not state.equipped_item_data.has("pants"), "%s must not receive generated trousers." % character_id)
-		_check(not state.equipped_item_data.has("armour"), "%s must not receive an armour item under its starting loadout." % character_id)
+		_check(state.equipped_item_data.get("armour", {}) == initial_armour, "%s wardrobe allocation must preserve its authored equipped armour." % character_id)
+		var resulting_armour_inventory: Array = []
 		for inventory_item in state.inventory:
-			_check(not ["light_armor", "medium_armor", "heavy_armor"].has(String(inventory_item.get("id", ""))), "%s must not receive armour in starting inventory." % character_id)
+			if ["light_armor", "medium_armor", "heavy_armor"].has(String(inventory_item.get("id", ""))):
+				resulting_armour_inventory.append(inventory_item.duplicate(true))
+		_check(resulting_armour_inventory == initial_armour_inventory, "%s wardrobe allocation must preserve authored armour inventory." % character_id)
 
 	# Legacy saves with no clothing still need the existing one-time backfill.
 	var legacy_simulation := WorldSimulation.new()
