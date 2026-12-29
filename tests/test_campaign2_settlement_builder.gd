@@ -295,11 +295,15 @@ func _initialize() -> void:
 	var silverhart_palace_chunk := Node3D.new()
 	root.add_child(silverhart_palace_chunk)
 	_add_and_present(builder, silverhart_palace_chunk, Vector2i(0, -504), 24)
-	for node_name in ["silverhart_grand_hall", "silverhart_barracks", "NPC_queen_seraphine_corrin", "NPC_royal_guard_denna"]:
+	for node_name in ["silverhart_grand_hall", "silverhart_barracks"]:
 		if silverhart_palace_chunk.get_node_or_null(node_name) == null:
-			push_error("Silverhart palace feature or NPC was not presented in its owning chunk: " + node_name)
+			push_error("Silverhart palace feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+	if _has_campaign2_npc(silverhart_palace_chunk, "queen_seraphine_corrin") or _has_campaign2_npc(silverhart_palace_chunk, "royal_guard_denna"):
+		push_error("Palace interior-owned actors must not be duplicated as overworld settlement NPCs.")
+		quit(1)
+		return
 
 	# The main campaign supplies its shared simulation to the same streamed
 	# settlement builder. Named NPCs must become persistent simulation entities,
@@ -318,7 +322,6 @@ func _initialize() -> void:
 	var palace_runtime_chunk := Node3D.new()
 	root.add_child(palace_runtime_chunk)
 	_add_and_present(palace_simulation_builder, palace_runtime_chunk, Vector2i(0, -504), 24)
-	var queen_actor := palace_runtime_chunk.get_node_or_null("NPC_queen_seraphine_corrin") as Node3D
 	var queen_state := palace_simulation.get_character("queen_seraphine_corrin")
 	if not palace_simulation.building_registry.definitions.has("silverhart_grand_hall") or not palace_simulation.building_registry.definitions.has("silverhart_queens_bedroom"):
 		push_error("The production settlement builder must integrate the Palace's two linked buildings as one continuous compound.")
@@ -328,35 +331,39 @@ func _initialize() -> void:
 		push_error("Both Palace room thresholds must register with shared door state through the production builder.")
 		quit(1)
 		return
-	if queen_actor == null or queen_state == null:
-		push_error("Streamed Queen Seraphine must have both a presentation actor and persistent CharacterState.")
-		quit(1)
-		return
-	if not queen_actor.is_in_group("campaign2_npc") or String(queen_actor.get_meta("dialogue_id", "")) != "silverhart_queen":
-		push_error("Streamed NPC actors must expose stable interaction identity and dialogue metadata.")
+	if queen_state == null:
+		push_error("Queen Seraphine must have a persistent CharacterState before her Palace floor is presented.")
 		quit(1)
 		return
 	if queen_state.side != "neutral" or not queen_state.combat_dormant:
-		push_error("Non-hostile streamed NPCs must not join combat automatically.")
+		push_error("Non-hostile Palace NPCs must not join combat automatically.")
 		quit(1)
 		return
-	# Simulate the NPC moving into an adjacent streamed chunk. The original
-	# authored placement must no longer create a duplicate actor.
-	palace_simulation._commit_move(queen_state, Vector2i(30, -498))
-	palace_runtime_chunk.free()
-	var moved_queen_chunk := Node3D.new()
-	root.add_child(moved_queen_chunk)
-	_add_and_present(palace_simulation_builder, moved_queen_chunk, Vector2i(24, -504), 24)
-	var moved_queen_actor := moved_queen_chunk.get_node_or_null("NPC_queen_seraphine_corrin") as Node3D
-	if moved_queen_actor == null or moved_queen_actor.position.distance_to(HexGrid.axial_to_world(queen_state.axial, HexGrid.DEFAULT_RADIUS_M)) > 0.01:
-		push_error("Streamed NPC actor must respawn at its persistent simulation position after chunk movement.")
+	if _has_campaign2_npc(palace_runtime_chunk, "queen_seraphine_corrin") or _has_campaign2_npc(palace_runtime_chunk, "royal_guard_denna"):
+		push_error("Palace interior-owned actors must not be duplicated in the overworld chunk.")
 		quit(1)
 		return
-	var old_queen_chunk := Node3D.new()
-	root.add_child(old_queen_chunk)
-	_add_and_present(palace_simulation_builder, old_queen_chunk, Vector2i(0, -504), 24)
-	if old_queen_chunk.get_node_or_null("NPC_queen_seraphine_corrin") != null:
-		push_error("A moved streamed NPC must not be duplicated at its authored starting chunk.")
+	var palace_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", palace_simulation, {}, {"skip_expensive_character_meshes": true})
+	var palace_runtime: Campaign2MultiStoryLocationRuntime = palace_load.get("runtime") as Campaign2MultiStoryLocationRuntime
+	if not bool(palace_load.get("ok", false)) or palace_runtime == null:
+		push_error("The Palace interior runtime must load from its canonical multi-story definition.")
+		quit(1)
+		return
+	for interior_actor_id in ["queen_seraphine_corrin", "royal_guard_denna"]:
+		if not palace_runtime.has_floor_actor(0, interior_actor_id):
+			push_error("Palace floor runtime must present its interior-owned actor: " + interior_actor_id)
+			quit(1)
+			return
+	var queen_interior_actor: Node3D = null
+	for actor_variant in palace_runtime.get_children():
+		var floor_group := actor_variant as Node3D
+		if floor_group == null:
+			continue
+		for actor in floor_group.get_children():
+			if actor is Node3D and String(actor.get_meta("campaign2_npc_id", "")) == "queen_seraphine_corrin":
+				queen_interior_actor = actor
+	if queen_interior_actor == null or String(queen_interior_actor.get_meta("dialogue_id", "")) != "silverhart_queen":
+		push_error("Palace interior Queen actor must retain stable interaction identity and dialogue metadata.")
 		quit(1)
 		return
 
