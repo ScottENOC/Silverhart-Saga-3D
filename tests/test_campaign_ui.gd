@@ -139,15 +139,12 @@ func _create_camera_rig() -> OrbitCameraRig:
 	camera_rig.add_child(pitch_pivot)
 	return camera_rig
 
-
 func _test_campaign_hud_composition_and_actions() -> void:
 	var simulation := WorldSimulation.new()
-	var camera_rig := _create_camera_rig()
 	root.add_child(simulation)
-	root.add_child(camera_rig)
 	var hud := CampaignHUD.new()
 	root.add_child(hud)
-	var configured := hud.configure(simulation, camera_rig, "player")
+	var configured := hud.configure(simulation, "player")
 	assert(bool(configured.get("ok", false)))
 	assert(hud.location_label != null)
 	assert(hud.resource_status_label != null)
@@ -181,13 +178,10 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	hud.game_menu.id_pressed.emit(5)
 	assert(gather_requested[0])
 	assert(menu_selection[0] == 5)
-	camera_rig.set_zoom(30.5)
-	assert(is_equal_approx(camera_rig.zoom_distance, 30.5), "Camera zoom remains available without a HUD control")
 
-	var duplicate := hud.configure(simulation, camera_rig, "player")
+	var duplicate := hud.configure(simulation, "player")
 	assert(not bool(duplicate.get("ok", true)), "Campaign HUD must not construct duplicate control trees")
 	hud.queue_free()
-	camera_rig.queue_free()
 	simulation.queue_free()
 	await process_frame
 

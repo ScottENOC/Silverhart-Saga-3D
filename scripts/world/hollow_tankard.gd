@@ -1574,7 +1574,7 @@ func _create_hud() -> void:
 	if campaign_hud == null:
 		push_error("WorldRoot did not provide the shared CampaignHUD.")
 		return
-	var configured := campaign_hud.configure(simulation, camera_rig, active_character_id)
+	var configured := campaign_hud.configure(simulation, active_character_id)
 	if not bool(configured.get("ok", false)):
 		push_error("Shared CampaignHUD could not be configured: %s" % configured)
 		return
@@ -1604,8 +1604,6 @@ func _create_hud() -> void:
 	campaign_hud.camp_toggle_requested.connect(_toggle_camp_site_selection)
 	campaign_hud.camp_sleep_requested.connect(_sleep_or_pack_camp)
 	campaign_hud.rotate_requested.connect(_rotate_active_character)
-	campaign_hud.zoom_step_requested.connect(_on_zoom_step_requested)
-	campaign_hud.zoom_value_changed.connect(_on_zoom_slider_changed)
 	campaign_hud.combat_attack_requested.connect(_attack_active_character)
 	campaign_hud.combat_end_turn_requested.connect(_end_active_turn)
 	campaign_hud.combat_wait_requested.connect(_wait_active_character)
@@ -3597,13 +3595,6 @@ func _on_reaction_resolved(_reactor_id: String, _choice_id: String, _request_id:
 func _on_movement_reaction_resolved(_mover_id: String, halted: bool) -> void:
 	if halted:
 		_clear_path_markers()
-
-func _on_zoom_slider_changed(value: float) -> void:
-	camera_rig.set_zoom(value)
-
-func _on_zoom_step_requested(amount: float) -> void:
-	if camera_rig != null:
-		camera_rig.zoom_by(amount)
 
 func _switch_party_member() -> void:
 	var party_ids := simulation.get_party_member_ids()

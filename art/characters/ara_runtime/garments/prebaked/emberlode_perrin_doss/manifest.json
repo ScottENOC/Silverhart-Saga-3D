@@ -5,6 +5,10 @@
 	"character_id": "emberlode_perrin_doss",
 	"display_name": "Perrin Doss",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.55186745757324,\"fabric_tension\":0.462283794610893,\"front_coverage\":0.662114174692945,\"leg_cut\":0.467331987883585,\"rise\":0.662185223476116},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.3,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.3,\"length\":1.0,\"seat_fit\":0.35,\"thigh_fit\":0.37,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

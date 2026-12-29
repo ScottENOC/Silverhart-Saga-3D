@@ -4,6 +4,7 @@ const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_ch
 const WORLD_SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const CHARACTER_DEFINITION_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
+const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 
 var failures: int = 0
 
@@ -65,11 +66,41 @@ func _run() -> void:
 		_check(old_mac.axial == Vector2i(1, 194), "Old Mac must use the canonical Old Mac Farmstead placement")
 		_check(old_mac.gender_presentation == "Masculine", "String-authored male gender must normalize to the male character-state code")
 
-	var reyna: CharacterState = simulation.get_character("reyna_fletcher")
-	_check(reyna != null, "Reyna must exist in the world simulation before her farmstead chunk loads")
+	var thessaly_definition: Dictionary = definition_registry.get_npc_definition("court_wizard_thessaly")
+	_check(not thessaly_definition.is_empty(), "Court Wizard Thessaly must resolve from the authoritative character definition catalogue.")
+	_check(String(thessaly_definition.get("name", "")) == "Court Wizard Thessaly", "Thessaly's authoritative definition must retain her canonical display name.")
+	var thessaly: CharacterState = simulation.get_character("court_wizard_thessaly")
+	var thessaly_placement: Dictionary = registry.get_placement("court_wizard_thessaly")
+	_check(thessaly != null, "Court Wizard Thessaly must be registered from the authored multi-story floor placement.")
+	_check(registry.get_character_ids().has("court_wizard_thessaly"), "The world placement index must include Thessaly's stable character ID.")
+	_check(thessaly_placement.get("position", Vector2i.ZERO) == Vector2i(-7, -481), "Thessaly's placement must remain her authored Wizard Tower position.")
+	if thessaly != null:
+		_check(thessaly.axial == Vector2i(-7, -481), "Thessaly's CharacterState must use her authored Wizard Tower position.")
+
+	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
+	var legacy_reyna: CharacterState = simulation.get_character("reyna_fletcher")
+	_check(reyna != null, "Reyna must be registered under her canonical companion ID before her farmstead chunk loads")
+	_check(simulation.characters.has("companion_reyna_fletcher"), "World population must register Reyna under her canonical companion ID")
+	_check(not simulation.characters.has("reyna_fletcher"), "World population must not create a second legacy-ID Reyna state")
+	_check(reyna == legacy_reyna, "Canonical and legacy Reyna lookups must resolve to the same CharacterState instance")
+	_check(registry.get_character_ids().has("companion_reyna_fletcher"), "World placement index must expose Reyna's canonical identity")
+	_check(not registry.get_character_ids().has("reyna_fletcher"), "World placement index must not retain Reyna's legacy identity as a second actor")
+	_check(not simulation.is_party_member("companion_reyna_fletcher") and not simulation.is_party_member("reyna_fletcher"), "Unrecruited Reyna must not appear in the party through either identity")
 	if reyna != null:
 		_check(reyna.axial == Vector2i(6, 198), "Reyna must use her canonical Old Mac Farmstead placement")
 		_check(reyna.gender_presentation == "Feminine", "String-authored female gender must normalize to the female character-state code")
+		var recruitment_player := CharacterState.new("player", "Recruitment Test Player", Vector2i(500, 500))
+		recruitment_player.side = "player"
+		simulation.register_character(recruitment_player)
+		var recruited_reyna := COMPANION_CAMPAIGN_CONTENT.recruit_staged_companion(simulation, "reyna_fletcher")
+		_check(bool(recruited_reyna.get("ok", false)), "Recruiting through Reyna's legacy alias must resolve her canonical world character")
+		_check(String(recruited_reyna.get("character_id", "")) == "companion_reyna_fletcher", "Staged recruitment must return Reyna's canonical live character ID")
+		_check(simulation.party_member_ids.has("companion_reyna_fletcher"), "Alias-based recruitment must store the canonical Reyna party ID")
+		_check(not simulation.party_member_ids.has("reyna_fletcher"), "Alias-based recruitment must not store the legacy ID in the party roster")
+		_check(simulation.is_party_member("companion_reyna_fletcher") and simulation.is_party_member("reyna_fletcher"), "Canonical and legacy lookups must resolve the same recruited party member")
+		var dismissed_reyna := simulation.dismiss_companion("reyna_fletcher", true)
+		_check(bool(dismissed_reyna.get("ok", false)), "Dismissing through Reyna's legacy alias must resolve her canonical party entry")
+		_check(not simulation.is_party_member("companion_reyna_fletcher") and not simulation.is_party_member("reyna_fletcher"), "Alias-based dismissal must remove the canonical party entry")
 
 	var mirabel: CharacterState = simulation.get_character("mirabel_quill")
 	var mirabel_placement: Dictionary = registry.get_placement("mirabel_quill")

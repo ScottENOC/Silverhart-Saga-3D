@@ -5,6 +5,10 @@
 	"character_id": "wall_guard_draven",
 	"display_name": "Wall Guard Draven",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.835670179587635,\"fabric_tension\":0.568078209118954,\"front_coverage\":0.562290013517388,\"leg_cut\":0.652869093349608,\"rise\":0.570988530931523},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.29,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.31,\"length\":1.0,\"seat_fit\":0.33,\"thigh_fit\":0.35,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

@@ -5,6 +5,10 @@
 	"character_id": "millbrook_bran_tallow",
 	"display_name": "Bran Tallow",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.554697106641111,\"fabric_tension\":0.59088228954509,\"front_coverage\":0.536535799334075,\"leg_cut\":0.543322272758615,\"rise\":0.561349246446672},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"tattered_shirt": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"tattered_shirt\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":42.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":0.25,\"stretch\":0.25}}",
 			"mesh_parts": 3

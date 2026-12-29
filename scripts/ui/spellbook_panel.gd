@@ -31,6 +31,7 @@ var _save_button: Button
 var _base_selector: OptionButton
 var _prepared_selector: OptionButton
 var _target_selector: OptionButton
+var _summon_selector: OptionButton
 var _cast_button: Button
 var _unprepare_button: Button
 var _feedback_label: Label
@@ -71,6 +72,7 @@ func refresh() -> void:
 	_base_selector = null
 	_prepared_selector = null
 	_target_selector = null
+	_summon_selector = null
 	_cast_button = null
 	_unprepare_button = null
 	_builder_preview = null
@@ -180,7 +182,7 @@ func _build_builder(state: CharacterState, capacity: int) -> void:
 	if bool(limits.get("touch_available", false)):
 		_add_toggle_modifier("Touch range", "touch", "Cast at adjacent range for reduced mana. Cannot be combined with a range increase.")
 	if builder_base_id == "summon_animal":
-		_add_option_modifier("Summon", "summon_id", limits.get("summon_choices", ["wolf"]), {"wolf": "Wolf", "boar": "Boar", "tiger": "Tiger", "eagle": "Eagle", "unicorn": "Unicorn"})
+		_build_summon_modifier(limits)
 	elif builder_base_id == "calm_animal":
 		_add_option_modifier("Animal command", "calm_mode", limits.get("calm_modes", ["stay", "come", "chase"]), {"stay": "Stay", "come": "Come", "chase": "Chase"})
 
@@ -196,6 +198,42 @@ func _build_builder(state: CharacterState, capacity: int) -> void:
 	_save_button.pressed.connect(_save_prepared_spell)
 	add_child(_save_button)
 	_update_builder_preview(state, capacity)
+
+
+func _build_summon_modifier(limits: Dictionary) -> void:
+	var choices: Array = limits.get("summon_choices", [])
+	if choices.is_empty():
+		_add_label("No animal forms are currently unlocked for Summon Animal.")
+		return
+	var companion_only: Array = limits.get("summon_companion_only_choices", [])
+	var available_companion_only: Array[String] = []
+	for value in choices:
+		var summon_id := String(value)
+		if companion_only.has(summon_id):
+			available_companion_only.append(summon_id)
+	var row := HBoxContainer.new()
+	row.name = "SummonModifierRow"
+	add_child(row)
+	var label := Label.new()
+	label.text = "Creature"
+	label.custom_minimum_size.x = 94.0
+	row.add_child(label)
+	_summon_selector = OptionButton.new()
+	_summon_selector.name = "SummonCreatureSelector"
+	_summon_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for value in choices:
+		var summon_id := String(value)
+		var display_name := summon_id.capitalize()
+		if companion_only.has(summon_id):
+			display_name += " (animal companion)"
+		_summon_selector.add_item(display_name)
+		_summon_selector.set_item_metadata(_summon_selector.item_count - 1, summon_id)
+		if summon_id == String(builder_modifiers.get("summon_id", "wolf")):
+			_summon_selector.select(_summon_selector.item_count - 1)
+	_summon_selector.item_selected.connect(_on_choice_selected.bind(_summon_selector, "summon_id"))
+	row.add_child(_summon_selector)
+	if not available_companion_only.is_empty():
+		_add_label("Companion-only forms become your permanent animal companion; they are not temporary summons.")
 
 
 func _build_prepared_section(state: CharacterState) -> void:
@@ -438,6 +476,13 @@ func _update_builder_preview(state: CharacterState, capacity: int) -> void:
 			int(variant.get("radius", 0))
 		]
 	]
+	if builder_base_id == "summon_animal":
+		var summon_id := String(variant.get("summon_id", builder_modifiers.get("summon_id", "wolf")))
+		var surcharge := int(variant.get("summon_mana_surcharge", 0))
+		var creature_line := "Creature: %s" % summon_id.capitalize()
+		if surcharge > 0:
+			creature_line += " · +%d mana surcharge" % surcharge
+		preview_lines.insert(1, creature_line)
 	_builder_preview.text = "\n".join(preview_lines)
 	var duplicate := _is_already_prepared(state, prepared)
 	_save_button.disabled = not _can_manage_spells(state) or state.prepared_spells.size() >= capacity or duplicate
@@ -571,12 +616,19 @@ func _prepared_spell_label(prepared: PreparedSpell, variant: Dictionary) -> Stri
 
 func _variant_summary(state: CharacterState, variant: Dictionary) -> String:
 	var total_mana := int(variant.get("mana_cost", 0)) + SPELL_RULES.armour_mana_penalty(state, String(variant.get("school", "")))
-	return "Cost: %d mana · %d TP   |   Range: %d   |   Area radius: %d" % [
+	var summary := "Cost: %d mana · %d TP   |   Range: %d   |   Area radius: %d" % [
 		total_mana,
 		int(variant.get("time_point_cost", 0)),
 		int(variant.get("range", 1)),
 		int(variant.get("radius", 0))
 	]
+	if String(variant.get("base_id", "")) == "summon_animal":
+		var summon_id := String(variant.get("summon_id", "wolf"))
+		var surcharge := int(variant.get("summon_mana_surcharge", 0))
+		summary += "\nCreature: %s" % summon_id.capitalize()
+		if surcharge > 0:
+			summary += " · includes +%d mana creature surcharge" % surcharge
+	return summary
 
 
 func _set_feedback(message: String) -> void:

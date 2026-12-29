@@ -5,6 +5,10 @@
 	"character_id": "royal_guard_osric",
 	"display_name": "Royal Guard Osric",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.658133138021516,\"fabric_tension\":0.463002596172971,\"front_coverage\":0.664882214677,\"leg_cut\":0.595682567216308,\"rise\":0.546390133279557},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.28,\"fit_sliders\":{\"calf_fit\":0.32,\"hem_fit\":0.37,\"length\":1.0,\"seat_fit\":0.32,\"thigh_fit\":0.37,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

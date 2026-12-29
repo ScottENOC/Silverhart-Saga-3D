@@ -259,7 +259,10 @@ static func recruit_staged_companion(simulation: WorldSimulation, character_id: 
 	var state := simulation.get_character(character_id)
 	if state == null:
 		return {"ok": false, "reason": "unknown_character"}
-	if simulation.is_party_member(character_id):
+	# Keep the alias at the input boundary only; party state and returned IDs
+	# must always use the registered CharacterState's canonical identity.
+	var canonical_character_id := state.id
+	if simulation.is_party_member(canonical_character_id):
 		return {"ok": false, "reason": "already_in_party", "character": state}
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
@@ -272,7 +275,7 @@ static func recruit_staged_companion(simulation: WorldSimulation, character_id: 
 			return {"ok": false, "reason": "fenn_quest_not_active", "character": state}
 		if count_item(player.inventory, "herbs") < 3:
 			return {"ok": false, "reason": "insufficient_herbs", "character": state}
-	var recruited := simulation.recruit_companion(character_id)
+	var recruited := simulation.recruit_companion(canonical_character_id)
 	if not bool(recruited.get("ok", false)):
 		return {"ok": false, "reason": String(recruited.get("reason", "recruitment_failed")), "character": state}
 	if is_fenn:
@@ -288,7 +291,7 @@ static func recruit_staged_companion(simulation: WorldSimulation, character_id: 
 	return {
 		"ok": true,
 		"character": state,
-		"character_id": character_id,
+		"character_id": canonical_character_id,
 		"name": state.display_name,
 		"special_delivery": is_fenn
 	}

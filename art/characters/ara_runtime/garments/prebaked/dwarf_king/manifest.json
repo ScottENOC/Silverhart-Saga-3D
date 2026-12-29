@@ -5,6 +5,10 @@
 	"character_id": "dwarf_king",
 	"display_name": "King Balrik Deepholm",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.722315119380278,\"fabric_tension\":0.608592326291181,\"front_coverage\":0.494239278833493,\"leg_cut\":0.491606160528774,\"rise\":0.552335462743573},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.29,\"fit_sliders\":{\"calf_fit\":0.33,\"hem_fit\":0.3,\"length\":1.0,\"seat_fit\":0.34,\"thigh_fit\":0.34,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

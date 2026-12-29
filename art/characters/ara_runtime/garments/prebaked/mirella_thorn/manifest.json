@@ -9,6 +9,10 @@
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
 			"mesh_parts": 12
 		},
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.620810183147346,\"fabric_tension\":0.472876457717678,\"front_coverage\":0.539187441924209,\"leg_cut\":0.607204206430914,\"rise\":0.641751657306101},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"skirt": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.01,\"skirt_flare_curve\":1.87,\"skirt_flare_start\":0.09,\"skirt_hem_depth_ratio\":0.74,\"skirt_hem_width_ratio\":2.25,\"skirt_length_ratio\":0.62,\"skirt_looseness\":0.4,\"skirt_profile\":[],\"skirt_slits\":[{\"angle_deg\":0.0,\"height_ratio\":0.43,\"width_ratio\":0.16}],\"skirt_top\":0.13,\"skirt_top_ease_ratio\":0.006}",
 			"mesh_parts": 2

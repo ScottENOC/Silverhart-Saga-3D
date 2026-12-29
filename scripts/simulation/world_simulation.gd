@@ -34,6 +34,8 @@ var building_registry: BuildingRegistry = BuildingRegistry.new()
 var world_cell_loader: Campaign2WorldCellLoader = Campaign2WorldCellLoader.new()
 var wilderness_resources: WildernessResourceSystem = WildernessResourceSystem.new()
 var characters: Dictionary = {}
+## Runtime compatibility aliases resolve historical IDs to one canonical world identity.
+var character_id_aliases: Dictionary = {}
 var occupied_hexes: Dictionary = {}
 ## Runtime-only ownership claims that keep registered characters in the active
 ## simulation set. Lease handles are deliberately not serialized.
@@ -702,17 +704,20 @@ func build_and_register_npc(state: CharacterState, options: Dictionary) -> Dicti
 
 ## Recruitment is a one-time progression transition; rejoining only restores party membership.
 func recruit_companion(character_id: String, preferred_skills: Dictionary = {}, seed: String = "") -> Dictionary:
-    var state := get_character(character_id)
+    # Resolve legacy callers before changing party state. Aliases may locate the
+    # canonical CharacterState, but must never become a second party identity.
+    var canonical_id := _canonical_character_id(character_id)
+    var state := get_character(canonical_id)
     if state == null:
         return {"ok": false, "reason": "unknown_character"}
-    if character_id == player_character_id:
+    if canonical_id == player_character_id:
         return {"ok": false, "reason": "player_is_not_recruitable"}
     var result := NPCSkillSpending.recruit_companion(state, preferred_skills, seed)
     var reason := String(result.get("reason", ""))
     if not bool(result.get("ok", false)) and reason != "already_recruited_once":
         return result
-    if not party_member_ids.has(character_id):
-        party_member_ids.append(character_id)
+    if not party_member_ids.has(canonical_id):
+        party_member_ids.append(canonical_id)
     state.side = "player"
     state.combat_dormant = false
     state.time_points = 100.0
@@ -723,14 +728,15 @@ func recruit_companion(character_id: String, preferred_skills: Dictionary = {}, 
 
 ## Leaving the active party never deletes or rebuilds the character's progression state.
 func dismiss_companion(character_id: String, player_initiated: bool = false) -> Dictionary:
-    if character_id == player_character_id:
+    var canonical_id := _canonical_character_id(character_id)
+    if canonical_id == player_character_id:
         return {"ok": false, "reason": "cannot_dismiss_player"}
-    var state := get_character(character_id)
+    var state := get_character(canonical_id)
     if state == null:
         return {"ok": false, "reason": "unknown_character"}
     if not player_initiated and state.companion_never_voluntarily_leaves:
         return {"ok": false, "reason": "companion_will_not_voluntarily_leave"}
-    var index := party_member_ids.find(character_id)
+    var index := party_member_ids.find(canonical_id)
     if index < 0:
         return {"ok": false, "reason": "not_in_party"}
     party_member_ids.remove_at(index)
@@ -738,7 +744,8 @@ func dismiss_companion(character_id: String, player_initiated: bool = false) -> 
     return {"ok": true, "reason": "companion_dismissed"}
 
 func is_party_member(character_id: String) -> bool:
-    return party_member_ids.has(character_id)
+    var canonical_id := _canonical_character_id(character_id)
+    return party_member_ids.has(canonical_id) or party_member_ids.has(character_id)
 
 func party_members() -> Array[CharacterState]:
     var result: Array[CharacterState] = []
@@ -883,8 +890,43 @@ func clear_character_simulation_leases() -> void:
         character_simulation_lease_changed.emit(String(character_id_variant))
 
 
+## Register a legacy identity as an alias of one canonical character ID.
+## Aliases never create a second CharacterState or party entry.
+func register_character_id_alias(legacy_id: String, canonical_id: String) -> bool:
+    var legacy := legacy_id.strip_edges()
+    var canonical := canonical_id.strip_edges()
+    if legacy.is_empty() or canonical.is_empty() or legacy == canonical:
+        return false
+    var existing := String(character_id_aliases.get(legacy, ""))
+    if not existing.is_empty() and existing != canonical:
+        return false
+    character_id_aliases[legacy] = canonical
+    return true
+
+
+func _canonical_character_id(character_id: String) -> String:
+    var canonical := character_id
+    var visited: Dictionary = {}
+    while character_id_aliases.has(canonical) and not visited.has(canonical):
+        visited[canonical] = true
+        canonical = String(character_id_aliases[canonical])
+    return canonical
+
+
 func get_character(character_id: String) -> CharacterState:
-    return characters.get(character_id) as CharacterState
+    var canonical_id := _canonical_character_id(character_id)
+    var canonical_state := characters.get(canonical_id) as CharacterState
+    if canonical_state != null:
+        return canonical_state
+    # Older saves may still hold the historical key until Save/Load migrates it.
+    # Resolve that one existing object rather than creating a second registration.
+    for legacy_id_variant in character_id_aliases:
+        var legacy_id := String(legacy_id_variant)
+        if String(character_id_aliases[legacy_id_variant]) == canonical_id:
+            var legacy_state := characters.get(legacy_id) as CharacterState
+            if legacy_state != null:
+                return legacy_state
+    return null
 
 
 ## Scene adapters publish perception only after performing real visibility/hearing
