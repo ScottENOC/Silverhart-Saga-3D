@@ -33,6 +33,9 @@ var all_meshes: Array[MeshInstance3D] = []
 var body_meshes: Array[MeshInstance3D] = []
 var meshes_by_layer: Dictionary = {}
 var original_visibility: Dictionary = {}
+var triangle_id_lookup: Dictionary = {}
+var triangle_id_next := 1
+var triangle_id_material: ShaderMaterial
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -93,9 +96,13 @@ func _run() -> void:
 	for mesh in all_meshes:
 		original_visibility[mesh] = mesh.visible
 		mesh.material_override = _id_material(IDS["body"])
+	triangle_id_lookup = {}
+	triangle_id_next = 1
 	for layer in LAYERS:
 		for mesh in meshes_by_layer[layer]:
-			mesh.material_override = _id_material(IDS[layer])
+			if not _install_triangle_id_mesh(mesh, layer):
+				_fail("Could not construct per-triangle ID mesh for %s/%s" % [layer, mesh.name])
+				return
 
 	_create_camera(stage)
 	var out := ProjectSettings.globalize_path(OUTPUT)
@@ -124,6 +131,8 @@ func _run() -> void:
 			var inner := String(pair.inner)
 			var outer := String(pair.outer)
 			_set_only_visible(meshes_by_layer[outer])
+			for outer_mesh in meshes_by_layer[outer]:
+				outer_mesh.material_override = _id_material(IDS[outer])
 			for frame in range(2):
 				await process_frame
 			var mask := root.get_texture().get_image()
@@ -131,7 +140,10 @@ func _run() -> void:
 				_fail("Could not capture outer-layer mask: %s/%s" % [outer, view])
 				return
 			mask.save_png(out.path_join("%s-mask-%s.png" % [view, outer]))
-			var leak := _collect_inner_pixels_inside_mask(composite, mask, IDS[inner], IDS[outer])
+			for layer_mesh in all_meshes:
+				if meshes_by_layer.get(inner, []).has(layer_mesh) or meshes_by_layer.get("briefs", []).has(layer_mesh) or meshes_by_layer.get("bra", []).has(layer_mesh) or meshes_by_layer.get("trousers", []).has(layer_mesh) or meshes_by_layer.get("shirt", []).has(layer_mesh):
+					layer_mesh.material_override = triangle_id_material
+			var leak := _collect_inner_triangles_inside_mask(composite, mask, inner, outer)
 			var leak_image := composite.duplicate()
 			for point in leak.pixels:
 				leak_image.set_pixelv(Vector2i(point[0], point[1]), Color.MAGENTA)
@@ -142,7 +154,8 @@ func _run() -> void:
 				"visible_inner_pixels_inside_outer_mask": leak.count,
 				"pixel_bounds_xyxy": leak.bounds,
 				"pixel_centroid_xy": leak.centroid,
-				"pixel_coordinates_xy": leak.pixels
+				"pixel_coordinates_xy": leak.pixels,
+				"visible_source_triangles": leak.triangles
 			})
 			_restore_all_visible()
 			for frame in range(2):
@@ -199,6 +212,115 @@ func _set_only_visible(visible_meshes: Array) -> void:
 func _restore_all_visible() -> void:
 	for mesh in all_meshes:
 		mesh.visible = bool(original_visibility.get(mesh, true))
+
+
+func _install_triangle_id_mesh(instance: MeshInstance3D, layer: String) -> bool:
+	if not (instance.mesh is ArrayMesh):
+		return false
+	var source := instance.mesh as ArrayMesh
+	var rebuilt := ArrayMesh.new()
+	var id_shader := Shader.new()
+	id_shader.code = "shader_type spatial; render_mode unshaded, cull_disabled, depth_draw_opaque; void fragment() { ALBEDO = COLOR.rgb; }"
+	triangle_id_material = ShaderMaterial.new()
+	triangle_id_material.shader = id_shader
+	for surface in range(source.get_surface_count()):
+		var src: Array = source.surface_get_arrays(surface)
+		var src_vertices: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
+		if src_vertices.is_empty():
+			continue
+		var src_indices: PackedInt32Array = src[Mesh.ARRAY_INDEX]
+		var triangle_count := int(src_indices.size() / 3) if not src_indices.is_empty() else int(src_vertices.size() / 3)
+		var vertices := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		var colours := PackedColorArray()
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		var has_normals := not (src[Mesh.ARRAY_NORMAL] as PackedVector3Array).is_empty()
+		var has_uvs := not (src[Mesh.ARRAY_TEX_UV] as PackedVector2Array).is_empty()
+		var src_normals: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
+		var src_uvs: PackedVector2Array = src[Mesh.ARRAY_TEX_UV]
+		var src_bones: PackedInt32Array = src[Mesh.ARRAY_BONES]
+		var src_weights: PackedFloat32Array = src[Mesh.ARRAY_WEIGHTS]
+		var bones_per_vertex := int(src_bones.size() / src_vertices.size()) if not src_bones.is_empty() else 0
+		for triangle in range(triangle_count):
+			var source_vertex_ids: Array[int] = []
+			for corner in range(3):
+				var source_index := src_indices[triangle * 3 + corner] if not src_indices.is_empty() else triangle * 3 + corner
+				source_vertex_ids.append(source_index)
+			var id := triangle_id_next
+			triangle_id_next += 1
+			if id >= 16777215:
+				return false
+			var colour := Color8((id >> 16) & 255, (id >> 8) & 255, id & 255)
+			triangle_id_lookup[str(id)] = {"layer": layer, "mesh": instance.name, "surface": surface, "triangle": triangle, "source_vertices": source_vertex_ids}
+			for source_index in source_vertex_ids:
+				if source_index < 0 or source_index >= src_vertices.size():
+					return false
+				vertices.append(src_vertices[source_index])
+				if has_normals:
+					normals.append(src_normals[source_index])
+				if has_uvs:
+					uvs.append(src_uvs[source_index])
+				colours.append(colour)
+				for influence in range(bones_per_vertex):
+					var source_offset := source_index * bones_per_vertex + influence
+					bones.append(src_bones[source_offset])
+					weights.append(src_weights[source_offset])
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		if has_normals:
+			arrays[Mesh.ARRAY_NORMAL] = normals
+		if has_uvs:
+			arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_COLOR] = colours
+		if not bones.is_empty() and bones.size() == weights.size():
+			arrays[Mesh.ARRAY_BONES] = bones
+			arrays[Mesh.ARRAY_WEIGHTS] = weights
+		rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		rebuilt.surface_set_material(rebuilt.get_surface_count() - 1, triangle_id_material)
+	instance.mesh = rebuilt
+	return rebuilt.get_surface_count() > 0
+
+func _collect_inner_triangles_inside_mask(composite: Image, mask: Image, inner_layer: String, outer_colour: Color) -> Dictionary:
+	var pixels: Array = []
+	var triangle_hits: Dictionary = {}
+	var width := mini(composite.get_width(), mask.get_width())
+	var height := mini(composite.get_height(), mask.get_height())
+	for y in range(height):
+		for x in range(width):
+			if not _matches_id(mask.get_pixel(x, y), outer_colour):
+				continue
+			var colour := composite.get_pixel(x, y)
+			var id := (int(round(colour.r * 255.0)) << 16) | (int(round(colour.g * 255.0)) << 8) | int(round(colour.b * 255.0))
+			var key := str(id)
+			if not triangle_id_lookup.has(key):
+				continue
+			var source: Dictionary = triangle_id_lookup[key]
+			if source.layer != inner_layer:
+				continue
+			pixels.append([x, y])
+			triangle_hits[key] = source
+	var min_x := composite.get_width()
+	var min_y := composite.get_height()
+	var max_x := -1
+	var max_y := -1
+	var sum_x := 0
+	var sum_y := 0
+	for point in pixels:
+		min_x = mini(min_x, point[0]); min_y = mini(min_y, point[1])
+		max_x = maxi(max_x, point[0]); max_y = maxi(max_y, point[1])
+		sum_x += point[0]; sum_y += point[1]
+	var bounds: Array = []
+	var centroid: Array = []
+	if not pixels.is_empty():
+		bounds = [min_x, min_y, max_x, max_y]
+		centroid = [float(sum_x) / pixels.size(), float(sum_y) / pixels.size()]
+	var triangles: Array = []
+	for value in triangle_hits.values():
+		triangles.append(value)
+	return {"count": pixels.size(), "bounds": bounds, "centroid": centroid, "pixels": pixels, "triangles": triangles}
 
 func _collect_inner_pixels_inside_mask(composite: Image, mask: Image, inner_colour: Color, outer_colour: Color) -> Dictionary:
 	var pixels: Array[Vector2i] = []
