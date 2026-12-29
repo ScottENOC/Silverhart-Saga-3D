@@ -281,6 +281,7 @@ func _install_triangle_id_mesh(instance: MeshInstance3D, layer: String) -> bool:
 		rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		rebuilt.surface_set_material(rebuilt.get_surface_count() - 1, triangle_id_material)
 	instance.mesh = rebuilt
+	instance.material_override = triangle_id_material
 	return rebuilt.get_surface_count() > 0
 
 func _collect_inner_triangles_inside_mask(composite: Image, mask: Image, inner_layer: String, outer_colour: Color) -> Dictionary:
