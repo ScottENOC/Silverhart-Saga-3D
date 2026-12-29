@@ -306,10 +306,8 @@ func _initialize() -> void:
 		return
 
 	# The main campaign supplies its shared simulation to the same streamed
-	# settlement builder. Named NPCs must become persistent simulation entities,
-	# not presentation-only meshes that disappear when their chunk unloads.
-	# Retire the presentation-only copy above before exercising the
-	# simulation-backed path; the live game never keeps both presenters.
+	# settlement builder. The Palace's interior-owned NPCs must remain persistent
+	# simulation entities while their visuals are presented by the floor runtime.
 	silverhart_palace_chunk.free()
 	var palace_simulation := WorldSimulation.new()
 	root.add_child(palace_simulation)
