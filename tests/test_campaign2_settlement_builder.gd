@@ -272,7 +272,7 @@ func _initialize() -> void:
 
 	# Retire the presentation nodes, move the simulation state, then rebuild the
 	# destination chunk. The actor must follow saved state, not its authored start.
-	deer_state.axial = Vector2i(30, 80)
+	simulation._commit_move(deer_state, Vector2i(30, 80))
 	wilderness_chunk.free()
 	var destination_chunk := Node3D.new()
 	root.add_child(destination_chunk)
@@ -342,10 +342,7 @@ func _initialize() -> void:
 		return
 	# Simulate the NPC moving into an adjacent streamed chunk. The original
 	# authored placement must no longer create a duplicate actor.
-	var old_queen_hex := queen_state.axial
-	palace_simulation.occupied_hexes.erase(old_queen_hex)
-	queen_state.axial = Vector2i(30, -498)
-	palace_simulation.occupied_hexes[queen_state.axial] = queen_state.id
+	palace_simulation._commit_move(queen_state, Vector2i(30, -498))
 	palace_runtime_chunk.free()
 	var moved_queen_chunk := Node3D.new()
 	root.add_child(moved_queen_chunk)
