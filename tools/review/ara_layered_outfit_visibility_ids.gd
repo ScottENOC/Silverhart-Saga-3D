@@ -1,0 +1,246 @@
+extends SceneTree
+## Opt-in raster visibility diagnostic for the four supported Ara clothing layers.
+## Run manually with:
+## godot --headless --path . --script res://tools/review/ara_layered_outfit_visibility_ids.gd
+## Add -- --male to use the male production body; female is the default.
+##
+## This is a diagnostic only. It is deliberately not called by runtime generation
+## or the normal prebake/cache workflows.
+
+const ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
+const FEMALE_BODY := "res://art/characters/ara_runtime/ara_player_female_body.glb"
+const MALE_BODY := "res://art/characters/ara_runtime/ara_player_male_body.glb"
+const OUTPUT := "res://build/layered-clothing-visibility-ids"
+const SIZE := Vector2i(900, 1000)
+const LAYERS := ["briefs", "bra", "trousers", "shirt"]
+const IDS := {
+	"body": Color8(17, 31, 47),
+	"briefs": Color8(37, 83, 131),
+	"bra": Color8(73, 127, 181),
+	"trousers": Color8(109, 173, 59),
+	"shirt": Color8(211, 67, 43)
+}
+const OCCLUSION_PAIRS := [
+	{"inner": "briefs", "outer": "trousers"},
+	{"inner": "briefs", "outer": "shirt"},
+	{"inner": "bra", "outer": "shirt"},
+	{"inner": "trousers", "outer": "shirt"}
+]
+
+var actor: AraCharacterActor
+var camera: Camera3D
+var all_meshes: Array[MeshInstance3D] = []
+var body_meshes: Array[MeshInstance3D] = []
+var meshes_by_layer: Dictionary = {}
+var original_visibility: Dictionary = {}
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	root.size = SIZE
+	root.msaa_3d = Viewport.MSAA_DISABLED
+	var stage := Node3D.new()
+	stage.name = "LayeredOutfitVisibilityIdDiagnostic"
+	root.add_child(stage)
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color8(4, 5, 7)
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	stage.add_child(world)
+
+	var args := OS.get_cmdline_user_args()
+	var male := args.has("--male")
+	var body_path := MALE_BODY if male else FEMALE_BODY
+	actor = ACTOR.new() as AraCharacterActor
+	actor.name = "LayeredOutfitVisibilityDiagnosticWearer"
+	actor.character_id = "layered_outfit_visibility_diagnostic"
+	actor.body_variant = "male" if male else "female"
+	stage.add_child(actor)
+	if not actor.configure(body_path):
+		_fail("Could not load production body: " + body_path)
+		return
+	actor.apply_player_profile({
+		"name": "Layered outfit visibility diagnostic",
+		"body_variant": "male" if male else "female",
+		"gender_presentation": "Masculine" if male else "Feminine",
+		"muscle": 0.5, "weight": 0.5, "height": 0.5, "proportions": 0.5
+	})
+	actor.apply_equipment_visuals(_four_layer_equipment())
+	for frame in range(6):
+		await process_frame
+
+	for layer in LAYERS:
+		var attached: Array = actor.garment_attachments.get(layer, [])
+		if attached.is_empty():
+			_fail("Missing generated garment attachment: " + layer)
+			return
+		meshes_by_layer[layer] = []
+		for value in attached:
+			var mesh := value as MeshInstance3D
+			if mesh == null or mesh.mesh == null or mesh.skin == null or mesh.skeleton.is_empty():
+				_fail("Invalid or unskinned garment attachment: " + layer)
+				return
+			meshes_by_layer[layer].append(mesh)
+			all_meshes.append(mesh)
+
+	_collect_meshes(actor.model_root, body_meshes)
+	for garment_mesh in all_meshes:
+		body_meshes.erase(garment_mesh)
+	all_meshes.append_array(body_meshes)
+	for mesh in all_meshes:
+		original_visibility[mesh] = mesh.visible
+		mesh.material_override = _id_material(IDS["body"])
+	for layer in LAYERS:
+		for mesh in meshes_by_layer[layer]:
+			mesh.material_override = _id_material(IDS[layer])
+
+	_create_camera(stage)
+	var out := ProjectSettings.globalize_path(OUTPUT)
+	DirAccess.make_dir_recursive_absolute(out)
+	var report := {
+		"status": "rendered",
+		"body_variant": "male" if male else "female",
+		"body": body_path,
+		"render_size": [SIZE.x, SIZE.y],
+		"views": [],
+		"occlusion_pairs": OCCLUSION_PAIRS,
+		"interpretation": "Counts are pixels where an inner garment ID is visible inside the silhouette mask of an outer garment. Non-zero counts are candidate visual breakthroughs requiring image/geometry review; they are not automatically proof of a defect at every pixel."
+	}
+
+	for view in ["front", "right", "back"]:
+		_position_camera(view)
+		for frame in range(3):
+			await process_frame
+		var composite := root.get_texture().get_image()
+		if composite == null or composite.is_empty():
+			_fail("Could not capture composite ID pass: " + view)
+			return
+		composite.save_png(out.path_join("%s-composite-ids.png" % view))
+		var pair_results: Array[Dictionary] = []
+		for pair in OCCLUSION_PAIRS:
+			var inner := String(pair.inner)
+			var outer := String(pair.outer)
+			_set_only_visible(meshes_by_layer[outer])
+			for frame in range(2):
+				await process_frame
+			var mask := root.get_texture().get_image()
+			if mask == null or mask.is_empty():
+				_fail("Could not capture outer-layer mask: %s/%s" % [outer, view])
+				return
+			mask.save_png(out.path_join("%s-mask-%s.png" % [view, outer]))
+			var count := _count_inner_pixels_inside_mask(composite, mask, IDS[inner])
+			pair_results.append({"inner": inner, "outer": outer, "visible_inner_pixels_inside_outer_mask": count})
+			_restore_all_visible()
+			for frame in range(2):
+				await process_frame
+		report.views.append({"view": view, "occlusion_checks": pair_results})
+		print("ARA_LAYERED_VISIBILITY_ID_VIEW_OK view=%s" % view)
+
+	for mesh in all_meshes:
+		mesh.visible = bool(original_visibility.get(mesh, true))
+	var file := FileAccess.open(out.path_join("visibility-id-report.json"), FileAccess.WRITE)
+	if file == null:
+		_fail("Could not write visibility ID report.")
+		return
+	file.store_string(JSON.stringify(report, "\t"))
+	file.close()
+	print("ARA_LAYERED_VISIBILITY_ID_PREVIEW_OK body=%s" % report.body_variant)
+	quit(0)
+
+func _four_layer_equipment() -> Dictionary:
+	return {
+		"underBottom": {"id": "briefs", "garment_visual": "briefs", "garment_appearance": {
+			"colour": "#C75B72",
+			"fit_sliders": {"rise": 0.62, "front_coverage": 0.82, "back_coverage": 0.72, "leg_cut": 0.25, "fabric_tension": 0.55},
+			"bottom_cut": "briefs"
+		}},
+		"underTop": {"id": "bra", "garment_visual": "bra", "garment_appearance": {
+			"colour": "#C75B72", "fit_sliders": {"coverage": 0.8, "support": 0.65, "compression": 0.35}
+		}},
+		"pants": {"id": "trousers", "garment_visual": "trousers", "garment_appearance": {
+			"colour": "#34465B",
+			"fit_sliders": {"top": 0.58, "length": 1.0, "seat_fit": 0.38, "thigh_fit": 0.38, "calf_fit": 0.38, "hem_fit": 0.36},
+			"elasticity": 0.25, "back_ruching": 0.0
+		}},
+		"shirt": {"id": "shirt", "garment_visual": "shirt", "garment_appearance": {
+			"colour": "#00D9FF",
+			"top_params": {"hem_height": 62.0, "sleeve_length": 0.72, "sleeve_ease": 0.65, "looseness": 0.42, "neckline": "round"}
+		}}
+	}
+
+func _id_material(id_colour: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	material.albedo_color = id_colour
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.no_depth_test = false
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	return material
+
+func _set_only_visible(visible_meshes: Array) -> void:
+	for mesh in all_meshes:
+		mesh.visible = visible_meshes.has(mesh)
+
+func _restore_all_visible() -> void:
+	for mesh in all_meshes:
+		mesh.visible = bool(original_visibility.get(mesh, true))
+
+func _count_inner_pixels_inside_mask(composite: Image, mask: Image, inner_colour: Color) -> int:
+	var count := 0
+	var width := mini(composite.get_width(), mask.get_width())
+	var height := mini(composite.get_height(), mask.get_height())
+	for y in range(height):
+		for x in range(width):
+			if mask.get_pixel(x, y).is_equal_approx(IDS["body"]):
+				continue
+			if composite.get_pixel(x, y).is_equal_approx(inner_colour):
+				count += 1
+	return count
+
+func _create_camera(stage: Node3D) -> void:
+	camera = Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.current = true
+	stage.add_child(camera)
+	var bounds := _world_bounds(actor.model_root)
+	camera.set_meta("centre", bounds.get_center())
+	camera.set_meta("distance", maxf(maxf(bounds.size.y, bounds.size.x), bounds.size.z) * 2.5)
+	camera.size = maxf(bounds.size.y * 1.12, 1.5)
+
+func _position_camera(view: String) -> void:
+	var centre: Vector3 = camera.get_meta("centre")
+	var distance: float = camera.get_meta("distance")
+	var offset := Vector3(0, 0, -distance)
+	if view == "right":
+		offset = Vector3(distance, 0, 0)
+	elif view == "back":
+		offset = Vector3(0, 0, distance)
+	camera.global_position = centre + offset
+	camera.look_at(centre, Vector3.UP)
+
+func _world_bounds(node: Node) -> AABB:
+	var result := AABB()
+	var found := false
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(node, meshes)
+	for mesh in meshes:
+		if mesh.mesh == null:
+			continue
+		var bounds := mesh.global_transform * mesh.get_aabb()
+		result = bounds if not found else result.merge(bounds)
+		found = true
+	return result if found else AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 2, 1))
+
+func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D:
+		output.append(node as MeshInstance3D)
+	for child in node.get_children():
+		_collect_meshes(child, output)
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
