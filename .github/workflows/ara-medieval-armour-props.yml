@@ -40,11 +40,10 @@ jobs:
         with:
           version: 4.7.2
           use-dotnet: false
-      - name: Validate prop imports
-        run: |
-          set -euo pipefail
-          godot --headless --editor --path . --quit
-          godot --headless --path . --script res://tests/test_ara_armour_assets.gd
+      - name: Import project resources
+        run: timeout 600s godot --headless --editor --path . --quit
+      - name: Validate shield faces and heraldry shader on rebuilt props
+        run: timeout 180s godot --headless --path . --script res://tests/test_ara_armour_assets.gd
       - name: Upload blockout props
         uses: actions/upload-artifact@v7
         with:
