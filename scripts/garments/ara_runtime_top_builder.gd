@@ -43,6 +43,7 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 	var shoulder_transition := lerpf(0.18, 0.34, float(params.armhole)) if has_sleeves else 0.0
 	var ring_count := maxi(8, ceili((top_y - hem_y) / 0.06))
 	var rings: Array = []
+	var ring_centres: Array[Vector2] = []
 	var shoulder_span := 0.0
 	for row in range(ring_count + 1):
 		var progress := float(row) / float(ring_count)
@@ -67,15 +68,21 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 			"offset": 0.0,
 			"slab": 0.16
 		})
-		var ring := _fit_over_layered_section(body, body_ring, y, ring_origin, offset)
+		var ring := _fit_over_layered_section(body, body_ring, y, offset)
 		if ring.is_empty():
 			return _failure("Could not construct torso ring %d/%d at y=%.4f." % [row, ring_count, y])
-		_apply_hem_shape(ring, progress, params, Vector3(0.0, y, float(body.landmarks.torso_z)) )
+		# Continue shaping around the actual fitted ring centre. The body hull is
+		# not guaranteed to be centred on the skeleton origin, especially on male
+		# player and authored NPC meshes.
+		var ring_centre := _ring_centroid(ring)
+		var ring_centre_3d := Vector3(ring_centre.x, y, ring_centre.y)
+		_apply_hem_shape(ring, progress, params, ring_centre_3d)
 		if row == 0:
-			_apply_neckline_edge(ring, params, Vector3(0.0, y, float(body.landmarks.torso_z)))
+			_apply_neckline_edge(ring, params, ring_centre_3d)
 			for point in ring:
-				shoulder_span = maxf(shoulder_span, absf(point.x))
+				shoulder_span = maxf(shoulder_span, absf(point.x - ring_centre.x))
 		rings.append(ring)
+		ring_centres.append(ring_centre)
 
 	var torso_result := RING.loft_rings(rings, {
 		"closed_around": true,
@@ -85,7 +92,11 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 	})
 	if not torso_result.get("ok", false):
 		return _failure(String(torso_result.get("error", "Torso loft failed.")))
-	var centre := Vector3(0.0, (top_y + hem_y) * 0.5, float(body.landmarks.torso_z))
+	var centre_2d := Vector2.ZERO
+	for ring_centre in ring_centres:
+		centre_2d += ring_centre
+	centre_2d /= float(maxi(1, ring_centres.size()))
+	var centre := Vector3(centre_2d.x, (top_y + hem_y) * 0.5, centre_2d.y)
 	var torso_mesh: Dictionary = RING.orient_outward(torso_result.mesh, centre)
 	var parts: Array = [{
 		"mesh": torso_mesh,
@@ -117,11 +128,17 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 ## Expand a body-derived ring only to the exact horizontal cross-section of
 ## previously generated garments. Vertices in a broad vertical slab can
 ## otherwise inflate the shirt circumference even when they are not at this y.
+static func _ring_centroid(ring: Array[Vector3]) -> Vector2:
+	var centre := Vector2.ZERO
+	for point in ring:
+		centre += Vector2(point.x, point.z)
+	return centre / float(maxi(1, ring.size()))
+
+
 static func _fit_over_layered_section(
 	body: AraRuntimeBody,
 	body_ring: Array[Vector3],
 	y: float,
-	origin: Vector3,
 	offset: float
 ) -> Array[Vector3]:
 	if body_ring.size() < 3:
@@ -164,7 +181,16 @@ static func _fit_over_layered_section(
 			contour_segments.append({"a": best_a, "b": best_b})
 
 	var output: Array[Vector3] = []
-	var centre := Vector2(origin.x, origin.z)
+	# The body-derived hull may be offset from the skeleton centreline (male
+	# torso meshes and authored NPC proportions are not guaranteed symmetric).
+	# Ray-casting from the skeleton origin can therefore miss a valid ring and
+	# turn an otherwise valid tunic into an empty section. Use the actual ring
+	# centroid as the radial origin; this also keeps the fallback ellipse and
+	# ordinary convex-hull rings on the same fitting path.
+	var centre := Vector2.ZERO
+	for point in body_ring:
+		centre += Vector2(point.x, point.z)
+	centre /= float(body_ring.size())
 	for sample in range(RING_SAMPLES * 2):
 		var angle := TAU * float(sample) / float(RING_SAMPLES * 2)
 		var direction := Vector2(sin(angle), cos(angle))
@@ -260,14 +286,24 @@ static func _build_sleeves(body: AraRuntimeBody, params: Dictionary) -> Dictiona
 ## cross-section ellipse from the nearest wearer vertices instead of dropping
 ## the entire shirt/tunic because one sleeve ring was numerically degenerate.
 static func _sleeve_ring(points: Array[Vector3], centre: Vector3, tangent: Vector3, offset: float, samples: int) -> Array[Vector3]:
-	var plane := {"origin": centre, "normal": tangent, "ref": Vector3(0.0, 0.0, 1.0)}
-	var options := {"slab": 0.14, "samples": samples, "offset": offset, "nearest_fallback": true}
-	var ring := RING.hull_ring(points, plane, options)
-	if not ring.is_empty():
-		return ring
 	var normal := tangent.normalized()
 	if normal.length_squared() < 0.000001:
 		return []
+	var plane := {"origin": centre, "normal": normal, "ref": Vector3(0.0, 0.0, 1.0)}
+	# A three-point hull is technically valid but too sparse to fit a sleeve.
+	# Expand the section slab until it contains enough actual arm vertices.
+	var minimum_points := maxi(8, int(ceil(float(samples) * 0.25)))
+	for slab in [0.14, 0.22, 0.32, 0.45]:
+		var points_in_slab := 0
+		for point in points:
+			if absf((point - centre).dot(normal)) <= slab:
+				points_in_slab += 1
+		if points_in_slab < minimum_points:
+			continue
+		var options := {"slab": slab, "samples": samples, "offset": offset, "nearest_fallback": false}
+		var ring := RING.hull_ring(points, plane, options)
+		if ring.size() >= samples:
+			return ring
 	var reference := Vector3(0.0, 0.0, 1.0)
 	if absf(reference.dot(normal)) > 0.95:
 		reference = Vector3.RIGHT
@@ -305,12 +341,20 @@ static func _sleeve_ring(points: Array[Vector3], centre: Vector3, tangent: Vecto
 
 
 static func _adaptive_ring(points: Array[Vector3], origin: Vector3, options: Dictionary) -> Array[Vector3]:
+	var samples := maxi(3, int(options.get("samples", RING_SAMPLES)))
+	var minimum_points := maxi(8, int(ceil(float(samples) * 0.25)))
 	for slab in [float(options.get("slab", 0.16)), 0.28, 0.45, 0.7]:
+		var points_in_slab := 0
+		for point in points:
+			if absf(point.y - origin.y) <= slab:
+				points_in_slab += 1
+		if points_in_slab < minimum_points:
+			continue
 		var current := options.duplicate()
 		current["slab"] = slab
-		current["nearest_fallback"] = slab >= 0.45
+		current["nearest_fallback"] = false
 		var ring := RING.hull_ring(points, {"origin": origin, "normal": Vector3.UP}, current)
-		if not ring.is_empty():
+		if ring.size() >= samples:
 			return ring
 
 	# Some authored male torso meshes have a sparse or nearly coplanar

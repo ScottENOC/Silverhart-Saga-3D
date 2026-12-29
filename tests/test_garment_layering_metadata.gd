@@ -16,6 +16,7 @@ func _run() -> void:
 	_test_legacy_skirt_save_migration()
 	_test_coverage_is_not_slot_occupancy()
 	_test_layer_mode_overrides()
+	_test_armour_grades_remain_stable()
 	_test_gender_neutral_equipping_with_npc_eligibility()
 	print("GARMENT_LAYERING_METADATA_TEST: PASS")
 	quit(0)
@@ -104,7 +105,31 @@ func _test_layer_mode_overrides() -> void:
 	assert(not GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {"armour": {"id": "light_armor"}}).has("over_armour"), "Light armour should not support the cloak over-armour mode")
 	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {"armour": {"id": "heavy_armor"}}).has("over_armour"), "Heavy armour should support the cloak over-armour mode")
 	assert(GarmentCatalog.get_available_layer_modes_for_item(cloak_under, {}).is_empty(), "Cloak layer modes should not be offered without armour")
-	assert(GarmentCatalog.get_render_priority_for_visual("skirt") == 30, "Skirt should use its catalogue visual layer order")
+	assert(GarmentCatalog.get_render_priority_for_visual("trousers") == 25, "Trousers should sit above underwear and below shirts.")
+	assert(GarmentCatalog.get_render_priority_for_visual("pants") == 25, "Generic pants should use the lower-body layer without fatigue aliases.")
+	assert(GarmentCatalog.get_render_priority_for_visual("tunic") == 30, "Shirts and tunics should sit over trousers.")
+	assert(GarmentCatalog.get_render_priority_for_visual("skirt") == 35, "Skirts should sit over lower-body garments.")
+	assert(GarmentCatalog.get_render_priority_for_visual("leather_armor") == 50, "Leather armour should sit over clothing.")
+	assert(GarmentCatalog.get_layer_order_for_item({"id": "generic_pants", "equipment_slot": "pants", "garment_visual": "pants"}) == 25, "Generic lower-body items should use the lower-body layer.")
+	assert(GarmentCatalog.get_layer_order_for_item({"id": "future_outerwear", "equipment_slot": "outerwear", "garment_visual": "outerwear_shell"}) == 40, "Future outer clothing should sit above shirts and below armour.")
+	assert(GarmentCatalog.get_layer_order_for_item({"id": "future_mail", "equipment_slot": "armour", "garment_visual": "mail_armor"}) == 50, "Future Mail visuals should enter the shared outer armour layer.")
+	assert(GarmentCatalog.get_layer_order_for_item({"id": "future_plate", "equipment_slot": "armour", "garment_visual": "plate_armor"}) == 50, "Future Plate visuals should enter the shared outer armour layer.")
+
+
+func _test_armour_grades_remain_stable() -> void:
+	var file := FileAccess.open("res://data/items/item_definitions.json", FileAccess.READ)
+	assert(file != null, "Armour item definitions should be readable.")
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	assert(parsed is Dictionary and parsed.get("items", {}) is Dictionary, "Armour item definitions should have a keyed item catalogue.")
+	if not parsed is Dictionary or not parsed.get("items", {}) is Dictionary:
+		return
+	var items: Dictionary = parsed.get("items", {})
+	assert(int(items.get("light_armor", {}).get("reduction", -1)) == 1, "Leather armour must retain DR 1.")
+	assert(int(items.get("medium_armor", {}).get("reduction", -1)) == 2, "Mail must retain DR 2.")
+	assert(int(items.get("heavy_armor", {}).get("reduction", -1)) == 3, "Plate must retain DR 3.")
 
 
 func _test_gender_neutral_equipping_with_npc_eligibility() -> void:
@@ -116,7 +141,10 @@ func _test_gender_neutral_equipping_with_npc_eligibility() -> void:
 	assert(masculine_state.equip_inventory_item("masculine_bra_test"), "The equipment system should not gender-restrict the bra slot")
 
 	var male_npc_candidates := GarmentCatalog.get_garments_for_slot("underBottom", "male", "male")
+	var male_briefs_are_eligible := false
 	for garment in male_npc_candidates:
-		assert(String(garment.get("garment_type", "")) != "briefs", "Briefs should not be selected for male NPC procedural outfits")
+		if String(garment.get("id", "")) == "briefs":
+			male_briefs_are_eligible = String(garment.get("wear_category", "")) in ["male", "unisex"]
+	assert(male_briefs_are_eligible, "Shared unisex briefs should remain eligible for male NPC procedural outfits")
 
 
