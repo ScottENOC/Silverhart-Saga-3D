@@ -398,3 +398,5 @@ func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
+
+# Keep the opt-in diagnostic covered by the repository's existing GDScript PR check.
