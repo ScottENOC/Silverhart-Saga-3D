@@ -71,6 +71,17 @@ func _run() -> void:
 			body.face_verts.append_array(PackedInt32Array([a, b, c, d]))
 	body.landmarks = {"hip_y": 3.5, "neck_y": 12.3, "torso_z": 0.0, "shoulder_x": 0.24}
 	body._joint_positions = {"foot.L____head": [0.0, 0.0, 0.0], "foot.R____head": [0.0, 0.0, 0.0]}
+
+	# Authored body proportions can place the torso ring away from the skeleton
+	# centreline. The fitter must ray-cast around the actual ring, not assume
+	# every male/female body is centred at x=0 and z=torso_z.
+	var offset_ring: Array[Vector3] = []
+	for sample in range(96):
+		var angle := TAU * float(sample) / 96.0
+		offset_ring.append(Vector3(0.22 + cos(angle) * 0.18, 7.1, 0.12 + sin(angle) * 0.13))
+	var offset_fit: Array[Vector3] = BUILDER._fit_over_layered_section(body, offset_ring, 7.1, 0.015)
+	assert(offset_fit.size() == 192, "An offset but valid wearer ring must not collapse when fitted.")
+
 	var built: Dictionary = BUILDER.build(body, {"hem_height": 48.0, "sleeve_length": 0.0})
 	assert(built.get("ok", false), String(built.get("error", "synthetic top build failed")))
 	assert(built.parts.size() == 1)
@@ -145,7 +156,7 @@ func _run() -> void:
 		"leg_only": false,
 		"side": 0
 	})
-	var locally_fitted: Array[Vector3] = BUILDER._fit_over_layered_section(body, local_body_ring, 7.1, Vector3.ZERO, 0.015)
+	var locally_fitted: Array[Vector3] = BUILDER._fit_over_layered_section(body, local_body_ring, 7.1, 0.015)
 	assert(locally_fitted.size() == 192, "Local contour fitting should preserve the denser angular sampling.")
 	assert(locally_fitted[48].x > 3.2, "The outer garment should follow a raised local inner-garment feature.")
 	assert(locally_fitted[144].x < -2.3, "A local feature must not inflate the opposite side of the garment.")

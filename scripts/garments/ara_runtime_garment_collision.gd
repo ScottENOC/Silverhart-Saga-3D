@@ -21,6 +21,8 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 	var maximum_displacement := 0.0
 	var maximum_required_correction := 0.0
 	var unresolved_samples: Array[Dictionary] = []
+	var nearest_surface_counts: Dictionary = {}
+	var unresolved_by_surface_layer: Dictionary = {}
 	for vertex_index in range(positions.size() / 3):
 		var offset := vertex_index * 3
 		var point := Vector3(positions[offset], positions[offset + 1], positions[offset + 2])
@@ -28,6 +30,7 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 		var best_distance_squared := INF
 		var best_point := Vector3.ZERO
 		var best_normal := Vector3.ZERO
+		var best_surface_layer := "unknown"
 		for dx in range(-MAX_NEIGHBOUR_CELLS, MAX_NEIGHBOUR_CELLS + 1):
 			for dy in range(-MAX_NEIGHBOUR_CELLS, MAX_NEIGHBOUR_CELLS + 1):
 				for dz in range(-MAX_NEIGHBOUR_CELLS, MAX_NEIGHBOUR_CELLS + 1):
@@ -51,8 +54,10 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 						best_distance_squared = distance_squared
 						best_point = closest
 						best_normal = normal
+						best_surface_layer = String(triangle_data.get("source_layer", "unknown"))
 		if best_distance_squared == INF:
 			continue
+		nearest_surface_counts[best_surface_layer] = int(nearest_surface_counts.get(best_surface_layer, 0)) + 1
 		var signed_distance := (point - best_point).dot(best_normal)
 		if signed_distance >= clearance:
 			continue
@@ -60,8 +65,10 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 		maximum_required_correction = maxf(maximum_required_correction, required)
 		if required > MAX_CORRECTION:
 			unresolved += 1
-			if unresolved_samples.size() < 12:
+			unresolved_by_surface_layer[best_surface_layer] = int(unresolved_by_surface_layer.get(best_surface_layer, 0)) + 1
+			if unresolved_samples.size() < 24:
 				unresolved_samples.append({
+					"nearest_surface_layer": best_surface_layer,
 					"vertex_index": vertex_index,
 					"point": [point.x, point.y, point.z],
 					"nearest_surface_point": [best_point.x, best_point.y, best_point.z],
@@ -89,6 +96,8 @@ static func correct_mesh(mesh: Dictionary, body, clearance: float = 0.0015) -> D
 			"maximum_displacement_dm": maximum_displacement,
 			"maximum_required_correction_dm": maximum_required_correction,
 			"unresolved_samples": unresolved_samples,
+			"nearest_surface_vertex_counts_by_layer": nearest_surface_counts,
+			"unresolved_penetrations_by_surface_layer": unresolved_by_surface_layer,
 			"clearance_dm": clearance
 		}
 	}
@@ -111,6 +120,7 @@ static func _surface_triangles(body) -> Array[Dictionary]:
 				if face_normal.length_squared() > 0.00000001:
 					output.append({
 						"a": a, "b": b, "c": c,
+						"source_layer": "body",
 						"na": _normal_at(body, first),
 						"nb": _normal_at(body, ib),
 						"nc": _normal_at(body, ic)
@@ -143,7 +153,7 @@ static func _surface_triangles(body) -> Array[Dictionary]:
 				normal = -normal
 		elif normal.dot(centre - body_centre) < 0.0:
 			normal = -normal
-		output.append({"a": a, "b": b, "c": c, "normal": normal})
+		output.append({"a": a, "b": b, "c": c, "normal": normal, "source_layer": String(layered.get("source_layer", "unknown"))})
 	return output
 
 

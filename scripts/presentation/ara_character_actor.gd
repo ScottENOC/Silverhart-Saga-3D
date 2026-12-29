@@ -30,7 +30,7 @@ var body_shape_signature: String = ""
 var _last_equipped_item_data: Dictionary = {}
 var helmet_hides_hair: bool = false
 var helmet_visible: bool = true
-const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
+const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -44,7 +44,7 @@ var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const SHIELD_MOUNT := preload("res://scripts/presentation/shield_mount.gd")
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
-const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "leather_armor", "leather_cap", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
+const GARMENT_VISUALS := ["corset", "bra", "briefs", "bikini_top", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "leather_armor", "leather_cap", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
 var _camp_sleep_transition_pending: bool = false
 var _camp_fire_prop_attachments: Array[BoneAttachment3D] = []
@@ -267,6 +267,87 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool, appearan
 				instance.set_surface_override_material(surface, layered_material)
 
 
+## Add exact lower-layer geometry to every outer garment's signature. This
+## makes replacement/removal of an underlayer rebuild only the garments that
+## depend on it, without special-casing a particular character or armour grade.
+func _has_valid_garment_attachment(garment_id: String) -> bool:
+	for instance_value in garment_attachments.get(garment_id, []):
+		var instance := instance_value as MeshInstance3D
+		if is_instance_valid(instance) and instance.mesh != null and instance.skin != null:
+			return true
+	return false
+
+
+func _prepare_equipment_layer_signatures(
+	visible_garments: Array[String],
+	garment_appearances: Dictionary,
+	garment_render_priorities: Dictionary
+) -> void:
+	for outer_value in visible_garments:
+		var outer_id := String(outer_value)
+		if not RUNTIME_GENERATED_GARMENTS.has(outer_id):
+			continue
+		var outer_priority := int(garment_render_priorities.get(outer_id, GarmentCatalog.get_render_priority_for_visual(outer_id)))
+		var fitting_layers: Dictionary = {}
+		for inner_value in visible_garments:
+			var inner_id := String(inner_value)
+			if inner_id == outer_id or not RUNTIME_GENERATED_GARMENTS.has(inner_id):
+				continue
+			var inner_priority := int(garment_render_priorities.get(inner_id, GarmentCatalog.get_render_priority_for_visual(inner_id)))
+			if inner_priority >= outer_priority:
+				continue
+			fitting_layers[inner_id] = _runtime_garment_geometry_signature(
+				inner_id, garment_appearances.get(inner_id, {})
+			)
+		var outer_appearance: Dictionary = garment_appearances.get(outer_id, {}).duplicate(true)
+		if fitting_layers.is_empty():
+			outer_appearance.erase("fitting_layers")
+		else:
+			outer_appearance["fitting_layers"] = fitting_layers
+		garment_appearances[outer_id] = outer_appearance
+
+
+func _collect_existing_fitting_layers(
+	visible_garments: Array[String],
+	runtime_requests: Dictionary,
+	garment_render_priorities: Dictionary
+) -> Dictionary:
+	var fitting_ids: Array[String] = []
+	var fitting_signatures: Dictionary = {}
+	for inner_value in visible_garments:
+		var inner_id := String(inner_value)
+		if not RUNTIME_GENERATED_GARMENTS.has(inner_id) or runtime_requests.has(inner_id):
+			continue
+		if not _has_valid_garment_attachment(inner_id):
+			continue
+		var inner_priority := int(garment_render_priorities.get(inner_id, GarmentCatalog.get_render_priority_for_visual(inner_id)))
+		var supports_a_requested_outer_layer := false
+		for requested_value in runtime_requests.keys():
+			var requested_id := String(requested_value)
+			var requested_priority := int(garment_render_priorities.get(requested_id, GarmentCatalog.get_render_priority_for_visual(requested_id)))
+			if requested_priority > inner_priority:
+				supports_a_requested_outer_layer = true
+				break
+		if not supports_a_requested_outer_layer:
+			continue
+		var attached_parts: Array = garment_attachments.get(inner_id, [])
+		if attached_parts.is_empty():
+			continue
+		fitting_ids.append(inner_id)
+		fitting_signatures[inner_id] = String(garment_attachment_signatures.get(inner_id, ""))
+	fitting_ids.sort()
+	return {"ids": fitting_ids, "signatures": fitting_signatures}
+
+
+func _runtime_garment_prebake_signature(garment_id: String, appearance: Dictionary) -> String:
+	# Universal starting-outfit scenes are baked as a complete ordered outfit.
+	# Their per-garment signatures predate dependency signatures, so compare the
+	# base garment geometry when attaching the complete initial outfit only.
+	var base_appearance := appearance.duplicate(true)
+	base_appearance.erase("fitting_layers")
+	return _runtime_garment_geometry_signature(garment_id, base_appearance)
+
+
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
 	var geometry := {"garment": garment_id}
 	match garment_id:
@@ -286,7 +367,7 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 			for key in ["under_skirt", "under_skirt_top", "under_skirt_length_ratio", "under_skirt_length_cm", "under_skirt_cover_hem", "back_ruching", "elasticity", "fabric_tension"]:
 				if appearance.has(key):
 					geometry[key] = appearance[key]
-		"briefs":
+		"briefs", "lace_briefs", "fishnet_briefs":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
 			geometry["fabric_tension"] = appearance.get("fabric_tension", 0.6)
 			geometry["bottom_cut"] = appearance.get("bottom_cut", "string")
@@ -325,6 +406,8 @@ func _runtime_garment_geometry_signature(garment_id: String, appearance: Diction
 	var shape_signature := body_shape_signature
 	if garment_id == "bra" and model_root != null:
 		shape_signature = String(model_root.get_meta("ara_body_shape_signature_by_garment", {}).get("bra", shape_signature))
+	if appearance.has("fitting_layers"):
+		geometry["fitting_layers"] = appearance["fitting_layers"]
 	geometry["body_shape_signature"] = shape_signature
 	return JSON.stringify(geometry)
 
@@ -497,13 +580,6 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_appearances[garment_id] = appearance
 			garment_render_priorities[garment_id] = GarmentCatalog.get_layer_order_for_item(item)
 		match slot:
-			"armour":
-				if item_id in ["reinforced_leather_armor", "light_armor"]:
-					if not visible_garments.has("leather_armor"):
-						visible_garments.append("leather_armor")
-					garment_render_priorities["leather_armor"] = GarmentCatalog.get_layer_order_for_item(item)
-					if not garment_appearances.has("leather_armor") or garment_appearances["leather_armor"].is_empty():
-						garment_appearances["leather_armor"] = _default_leather_appearance("leather_armor")
 			"weapon":
 				weapon_id = item_id
 			"offhand":
@@ -537,7 +613,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			var has_briefs := has_under_bottom
 			var has_pants := false
 			var pants_appearance: Dictionary = {}
-			for pants_id in ["pants", "trousers", "shorts", "fatigue_pants"]:
+			for pants_id in ["pants", "trousers", "shorts"]:
 				if visible_garments.has(pants_id):
 					has_pants = true
 					var candidate: Variant = garment_appearances.get(pants_id, {})
@@ -578,6 +654,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# hide the source garment and leave a character naked.
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(_safe_text(garment_id), false)
+	_prepare_equipment_layer_signatures(visible_garments, garment_appearances, garment_render_priorities)
 	var runtime_requests: Dictionary = {}
 	for garment_id in visible_garments:
 		if not RUNTIME_GENERATED_GARMENTS.has(garment_id):
@@ -585,16 +662,19 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		var requested_appearance: Variant = garment_appearances.get(garment_id, {})
 		var appearance_data: Dictionary = requested_appearance if requested_appearance is Dictionary else {}
 		var requested_signature := _runtime_garment_geometry_signature(garment_id, appearance_data)
-		if not garment_attachments.has(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
+		if not _has_valid_garment_attachment(garment_id) or String(garment_attachment_signatures.get(garment_id, "")) != requested_signature:
 			runtime_requests[garment_id] = appearance_data
 	# Authored character starting outfits, including the authored player avatar,
 	# are baked against their exact body GLB, body shape and per-garment signatures.
 	# Any unmatched or subsequently changed garments retain the runtime fallback.
-	if not runtime_requests.is_empty():
+	# Attach a universal starting-outfit prebake only before this actor has any
+	# fitted attachments. Later wardrobe changes must use dependency-aware
+	# runtime generation so an old prebake cannot reintroduce stale outer layers.
+	if not runtime_requests.is_empty() and garment_attachments.is_empty():
 		var starting_geometry_signatures: Dictionary = {}
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
-			starting_geometry_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
+			starting_geometry_signatures[garment_id] = _runtime_garment_prebake_signature(garment_id, runtime_requests[garment_id])
 		var starting_outfit := ARA_PREBAKED_STARTING_OUTFIT.attach(
 			model_root,
 			loaded_asset_path,
@@ -609,7 +689,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				if is_instance_valid(old_instance):
 					old_instance.queue_free()
 			garment_attachments[garment_id] = prebaked_attachments[garment_id]
-			garment_attachment_signatures[garment_id] = starting_geometry_signatures[garment_id]
+			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(
+				garment_id, garment_appearances.get(garment_id, {})
+			)
 			runtime_requests.erase(garment_id)
 		if not prebaked_attachments.is_empty():
 			print("[Ara prebaked starting outfit] character=%s garments=%s source=%s" % [character_id, str(prebaked_attachments.keys()), String(starting_outfit.get("source", ""))])
@@ -619,6 +701,13 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if not prebake_missing.is_empty():
 			print("[Ara starting outfit fallback] character=%s runtime_garments=%s" % [character_id, str(prebake_missing)])
 
+	# Existing fitted inner garments are inserted into the same cumulative
+	# fitting surface as newly generated layers. Only layers below at least one
+	# requested garment are needed; the generator merges both sets by priority.
+	var fitting_layers: Dictionary = _collect_existing_fitting_layers(visible_garments, runtime_requests, garment_render_priorities)
+	var existing_fitting_ids: Array[String] = fitting_layers.get("ids", [])
+	var existing_fitting_signatures: Dictionary = fitting_layers.get("signatures", {})
+	var failed_runtime_garments: Dictionary = {}
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
 	# dedicated garment tests exercise the runtime generator separately.
@@ -626,13 +715,20 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	if not runtime_requests.is_empty() and not skip_runtime_garment_fitting:
 		var fitting_cache: Dictionary = get_meta("ara_runtime_garment_fitting_cache", {})
 		var generated_batch: Dictionary = ARA_RUNTIME_GARMENT_GENERATOR.attach_equipped_garments(
-			model_root, body_variant, runtime_requests, fitting_cache
+			model_root,
+			body_variant,
+			runtime_requests,
+			fitting_cache,
+			existing_fitting_ids,
+			garment_render_priorities,
+			existing_fitting_signatures
 		)
 		set_meta("ara_runtime_garment_fitting_cache", fitting_cache)
 		var new_attachments: Dictionary = generated_batch.get("attachments", {})
 		for garment_variant in runtime_requests.keys():
 			var garment_id := String(garment_variant)
 			if not new_attachments.has(garment_id):
+				failed_runtime_garments[garment_id] = true
 				push_warning("Could not regenerate equipped %s for %s: %s" % [garment_id, character_id, String(generated_batch.get("errors", {}).get(garment_id, generated_batch.get("error", "unknown runtime garment error")))])
 				continue
 			for old_instance in garment_attachments.get(garment_id, []):
@@ -641,6 +737,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			garment_attachments[garment_id] = new_attachments[garment_id]
 			garment_attachment_signatures[garment_id] = _runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
 		if generated_batch.has("diagnostics"):
+			set_meta("ara_runtime_garment_diagnostics", generated_batch.diagnostics)
 			print("[Ara runtime garment batch] character=%s diagnostics=%s" % [character_id, JSON.stringify(generated_batch.diagnostics)])
 
 	if profile_garment_startup:
@@ -648,14 +745,28 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	garment_profile_stage_started_usec = Time.get_ticks_usec()
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
+		if failed_runtime_garments.has(garment_id):
+			# Never reveal stale geometry after a failed replacement/refit.
+			continue
 		var appearance: Variant = garment_appearances.get(garment_id, {})
 		var should_show_garment := garment_id != "leather_cap" or helmet_visible
-		_set_garment_attachment_visible(garment_id, should_show_garment, appearance if appearance is Dictionary else {}, int(garment_render_priorities.get(garment_id, -1)))
+		var had_attachment := garment_attachments.has(garment_id)
+		if had_attachment and appearance is Dictionary and not appearance.is_empty():
+			var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
+			GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
+		_set_garment_attachment_visible(
+			garment_id,
+			should_show_garment,
+			appearance if appearance is Dictionary else {},
+			int(garment_render_priorities.get(garment_id, -1))
+		)
+		# Legacy, non-generated attachments may be loaded by the visibility call
+		# above; apply their appearance and priority after that one-time load.
+		if not had_attachment and garment_attachments.has(garment_id) and appearance is Dictionary and not appearance.is_empty():
+			GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, true)
+			_set_garment_attachment_visible(garment_id, should_show_garment, appearance, int(garment_render_priorities.get(garment_id, -1)))
 		if garment_attachments.has(garment_id):
 			active_replacements.append(garment_id)
-			if appearance is Dictionary and not appearance.is_empty():
-				var generated_at_runtime := RUNTIME_GENERATED_GARMENTS.has(garment_id)
-				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance, not generated_at_runtime)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored

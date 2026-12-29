@@ -80,7 +80,7 @@ func _run() -> void:
 			"id": "shirt",
 			"garment_visual": "shirt",
 			"garment_appearance": {
-				"colour": "#D6C9A8",
+				"colour": "#00D9FF",
 				"top_params": {"hem_height": 62.0, "sleeve_length": 0.72, "sleeve_ease": 0.65, "looseness": 0.42, "neckline": "round"}
 			}
 		}
