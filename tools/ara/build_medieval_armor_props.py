@@ -36,6 +36,7 @@ MATS = {
     "wood": material("Oak", WOOD, 0.0, 0.78),
     "brass": material("Brass", BRASS, 0.82, 0.3),
     "leather": material("Leather", LEATHER, 0.0, 0.8),
+    "heraldry": material("HeraldryFace", (0.62, 0.08, 0.08, 1.0), 0.0, 0.78),
 }
 
 def clear_scene():
