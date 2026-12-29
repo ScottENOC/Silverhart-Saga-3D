@@ -131,8 +131,19 @@ func _run() -> void:
 				_fail("Could not capture outer-layer mask: %s/%s" % [outer, view])
 				return
 			mask.save_png(out.path_join("%s-mask-%s.png" % [view, outer]))
-			var count := _count_inner_pixels_inside_mask(composite, mask, IDS[inner], IDS[outer])
-			pair_results.append({"inner": inner, "outer": outer, "visible_inner_pixels_inside_outer_mask": count})
+			var leak := _collect_inner_pixels_inside_mask(composite, mask, IDS[inner], IDS[outer])
+			var leak_image := composite.duplicate()
+			for point in leak.pixels:
+				leak_image.set_pixelv(point, Color.MAGENTA)
+			leak_image.save_png(out.path_join("%s-leak-%s-through-%s.png" % [view, inner, outer]))
+			pair_results.append({
+				"inner": inner,
+				"outer": outer,
+				"visible_inner_pixels_inside_outer_mask": leak.count,
+				"pixel_bounds_xyxy": leak.bounds,
+				"pixel_centroid_xy": leak.centroid,
+				"pixel_coordinates_xy": leak.pixels
+			})
 			_restore_all_visible()
 			for frame in range(2):
 				await process_frame
@@ -189,15 +200,33 @@ func _restore_all_visible() -> void:
 	for mesh in all_meshes:
 		mesh.visible = bool(original_visibility.get(mesh, true))
 
-func _count_inner_pixels_inside_mask(composite: Image, mask: Image, inner_colour: Color, outer_colour: Color) -> int:
-	var count := 0
+func _collect_inner_pixels_inside_mask(composite: Image, mask: Image, inner_colour: Color, outer_colour: Color) -> Dictionary:
+	var pixels: Array[Vector2i] = []
+	var min_x := composite.get_width()
+	var min_y := composite.get_height()
+	var max_x := -1
+	var max_y := -1
+	var sum_x := 0
+	var sum_y := 0
 	var width := mini(composite.get_width(), mask.get_width())
 	var height := mini(composite.get_height(), mask.get_height())
 	for y in range(height):
 		for x in range(width):
 			if _matches_id(mask.get_pixel(x, y), outer_colour) and _matches_id(composite.get_pixel(x, y), inner_colour):
-				count += 1
-	return count
+				pixels.append(Vector2i(x, y))
+				min_x = mini(min_x, x)
+				min_y = mini(min_y, y)
+				max_x = maxi(max_x, x)
+				max_y = maxi(max_y, y)
+				sum_x += x
+				sum_y += y
+	var count := pixels.size()
+	var bounds: Array = []
+	var centroid: Array = []
+	if count > 0:
+		bounds = [min_x, min_y, max_x, max_y]
+		centroid = [float(sum_x) / count, float(sum_y) / count]
+	return {"count": count, "bounds": bounds, "centroid": centroid, "pixels": pixels}
 
 func _matches_id(actual: Color, expected: Color) -> bool:
 	# Allow tiny renderer colour-space rounding while keeping IDs widely separated.
