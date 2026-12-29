@@ -58,6 +58,42 @@ func _run() -> void:
 		"dynamic_campaign_characters": {},
 		"world_seconds": 39600.0
 	}
+	# SaveManager owns the binary envelope contract: keep authored and
+	# runtime-generated garment item identity/appearance payloads byte-for-byte
+	# equivalent at the Dictionary level, without any character-specific loader.
+	var authored_garment := {
+		"id": "linen_shirt",
+		"instance_id": "authored_linen_shirt_001",
+		"garment_visual": "shirt",
+		"garment_style_id": "linen_shirt",
+		"garment_appearance": {
+			"material_id": "linen",
+			"colour_id": "oat",
+			"colour": "#C8B99A",
+			"opacity": 0.93,
+			"fit_sliders": {"coverage": 0.68, "ease": 0.42, "length": 0.74}
+		}
+	}
+	var runtime_garment := {
+		"id": "trousers",
+		"instance_id": "runtime_trousers_001",
+		"garment_visual": "trousers",
+		"garment_style_id": "travel_trousers",
+		"garment_appearance": {
+			"material_id": "wool",
+			"colour_id": "charcoal",
+			"colour": "#34363A",
+			"opacity": 0.89,
+			"fit_sliders": {"waist": 0.51, "rise": 0.62, "leg_width": 0.37}
+		}
+	}
+	sample["character_diffs"] = {
+		"player": {
+			"equipment": {"shirt": "linen_shirt", "pants": "trousers"},
+			"equipped_item_data": {"shirt": authored_garment, "pants": runtime_garment},
+			"inventory": [{"id": "healing_potion", "instance_id": "save_envelope_potion_001", "quantity": 1}]
+		}
+	}
 	var incomplete := save_manager.save_snapshot("test_slot", {"player_profile": {"name": "Incomplete"}})
 	_check(not bool(incomplete.get("ok", false)), "Incomplete campaign snapshots should be rejected before writing")
 	var saved := save_manager.save_snapshot("test_slot", sample, "Automated Save Test")
@@ -69,6 +105,10 @@ func _run() -> void:
 		_check(restored.get("player_profile", {}).get("name", "") == "Save Test", "Player profile should round-trip")
 		_check(restored.get("position", Vector3.ZERO) == Vector3(12.5, 0.0, -4.25), "Vector3 should round-trip through binary serialization")
 		_check(restored.get("party_member_ids", []).size() == 2, "Party roster should round-trip")
+		var restored_player_diff: Dictionary = restored.get("character_diffs", {}).get("player", {})
+		_check(restored_player_diff.get("equipment", {}) == {"shirt": "linen_shirt", "pants": "trousers"}, "Equipment-slot mapping should round-trip through the SaveManager envelope.")
+		_check(restored_player_diff.get("equipped_item_data", {}) == {"shirt": authored_garment, "pants": runtime_garment}, "Authored and runtime-generated garment item IDs, instance IDs and appearance payloads should round-trip exactly.")
+		_check(restored_player_diff.get("inventory", []) == [{"id": "healing_potion", "instance_id": "save_envelope_potion_001", "quantity": 1}], "Carried inventory should round-trip without adding an equipped garment instance.")
 
 	var replacement := sample.duplicate(true)
 	replacement["player_profile"]["name"] = "Replacement Save"

@@ -5,6 +5,10 @@
 	"character_id": "osric_vane",
 	"display_name": "Quartermaster Osric Vane",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.644550884046848,\"fabric_tension\":0.4840831180029,\"front_coverage\":0.680251816185309,\"leg_cut\":0.498319236700572,\"rise\":0.575351567741182},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"long_tunic": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"long_tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":70.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
 			"mesh_parts": 3

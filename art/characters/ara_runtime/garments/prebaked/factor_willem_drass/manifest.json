@@ -5,6 +5,10 @@
 	"character_id": "factor_willem_drass",
 	"display_name": "Factor Willem Drass",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.706311552485596,\"fabric_tension\":0.510276967617812,\"front_coverage\":0.458713702884835,\"leg_cut\":0.628500368505949,\"rise\":0.549628625181331},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.36,\"length\":1.0,\"seat_fit\":0.37,\"thigh_fit\":0.31,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

@@ -253,12 +253,36 @@ jobs:
   campaign-regression:
     needs: save-load-scope
     name: Focused campaign content and quest tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      # A stalled GitHub fetch previously consumed the entire job timeout.
+      # Bound each checkout attempt and retry once before installing Godot.
+      - id: checkout_primary
+        uses: actions/checkout@v7
+        timeout-minutes: 8
+        continue-on-error: true
         with:
           fetch-depth: 1
+
+      - id: checkout_retry
+        if: steps.checkout_primary.outcome == 'failure'
+        uses: actions/checkout@v7
+        timeout-minutes: 8
+        continue-on-error: true
+        with:
+          fetch-depth: 1
+
+      - name: Require a successful checkout
+        if: always()
+        env:
+          PRIMARY_CHECKOUT: ${{ steps.checkout_primary.outcome }}
+          RETRY_CHECKOUT: ${{ steps.checkout_retry.outcome }}
+        run: |
+          if [[ "$PRIMARY_CHECKOUT" != "success" && "$RETRY_CHECKOUT" != "success" ]]; then
+            echo "Repository checkout failed on both bounded attempts."
+            exit 1
+          fi
 
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
@@ -292,6 +316,7 @@ jobs:
 
       - name: Run character equipment presentation regressions
         run: |
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_presentation_equipment_prop_transfer.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_weapon_sheathing_profiles.gd

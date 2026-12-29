@@ -5,6 +5,10 @@
 	"character_id": "sentinel_thaeril_elf_male",
 	"display_name": "Sentinel Thaeril",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.62325415437727,\"fabric_tension\":0.56958005771487,\"front_coverage\":0.672541538287206,\"leg_cut\":0.650761857605894,\"rise\":0.638724215020763},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.3,\"fit_sliders\":{\"calf_fit\":0.34,\"hem_fit\":0.33,\"length\":1.0,\"seat_fit\":0.35,\"thigh_fit\":0.32,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

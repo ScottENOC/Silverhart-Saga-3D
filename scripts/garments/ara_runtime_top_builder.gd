@@ -312,7 +312,48 @@ static func _adaptive_ring(points: Array[Vector3], origin: Vector3, options: Dic
 		var ring := RING.hull_ring(points, {"origin": origin, "normal": Vector3.UP}, current)
 		if not ring.is_empty():
 			return ring
-	return []
+
+	# Some authored male torso meshes have a sparse or nearly coplanar
+	# upper-chest vertex distribution. In that case the nearest-point convex
+	# hull can collapse even though the wearer has a valid torso surface.
+	# Reuse the bounded nearest-surface ellipse fallback used for sleeve rings,
+	# in the horizontal plane, rather than failing the entire tunic.
+	var nearest: Array[Dictionary] = []
+	for point in points:
+		var delta := point - origin
+		nearest.append({
+			"distance": absf(delta.y),
+			"x": delta.x,
+			"z": delta.z
+		})
+	nearest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.distance) < float(b.distance)
+	)
+	if nearest.size() < 3:
+		return []
+	var min_x := INF
+	var max_x := -INF
+	var min_z := INF
+	var max_z := -INF
+	for index in range(mini(64, nearest.size())):
+		var sample: Dictionary = nearest[index]
+		min_x = minf(min_x, float(sample.x))
+		max_x = maxf(max_x, float(sample.x))
+		min_z = minf(min_z, float(sample.z))
+		max_z = maxf(max_z, float(sample.z))
+	var radius_x := maxf((max_x - min_x) * 0.5, 0.035)
+	var radius_z := maxf((max_z - min_z) * 0.5, 0.035)
+	var centre_x := origin.x + (min_x + max_x) * 0.5
+	var centre_z := origin.z + (min_z + max_z) * 0.5
+	var result: Array[Vector3] = []
+	for index in range(maxi(3, int(options.get("samples", RING_SAMPLES)))):
+		var angle := TAU * float(index) / float(maxi(3, int(options.get("samples", RING_SAMPLES))))
+		result.append(Vector3(
+			centre_x + cos(angle) * radius_x,
+			origin.y,
+			centre_z + sin(angle) * radius_z
+		))
+	return result
 
 
 static func _apply_hem_shape(ring: Array[Vector3], progress: float, params: Dictionary, centre: Vector3) -> void:
