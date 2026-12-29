@@ -5,6 +5,10 @@
 	"character_id": "ambassador_toren_aldwyn",
 	"display_name": "Ambassador Toren Aldwyn",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.77412145259982,\"fabric_tension\":0.660281477710363,\"front_coverage\":0.518068208414162,\"leg_cut\":0.651377190161206,\"rise\":0.508383277341902},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.28,\"fit_sliders\":{\"calf_fit\":0.32,\"hem_fit\":0.37,\"length\":1.0,\"seat_fit\":0.36,\"thigh_fit\":0.32,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

@@ -5,6 +5,10 @@
 	"character_id": "high_cleric_adelram_human_male",
 	"display_name": "High Cleric Adelram",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.566184842594054,\"fabric_tension\":0.568941056900165,\"front_coverage\":0.430436357311176,\"leg_cut\":0.508649634387647,\"rise\":0.520317365145459},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.29,\"fit_sliders\":{\"calf_fit\":0.34,\"hem_fit\":0.32,\"length\":1.0,\"seat_fit\":0.32,\"thigh_fit\":0.31,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1

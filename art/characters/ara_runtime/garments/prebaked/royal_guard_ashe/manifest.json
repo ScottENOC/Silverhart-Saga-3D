@@ -5,6 +5,10 @@
 	"character_id": "royal_guard_ashe",
 	"display_name": "Royal Guard Ashe",
 	"garments": {
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.721874515838863,\"fabric_tension\":0.604297504902024,\"front_coverage\":0.451370674721604,\"leg_cut\":0.447212241146347,\"rise\":0.464611209120886},\"garment\":\"briefs\"}",
+			"mesh_parts": 13
+		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.29,\"fit_sliders\":{\"calf_fit\":0.37,\"hem_fit\":0.36,\"length\":1.0,\"seat_fit\":0.3,\"thigh_fit\":0.37,\"top\":0.55},\"garment\":\"trousers\"}",
 			"mesh_parts": 1
