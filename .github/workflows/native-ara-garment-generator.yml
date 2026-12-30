@@ -78,6 +78,8 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_armour_appearance_service.gd
       - name: Parse native Ara top builder in isolation
         run: godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_top_builder.gd
+      - name: Parse local garment interaction solver in isolation
+        run: godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_garment_interaction.gd
       - name: Parse runtime collision and garment generator in isolation
         run: |
           godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_garment_collision.gd
