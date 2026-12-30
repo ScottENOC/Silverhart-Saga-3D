@@ -130,7 +130,7 @@ static func format_simulation_event(event: SimulationEvent, actor_name: String =
 			line = actor_label + " casts " + spell_name if not actor_label.is_empty() else "Cast " + spell_name
 			if not target_label.is_empty():
 				line += " on " + target_label
-		var mana_cost := details.get("mana_cost", details.get("cost", null))
+		var mana_cost: Variant = details.get("mana_cost", details.get("cost", null))
 		if mana_cost != null:
 			line += " (%s mana)" % str(mana_cost)
 	elif event_type == "character_moved":
