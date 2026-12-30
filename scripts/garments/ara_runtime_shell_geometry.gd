@@ -41,6 +41,7 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 		return _failure("Native fitted shell requires a valid covers Callable.")
 	var offset_spec: Variant = spec.get("offset", 0.0)
 	var fit_to_layers := bool(spec.get("fit_to_layers", false))
+	var fit_bins := _build_layered_fit_bins(body) if fit_to_layers else {}
 	var tile := float(spec.get("tile", 0.25))
 	if tile <= 0.0:
 		return _failure("Native fitted shell requires a positive UV tile size.")
@@ -98,7 +99,7 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 		face_sizes.append(corner_count)
 		for corner in range(corner_count):
 			var vertex := polygon[corner]
-			face_verts.append(_shell_vertex(vertex, body, offset_spec, remap, positions, references, fit_to_layers))
+			face_verts.append(_shell_vertex(vertex, body, offset_spec, remap, positions, references, fit_to_layers, fit_bins))
 			face_uvs.append(_uv_index(uvs, uv_lookup, face_uv[corner]))
 			var edge := _edge_key(vertex, polygon[(corner + 1) % corner_count], vertex_count)
 			edge_counts[edge] = int(edge_counts.get(edge, 0)) + 1
@@ -158,10 +159,10 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 				var uv_a := body_uv(body, a, tile)
 				var uv_b := body_uv(body, b, tile)
 				face_sizes.append(4)
-				face_verts.append(_shell_vertex(b, body, offset_spec, remap, positions, references, fit_to_layers))
+				face_verts.append(_shell_vertex(b, body, offset_spec, remap, positions, references, fit_to_layers, fit_bins))
 				face_verts.append(_shell_vertex(a, body, offset_spec, remap, positions, references))
-				face_verts.append(_inner_vertex(a, body, offset_spec, spec, remap, inner_remap, positions, references, shifts, fit_to_layers))
-				face_verts.append(_inner_vertex(b, body, offset_spec, spec, remap, inner_remap, positions, references, shifts, fit_to_layers))
+				face_verts.append(_inner_vertex(a, body, offset_spec, spec, remap, inner_remap, positions, references, shifts, fit_to_layers, fit_bins))
+				face_verts.append(_inner_vertex(b, body, offset_spec, spec, remap, inner_remap, positions, references, shifts, fit_to_layers, fit_bins))
 				face_uvs.append(_uv_index(uvs, uv_lookup, uv_b))
 				face_uvs.append(_uv_index(uvs, uv_lookup, uv_a))
 				face_uvs.append(_uv_index(uvs, uv_lookup, uv_a + Vector2(0.0, 0.02)))
@@ -278,13 +279,13 @@ static func _relax_interior(face_starts: Array[int], face_indices: Array[int], b
 	return positions
 
 
-static func _shell_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array, fit_to_layers: bool = false) -> int:
+static func _shell_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array, fit_to_layers: bool = false, fit_bins: Dictionary = {}) -> int:
 	if remap.has(vertex): return int(remap[vertex])
 	var index := positions.size() / 3
 	remap[vertex] = index
 	references.append(vertex)
 	var offset := _offset_at(vertex, body, offset_spec)
-	var base := _layered_fit_point(vertex, body) if fit_to_layers else body.p(vertex)
+	var base := _layered_fit_point(vertex, body, fit_bins) if fit_to_layers else body.p(vertex)
 	var point := base + _normal_at(body, vertex) * offset
 	positions.append(point.x)
 	positions.append(point.y)
@@ -292,7 +293,7 @@ static func _shell_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Varian
 	return index
 
 
-static func _inner_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, spec: Dictionary, remap: Dictionary, inner_remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array, shifts: Dictionary, fit_to_layers: bool = false) -> int:
+static func _inner_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, spec: Dictionary, remap: Dictionary, inner_remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array, shifts: Dictionary, fit_to_layers: bool = false, fit_bins: Dictionary = {}) -> int:
 	if inner_remap.has(vertex): return int(inner_remap[vertex])
 	var index := positions.size() / 3
 	inner_remap[vertex] = index
@@ -311,28 +312,68 @@ static func _inner_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Varian
 ## Project armour shell vertices onto the nearest already-generated inner garment
 ## triangle. The body vertex remains the skin-weight reference; only the visible
 ## shell position is fitted to the real clothing surface.
-static func _layered_fit_point(vertex: int, body: AraRuntimeBody) -> Vector3:
-	if body.layered_fit_triangles.is_empty():
-		return body.p(vertex)
-	var source := body.p(vertex)
-	var side := int(body.info[vertex].get("side", 0)) if vertex < body.info.size() else 0
-	var nearest := source
-	var nearest_distance := INF
+const LAYER_FIT_CELL_SIZE := 0.18
+const LAYER_FIT_NEIGHBOUR_CELLS := 1
+
+
+static func _build_layered_fit_bins(body: AraRuntimeBody) -> Dictionary:
+	var bins: Dictionary = {}
 	for triangle_value in body.layered_fit_triangles:
 		if not triangle_value is Dictionary:
 			continue
 		var triangle: Dictionary = triangle_value
-		var triangle_side := int(triangle.get("side", 0))
-		if side != 0 and triangle_side != 0 and side != triangle_side:
-			continue
 		var points: PackedVector3Array = triangle.get("points", PackedVector3Array())
 		if points.size() != 3:
 			continue
-		var candidate := _closest_point_on_triangle(source, points[0], points[1], points[2])
-		var distance := source.distance_squared_to(candidate)
-		if distance < nearest_distance:
-			nearest_distance = distance
-			nearest = candidate
+		var low := Vector3i(
+			floori(minf(points[0].x, minf(points[1].x, points[2].x)) / LAYER_FIT_CELL_SIZE),
+			floori(minf(points[0].y, minf(points[1].y, points[2].y)) / LAYER_FIT_CELL_SIZE),
+			floori(minf(points[0].z, minf(points[1].z, points[2].z)) / LAYER_FIT_CELL_SIZE)
+		)
+		var high := Vector3i(
+			floori(maxf(points[0].x, maxf(points[1].x, points[2].x)) / LAYER_FIT_CELL_SIZE),
+			floori(maxf(points[0].y, maxf(points[1].y, points[2].y)) / LAYER_FIT_CELL_SIZE),
+			floori(maxf(points[0].z, maxf(points[1].z, points[2].z)) / LAYER_FIT_CELL_SIZE)
+		)
+		for x in range(low.x, high.x + 1):
+			for y in range(low.y, high.y + 1):
+				for z in range(low.z, high.z + 1):
+					var key := Vector3i(x, y, z)
+					if not bins.has(key):
+						bins[key] = []
+					bins[key].append(triangle)
+	return bins
+
+
+static func _layered_fit_point(vertex: int, body: AraRuntimeBody, bins: Dictionary = {}) -> Vector3:
+	if bins.is_empty():
+		return body.p(vertex)
+	var source := body.p(vertex)
+	var side := int(body.info[vertex].get("side", 0)) if vertex < body.info.size() else 0
+	var cell := Vector3i(
+		floori(source.x / LAYER_FIT_CELL_SIZE),
+		floori(source.y / LAYER_FIT_CELL_SIZE),
+		floori(source.z / LAYER_FIT_CELL_SIZE)
+	)
+	var nearest := source
+	var nearest_distance := INF
+	for dx in range(-LAYER_FIT_NEIGHBOUR_CELLS, LAYER_FIT_NEIGHBOUR_CELLS + 1):
+		for dy in range(-LAYER_FIT_NEIGHBOUR_CELLS, LAYER_FIT_NEIGHBOUR_CELLS + 1):
+			for dz in range(-LAYER_FIT_NEIGHBOUR_CELLS, LAYER_FIT_NEIGHBOUR_CELLS + 1):
+				var key := Vector3i(cell.x + dx, cell.y + dy, cell.z + dz)
+				for triangle_value in bins.get(key, []):
+					var triangle: Dictionary = triangle_value
+					var triangle_side := int(triangle.get("side", 0))
+					if side != 0 and triangle_side != 0 and side != triangle_side:
+						continue
+					var points: PackedVector3Array = triangle.get("points", PackedVector3Array())
+					if points.size() != 3:
+						continue
+					var candidate := _closest_point_on_triangle(source, points[0], points[1], points[2])
+					var distance := source.distance_squared_to(candidate)
+					if distance < nearest_distance:
+						nearest_distance = distance
+						nearest = candidate
 	return nearest
 
 
