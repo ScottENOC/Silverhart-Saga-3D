@@ -62,6 +62,41 @@ func _run() -> void:
 	if not _check(not GARMENT_CATALOG.validate_interaction_profile({"bulk": 0.2}).is_empty(), "incomplete interaction profiles must be rejected"):
 		return
 
+	const INTERACTION = preload("res://scripts/garments/ara_runtime_garment_interaction.gd")
+	var inner_material := {
+		"bulk": 0.5,
+		"compressibility": 0.8,
+		"compression_resistance": 0.2,
+		"stiffness": 0.2,
+		"flow": 0.7
+	}
+	var rigid_outer := {
+		"bulk": 0.9,
+		"compressibility": 0.1,
+		"compression_resistance": 0.9,
+		"stiffness": 0.95,
+		"flow": 0.0
+	}
+	var pair_result := INTERACTION.resolve_pair(inner_material, rigid_outer, 1.0)
+	if not _check(pair_result.get("ok", false) and pair_result.get("compression_fraction", 0.0) > 0.0, "a rigid outer layer must produce a bounded local compression result for a yielding inner layer"):
+		return
+	var half_overlap := INTERACTION.resolve_pair(inner_material, rigid_outer, 0.5)
+	if not _check(is_equal_approx(float(half_overlap.get("compression_fraction", 0.0)), float(pair_result.compression_fraction) * 0.5), "interaction strength must scale deterministically with local overlap"):
+		return
+	var no_overlap := INTERACTION.resolve_pair(inner_material, rigid_outer, 0.0)
+	if not _check(no_overlap.get("compression_fraction", -1.0) == 0.0, "uncovered fabric must receive no compression"):
+		return
+	var no_profile := INTERACTION.resolve_pair({}, rigid_outer, 1.0)
+	if not _check(no_profile.get("ok", false) and not no_profile.get("active", true), "missing legacy profiles must preserve the existing no-interaction path"):
+		return
+	var invalid_overlap := INTERACTION.resolve_pair(inner_material, rigid_outer, 1.1)
+	if not _check(not invalid_overlap.get("ok", true), "interaction must reject overlap weights outside 0..1"):
+		return
+	var invalid_material := inner_material.duplicate(true)
+	invalid_material["compressibility"] = 2.0
+	if not _check(not INTERACTION.resolve_pair(invalid_material, rigid_outer).get("ok", true), "interaction must reject invalid material coefficients"):
+		return
+
 	var body := BODY.new() as AraRuntimeBody
 	var mesh := {
 		"positions": PackedFloat32Array([
