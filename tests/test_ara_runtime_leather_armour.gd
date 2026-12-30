@@ -75,8 +75,8 @@ func _run() -> void:
 	for required_region in ["cuirass", "shoulder_straps", "spaulders", "bracers", "greaves", "boots"]:
 		if not _check(armour_regions.has(required_region), "unified armour is missing visual component: " + required_region):
 			return
-	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "tasset_length": 0.7, "spaulder_length": 0.7}})
-	if not _check(float(changed.bracer_start) < 0.2 and float(changed.tasset_length) > 0.65 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect component coverage"):
+	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "cuirass_thigh_length": 0.7, "spaulder_length": 0.7}})
+	if not _check(float(changed.bracer_start) < 0.2 and float(changed.cuirass_thigh_length) > 0.65 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect the unified cuirass and component coverage"):
 		return
 	var unified_params := PARAMS.for_appearance({})
 	if not _check(float(unified_params.cuirass_bottom) < -0.25, "the main cuirass must extend lower across the hips"):
