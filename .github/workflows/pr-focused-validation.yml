@@ -709,3 +709,32 @@ jobs:
           path: equipment-rendering.log
           if-no-files-found: warn
           retention-days: 14
+
+
+  male-tunic-penetration-diagnostics:
+    if: github.event_name == 'pull_request'
+    name: Male tunic penetration reproduction
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+      - name: Reproduce male briefs, trousers and tunic fitting stack
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=10s 600s godot --headless --verbose --path . --script res://tests/test_ara_runtime_male_tunic_penetration.gd 2>&1 | tee male-tunic-penetration.log
+      - name: Upload male tunic diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: male-tunic-penetration-diagnostics
+          path: male-tunic-penetration.log
+          if-no-files-found: warn
+          retention-days: 14
