@@ -11,7 +11,7 @@ const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campai
 const WEARERS := [
 	{"id": "player_female", "name": "Female Ara", "body": "female", "path": "res://art/characters/ara_runtime/ara_player_female_body.glb"},
 	{"id": "player_male", "name": "Male Ara", "body": "male", "path": "res://art/characters/ara_runtime/ara_player_male_body.glb"},
-	{"id": "wren", "name": "Wren in starting outfit", "body": "female", "path": "res://art/characters/companions/wren.glb", "character_id": "companion_wren_talbot", "starting_outfit": true}
+	{"id": "wren", "name": "Wren with generated clothing", "body": "female", "path": "res://art/characters/companions/wren.glb", "character_id": "companion_wren_talbot", "starting_outfit": true}
 ]
 
 var stage: Node3D
@@ -92,21 +92,27 @@ func _run() -> void:
 			equipped["pants"] = review_trousers.duplicate(true)
 			equipped["armour"] = armour_item.duplicate(true)
 		actor.apply_equipment_visuals(equipped)
-		if bool(wearer.get("starting_outfit", false)):
-			for required_garment in ["bra", "trousers", "leather_armor"]:
-				var required_meshes: Array = actor.garment_attachments.get(required_garment, [])
-				if required_meshes.is_empty():
-					_fail("Wren is missing her required starting garment %s after production equipment application." % required_garment)
-					return
-				for garment_mesh_value in required_meshes:
-					var garment_mesh := garment_mesh_value as MeshInstance3D
-					if garment_mesh == null or not garment_mesh.visible:
-						_fail("Wren starting garment %s was generated but is not visible." % required_garment)
-						return
-			var has_outer_top: bool = not actor.garment_attachments.get("uniform_shirt", []).is_empty()
-			if not has_outer_top:
-				_fail("Wren starting outfit has no generated outer shirt layer beneath Leather armour.")
+		for required_garment in ["uniform_shirt", "trousers", "leather_armor"]:
+			var required_meshes: Array = actor.garment_attachments.get(required_garment, [])
+			if required_meshes.is_empty():
+				_fail("%s is missing generated %s after production equipment application." % [String(wearer.name), required_garment])
 				return
+			for garment_mesh_value in required_meshes:
+				var garment_mesh := garment_mesh_value as MeshInstance3D
+				if garment_mesh == null or not garment_mesh.visible:
+					_fail("%s generated garment %s is not visible." % [String(wearer.name), required_garment])
+					return
+		if bool(wearer.get("starting_outfit", false)):
+			var bra_meshes: Array = actor.garment_attachments.get("bra", [])
+			if bra_meshes.is_empty():
+				_fail("Wren is missing her generated bra after production equipment application.")
+				return
+		var fitting_diagnostics: Dictionary = actor.get_meta("ara_runtime_garment_diagnostics", {})
+		var fitting_dependencies: Dictionary = fitting_diagnostics.get("fitting_dependencies_by_layer", {})
+		var armour_dependencies: Array = fitting_dependencies.get("leather_armor", [])
+		if not armour_dependencies.has("uniform_shirt") or not armour_dependencies.has("trousers"):
+			_fail("%s Leather armour was not generated with both shirt and trousers as explicit inner fitting layers." % String(wearer.name))
+			return
 		var meshes: Array = actor.garment_attachments.get("leather_armor", [])
 		if meshes.is_empty():
 			_fail("%s did not receive generated Leather armour. Check the runtime generator diagnostics." % String(wearer.name))
@@ -124,6 +130,10 @@ func _run() -> void:
 			if not mesh_instance.visible:
 				_fail("%s Leather armour component is not visible after equipment application." % String(wearer.name))
 				return
+			var material := mesh_instance.get_active_material(0) as StandardMaterial3D
+			if material == null or not (material.albedo_color.r > material.albedo_color.g and material.albedo_color.g > material.albedo_color.b and material.albedo_color.r < 0.8):
+				_fail("%s Leather armour did not receive the canonical brown leather material appearance." % String(wearer.name))
+				return
 			regions.append(String(mesh_instance.get_meta("garment_region", "unknown")))
 			for surface in range(mesh_instance.mesh.get_surface_count()):
 				var arrays := mesh_instance.mesh.surface_get_arrays(surface)
@@ -139,7 +149,8 @@ func _run() -> void:
 			"regions": regions,
 			"vertex_count": vertices,
 			"ordinary_clothing_equipped": true,
-			"equipped_item_ids": equipped.keys(),
+			"equipped_item_ids": equipped.values().map(func(item: Dictionary) -> String: return String(item.get("id", ""))),
+			"armour_fitting_dependencies": armour_dependencies,
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
