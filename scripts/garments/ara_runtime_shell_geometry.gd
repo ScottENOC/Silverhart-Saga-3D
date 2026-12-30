@@ -40,6 +40,7 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 	if not covers is Callable or not covers.is_valid():
 		return _failure("Native fitted shell requires a valid covers Callable.")
 	var offset_spec: Variant = spec.get("offset", 0.0)
+	var fit_to_layers := bool(spec.get("fit_to_layers", false))
 	var tile := float(spec.get("tile", 0.25))
 	if tile <= 0.0:
 		return _failure("Native fitted shell requires a positive UV tile size.")
@@ -97,7 +98,7 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 		face_sizes.append(corner_count)
 		for corner in range(corner_count):
 			var vertex := polygon[corner]
-			face_verts.append(_shell_vertex(vertex, body, offset_spec, remap, positions, references))
+			face_verts.append(_shell_vertex(vertex, body, offset_spec, remap, positions, references, fit_to_layers))
 			face_uvs.append(_uv_index(uvs, uv_lookup, face_uv[corner]))
 			var edge := _edge_key(vertex, polygon[(corner + 1) % corner_count], vertex_count)
 			edge_counts[edge] = int(edge_counts.get(edge, 0)) + 1
@@ -157,10 +158,10 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 				var uv_a := body_uv(body, a, tile)
 				var uv_b := body_uv(body, b, tile)
 				face_sizes.append(4)
-				face_verts.append(_shell_vertex(b, body, offset_spec, remap, positions, references))
+				face_verts.append(_shell_vertex(b, body, offset_spec, remap, positions, references, fit_to_layers))
 				face_verts.append(_shell_vertex(a, body, offset_spec, remap, positions, references))
-				face_verts.append(_inner_vertex(a, body, offset_spec, spec, remap, inner_remap, positions, references, shifts))
-				face_verts.append(_inner_vertex(b, body, offset_spec, spec, remap, inner_remap, positions, references, shifts))
+				face_verts.append(_inner_vertex(a, body, offset_spec, spec, remap, inner_remap, positions, references, shifts, fit_to_layers))
+				face_verts.append(_inner_vertex(b, body, offset_spec, spec, remap, inner_remap, positions, references, shifts, fit_to_layers))
 				face_uvs.append(_uv_index(uvs, uv_lookup, uv_b))
 				face_uvs.append(_uv_index(uvs, uv_lookup, uv_a))
 				face_uvs.append(_uv_index(uvs, uv_lookup, uv_a + Vector2(0.0, 0.02)))
@@ -277,20 +278,21 @@ static func _relax_interior(face_starts: Array[int], face_indices: Array[int], b
 	return positions
 
 
-static func _shell_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array) -> int:
+static func _shell_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array, fit_to_layers: bool = false) -> int:
 	if remap.has(vertex): return int(remap[vertex])
 	var index := positions.size() / 3
 	remap[vertex] = index
 	references.append(vertex)
 	var offset := _offset_at(vertex, body, offset_spec)
-	var point := body.p(vertex) + _normal_at(body, vertex) * offset
+	var base := _layered_fit_point(vertex, body) if fit_to_layers else body.p(vertex)
+	var point := base + _normal_at(body, vertex) * offset
 	positions.append(point.x)
 	positions.append(point.y)
 	positions.append(point.z)
 	return index
 
 
-static func _inner_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, spec: Dictionary, remap: Dictionary, inner_remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array, shifts: Dictionary) -> int:
+static func _inner_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, spec: Dictionary, remap: Dictionary, inner_remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array, shifts: Dictionary, fit_to_layers: bool = false) -> int:
 	if inner_remap.has(vertex): return int(inner_remap[vertex])
 	var index := positions.size() / 3
 	inner_remap[vertex] = index
@@ -298,11 +300,70 @@ static func _inner_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Varian
 	var offset := _offset_at(vertex, body, offset_spec)
 	var depth := maxf(offset - float(spec.hem_depth), 0.0) if spec.has("hem_depth") else minf(offset * 0.15, 0.01)
 	var shift: Vector3 = shifts.get(vertex, Vector3.ZERO)
-	var point := body.p(vertex) + _normal_at(body, vertex) * depth + shift
+	var base := _layered_fit_point(vertex, body) if fit_to_layers else body.p(vertex)
+	var point := base + _normal_at(body, vertex) * depth + shift
 	positions.append(point.x)
 	positions.append(point.y)
 	positions.append(point.z)
 	return index
+
+
+## Project armour shell vertices onto the nearest already-generated inner garment
+## triangle. The body vertex remains the skin-weight reference; only the visible
+## shell position is fitted to the real clothing surface.
+static func _layered_fit_point(vertex: int, body: AraRuntimeBody) -> Vector3:
+	if body.layered_fit_triangles.is_empty():
+		return body.p(vertex)
+	var source := body.p(vertex)
+	var side := int(body.info[vertex].get("side", 0)) if vertex < body.info.size() else 0
+	var nearest := source
+	var nearest_distance := INF
+	for triangle_value in body.layered_fit_triangles:
+		if not triangle_value is Dictionary:
+			continue
+		var triangle: Dictionary = triangle_value
+		var triangle_side := int(triangle.get("side", 0))
+		if side != 0 and triangle_side != 0 and side != triangle_side:
+			continue
+		var points: PackedVector3Array = triangle.get("points", PackedVector3Array())
+		if points.size() != 3:
+			continue
+		var candidate := _closest_point_on_triangle(source, points[0], points[1], points[2])
+		var distance := source.distance_squared_to(candidate)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = candidate
+	return nearest
+
+
+static func _closest_point_on_triangle(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var ab := b - a
+	var ac := c - a
+	var ap := point - a
+	var d1 := ab.dot(ap)
+	var d2 := ac.dot(ap)
+	if d1 <= 0.0 and d2 <= 0.0: return a
+	var bp := point - b
+	var d3 := ab.dot(bp)
+	var d4 := ac.dot(bp)
+	if d3 >= 0.0 and d4 <= d3: return b
+	var vc := d1 * d4 - d3 * d2
+	if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
+		return a + ab * (d1 / (d1 - d3))
+	var cp := point - c
+	var d5 := ab.dot(cp)
+	var d6 := ac.dot(cp)
+	if d6 >= 0.0 and d5 <= d6: return c
+	var vb := d5 * d2 - d1 * d6
+	if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
+		return a + ac * (d2 / (d2 - d6))
+	var va := d3 * d6 - d5 * d4
+	if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
+		return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)))
+	var denominator := 1.0 / (va + vb + vc)
+	var v := vb * denominator
+	var w := vc * denominator
+	return a + ab * v + ac * w
 
 
 static func _offset_at(vertex: int, body: AraRuntimeBody, offset_spec: Variant) -> float:
