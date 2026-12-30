@@ -27,7 +27,7 @@ Garments may optionally declare `interaction_profile` with five normalised coeff
 
 The catalogue accessor returns an empty dictionary when metadata is absent. This is intentional: legacy garments continue through the existing fitting and collision path unchanged. Profiles are validated for all five required numeric fields, finite 0..1 values, and no unknown fields.
 
-The first annotated examples are foundation briefs/bra, corset, tunic/trousers, flowing skirt/dress, and leather armour. These values are initial authored design coefficients, not measured material properties. They are descriptive metadata only at this stage; no geometry solver consumes them yet.
+The first annotated examples are foundation briefs/bra, corset, tunic/trousers, flowing skirt/dress, and leather armour. These values are initial authored design coefficients, not measured material properties. The runtime interaction stage consumes them as bounded design inputs; they are not physical measurements.
 
 ## Required evaluation order
 
@@ -57,7 +57,7 @@ Missing metadata must retain today's behaviour; it must not silently classify ev
 
 The outer garment's own profile determines how it acts on inner layers. The inner garment's profile determines how it yields. Interaction is local to overlapping coverage, not a global scale/shrink operation.
 
-The first pure resolver now evaluates a material pair from the authored coefficients and a caller-supplied local overlap weight. It reports a bounded compression fraction, displaced-bulk estimate and redistribution tendency. Missing profiles return an inactive legacy result. This is a deterministic interaction calculation only: it does not yet deform meshes, and the current fitting pipeline still uses its existing collision/clearance behaviour. The overlap weight must eventually come from per-vertex or per-triangle coverage, not a whole-garment coverage ratio.
+The runtime evaluates a material pair from authored coefficients and a per-vertex proximity weight derived from the candidate outer mesh surface. It moves only covered inner-garment vertices inward along the nearest wearer-surface normal. Displacement is bounded by the material response, a maximum distance and the remaining wearer clearance. Uncovered vertices are unchanged. The original skin lookup positions and anatomical body surface are not modified. The generated inner-layer fitting triangles are rebuilt after compression so later garments fit against the updated fabric surface. Missing profiles retain the inactive legacy path. This is a bounded geometric approximation, not cloth simulation: it does not yet model tangential gathering, folds, fabric self-collision or semantic region masks. Spatial proximity to the candidate outer mesh is the current coverage test.
 
 ## Expected behaviour
 
@@ -74,10 +74,10 @@ The fitted-body cache key must include the final body-shape signature and the or
 ## Implementation sequence
 
 1. Add catalogue schema and validation for interaction profiles, preserving legacy behaviour when metadata is absent.
-2. Add a pure, deterministic interaction solver that receives an already-shaped body plus ordered inner-layer surfaces and returns local fit/displacement data. It must not mutate the body or call body-shaping APIs.
-3. Integrate it at the garment-generation boundary before the existing collision/clearance pass.
-4. Add diagnostic reports for per-layer compression, displacement, uncovered-flow preservation and unresolved intersections.
-5. Add focused generated-geometry regression tests and render reviews before migrating broader catalogue entries.
+2. Add a deterministic material-pair resolver and local surface-compression operation that receives an already-shaped body and candidate outer geometry. It must not mutate the body or call body-shaping APIs. (Implemented.)
+3. Integrate it at the garment-generation boundary before the existing collision/clearance pass. (Implemented.)
+4. Report per-layer overlap and displacement diagnostics. (Implemented; visual interpretation still needs review.)
+5. Run generated-geometry regressions and render reviews, then tune coefficients and bounds against the accepted #1078 baseline. (In progress.)
 
 ## Acceptance tests
 
@@ -85,8 +85,8 @@ The fitted-body cache key must include the final body-shape signature and the or
 - Removing a shaping garment restores the pristine anatomy and forces dependent garment fits to rebuild.
 - An outer armour layer cannot change the body-shape signature or anatomical vertex positions.
 - A corset's waist shaping remains visible under a dress; skirt vertices below the waist are not globally scaled or collapsed.
-- Rigid armour preserves its intended silhouette while only overlapping inner fabric is compressed/displaced.
-- Cloaks and flowing skirts retain volume outside the outer garment's coverage mask.
+- Rigid armour preserves its intended silhouette while only nearby overlapping inner fabric is compressed/displaced.
+- Cloaks and flowing skirts retain volume outside the candidate outer mesh's spatial overlap; tangential redistribution and semantic coverage masks remain future refinements.
 - Fitted-shirt + leather-armour baseline remains visually equivalent to the accepted #1078 result.
 - All generated layers retain the original skeleton/Skin binding and stable garment identity.
 - Legacy garments without interaction metadata preserve current geometry and collision behaviour.
