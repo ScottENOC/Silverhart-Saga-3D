@@ -33,6 +33,13 @@ func _run() -> void:
 	if not _check(catalogue_order == ["briefs", "trousers", "tunic", "skirt"], "default generator ordering must follow the garment catalogue"):
 		return
 
+	if not _check(GENERATOR._cache_body_shape_signature_matches({"body_shape_signature": "corset-v1"}, "corset-v1"), "fitting cache must accept the current anatomical body-shape signature"):
+		return
+	if not _check(not GENERATOR._cache_body_shape_signature_matches({"body_shape_signature": "corset-v1"}, "natural-body"), "fitting cache must reject geometry extracted before a body-shape change"):
+		return
+	if not _check(not GENERATOR._cache_body_shape_signature_matches({}, "corset-v1"), "legacy cache entries without a body-shape signature must be rebuilt"):
+		return
+
 	var body := BODY.new() as AraRuntimeBody
 	var mesh := {
 		"positions": PackedFloat32Array([
