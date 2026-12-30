@@ -160,7 +160,7 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 				var uv_b := body_uv(body, b, tile)
 				face_sizes.append(4)
 				face_verts.append(_shell_vertex(b, body, offset_spec, remap, positions, references, fit_to_layers, fit_bins))
-				face_verts.append(_shell_vertex(a, body, offset_spec, remap, positions, references))
+				face_verts.append(_shell_vertex(a, body, offset_spec, remap, positions, references, fit_to_layers, fit_bins))
 				face_verts.append(_inner_vertex(a, body, offset_spec, spec, remap, inner_remap, positions, references, shifts, fit_to_layers, fit_bins))
 				face_verts.append(_inner_vertex(b, body, offset_spec, spec, remap, inner_remap, positions, references, shifts, fit_to_layers, fit_bins))
 				face_uvs.append(_uv_index(uvs, uv_lookup, uv_b))
