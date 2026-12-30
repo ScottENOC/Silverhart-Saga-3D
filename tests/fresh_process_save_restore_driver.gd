@@ -88,6 +88,17 @@ func _run_writer() -> void:
 	_check(player != null, "Live campaign must contain the player")
 	if player == null:
 		return
+	_check_campaign_starting_garments(simulation)
+
+	# Give one equipped starting garment a distinctive appearance value so the
+	# reader proves that equipment appearance data survives the disk boundary.
+	var shirt_item: Dictionary = player.equipped_item_data.get("shirt", {})
+	_check(not shirt_item.is_empty(), "Player starting outfit must include an equipped shirt")
+	if not shirt_item.is_empty():
+		var shirt_appearance: Dictionary = shirt_item.get("garment_appearance", {}).duplicate(true)
+		shirt_appearance["opacity"] = 0.73
+		shirt_item["garment_appearance"] = shirt_appearance
+		player.equipped_item_data["shirt"] = shirt_item
 
 	# Exercise a real camera input path and persistent simulation state before
 	# invoking the production snapshot builder.
@@ -155,6 +166,10 @@ func _run_reader() -> void:
 	if player != null:
 		_check(player.gold == expected_gold, "Restored player gold must match the writer process")
 		_check(player.health == 37 + cycle, "Restored player health must match the writer process")
+		_check_campaign_starting_garments(simulation)
+		var restored_shirt: Dictionary = player.equipped_item_data.get("shirt", {})
+		var restored_appearance: Dictionary = restored_shirt.get("garment_appearance", {})
+		_check(is_equal_approx(float(restored_appearance.get("opacity", -1.0)), 0.73), "Restored starting-shirt appearance must match the writer process")
 	_check(is_equal_approx(simulation.clock.world_seconds, 54321.0 + float(cycle)), "Restored world clock must match the writer process")
 	_check(simulation.clock.tick_index == 700 + cycle, "Restored world tick must match the writer process")
 	_check(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("fresh_process_probe", 0.0)), -3.0 - float(cycle)), "Restored faction standing must match the writer process")
@@ -166,6 +181,31 @@ func _run_reader() -> void:
 	if failures == 0:
 		print("[FreshProcessSave] cycle=%d reader_restored player_gold=%d world_seconds=%.1f camera_zoom=%.2f" % [cycle, player.gold if player != null else -1, simulation.clock.world_seconds, float(camera.get("zoom_distance")) if camera != null else -1.0])
 		save_manager.delete_slot(SLOT, true)
+
+func _check_campaign_starting_garments(simulation: Node) -> void:
+	_check_equipped_garments(simulation, "player", ["bikini_top", "briefs", "skirt", "fatigue_shirt"])
+	_check_equipped_garments(simulation, "tomlin_brask", ["briefs", "trousers", "uniform_shirt", "leather_armor"])
+	_check_equipped_garments(simulation, "hask_greel", ["briefs", "trousers", "uniform_shirt", "leather_armor"])
+	_check_equipped_garments(simulation, "rowan_fletcher", ["briefs", "trousers", "tattered_shirt", "leather_armor"])
+
+
+func _check_equipped_garments(simulation: Node, character_id: String, expected_garments: Array) -> void:
+	var state: Variant = simulation.get_character(character_id)
+	_check(state != null, "Campaign must contain starting character %s" % character_id)
+	if state == null:
+		return
+	var equipped_garments: Array[String] = []
+	for item_value in state.equipped_item_data.values():
+		if not item_value is Dictionary:
+			continue
+		var item: Dictionary = item_value
+		var garment_id := String(item.get("garment_visual", item.get("id", "")))
+		if not garment_id.is_empty() and garment_id not in equipped_garments:
+			equipped_garments.append(garment_id)
+	for garment_value in expected_garments:
+		var garment_id := String(garment_value)
+		_check(garment_id in equipped_garments, "Starting character %s must retain equipped garment %s" % [character_id, garment_id])
+
 
 func _find_world_root() -> Node:
 	if is_instance_valid(current_scene) and current_scene.has_method("_on_character_created"):
