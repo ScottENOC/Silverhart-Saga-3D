@@ -154,6 +154,7 @@ func _test_campaign_journal() -> void:
 	_check(not forwarded.is_empty(), "Journal events flow through the simulation event stream")
 	_check(String(forwarded[0].event_type) == "quest_started")
 
+	simulation.free()
 func _test_ironbond_missing_courier_content() -> void:
 	var journal := CampaignJournal.new()
 	var first_greeting := IronbondMissingCourierContent.greeting(journal)
