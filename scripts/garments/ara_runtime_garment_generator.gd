@@ -59,11 +59,16 @@ static func attach_equipped_garments(
 	for fitting_id in sorted_fitting_ids:
 		fitting_signature_parts.append("%s:%s" % [fitting_id, String(fitting_garment_signatures.get(fitting_id, ""))])
 	var fitting_signature := "|".join(fitting_signature_parts)
+	# Body shaping is resolved by AraCharacterActor before this generator runs.
+	# Keep the final anatomical signature in this cache boundary as a second line
+	# of defence against stale extraction if a caller forgets explicit invalidation.
+	var body_shape_signature := String(model_root.get_meta("ara_body_shape_signature", ""))
 	var cache_matches := (
 		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
 		and String(cache.get("body_variant", "")) == body_variant
 		and float(cache.get("male_support", -1.0)) == float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
 		and String(cache.get("fitting_signature", "")) == fitting_signature
+		and _cache_body_shape_signature_matches(cache, body_shape_signature)
 		and cache.has("extracted") and cache.has("assembled") and cache.has("body")
 	)
 	var extracted: Dictionary
@@ -94,6 +99,7 @@ static func attach_equipped_garments(
 		cache["body_variant"] = body_variant
 		cache["male_support"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
 		cache["fitting_signature"] = fitting_signature
+		cache["body_shape_signature"] = body_shape_signature
 		cache["extracted"] = extracted
 		cache["assembled"] = assembled
 		cache["body"] = body
@@ -550,6 +556,10 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 		"pattern_id": pattern_id,
 		"doubleSided": true
 	}
+
+
+static func _cache_body_shape_signature_matches(cache: Dictionary, current_signature: String) -> bool:
+	return String(cache.get("body_shape_signature", "")) == current_signature
 
 
 static func ordered_layer_ids(garment_ids: Array, fit_priorities: Dictionary = {}) -> Array[String]:
