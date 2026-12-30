@@ -15,6 +15,20 @@ This is an incremental extension of the existing Ara runtime garment pipeline, n
 - `AraRuntimeGarmentCollision` currently performs bounded penetration correction against the wearer and prior layers. It is a safety/clearance pass, not a fabric-compression model.
 - Existing skin-weight transfer, stable garment IDs, prebaked attachments, cache signatures and generated garment meshes remain authoritative.
 
+## Catalogue interaction metadata (incremental stage)
+
+Garments may optionally declare `interaction_profile` with five normalised coefficients in the inclusive 0..1 range:
+
+- `bulk`: relative volume presented to an outer layer.
+- `compressibility`: how readily this garment yields.
+- `compression_resistance`: how strongly it resists being compressed.
+- `stiffness`: tendency to preserve a structured silhouette.
+- `flow`: tendency to retain loose, flowing volume.
+
+The catalogue accessor returns an empty dictionary when metadata is absent. This is intentional: legacy garments continue through the existing fitting and collision path unchanged. Profiles are validated for all five required numeric fields, finite 0..1 values, and no unknown fields.
+
+The first annotated examples are foundation briefs/bra, corset, tunic/trousers, flowing skirt/dress, and leather armour. These values are initial authored design coefficients, not measured material properties. They are descriptive metadata only at this stage; no geometry solver consumes them yet.
+
 ## Required evaluation order
 
 1. Resolve equipped garments and their selected layer modes.
