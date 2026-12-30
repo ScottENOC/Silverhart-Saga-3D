@@ -71,6 +71,7 @@ var character_panel: CharacterPanel
 var world_map_panel: CanvasLayer
 var combat_hud: CampaignCombatHud
 var dialogue_panel: CampaignDialoguePanel
+var campaign_log: CampaignLogPanel
 var nearby_interaction_panel: NearbyInteractionPanel
 var merchant_panel: CampaignMerchantPanel
 
@@ -317,6 +318,14 @@ func _create_interface(simulation: WorldSimulation, active_character_id: String)
 	dialogue_panel.choice_selected.connect(func(choice: Dictionary): narrative_cutscene_choice_selected.emit(choice))
 	layer.add_child(dialogue_panel)
 	dialogue_panel.configure_dev_relationship_inspector(simulation)
+
+	campaign_log = CampaignLogPanel.new()
+	campaign_log.name = "CampaignLogPanel"
+	layer.add_child(campaign_log)
+	var event_callback := Callable(campaign_log, "record_event").bind(simulation)
+	if not simulation.action_committed.is_connected(event_callback):
+		simulation.action_committed.connect(event_callback)
+	dialogue_panel.dialogue_presented.connect(Callable(campaign_log, "record_dialogue"))
 
 	nearby_interaction_panel = NearbyInteractionPanel.new()
 	nearby_interaction_panel.name = "NearbyInteractions"
