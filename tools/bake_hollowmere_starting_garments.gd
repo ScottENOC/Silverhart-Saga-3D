@@ -86,7 +86,14 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	var character_started_usec := Time.get_ticks_usec()
 	var display_name := String(profile.get("name", character_id))
 	var params: Dictionary = profile.get("params", {})
-	var body_variant := "male" if int(params.get("gender", 0)) == 1 else "female"
+	var is_player_character := character_id in ["player", "player_avatar", "player_character", "main_character"]
+	# The live actor factory uses the player's explicit body_variant (female by
+	# default), while NPC body variants come from their authored gender field.
+	var body_variant := (
+		String(profile.get("body_variant", "female")).to_lower()
+		if is_player_character
+		else ("male" if int(params.get("gender", 0)) == 1 else "female")
+	)
 	var model_path := ACTOR_FACTORY._resolve_character_model_path(character_id, profile, body_variant)
 	# The profile's legacy "model" field points at player_avatar.glb, which is
 	# not the body used by the live player actor. Match the actor factory's
