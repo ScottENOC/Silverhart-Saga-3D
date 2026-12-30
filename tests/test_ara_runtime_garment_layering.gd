@@ -2,6 +2,7 @@ extends SceneTree
 
 const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
 const GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
+const GARMENT_CATALOG = preload("res://scripts/characters/garment_catalog.gd")
 
 
 func _initialize() -> void:
@@ -38,6 +39,27 @@ func _run() -> void:
 	if not _check(not GENERATOR._cache_body_shape_signature_matches({"body_shape_signature": "corset-v1"}, "natural-body"), "fitting cache must reject geometry extracted before a body-shape change"):
 		return
 	if not _check(not GENERATOR._cache_body_shape_signature_matches({}, "corset-v1"), "legacy cache entries without a body-shape signature must be rebuilt"):
+		return
+
+	var dress_profile := GARMENT_CATALOG.get_interaction_profile_for_item({"garment_style_id": "dress"})
+	if not _check(dress_profile.get("flow", 0.0) > 0.8, "flowing dress catalogue profile must identify high fabric flow"):
+		return
+	if not _check(dress_profile.get("compressibility", 0.0) > 0.0, "flowing dress must declare fabric compressibility"):
+		return
+	var armour_profile := GARMENT_CATALOG.get_interaction_profile_for_item({"garment_style_id": "leather_armor"})
+	if not _check(armour_profile.get("stiffness", 0.0) > 0.8 and armour_profile.get("compression_resistance", 0.0) > 0.8, "leather armour must declare a rigid, compression-resistant profile"):
+		return
+	var legacy_profile := GARMENT_CATALOG.get_interaction_profile_for_item({"garment_style_id": "fatigue_shirt"})
+	if not _check(legacy_profile.is_empty(), "garments without interaction metadata must retain legacy behaviour"):
+		return
+	var valid_profile := {"bulk": 0.2, "compressibility": 0.5, "compression_resistance": 0.5, "stiffness": 0.2, "flow": 0.8}
+	if not _check(GARMENT_CATALOG.validate_interaction_profile(valid_profile).is_empty(), "complete normalised interaction profile must validate"):
+		return
+	var invalid_profile := valid_profile.duplicate(true)
+	invalid_profile["flow"] = 1.5
+	if not _check(not GARMENT_CATALOG.validate_interaction_profile(invalid_profile).is_empty(), "out-of-range interaction coefficients must be rejected"):
+		return
+	if not _check(not GARMENT_CATALOG.validate_interaction_profile({"bulk": 0.2}).is_empty(), "incomplete interaction profiles must be rejected"):
 		return
 
 	var body := BODY.new() as AraRuntimeBody
