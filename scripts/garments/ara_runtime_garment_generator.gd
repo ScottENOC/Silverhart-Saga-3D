@@ -4,6 +4,8 @@ extends RefCounted
 const LEATHER_ARMOUR_BUILDER = preload("res://scripts/garments/ara_runtime_leather_armour_builder.gd")
 const LEATHER_HEAD_BUILDER = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
 const GARMENT_COLLISION = preload("res://scripts/garments/ara_runtime_garment_collision.gd")
+const GARMENT_INTERACTION = preload("res://scripts/garments/ara_runtime_garment_interaction.gd")
+const GARMENT_CATALOG = preload("res://scripts/characters/garment_catalog.gd")
 ## Builds equipped Ara clothing directly against the wearer's stored body GLB.
 ## No per-character garment GLBs or body-slider presets are involved.
 
@@ -190,6 +192,57 @@ static func attach_equipped_garments(
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
 			continue
+
+		# A rigid outer layer may compress only the already-generated inner
+		# fabric where its candidate surface is spatially close. Rebuild that
+		# layer's fitting triangles so subsequent layers see the changed shape.
+		var outer_profile := GARMENT_CATALOG.get_interaction_profile_for_item(appearance)
+		if outer_profile.is_empty():
+			outer_profile = GARMENT_CATALOG.get_interaction_profile_for_item({"garment_visual": garment_id})
+		if not outer_profile.is_empty():
+			var previous_garment_ids: Array[String] = []
+			for previous_id in part_garments:
+				if not previous_garment_ids.has(previous_id):
+					previous_garment_ids.append(previous_id)
+			for inner_id in previous_garment_ids:
+				if inner_id == garment_id:
+					continue
+				var inner_profile := GARMENT_CATALOG.get_interaction_profile_for_item({"garment_visual": inner_id})
+				if inner_profile.is_empty():
+					continue
+				var changed_inner := false
+				for raw_index in range(raw_parts.size()):
+					if part_garments[raw_index] != inner_id:
+						continue
+					var inner_part: Dictionary = raw_parts[raw_index]
+					var compression := GARMENT_INTERACTION.compress_inner_mesh(
+						inner_part.get("mesh", {}),
+						built_parts,
+						body,
+						inner_profile,
+						outer_profile
+					)
+					if not compression.get("ok", false):
+						errors[garment_id] = String(compression.get("error", "Local garment interaction failed."))
+						changed_inner = false
+						break
+					inner_part["mesh"] = compression.mesh
+					raw_parts[raw_index] = inner_part
+					var report: Dictionary = compression.diagnostics.duplicate(true)
+					report["inner_garment"] = inner_id
+					report["outer_garment"] = garment_id
+					interaction_diagnostics.append(report)
+					changed_inner = true
+				if errors.has(garment_id):
+					break
+				if changed_inner:
+					body.remove_layered_fit_mesh("generated:" + inner_id)
+					for raw_index in range(raw_parts.size()):
+						if part_garments[raw_index] == inner_id:
+							body.add_layered_fit_mesh(raw_parts[raw_index].get("mesh", {}), "generated:" + inner_id)
+			if errors.has(garment_id):
+				continue
+
 		var garment_collision_failed := false
 		var garment_collision_reports: Array[Dictionary] = []
 		for part in built_parts:
@@ -210,7 +263,7 @@ static func attach_equipped_garments(
 		for part in built_parts:
 			raw_parts.append(part)
 			part_garments.append(garment_id)
-			added_generated_triangles += body.add_layered_fit_mesh(part.get("mesh", {}), garment_id)
+			added_generated_triangles += body.add_layered_fit_mesh(part.get("mesh", {}), "generated:" + garment_id)
 		if added_generated_triangles <= 0:
 			errors[garment_id] = "Generated garment has no valid fitting triangles."
 			continue
@@ -305,6 +358,7 @@ static func attach_equipped_garments(
 			"fitting_layer_order": fitting_layer_order,
 			"fitting_triangles_by_layer": fitting_triangles_by_layer,
 			"fitting_dependencies_by_layer": fitting_dependencies_by_layer,
+			"fabric_interaction": interaction_diagnostics,
 			"body_cache_hit": cache_matches,
 			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
 			"timings_ms": {
