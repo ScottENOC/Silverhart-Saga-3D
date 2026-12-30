@@ -3,11 +3,16 @@
 	"body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
 	"body_shape_signature": "base-v1:female",
 	"character_id": "corran_vale",
+	"collision_correction_version": 2,
 	"display_name": "Corran Vale",
 	"garments": {
 		"briefs": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.68605551306906,\"fabric_tension\":0.655129378594053,\"front_coverage\":0.549570783762993,\"leg_cut\":0.550187388551509,\"rise\":0.454045626685976},\"garment\":\"briefs\"}",
 			"mesh_parts": 13
+		},
+		"leather_armor": {
+			"geometry_signature": "{\"armour_params\":{},\"body_shape_signature\":\"base-v1:female\",\"fit_sliders\":{},\"garment\":\"leather_armor\",\"helmet_params\":{}}",
+			"mesh_parts": 7
 		},
 		"trousers": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"elasticity\":0.27,\"fit_sliders\":{\"calf_fit\":0.35,\"hem_fit\":0.3,\"length\":1.0,\"seat_fit\":0.33,\"thigh_fit\":0.31,\"top\":0.55},\"garment\":\"trousers\"}",

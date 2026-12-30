@@ -3,6 +3,7 @@
 	"body_sha256": "0e46d42dce661b718db9d0ed13f93a64cb514b6bcb4b77e2edc4adefa0b65626",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "tomlin_brask",
+	"collision_correction_version": 2,
 	"display_name": "Tomlin Brask",
 	"garments": {
 		"briefs": {

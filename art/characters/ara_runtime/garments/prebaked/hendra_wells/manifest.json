@@ -3,6 +3,7 @@
 	"body_sha256": "2e72fa5520eac29a5705105bb96e9dd89a7c33619eb7c1683517786e063a6015",
 	"body_shape_signature": "base-v1:female",
 	"character_id": "hendra_wells",
+	"collision_correction_version": 2,
 	"display_name": "Hendra Wells",
 	"garments": {
 		"bra": {

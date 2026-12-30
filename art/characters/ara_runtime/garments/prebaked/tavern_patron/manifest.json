@@ -3,6 +3,7 @@
 	"body_sha256": "84940380dfdb56e97f035468f636cdf2cb32abc382b5c0c7557de05cee0936a7",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "tavern_patron",
+	"collision_correction_version": 2,
 	"display_name": "Bram Fenwick",
 	"garments": {
 		"briefs": {

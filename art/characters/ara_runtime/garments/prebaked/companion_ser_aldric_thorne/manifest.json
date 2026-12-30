@@ -3,6 +3,7 @@
 	"body_sha256": "b57a0ccb74c3342304c04ac27f2f5b0bd0085cca2eb77cea1660d456d8e94b75",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "companion_ser_aldric_thorne",
+	"collision_correction_version": 2,
 	"display_name": "Ser Aldric Thorne",
 	"garments": {
 		"briefs": {

@@ -3,6 +3,7 @@
 	"body_sha256": "d64eaac1b72bd387552c7ab6f651e723cbab14eef47d35013aade30c570eec70",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "companion_fenn_oakheart",
+	"collision_correction_version": 2,
 	"display_name": "Fenn Oakheart",
 	"garments": {
 		"briefs": {

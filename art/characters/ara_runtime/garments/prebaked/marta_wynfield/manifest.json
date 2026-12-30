@@ -3,6 +3,7 @@
 	"body_sha256": "9ba6cb314b2ad935785ba8fce396db47685641e2103da6e41a9ad3b7442b5940",
 	"body_shape_signature": "base-v1:female",
 	"character_id": "marta_wynfield",
+	"collision_correction_version": 2,
 	"display_name": "Elder Marta Wynfield",
 	"garments": {
 		"bra": {
