@@ -89,6 +89,47 @@ func _run() -> void:
 	var no_profile := INTERACTION.resolve_pair({}, rigid_outer, 1.0)
 	if not _check(no_profile.get("ok", false) and not no_profile.get("active", true), "missing legacy profiles must preserve the existing no-interaction path"):
 		return
+
+	# Exercise actual local mesh displacement against a simple wearer surface.
+	# Three covered vertices should move inward; the uncovered fourth must not.
+	var synthetic_body := BODY.new() as AraRuntimeBody
+	synthetic_body.coords = PackedFloat32Array([
+		-1.0, -1.0, 0.0,
+		 1.0, -1.0, 0.0,
+		 1.0,  1.0, 0.0,
+		-1.0,  1.0, 0.0
+	])
+	synthetic_body.normals = PackedFloat32Array([
+		0.0, 0.0, 1.0, 0.0, 0.0, 1.0,
+		0.0, 0.0, 1.0, 0.0, 0.0, 1.0
+	])
+	synthetic_body.regions = PackedByteArray([BODY.REGION_TORSO, BODY.REGION_TORSO, BODY.REGION_TORSO, BODY.REGION_TORSO])
+	synthetic_body.face_sizes = PackedByteArray([4])
+	synthetic_body.face_verts = PackedInt32Array([0, 1, 2, 3])
+	synthetic_body.landmarks = {"neck_y": 1.0, "hip_y": 0.0, "torso_z": 0.0}
+	var inner_mesh := {
+		"positions": PackedFloat32Array([-0.03, -0.03, 0.05, 0.03, -0.03, 0.05, 0.03, 0.03, 0.05, 0.5, 0.03, 0.05]),
+		"skin_at": PackedFloat32Array([-0.03, -0.03, 0.05, 0.03, -0.03, 0.05, 0.03, 0.03, 0.05, 0.5, 0.03, 0.05]),
+		"face_sizes": PackedByteArray([4]),
+		"face_verts": PackedInt32Array([0, 1, 2, 3])
+	}
+	var outer_mesh := {
+		"positions": PackedFloat32Array([-0.1, -0.1, 0.06, 0.1, -0.1, 0.06, 0.1, 0.1, 0.06, -0.1, 0.1, 0.06]),
+		"face_sizes": PackedByteArray([4]),
+		"face_verts": PackedInt32Array([0, 1, 2, 3])
+	}
+	var local_result := INTERACTION.compress_inner_mesh(inner_mesh, [outer_mesh], synthetic_body, inner_material, rigid_outer)
+	if not _check(local_result.get("ok", false), "local garment compression must accept valid body and mesh surfaces"):
+		return
+	var compressed_positions: PackedFloat32Array = local_result.mesh.positions
+	if not _check(compressed_positions[2] < inner_mesh.positions[2], "covered inner fabric must move toward the wearer"):
+		return
+	if not _check(is_equal_approx(compressed_positions[11], inner_mesh.positions[11]), "uncovered inner fabric must remain unchanged"):
+		return
+	if not _check(local_result.diagnostics.vertices_compressed > 0, "local interaction must report compressed vertices"):
+		return
+	if not _check(local_result.mesh.skin_at == inner_mesh.skin_at, "fabric compression must preserve original skin lookup positions"):
+		return
 	var invalid_overlap := INTERACTION.resolve_pair(inner_material, rigid_outer, 1.1)
 	if not _check(not invalid_overlap.get("ok", true), "interaction must reject overlap weights outside 0..1"):
 		return
