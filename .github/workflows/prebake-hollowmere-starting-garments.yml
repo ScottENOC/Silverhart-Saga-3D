@@ -31,8 +31,8 @@ concurrency:
 
 jobs:
   prebake:
-    # Existing prebakes are committed and verified in PRs. Run the expensive full rebuild only when explicitly dispatched.
-    if: ${{ github.event_name == 'workflow_dispatch' && !contains(github.event.pull_request.title, '[skip garment prebake]') }}
+    # Targeted PR prebakes are enabled only for explicitly marked [prebake] PRs; the bot's generated-asset push does not trigger a second bake.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[prebake]') && github.actor != 'github-actions[bot]') }}
     name: Generate and verify all canonical world character starting outfits
     runs-on: ubuntu-24.04
     timeout-minutes: 240
