@@ -130,6 +130,9 @@ func _run() -> void:
 			if not mesh_instance.visible:
 				_fail("%s Leather armour component is not visible after equipment application." % String(wearer.name))
 				return
+			if mesh_instance.mesh.get_surface_count() <= 0:
+				_fail("%s Leather armour mesh has no material surface." % String(wearer.name))
+				return
 			var material := mesh_instance.get_active_material(0) as StandardMaterial3D
 			if material == null or not (material.albedo_color.r > material.albedo_color.g and material.albedo_color.g > material.albedo_color.b and material.albedo_color.r < 0.8):
 				_fail("%s Leather armour did not receive the canonical brown leather material appearance." % String(wearer.name))
@@ -140,6 +143,9 @@ func _run() -> void:
 				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 					vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 
+		if not regions.has("cuirass") or regions.has("fauld") or regions.has("tassets"):
+			_fail("%s armour must use one continuous cuirass without separate fauld or tassets." % String(wearer.name))
+			return
 		report["wearers"].append({
 			"id": wearer.id,
 			"name": wearer.name,
@@ -147,6 +153,8 @@ func _run() -> void:
 			"armour_item": "light_armor",
 			"generated_components": meshes.size(),
 			"regions": regions,
+			"has_continuous_cuirass": regions.has("cuirass"),
+			"has_separate_fauld_or_tassets": regions.has("fauld") or regions.has("tassets"),
 			"vertex_count": vertices,
 			"ordinary_clothing_equipped": true,
 			"equipped_item_ids": equipped.values().map(func(item: Dictionary) -> String: return String(item.get("id", ""))),
