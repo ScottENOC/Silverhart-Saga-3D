@@ -149,8 +149,8 @@ func _run() -> void:
 	assert(male_visual in ["tunic", "long_tunic", "fatigue_shirt"], "Male NPC must not receive a dress or midriff shirt")
 	assert(not male_state.equipped_item_data.has("shoes"), "Male starting clothing allocation must not invent shoes")
 	# As above, retain the complete allocated loadout assertions but render only
-	# the fitted underwear layer here. The tunic is exercised by the dedicated
-	# runtime garment fitting path, not regenerated as a side effect of this test.
+	# the fitted underwear layer here. The male tunic's penetration diagnostics
+	# are tracked separately in issue #1092, not hidden by this fixture.
 	var male_render_state := CharacterState.new(male_state.id, male_state.display_name, Vector2i(2, 1))
 	male_render_state.gender_presentation = "Masculine"
 	male_render_state.progression_mode = "npc"
