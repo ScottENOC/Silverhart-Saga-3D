@@ -53,7 +53,7 @@ The outer garment's own profile determines how it acts on inner layers. The inne
 
 ## Cache and invalidation
 
-The fitted-body cache key must include the final body-shape signature and the ordered set of inner-layer interaction signatures. A change to a shaping garment invalidates body extraction and all dependent garment fits. A change to an outer garment's interaction settings invalidates that garment and layers outside it, not unrelated inner layers. Do not rerun the full starting-garment prebake as part of ordinary iteration.
+The fitted-body cache key must include the final body-shape signature and the ordered set of inner-layer interaction signatures. `AraCharacterActor.apply_equipment_visuals()` already refreshes body shaping before garment generation and clears its fitting cache when the body-shape signature changes; the generator now independently checks and stores that signature too, so a missed caller invalidation cannot reuse geometry extracted from a different anatomical shape. A change to a shaping garment invalidates body extraction and all dependent garment fits. A change to an outer garment's interaction settings invalidates that garment and layers outside it, not unrelated inner layers. Do not rerun the full starting-garment prebake as part of ordinary iteration.
 
 ## Implementation sequence
 
