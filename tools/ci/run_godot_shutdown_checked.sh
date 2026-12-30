@@ -11,7 +11,7 @@ trap 'rm -f "$log_file"' EXIT
 
 "$@" 2>&1 | tee "$log_file"
 
-if grep -Eq 'ObjectDB instances leaked at exit|resources still in use at exit|Leaked instance:|Resource still in use:' "$log_file"; then
+if grep -Eq 'ObjectDB instances (were )?leaked at exit|resources still in use at exit|Leaked instance:|Resource still in use:' "$log_file"; then
   echo "::error::Godot reported retained ObjectDB instances or resources at shutdown." >&2
   exit 1
 fi
