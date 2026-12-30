@@ -203,8 +203,8 @@ func _check_equipped_garments(simulation: Node, character_id: String, expected_g
 		if not garment_id.is_empty() and garment_id not in equipped_garments:
 			equipped_garments.append(garment_id)
 	for garment_value in expected_garments:
-		var garment_id := String(garment_value)
-		_check(garment_id in equipped_garments, "Starting character %s must retain equipped garment %s" % [character_id, garment_id])
+		var expected_id := String(garment_value)
+		_check(expected_id in equipped_garments, "Starting character %s must retain equipped garment %s" % [character_id, expected_id])
 
 
 func _find_world_root() -> Node:
