@@ -4,7 +4,11 @@ extends RefCounted
 ## Ara coordinates are decimetres. Corrections are local and bounded.
 
 const CELL_SIZE := 0.18
-const MAX_CORRECTION := 0.4
+# Ara coordinates are decimetres. A 0.4 dm cap left a handful of
+# leather-armour vertices visibly inside fitted underlayers on Tomlin
+# (maximum measured correction ~0.454 dm). Keep the correction bounded,
+# but allow that measured fit range to clear instead of preserving penetration.
+const MAX_CORRECTION := 0.48
 const MAX_NEIGHBOUR_CELLS := 1
 
 
