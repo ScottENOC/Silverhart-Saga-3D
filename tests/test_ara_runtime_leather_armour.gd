@@ -2,6 +2,7 @@ extends SceneTree
 
 const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
 const ARMOUR = preload("res://scripts/garments/ara_runtime_leather_armour_builder.gd")
+const SHELL = preload("res://scripts/garments/ara_runtime_shell_geometry.gd")
 const CAP = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
 const PARAMS = preload("res://scripts/garments/ara_runtime_leather_armour_params.gd")
 const CATALOG = preload("res://scripts/characters/garment_catalog.gd")
@@ -71,24 +72,33 @@ func _run() -> void:
 	var armour_regions: Array[String] = []
 	for part in armour.get("parts", []):
 		armour_regions.append(String(part.get("region", "")))
-	for required_region in ["cuirass", "shoulder_straps", "fauld", "tassets", "spaulders", "bracers", "greaves", "boots"]:
+	for required_region in ["cuirass", "shoulder_straps", "spaulders", "bracers", "greaves", "boots"]:
 		if not _check(armour_regions.has(required_region), "unified armour is missing visual component: " + required_region):
 			return
 	var changed := PARAMS.for_appearance({"fit_sliders": {"bracer_length": 0.9, "tasset_length": 0.7, "spaulder_length": 0.7}})
 	if not _check(float(changed.bracer_start) < 0.2 and float(changed.tasset_length) > 0.65 and float(changed.spaulder_length) > 0.65, "armour fit controls must affect component coverage"):
 		return
-	var skirt_params := PARAMS.for_appearance({})
-	if not _check(float(skirt_params.fauld_length) < 0.25, "fauld must remain a short hip band rather than covering the upper legs like shorts"):
+	var unified_params := PARAMS.for_appearance({})
+	if not _check(float(unified_params.cuirass_bottom) < -0.25, "the main cuirass must extend lower across the hips"):
 		return
-	if not _check(ARMOUR._component_covers("fauld", {"region": BODY.REGION_UPPERLEG, "t": 0.18}, skirt_params), "fauld must cover the short hip band"):
+	if not _check(ARMOUR._component_covers("cuirass", {"region": BODY.REGION_UPPERLEG, "t": 0.60, "theta": 0.0}, unified_params), "the continuous cuirass must carry the front thigh protector"):
 		return
-	if not _check(not ARMOUR._component_covers("fauld", {"region": BODY.REGION_UPPERLEG, "t": 0.35}, skirt_params), "fauld must not extend down the thighs like shorts"):
+	if not _check(ARMOUR._component_covers("cuirass", {"region": BODY.REGION_UPPERLEG, "t": 0.60, "theta": PI}, unified_params), "the continuous cuirass must carry the rear thigh protector"):
 		return
-	if not _check(ARMOUR._component_covers("tassets", {"region": BODY.REGION_UPPERLEG, "t": 0.6, "theta": 0.0}, skirt_params), "front tasset panels must cover the upper thigh"):
+	if not _check(not ARMOUR._component_covers("cuirass", {"region": BODY.REGION_UPPERLEG, "t": 0.60, "theta": 1.5}, unified_params), "the continuous cuirass must leave the side seams open for movement"):
 		return
-	if not _check(ARMOUR._component_covers("tassets", {"region": BODY.REGION_UPPERLEG, "t": 0.6, "theta": PI}, skirt_params), "rear tasset panels must cover the upper thigh"):
+	if not _check(not armour_regions.has("fauld") and not armour_regions.has("tassets"), "thigh protection must be part of the main cuirass, not separate hanging components"):
 		return
-	if not _check(not ARMOUR._component_covers("tassets", {"region": BODY.REGION_UPPERLEG, "t": 0.6, "theta": 1.5}, skirt_params), "tassets must leave open side seams instead of forming a continuous bodysuit"):
+	var layered_body := _synthetic_body()
+	layered_body.info[0]["side"] = 1
+	layered_body.layered_fit_triangles.append({
+		"points": PackedVector3Array([Vector3(-1.0, -1.0, 0.2), Vector3(1.0, -1.0, 0.2), Vector3(0.0, 1.0, 0.2)]),
+		"side": 1,
+		"source_layer": "test_shirt"
+	})
+	var fit_bins: Dictionary = SHELL._build_layered_fit_bins(layered_body)
+	var fitted_point: Vector3 = SHELL._layered_fit_point(0, layered_body, fit_bins)
+	if not _check(is_equal_approx(fitted_point.z, 0.2), "armour shell fitting must project onto the existing generated clothing surface"):
 		return
 	var cap := CAP.build(body, {})
 	if not _check(bool(cap.get("ok", false)), String(cap.get("error", "leather cap build failed"))):
@@ -123,7 +133,7 @@ func _run() -> void:
 	for region_id in armour_appearance.get("regions", {}):
 		if not _check(String(armour_appearance.regions[region_id].get("material_id", "")) == "leather", "all leather armour regions must use the natural leather material profile"):
 			return
-	if not _check(not armour_appearance.get("regions", {}).has("belt") and not armour_appearance.get("regions", {}).has("pteruges"), "cuirass must replace the old belt and pubic flap"):
+	if not _check(not armour_appearance.get("regions", {}).has("belt") and not armour_appearance.get("regions", {}).has("pteruges") and not armour_appearance.get("regions", {}).has("fauld") and not armour_appearance.get("regions", {}).has("tassets"), "cuirass must replace the old belt, fauld and narrow pubic flap"):
 		return
 	var cap_appearance: Dictionary = definitions.leather_cap.get("garment_appearance", {})
 	if not _check(String(cap_appearance.get("material_id", "")) == "leather" and cap_appearance.get("regions", {}).has("cap_crown"), "leather cap must ship with a default leather material appearance"):
