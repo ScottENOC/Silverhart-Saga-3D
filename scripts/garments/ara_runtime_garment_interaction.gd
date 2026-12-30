@@ -82,7 +82,7 @@ static func compress_inner_mesh(inner_mesh: Dictionary, outer_meshes: Array[Dict
 		var normal: Vector3 = body_hit.normal
 		if normal.length_squared() < 0.5:
 			continue
-		var signed_gap := (point - body_hit.point).dot(normal)
+		var signed_gap: float = (point - body_hit.point).dot(normal)
 		var available_gap := maxf(0.0, signed_gap - BODY_CLEARANCE)
 		var requested := MAX_COMPRESSION_DISTANCE * float(pair.compression_fraction)
 		var displacement_length := minf(available_gap, requested)
