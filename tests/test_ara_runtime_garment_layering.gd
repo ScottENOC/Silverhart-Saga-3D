@@ -104,9 +104,9 @@ func _run() -> void:
 	var synthetic_body := BODY.new() as AraRuntimeBody
 	synthetic_body.coords = PackedFloat32Array([
 		-1.0, -1.0, 0.0,
-		 1.0, -1.0, 0.0,
-		 1.0,  1.0, 0.0,
-		-1.0,  1.0, 0.0
+		1.0, -1.0, 0.0,
+		1.0, 1.0, 0.0,
+		-1.0, 1.0, 0.0
 	])
 	synthetic_body.normals = PackedFloat32Array([
 		0.0, 0.0, 1.0, 0.0, 0.0, 1.0,
