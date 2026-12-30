@@ -13,6 +13,9 @@ const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_ou
 const CHARACTER_PROFILES_PATH := "res://art/characters/hollowmere/profiles.json"
 const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
+# Bump when garment collision correction or other baked geometry semantics change.
+# Older manifests must be regenerated rather than silently reusing stale meshes.
+const COLLISION_CORRECTION_VERSION := 2
 const RUNTIME_GARMENTS := [
 	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
 	"shorts", "shirt", "tunic", "long_tunic", "uniform_shirt",
@@ -184,6 +187,7 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	var manifest_body_matches := (
 		String(existing_manifest.get("body_asset", "")) == model_path
 		and String(existing_manifest.get("body_sha256", "")) == expected_body_hash
+		and int(existing_manifest.get("collision_correction_version", 0)) == COLLISION_CORRECTION_VERSION
 	)
 
 	# Fast path: let the production actor validate and attach the saved scene.
@@ -323,6 +327,7 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 		"body_asset": model_path,
 		"body_sha256": FileAccess.get_sha256(model_path),
 		"body_shape_signature": actor.body_shape_signature,
+		"collision_correction_version": COLLISION_CORRECTION_VERSION,
 		"garments": garment_manifest,
 		"generator": "AraRuntimeGarmentGenerator"
 	}
