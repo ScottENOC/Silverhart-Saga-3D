@@ -707,6 +707,28 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var fitting_layers: Dictionary = _collect_existing_fitting_layers(visible_garments, runtime_requests, garment_render_priorities)
 	var existing_fitting_ids: Array[String] = fitting_layers.get("ids", [])
 	var existing_fitting_signatures: Dictionary = fitting_layers.get("signatures", {})
+	# If a newly requested outer garment has interaction metadata, rebuild
+	# eligible attached inner layers through the same procedural path. This
+	# makes a universal prebake an input/cache hit, not a separate clothing
+	# implementation, and lets the interaction stage update its fabric geometry.
+	for outer_value in runtime_requests.keys().duplicate():
+		var outer_id := String(outer_value)
+		var outer_appearance: Dictionary = garment_appearances.get(outer_id, {})
+		var outer_profile := ARA_RUNTIME_GARMENT_GENERATOR._interaction_profile_for_garment(outer_id, outer_appearance)
+		if outer_profile.is_empty():
+			continue
+		var outer_priority := int(garment_render_priorities.get(outer_id, GarmentCatalog.get_render_priority_for_visual(outer_id)))
+		for inner_id in existing_fitting_ids:
+			if runtime_requests.has(inner_id):
+				continue
+			var inner_priority := int(garment_render_priorities.get(inner_id, GarmentCatalog.get_render_priority_for_visual(inner_id)))
+			if inner_priority >= outer_priority:
+				continue
+			var inner_appearance: Dictionary = garment_appearances.get(inner_id, {})
+			var inner_profile := ARA_RUNTIME_GARMENT_GENERATOR._interaction_profile_for_garment(inner_id, inner_appearance)
+			if inner_profile.is_empty():
+				continue
+			runtime_requests[inner_id] = inner_appearance.duplicate(true)
 	var failed_runtime_garments: Dictionary = {}
 	# Scene-level persistence tests can opt out of expensive live mesh fitting.
 	# They validate restored simulation and actor identity, not garment geometry;
