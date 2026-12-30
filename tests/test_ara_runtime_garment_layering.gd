@@ -130,6 +130,15 @@ func _run() -> void:
 		return
 	if not _check(local_result.mesh.skin_at == inner_mesh.skin_at, "fabric compression must preserve original skin lookup positions"):
 		return
+	if not _check(synthetic_body.coords == PackedFloat32Array([
+		-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0
+	]), "fabric compression must never mutate wearer anatomy"):
+		return
+	var flowing_outer_result := INTERACTION.compress_inner_mesh(inner_mesh, [outer_mesh], synthetic_body, inner_material, dress_profile)
+	if not _check(flowing_outer_result.get("ok", false), "flowing outer fabric must resolve without errors"):
+		return
+	if not _check(flowing_outer_result.diagnostics.maximum_displacement_dm < local_result.diagnostics.maximum_displacement_dm, "flowing outer fabric must exert less compression than rigid armour"):
+		return
 	var invalid_overlap := INTERACTION.resolve_pair(inner_material, rigid_outer, 1.1)
 	if not _check(not invalid_overlap.get("ok", true), "interaction must reject overlap weights outside 0..1"):
 		return
