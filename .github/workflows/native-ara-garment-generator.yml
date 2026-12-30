@@ -8,6 +8,7 @@ on:
     paths:
       - "scripts/garments/ara_runtime_*.gd"
       - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/characters/garment_catalog.gd"
       - "tests/test_ara_runtime_top_builder.gd"
       - "tests/test_ara_runtime_equipment.gd"
       - "tests/test_ara_runtime_garment_collision.gd"
