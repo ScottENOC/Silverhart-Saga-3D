@@ -15,6 +15,8 @@ const LENGTH := {
 	AraRuntimeBody.REGION_HAND: 0.18, AraRuntimeBody.REGION_UPPERLEG: 0.45,
 	AraRuntimeBody.REGION_LOWERLEG: 0.42, AraRuntimeBody.REGION_FOOT: 0.2
 }
+const LAYER_FIT_CELL_SIZE := 0.18
+const LAYER_FIT_NEIGHBOUR_CELLS := 1
 
 
 static func body_uv(body: AraRuntimeBody, vertex: int, tile: float) -> Vector2:
@@ -312,10 +314,6 @@ static func _inner_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Varian
 ## Project armour shell vertices onto the nearest already-generated inner garment
 ## triangle. The body vertex remains the skin-weight reference; only the visible
 ## shell position is fitted to the real clothing surface.
-const LAYER_FIT_CELL_SIZE := 0.18
-const LAYER_FIT_NEIGHBOUR_CELLS := 1
-
-
 static func _build_layered_fit_bins(body: AraRuntimeBody) -> Dictionary:
 	var bins: Dictionary = {}
 	for triangle_value in body.layered_fit_triangles:
