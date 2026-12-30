@@ -146,3 +146,6 @@ func _test_save_restore_and_runtime_entry_point() -> void:
 		{"transparency": 2.0}
 	)
 	_check(String(duplicate.get("reason", "")) == "evidence_already_recorded", "A restored choice cannot be farmed again")
+
+	simulation.free()
+	restored_simulation.free()
