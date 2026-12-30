@@ -148,7 +148,7 @@ func _test_private_follow_up_requires_verified_private_space() -> void:
 	var pending := PARTY_REACTIONS.pending_for_companion(simulation, "mirabel_quill")
 	_check(pending.size() == 1, "A deferred topic becomes available in a verified private conversation")
 	if pending.is_empty():
-	simulation.free()
+		simulation.free()
 		return
 	_check(bool(pending[0].get("bark_required", false)), "The first private availability requests the authored one-time whisper bark")
 	var repeated_pending := PARTY_REACTIONS.pending_for_companion(simulation, "mirabel_quill")
