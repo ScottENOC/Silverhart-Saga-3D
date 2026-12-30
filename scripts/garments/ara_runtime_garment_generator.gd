@@ -196,7 +196,7 @@ static func attach_equipped_garments(
 		# A rigid outer layer may compress only the already-generated inner
 		# fabric where its candidate surface is spatially close. Rebuild that
 		# layer's fitting triangles so subsequent layers see the changed shape.
-		var outer_profile := _interaction_profile_for_garment(garment_id, appearance)
+		var outer_profile := interaction_profile_for_garment(garment_id, appearance)
 		if not outer_profile.is_empty():
 			var previous_garment_ids: Array[String] = []
 			for previous_id in part_garments:
@@ -205,7 +205,7 @@ static func attach_equipped_garments(
 			for inner_id in previous_garment_ids:
 				if inner_id == garment_id:
 					continue
-				var inner_profile := _interaction_profile_for_garment(inner_id)
+				var inner_profile := interaction_profile_for_garment(inner_id)
 				if inner_profile.is_empty():
 					continue
 				var changed_inner := false
@@ -610,7 +610,7 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 	}
 
 
-static func _interaction_profile_for_garment(garment_id: String, appearance: Dictionary = {}) -> Dictionary:
+static func interaction_profile_for_garment(garment_id: String, appearance: Dictionary = {}) -> Dictionary:
 	var item := appearance.duplicate(true)
 	item["garment_visual"] = String(item.get("garment_visual", garment_id))
 	var profile := GARMENT_CATALOG.get_interaction_profile_for_item(item)
