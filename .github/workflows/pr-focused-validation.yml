@@ -696,7 +696,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          timeout --signal=TERM --kill-after=5s 240s godot --headless --verbose --path . --script res://tests/test_character_equipment_rendering.gd 2>&1 | tee equipment-rendering.log
+          timeout --signal=TERM --kill-after=5s 180s godot --headless --verbose --path . --script res://tests/test_character_equipment_rendering.gd 2>&1 | tee equipment-rendering.log
           if grep -Eq 'WARNING: [0-9]+ ObjectDB instances were leaked|ERROR: [0-9]+ resources still in use' equipment-rendering.log; then
             echo "::error::Equipment rendering fixture exited with ObjectDB/resource leaks."
             exit 1
