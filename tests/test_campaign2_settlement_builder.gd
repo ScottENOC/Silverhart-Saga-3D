@@ -295,6 +295,9 @@ func _run_settlement_builder_test() -> void:
 		quit(1)
 		return
 
+	# This standalone simulation is not owned by the SceneTree, so release it explicitly.
+	simulation.free()
+
 	# Silverhart's palace and outer Warrens are streamed from the same canonical
 	# settlement definition; named NPCs must resolve into their owning chunks.
 	var silverhart_palace_chunk := Node3D.new()
