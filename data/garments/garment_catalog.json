@@ -472,6 +472,13 @@
           "cinch": 0.6,
           "busk": 0.7
         }
+      },
+      "interaction_profile": {
+        "bulk": 0.55,
+        "compressibility": 0.12,
+        "compression_resistance": 0.88,
+        "stiffness": 0.92,
+        "flow": 0.05
       }
     },
     {
@@ -495,7 +502,14 @@
         "pelvis"
       ],
       "layer_role": "foundation",
-      "layer_order": 10
+      "layer_order": 10,
+      "interaction_profile": {
+        "bulk": 0.08,
+        "compressibility": 0.82,
+        "compression_resistance": 0.18,
+        "stiffness": 0.08,
+        "flow": 0.12
+      }
     },
     {
       "id": "standard_bra",
@@ -522,7 +536,14 @@
         "chest"
       ],
       "layer_role": "foundation",
-      "layer_order": 10
+      "layer_order": 10,
+      "interaction_profile": {
+        "bulk": 0.28,
+        "compressibility": 0.42,
+        "compression_resistance": 0.72,
+        "stiffness": 0.58,
+        "flow": 0.04
+      }
     },
     {
       "id": "tunic",
@@ -551,7 +572,14 @@
         "hips"
       ],
       "layer_role": "outer",
-      "layer_order": 30
+      "layer_order": 30,
+      "interaction_profile": {
+        "bulk": 0.3,
+        "compressibility": 0.58,
+        "compression_resistance": 0.42,
+        "stiffness": 0.24,
+        "flow": 0.35
+      }
     },
     {
       "id": "lace_briefs",
@@ -665,7 +693,14 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 25
+      "layer_order": 25,
+      "interaction_profile": {
+        "bulk": 0.22,
+        "compressibility": 0.52,
+        "compression_resistance": 0.48,
+        "stiffness": 0.32,
+        "flow": 0.12
+      }
     },
     {
       "id": "shorts",
@@ -929,7 +964,14 @@
         "legs"
       ],
       "layer_role": "outer",
-      "layer_order": 35
+      "layer_order": 35,
+      "interaction_profile": {
+        "bulk": 0.48,
+        "compressibility": 0.62,
+        "compression_resistance": 0.38,
+        "stiffness": 0.18,
+        "flow": 0.88
+      }
     },
     {
       "id": "dress",
@@ -952,7 +994,14 @@
         "upper_legs"
       ],
       "layer_role": "outer",
-      "layer_order": 35
+      "layer_order": 35,
+      "interaction_profile": {
+        "bulk": 0.52,
+        "compressibility": 0.58,
+        "compression_resistance": 0.42,
+        "stiffness": 0.2,
+        "flow": 0.9
+      }
     },
     {
       "id": "leather_armor",
@@ -972,7 +1021,14 @@
       ],
       "layer_role": "armour",
       "layer_order": 50,
-      "npc_weight": 0
+      "npc_weight": 0,
+      "interaction_profile": {
+        "bulk": 0.72,
+        "compressibility": 0.08,
+        "compression_resistance": 0.92,
+        "stiffness": 0.88,
+        "flow": 0.02
+      }
     },
     {
       "id": "leather_cap",
@@ -1008,7 +1064,14 @@
       ],
       "layer_role": "armour",
       "layer_order": 50,
-      "npc_weight": 0
+      "npc_weight": 0,
+      "interaction_profile": {
+        "bulk": 0.72,
+        "compressibility": 0.08,
+        "compression_resistance": 0.92,
+        "stiffness": 0.88,
+        "flow": 0.02
+      }
     }
   ],
   "recipes": {
