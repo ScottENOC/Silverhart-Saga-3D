@@ -88,6 +88,16 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	var params: Dictionary = profile.get("params", {})
 	var body_variant := "male" if int(params.get("gender", 0)) == 1 else "female"
 	var model_path := ACTOR_FACTORY._resolve_character_model_path(character_id, profile, body_variant)
+	# The profile's legacy "model" field points at player_avatar.glb, which is
+	# not the body used by the live player actor. Match the actor factory's
+	# explicit player-body selection so the manifest and runtime signatures
+	# describe the same asset.
+	if character_id in ["player", "player_avatar", "player_character", "main_character"]:
+		model_path = (
+			"res://art/characters/ara_runtime/ara_player_male_body.glb"
+			if body_variant == "male"
+			else "res://art/characters/ara_runtime/ara_player_female_body.glb"
+		)
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		return _failure("Production body model is missing: " + model_path)
 	var state: CharacterState
@@ -141,6 +151,8 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	if runtime_requests.is_empty():
 		actor.queue_free()
 		await process_frame
+		if character_id in ["player", "player_avatar", "player_character", "main_character"]:
+			return _failure("Player starting state produced no runtime garment requests; refusing to accept a stale player prebake.")
 		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no runtime-generated starting garments"}
 
 	var body_morph_required := BODY_SHAPING._has_active_body_morph(body_variant, appearances)
