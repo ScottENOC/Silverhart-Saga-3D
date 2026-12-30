@@ -149,6 +149,38 @@ static func get_garment_for_equipped_item(item: Dictionary) -> Dictionary:
 			return by_item
 	return item.duplicate(true) if item.has("coverage_regions") or item.has("layer_order") or item.has("layer_mode_orders") or item.has("layer_mode_requirements") else {}
 
+## Optional physical interaction data for the fabric-only layering stage.
+## An empty result means the garment keeps legacy fitting/collision behaviour.
+static func get_interaction_profile_for_item(item: Dictionary) -> Dictionary:
+	var garment := get_garment_for_equipped_item(item)
+	var profile: Variant = garment.get("interaction_profile", {})
+	return profile.duplicate(true) if profile is Dictionary else {}
+
+## Profiles use normalised 0..1 coefficients. Keep this validator independent
+## of runtime geometry so catalogue data can be checked before generation.
+static func validate_interaction_profile(profile: Variant) -> Array[String]:
+	var errors: Array[String] = []
+	if not profile is Dictionary:
+		errors.append("Interaction profile must be an object.")
+		return errors
+	var required := ["bulk", "compressibility", "compression_resistance", "stiffness", "flow"]
+	for field in required:
+		if not profile.has(field):
+			errors.append("Interaction profile is missing '%s'." % field)
+			continue
+		var value: Variant = profile[field]
+		if not (value is int or value is float):
+			errors.append("Interaction profile '%s' must be numeric." % field)
+			continue
+		var coefficient := float(value)
+		if not is_finite(coefficient) or coefficient < 0.0 or coefficient > 1.0:
+			errors.append("Interaction profile '%s' must be finite and within 0..1." % field)
+	for field in profile.keys():
+		if String(field) not in required:
+			errors.append("Interaction profile contains unknown field '%s'." % String(field))
+	return errors
+
+
 static func get_coverage_regions_for_item(item: Dictionary) -> Array[String]:
 	var garment := get_garment_for_equipped_item(item)
 	var source: Variant = garment.get("coverage_regions", item.get("coverage_regions", []))
@@ -272,6 +304,9 @@ static func validate_catalogue() -> Array[String]:
 			errors.append("Garment '%s' must declare body coverage independently of its slot." % garment_id)
 		if int(garment.get("layer_order", -1)) < 0 or int(garment.get("layer_order", 128)) > 127:
 			errors.append("Garment '%s' has an invalid visual layer order." % garment_id)
+		if garment.has("interaction_profile"):
+			for profile_error in validate_interaction_profile(garment.get("interaction_profile")):
+				errors.append("Garment '%s': %s" % [garment_id, profile_error])
 		var item_id := String(garment.get("item_id", ""))
 		var item_definition := ItemCatalog.get_definition(item_id)
 		if item_definition.is_empty():
