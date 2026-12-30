@@ -282,6 +282,8 @@ func _test_npc_skill_spending_and_companion_boundary() -> void:
 	world_restored.load_dict(world_saved)
 	_check(world_restored.is_party_member("party_candidate"), "Party membership survives world save/load")
 	_check(world_restored.get_character("party_candidate").companion_recruitment_initialized, "Companion recruitment history survives world save/load")
+	world_restored.free()
+	simulation.free()
 
 	var civilian := CharacterState.new("civilian_test", "Civilian Test")
 	var civilian_result := NPCSkillSpending.build_civilian(civilian)
