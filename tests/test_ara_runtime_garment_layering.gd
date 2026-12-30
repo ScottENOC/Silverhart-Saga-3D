@@ -49,6 +49,15 @@ func _run() -> void:
 	var armour_profile := GARMENT_CATALOG.get_interaction_profile_for_item({"garment_style_id": "leather_armor"})
 	if not _check(armour_profile.get("stiffness", 0.0) > 0.8 and armour_profile.get("compression_resistance", 0.0) > 0.8, "leather armour must declare a rigid, compression-resistant profile"):
 		return
+	var resolved_armour_profile := GENERATOR.interaction_profile_for_garment("leather_armor")
+	if not _check(not resolved_armour_profile.is_empty(), "runtime interaction lookup must resolve armour profiles by generator visual ID"):
+		return
+	var resolved_dress_profile := GENERATOR.interaction_profile_for_garment("dress")
+	if not _check(not resolved_dress_profile.is_empty(), "runtime interaction lookup must resolve dress profiles by generator visual ID"):
+		return
+	var resolved_legacy_profile := GENERATOR.interaction_profile_for_garment("fatigue_shirt")
+	if not _check(resolved_legacy_profile.is_empty(), "runtime interaction lookup must preserve legacy garments without profiles"):
+		return
 	var legacy_profile := GARMENT_CATALOG.get_interaction_profile_for_item({"garment_style_id": "fatigue_shirt"})
 	if not _check(legacy_profile.is_empty(), "garments without interaction metadata must retain legacy behaviour"):
 		return
