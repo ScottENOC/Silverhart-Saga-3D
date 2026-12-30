@@ -146,19 +146,9 @@
 						"colour": "#80502F",
 						"opacity": 1
 					},
-					"tassets": {
-						"material_id": "leather",
-						"colour": "#80502F",
-						"opacity": 1
-					},
-					"fauld": {
-						"material_id": "leather",
-						"colour": "#895735",
-						"opacity": 1
-					}
 				}
 			},
-			"description": "A fitted leather cuirass with layered shoulder, arm, leg and hip protection. The lightest of the three common armour grades."
+			"description": "A fitted leather cuirass with a broad lower hip section and attached front and rear thigh protection, plus layered shoulder, arm and leg protection. The lightest of the three common armour grades."
 		},
 		"medium_armor": {
 			"id": "medium_armor",
