@@ -76,7 +76,7 @@ func _run() -> void:
 					if garment_mesh == null or not garment_mesh.visible:
 						_fail("Wren starting garment %s was generated but is not visible." % required_garment)
 						return
-			var has_outer_top := not actor.garment_attachments.get("shirt", []).is_empty() or not actor.garment_attachments.get("fatigue_shirt", []).is_empty()
+			var has_outer_top: bool = not actor.garment_attachments.get("shirt", []).is_empty() or not actor.garment_attachments.get("fatigue_shirt", []).is_empty()
 			if not has_outer_top:
 				_fail("Wren starting outfit has no generated outer shirt layer beneath Leather armour.")
 				return
