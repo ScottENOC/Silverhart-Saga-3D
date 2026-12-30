@@ -57,6 +57,8 @@ Missing metadata must retain today's behaviour; it must not silently classify ev
 
 The outer garment's own profile determines how it acts on inner layers. The inner garment's profile determines how it yields. Interaction is local to overlapping coverage, not a global scale/shrink operation.
 
+The first pure resolver now evaluates a material pair from the authored coefficients and a caller-supplied local overlap weight. It reports a bounded compression fraction, displaced-bulk estimate and redistribution tendency. Missing profiles return an inactive legacy result. This is a deterministic interaction calculation only: it does not yet deform meshes, and the current fitting pipeline still uses its existing collision/clearance behaviour. The overlap weight must eventually come from per-vertex or per-triangle coverage, not a whole-garment coverage ratio.
+
 ## Expected behaviour
 
 - Fitted shirt + leather cuirass: preserve current fit and visible clearance.
