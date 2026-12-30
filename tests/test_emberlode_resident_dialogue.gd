@@ -71,7 +71,7 @@ func _initialize() -> void:
 	if not failures.is_empty():
 		for failure in failures:
 			push_error(failure)
-	simulation.free()
+		simulation.free()
 		quit(1)
 		return
 	print("Emberlode resident dialogue tests passed.")
