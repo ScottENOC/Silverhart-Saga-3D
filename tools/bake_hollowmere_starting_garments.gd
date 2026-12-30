@@ -184,7 +184,7 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	# differs from the exact production model configured above.
 	var existing_manifest := _read_json(OUTPUT_ROOT.path_join(character_id).path_join("manifest.json"))
 	var expected_body_hash := FileAccess.get_sha256(model_path)
-	var manifest_body_matches := (
+	var manifest_cache_matches := (
 		String(existing_manifest.get("body_asset", "")) == model_path
 		and String(existing_manifest.get("body_sha256", "")) == expected_body_hash
 		and int(existing_manifest.get("collision_correction_version", 0)) == COLLISION_CORRECTION_VERSION
@@ -195,7 +195,7 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	actor.apply_equipment_visuals(state.equipped_item_data)
 	await process_frame
 	await process_frame
-	var cache_complete := manifest_body_matches
+	var cache_complete := manifest_cache_matches
 	for garment_id in runtime_requests:
 		var cached_attachments: Array = actor.garment_attachments.get(garment_id, [])
 		if cached_attachments.is_empty():
