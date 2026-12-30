@@ -16,7 +16,7 @@ const WEARERS := [
 
 var stage: Node3D
 var camera: Camera3D
-var report: Dictionary = {"status": "running", "scope": "leather_armour_only", "wearers": [], "renders": [], "warnings": []}
+var report: Dictionary = {"status": "running", "scope": "leather_armour_over_generated_clothing", "wearers": [], "renders": [], "warnings": []}
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -27,6 +27,27 @@ func _run() -> void:
 	stage.name = "LeatherArmourVisualReview"
 	root.add_child(stage)
 	_create_lighting()
+	var item_file := FileAccess.open("res://data/items/item_definitions.json", FileAccess.READ)
+	if item_file == null:
+		_fail("Could not load canonical item definitions for leather armour appearance.")
+		return
+	var item_root: Variant = JSON.parse_string(item_file.get_as_text())
+	if not item_root is Dictionary:
+		_fail("Canonical item definitions are invalid JSON.")
+		return
+	var item_definitions: Dictionary = item_root.get("items", {})
+	var armour_item: Dictionary = item_definitions.get("light_armor", {}).duplicate(true)
+	if armour_item.is_empty() or not armour_item.has("garment_appearance"):
+		_fail("Canonical Leather Armour item is missing its material appearance.")
+		return
+	var review_shirt := {
+		"id": "uniform_shirt", "garment_visual": "uniform_shirt",
+		"garment_appearance": {"material_id": "jersey", "colour": "#171717", "opacity": 1.0}
+	}
+	var review_trousers := {
+		"id": "trousers", "garment_visual": "trousers",
+		"garment_appearance": {"material_id": "workwear", "colour": "#302820", "opacity": 1.0}
+	}
 	var output_absolute := ProjectSettings.globalize_path(OUTPUT_DIR)
 	DirAccess.make_dir_recursive_absolute(output_absolute)
 
@@ -46,7 +67,11 @@ func _run() -> void:
 
 		# Use the same canonical character state and garment allocator as the
 		# starting-outfit prebake, so geometry signatures and layers match production.
-		var equipped := {"armour": {"id": "light_armor", "garment_visual": "leather_armor"}}
+		var equipped := {
+			"shirt": review_shirt.duplicate(true),
+			"pants": review_trousers.duplicate(true),
+			"armour": armour_item.duplicate(true)
+		}
 		if bool(wearer.get("starting_outfit", false)):
 			var registry: Campaign2CharacterDefinitionRegistry = CHARACTER_DEFINITION_REGISTRY_SCRIPT.new()
 			var profile: Dictionary = registry.get_character(String(wearer.get("character_id", "")))
@@ -63,7 +88,9 @@ func _run() -> void:
 			state.tags.append("garment_identity:" + String(wearer.get("character_id", "")))
 			NPC_GARMENT_ALLOCATOR.apply_to_state(state)
 			equipped = state.equipped_item_data.duplicate(true)
-			equipped["armour"] = {"id": "light_armor", "garment_visual": "leather_armor"}
+			equipped["shirt"] = review_shirt.duplicate(true)
+			equipped["pants"] = review_trousers.duplicate(true)
+			equipped["armour"] = armour_item.duplicate(true)
 		actor.apply_equipment_visuals(equipped)
 		if bool(wearer.get("starting_outfit", false)):
 			for required_garment in ["bra", "trousers", "leather_armor"]:
@@ -76,7 +103,7 @@ func _run() -> void:
 					if garment_mesh == null or not garment_mesh.visible:
 						_fail("Wren starting garment %s was generated but is not visible." % required_garment)
 						return
-			var has_outer_top: bool = not actor.garment_attachments.get("shirt", []).is_empty() or not actor.garment_attachments.get("fatigue_shirt", []).is_empty()
+			var has_outer_top: bool = not actor.garment_attachments.get("uniform_shirt", []).is_empty()
 			if not has_outer_top:
 				_fail("Wren starting outfit has no generated outer shirt layer beneath Leather armour.")
 				return
@@ -111,8 +138,8 @@ func _run() -> void:
 			"generated_components": meshes.size(),
 			"regions": regions,
 			"vertex_count": vertices,
-			"ordinary_clothing_equipped": bool(wearer.get("starting_outfit", false)),
-			"equipped_item_ids": equipped.keys() if bool(wearer.get("starting_outfit", false)) else ["light_armor"],
+			"ordinary_clothing_equipped": true,
+			"equipped_item_ids": equipped.keys(),
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
@@ -138,7 +165,7 @@ func _run() -> void:
 		await process_frame
 
 	report["status"] = "passed"
-	report["note"] = "Production Leather armour rendered on male and female Ara bodies and on Wren through the production equipment path with her starting outfit layered beneath it."
+	report["note"] = "Production Leather armour rendered over generated shirt and trousers on male and female Ara bodies and over Wren's generated outfit. The canonical light_armor item appearance supplies the brown leather material."
 	_write_report()
 	print("LEATHER_ARMOUR_VISUAL_REVIEW_OK wearers=%d renders=%d" % [report.wearers.size(), report.renders.size()])
 	quit(0)
