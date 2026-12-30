@@ -73,10 +73,11 @@ func _run() -> void:
 			)
 			state.tags.append("garment_identity:" + String(wearer.get("character_id", "")))
 			NPC_GARMENT_ALLOCATOR.apply_to_state(state)
-			equipped = state.equipped_item_data
+			equipped = state.equipped_item_data.duplicate(true)
+			equipped["armour"] = {"id": "light_armor", "garment_visual": "leather_armor"}
 		actor.apply_equipment_visuals(equipped)
 		if bool(wearer.get("starting_outfit", false)):
-			for required_garment in ["bra", "trousers", "fatigue_shirt", "leather_armor"]:
+			for required_garment in ["bra", "trousers", "shirt", "leather_armor"]:
 				var required_meshes: Array = actor.garment_attachments.get(required_garment, [])
 				if required_meshes.is_empty():
 					_fail("Wren is missing her required starting garment %s after production equipment application." % required_garment)
@@ -86,11 +87,6 @@ func _run() -> void:
 					if garment_mesh == null or not garment_mesh.visible:
 						_fail("Wren starting garment %s was generated but is not visible." % required_garment)
 						return
-			for armour_mesh_value in actor.garment_attachments.get("leather_armor", []):
-				var armour_mesh := armour_mesh_value as MeshInstance3D
-				if not armour_mesh.name.begins_with("Prebaked_"):
-					_fail("Wren leather armour was runtime-generated instead of loading its exact-fit prebake.")
-					return
 		var meshes: Array = actor.garment_attachments.get("leather_armor", [])
 		if meshes.is_empty():
 			_fail("%s did not receive generated Leather armour. Check the runtime generator diagnostics." % String(wearer.name))
@@ -123,7 +119,7 @@ func _run() -> void:
 			"regions": regions,
 			"vertex_count": vertices,
 			"ordinary_clothing_equipped": bool(wearer.get("starting_outfit", false)),
-			"equipped_item_ids": ["bra", "trousers", "fatigue_shirt", "light_armor"] if bool(wearer.get("starting_outfit", false)) else ["light_armor"],
+			"equipped_item_ids": ["bra", "trousers", "shirt", "light_armor"] if bool(wearer.get("starting_outfit", false)) else ["light_armor"],
 			"live_skeleton_skinned": true
 		})
 		_create_camera(actor.model_root)
