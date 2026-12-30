@@ -1,14 +1,11 @@
 class_name Campaign2SettlementBuilder
 extends RefCounted
-## Presents canonical settlement layout and placement data in streamed chunks.
-## Character identity/profile resolution is delegated to the character catalogue.
+## Presents settlement geometry, vegetation and continuous interior data in streamed chunks.
+## Persistent NPC and creature visuals are exclusively owned by the shared world entity presenter.
 
 const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
-const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const FEATURE_COMPOSER = preload("res://scripts/world/world_settlement_feature_composer.gd")
 const VEGETATION_GENERATOR = preload("res://scripts/world/world_vegetation_generator.gd")
-const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
-const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 const INTERIOR_LINK_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
 const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
@@ -16,7 +13,6 @@ const LOCATION_STATE_SCRIPT = preload("res://scripts/simulation/campaign2_multis
 const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
 
 var settlements: Array = []
-var character_registry: Campaign2CharacterDefinitionRegistry
 var simulation: WorldSimulation
 var _interior_links: Campaign2InteriorExteriorLinkRegistry
 var _interior_locations: Campaign2MultiStoryLocationRegistry
@@ -25,14 +21,11 @@ var _interior_boundary_cache: Dictionary = {}
 
 func _init(
 	canonical_entries: Array = [],
-	source_character_registry: Campaign2CharacterDefinitionRegistry = null,
+	_source_character_registry: Campaign2CharacterDefinitionRegistry = null,
 	source_simulation: WorldSimulation = null
 ) -> void:
 	settlements = canonical_entries.duplicate(true)
-	character_registry = source_character_registry
 	simulation = source_simulation
-	if character_registry == null:
-		character_registry = CHARACTER_REGISTRY_SCRIPT.new()
 	_configure_interior_catalogues()
 
 ## The simulation outlives chunk nodes. Reattaching it here restores animal
@@ -82,21 +75,7 @@ func add_settlements_in_chunk(parent: Node3D, chunk_min: Vector2i, chunk_size: i
 		)
 		if not bool(vegetation_result.get("ok", false)):
 			push_warning("Settlement vegetation generation failed for %s: %s" % [settlement_id, vegetation_result])
-		_add_creatures_in_chunk(parent, definition, origin, chunk_min, chunk_size)
 
-		var placements: Dictionary = definition.get("placements", {})
-		for placement in placements.get("characters", []):
-			if not placement is Dictionary:
-				continue
-			var character_id := str(placement.get("character_id", placement.get("id", "")))
-			if character_id.is_empty() or character_id == "player":
-				continue
-			character_id = character_registry.canonical_character_id(character_id)
-			var world_hex := _read_hex(placement.get("position", Vector2i.ZERO)) + origin
-			var existing_state: CharacterState = simulation.get_character(character_id) if simulation != null else null
-			var presentation_hex := existing_state.axial if existing_state != null else world_hex
-			if _contains_chunk(presentation_hex, chunk_min, chunk_size):
-				_add_character(parent, character_id, world_hex)
 
 
 ## The regional map owns eligible ground-floor interiors. Only explicit stable-ID
@@ -234,144 +213,6 @@ func _world_building_definition(source_building: Dictionary, origin: Vector2i) -
 			footprint_geometry["doors"] = footprint_doors
 		building["footprint_geometry"] = footprint_geometry
 	return building
-
-func _add_creatures_in_chunk(
-	parent: Node3D,
-	definition: Dictionary,
-	origin: Vector2i,
-	chunk_min: Vector2i,
-	chunk_size: int
-) -> void:
-	var placements: Dictionary = definition.get("placements", {})
-	for placement in placements.get("creatures", []):
-		if not placement is Dictionary:
-			continue
-		var creature_id := str(placement.get("id", "")).strip_edges()
-		var creature_kind := str(placement.get("kind", "")).strip_edges().to_lower()
-		if creature_id.is_empty() or creature_kind.is_empty():
-			continue
-		var authored_hex := _read_hex(placement.get("position", placement.get("hex", Vector2i.ZERO))) + origin
-		var animal_id := "animal_" + creature_id.to_lower()
-		var state: CharacterState = simulation.get_character(animal_id) if simulation != null else null
-		if simulation != null and state == null:
-			push_error(
-				(
-					"Settlement animal %s reached chunk presentation without a pre-registered CharacterState. " +
-					"World population/bootstrap must register animals before presentation."
-				) % creature_id
-			)
-			continue
-		if state != null and (state.race != "animal" or state.creature_kind != creature_kind):
-			push_warning("Settlement creature %s conflicts with its saved simulation profile." % creature_id)
-			continue
-		var actor_hex := state.axial if state != null else authored_hex
-		if not _contains_chunk(actor_hex, chunk_min, chunk_size):
-			continue
-		# A persistent animal may cross a chunk boundary while its previous
-		# presentation chunk is still loaded. Transfer its one visual rather than
-		# creating a duplicate body in the destination chunk.
-		var scene_tree := parent.get_tree()
-		if scene_tree != null:
-			for existing_actor in scene_tree.get_nodes_in_group("creature_actors"):
-				var existing_creature := existing_actor as CreatureActor
-				if existing_creature == null or existing_creature.simulation_state == null or existing_creature.simulation_state.id != animal_id:
-					continue
-				if bool(existing_creature.get_meta("campaign2_streamed_entity", false)):
-					if existing_creature.get_parent() != parent:
-						existing_creature.reparent(parent)
-					existing_creature.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
-					existing_creature.axial_hex = actor_hex
-					if state != null:
-						existing_creature.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0)
-				return
-		var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
-		actor.name = creature_id
-		actor.creature_kind = creature_kind
-		actor.behaviour = str(placement.get("behaviour", "passive_wildlife"))
-		actor.axial_hex = actor_hex
-		actor.model_scale = float(placement.get("scale", 1.0))
-		var authored_asset_path := str(placement.get("asset_path", "")).strip_edges()
-		if not authored_asset_path.is_empty():
-			actor.model_path = authored_asset_path
-		else:
-			var filename := str(placement.get("asset", ""))
-			if filename.is_empty():
-				filename = "%s.gltf" % creature_kind.capitalize()
-			actor.model_path = "res://art/creatures/quaternius/%s" % filename
-		actor.dialogue_id = str(placement.get("dialogue_id", ""))
-		actor.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
-		if state != null:
-			actor.simulation_state = state
-			actor.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0)
-		else:
-			# A simulation-less preview may still show authored scenery, but it
-			# cannot create persistent logical population.
-			actor.rotation.y = deg_to_rad(float(posmod(actor_hex.x * 37 + actor_hex.y * 19, 360)))
-		actor.set_meta("campaign2_entity_id", animal_id)
-		actor.set_meta("campaign2_streamed_entity", true)
-		actor.add_to_group("creature_actors")
-		parent.add_child(actor)
-
-func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -> void:
-	character_id = character_registry.canonical_character_id(character_id)
-	var character := character_registry.get_npc_definition(character_id)
-	if character.is_empty():
-		push_warning("Settlement placement references missing character definition: %s" % character_id)
-		return
-	character["id"] = character_id
-
-	# Streamed NPCs are not disposable scenery. Their simulation state outlives
-	# the chunk presentation, so movement, faction state, relationships and
-	# save/load all use the same CharacterState registry as the player.
-	var state: CharacterState = simulation.get_character(character_id) if simulation != null else null
-	if simulation != null and state == null:
-		push_error(
-			(
-				"World character %s reached settlement presentation without a pre-registered CharacterState. " +
-				"Chunk presentation must never create logical population."
-			) % character_id
-		)
-		return
-
-	# An actor presented by another location controller may already represent this
-	# persistent NPC. Never create a second body for the same stable identity.
-	var scene_tree := parent.get_tree()
-	var actor_hex := state.axial if state != null else world_hex
-	if scene_tree != null:
-		for existing_actor in scene_tree.get_nodes_in_group("campaign2_npc"):
-			if str(existing_actor.get_meta("campaign2_npc_id", "")) != character_id:
-				continue
-			# A moving NPC can cross a chunk boundary while both chunks are
-			# resident. Transfer the one live actor to the newly owning chunk.
-			if not bool(existing_actor.get_meta("campaign2_streamed_npc", false)):
-				# Location-owned actors keep their location controller as parent;
-				# the shared registry simply recognises them as the same NPC.
-				return
-			if existing_actor.get_parent() != parent:
-				existing_actor.reparent(parent)
-			existing_actor.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
-			return
-
-	var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(
-		character,
-		HexGrid.axial_to_world(actor_hex, HEX_RADIUS),
-		state
-	)
-	if actor == null:
-		return
-	actor.set_meta("campaign2_npc_id", character_id)
-	actor.set_meta("campaign2_streamed_npc", true)
-	actor.set_meta("campaign2_streamed_entity", true)
-	actor.set_meta("dialogue_id", str(character.get("dialogue_id", "")))
-	actor.set_meta("faction_id", str(character.get("faction_id", "")))
-	actor.set_meta("side", str(character.get("side", "neutral")))
-	actor.set_meta("title", str(character.get("title", "")))
-	actor.set_meta("class_levels", character.get("class_levels", []))
-	actor.set_meta("skill_picks", character.get("skill_picks", []))
-	actor.set_meta("quest_hooks", character.get("quest_hooks", []))
-	actor.add_to_group("campaign2_npc")
-	parent.add_child(actor)
-
 
 func _contains_chunk(hex: Vector2i, chunk_min: Vector2i, chunk_size: int) -> bool:
 	return hex.x >= chunk_min.x and hex.x < chunk_min.x + chunk_size and hex.y >= chunk_min.y and hex.y < chunk_min.y + chunk_size

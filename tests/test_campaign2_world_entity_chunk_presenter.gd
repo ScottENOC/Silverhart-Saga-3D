@@ -42,6 +42,7 @@ func _run_tests() -> void:
 	simulation._refresh_character_spatial_membership(animal)
 	var creature_actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 	creature_actor.simulation_state = animal
+	creature_actor.model_path = "res://art/creatures/quaternius/Wolf.gltf"
 	creature_actor.axial_hex = Vector2i(25, 0)
 	creature_actor.rotation.y = 0.0
 	creature_actor.set_meta("campaign2_streamed_entity", true)
@@ -92,6 +93,9 @@ func _run_tests() -> void:
 	assert(restored_chunk_ids.has(npc.id), "Restored spatial index must include the quest actor.")
 	assert(restored_chunk_ids.has(animal.id), "Restored spatial index must include the creature.")
 
+	reloaded_chunk.queue_free()
+	old_chunk.queue_free()
+	await process_frame
 	restored.free()
 	simulation.free()
 	print("Campaign 2 world entity chunk presenter tests passed.")

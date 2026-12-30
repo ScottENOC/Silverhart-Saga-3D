@@ -3,8 +3,15 @@ extends SceneTree
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 const SETTLEMENT_BUILDER = preload("res://scripts/world/campaign2_settlement_builder.gd")
 const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
+const ENTITY_PRESENTER = preload("res://scripts/presentation/campaign2_world_entity_chunk_presenter.gd")
+const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 
 func _initialize() -> void:
+	await _run_settlement_builder_test()
+	quit(0)
+
+
+func _run_settlement_builder_test() -> void:
 	var terrain = TERRAIN_DATA.new()
 	# Settlement NPC actors now require persistent CharacterState inventory and
 	# equipment. Exercise the production contract rather than the retired
@@ -23,7 +30,7 @@ func _initialize() -> void:
 	var parent := Node3D.new()
 	root.add_child(parent)
 	var builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, test_simulation)
-	builder.add_settlements_in_chunk(parent, Vector2i(0, -384), 24)
+	_add_and_present(builder, parent, Vector2i(0, -384), 24)
 	if parent.get_node_or_null("millbrook_house") == null:
 		push_error("Canonical Millbrook building was not presented in its owning chunk.")
 		quit(1)
@@ -43,7 +50,7 @@ func _initialize() -> void:
 
 	var hollowmere_parent := Node3D.new()
 	root.add_child(hollowmere_parent)
-	builder.add_settlements_in_chunk(hollowmere_parent, Vector2i(0, 0), 24, "chunked")
+	_add_and_present(builder, hollowmere_parent, Vector2i(0, 0), 24, "chunked")
 	if hollowmere_parent.get_node_or_null("GeneralStore") == null:
 		push_error("Hollowmere buildings should now be composed by the shared chunk builder.")
 		quit(1)
@@ -53,7 +60,7 @@ func _initialize() -> void:
 	# appear in the chunks that own their original global axial coordinates.
 	var emberlode_west_chunk := Node3D.new()
 	root.add_child(emberlode_west_chunk)
-	builder.add_settlements_in_chunk(emberlode_west_chunk, Vector2i(-264, 0), 24)
+	_add_and_present(builder, emberlode_west_chunk, Vector2i(-264, 0), 24)
 	for node_name in ["emberlode_foremans_hall", "emberlode_mine_entrance", "NPC_corran_vale"]:
 		if emberlode_west_chunk.get_node_or_null(node_name) == null:
 			push_error("Emberlode source feature was not presented in its owning chunk: " + node_name)
@@ -61,7 +68,7 @@ func _initialize() -> void:
 			return
 	var emberlode_east_chunk := Node3D.new()
 	root.add_child(emberlode_east_chunk)
-	builder.add_settlements_in_chunk(emberlode_east_chunk, Vector2i(-264, 24), 24)
+	_add_and_present(builder, emberlode_east_chunk, Vector2i(-264, 24), 24)
 	for node_name in ["emberlode_bunkhouse", "NPC_bettina_marrow", "NPC_rennik_coalmarrow"]:
 		if emberlode_east_chunk.get_node_or_null(node_name) == null:
 			push_error("Emberlode source feature was not presented in its owning chunk: " + node_name)
@@ -70,7 +77,7 @@ func _initialize() -> void:
 
 	var reddale_southwest_chunk := Node3D.new()
 	root.add_child(reddale_southwest_chunk)
-	builder.add_settlements_in_chunk(reddale_southwest_chunk, Vector2i(120, 0), 24)
+	_add_and_present(builder, reddale_southwest_chunk, Vector2i(120, 0), 24)
 	for node_name in ["reddale_reeve_house", "NPC_reeve_aldous_finch"]:
 		if reddale_southwest_chunk.get_node_or_null(node_name) == null:
 			push_error("Reddale source feature was not presented in its owning chunk: " + node_name)
@@ -78,7 +85,7 @@ func _initialize() -> void:
 			return
 	var reddale_northwest_chunk := Node3D.new()
 	root.add_child(reddale_northwest_chunk)
-	builder.add_settlements_in_chunk(reddale_northwest_chunk, Vector2i(120, 24), 24)
+	_add_and_present(builder, reddale_northwest_chunk, Vector2i(120, 24), 24)
 	for node_name in ["reddale_guardhouse", "reddale_inn", "reddale_smithy", "NPC_captain_ilsa_rennick", "NPC_watchman_bram_oswick", "NPC_nella_brook", "NPC_mira_selk", "NPC_mirella_thorn", "NPC_torvald_anvik"]:
 		if reddale_northwest_chunk.get_node_or_null(node_name) == null:
 			push_error("Reddale source feature was not presented in its owning chunk: " + node_name)
@@ -86,32 +93,54 @@ func _initialize() -> void:
 			return
 	var reddale_manor_chunk := Node3D.new()
 	root.add_child(reddale_manor_chunk)
-	builder.add_settlements_in_chunk(reddale_manor_chunk, Vector2i(144, 0), 24)
+	_add_and_present(builder, reddale_manor_chunk, Vector2i(144, 0), 24)
 	for node_name in ["reddale_baron_manor", "NPC_steward_halvard_greer"]:
 		if reddale_manor_chunk.get_node_or_null(node_name) == null:
 			push_error("Reddale source feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
-	if not _has_campaign2_npc(reddale_manor_chunk, "baron_corwin_aldervale_human_male"):
-		push_error("Baron Corwin Aldervale must be presented under his canonical NPC identity in the owning Reddale chunk.")
+	var baron_state := test_simulation.get_character("baron_corwin_aldervale_human_male") as CharacterState
+	if baron_state == null or baron_state.axial != Vector2i(145, 13):
+		push_error("Baron Corwin must retain his campaign-owned Reddale Manor floor placement at (145, 13).")
+		quit(1)
+		return
+	if _has_campaign2_npc(reddale_manor_chunk, "baron_corwin_aldervale_human_male"):
+		push_error("Campaign-owned Baron Corwin must not be duplicated as an overworld settlement NPC.")
+		quit(1)
+		return
+	var manor_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "reddale_manor", test_simulation, {}, {"skip_expensive_character_meshes": true})
+	var manor_runtime: Campaign2MultiStoryLocationRuntime = manor_load.get("runtime") as Campaign2MultiStoryLocationRuntime
+	if not bool(manor_load.get("ok", false)) or manor_runtime == null or not manor_runtime.has_floor_actor(0, "baron_corwin_aldervale_human_male"):
+		push_error("Campaign-owned Baron Corwin must be presented by the Reddale Manor interior runtime.")
 		quit(1)
 		return
 	var reddale_southeast_chunk := Node3D.new()
 	root.add_child(reddale_southeast_chunk)
-	builder.add_settlements_in_chunk(reddale_southeast_chunk, Vector2i(144, 24), 24)
+	_add_and_present(builder, reddale_southeast_chunk, Vector2i(144, 24), 24)
 	for node_name in ["reddale_ironbond_guildhouse", "NPC_osric_vane", "NPC_guild_watchman_corley"]:
 		if reddale_southeast_chunk.get_node_or_null(node_name) == null:
 			push_error("Reddale source feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
-	if not _has_campaign2_npc(reddale_southeast_chunk, "guildmaster_petra_voss_human_female"):
-		push_error("Petra Voss must be presented under her canonical NPC identity in the owning Reddale chunk.")
+	var guildmaster_state := test_simulation.get_character("guildmaster_petra_voss_human_female") as CharacterState
+	if guildmaster_state == null or guildmaster_state.axial != Vector2i(145, 33):
+		push_error("Guildmaster Petra Voss must retain her campaign-owned Reddale Guildhouse floor placement at (145, 33).")
+		quit(1)
+		return
+	if _has_campaign2_npc(reddale_southeast_chunk, "guildmaster_petra_voss_human_female"):
+		push_error("Campaign-owned Guildmaster Petra Voss must not be duplicated as an overworld settlement NPC.")
+		quit(1)
+		return
+	var guildhouse_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "reddale_guildhouse", test_simulation, {}, {"skip_expensive_character_meshes": true})
+	var guildhouse_runtime: Campaign2MultiStoryLocationRuntime = guildhouse_load.get("runtime") as Campaign2MultiStoryLocationRuntime
+	if not bool(guildhouse_load.get("ok", false)) or guildhouse_runtime == null or not guildhouse_runtime.has_floor_actor(0, "guildmaster_petra_voss_human_female"):
+		push_error("Campaign-owned Guildmaster Petra Voss must be presented by the Reddale Guildhouse interior runtime.")
 		quit(1)
 		return
 
 	var farmstead_chunk := Node3D.new()
 	root.add_child(farmstead_chunk)
-	builder.add_settlements_in_chunk(farmstead_chunk, Vector2i(0, 192), 24)
+	_add_and_present(builder, farmstead_chunk, Vector2i(0, 192), 24)
 	for node_name in ["old_mac_farmhouse", "old_mac_farmhouse_road_spur_chunk_0", "NPC_old_mac"]:
 		if farmstead_chunk.get_node_or_null(node_name) == null:
 			push_error("Old Mac's source feature was not presented in its owning chunk: " + node_name)
@@ -121,7 +150,7 @@ func _initialize() -> void:
 	# proximity-discoverable actor path as ordinary settlement residents.
 	var goblin_camp_chunk := Node3D.new()
 	root.add_child(goblin_camp_chunk)
-	builder.add_settlements_in_chunk(goblin_camp_chunk, Vector2i(192, 0), 26)
+	_add_and_present(builder, goblin_camp_chunk, Vector2i(192, 0), 26)
 	var expected_goblin_dialogue_ids := {
 		"chief_skarnub": "chief_skarnub",
 		"nix_sharpear": "nix_sharpear",
@@ -146,7 +175,7 @@ func _initialize() -> void:
 
 	var orc_hold_chunk := Node3D.new()
 	root.add_child(orc_hold_chunk)
-	builder.add_settlements_in_chunk(orc_hold_chunk, Vector2i(408, 0), 24)
+	_add_and_present(builder, orc_hold_chunk, Vector2i(408, 0), 24)
 	for npc_id in ["warlord_grukk_ironhide", "kesh"]:
 		var orc_actor := orc_hold_chunk.get_node_or_null("NPC_" + npc_id) as Node3D
 		var orc_state := test_simulation.get_character(npc_id) as CharacterState
@@ -161,7 +190,7 @@ func _initialize() -> void:
 
 	var northwatch_chunk := Node3D.new()
 	root.add_child(northwatch_chunk)
-	builder.add_settlements_in_chunk(northwatch_chunk, Vector2i(264, -24), 24)
+	_add_and_present(builder, northwatch_chunk, Vector2i(264, -24), 24)
 	var commander_actor := northwatch_chunk.get_node_or_null("NPC_northwatch_commander") as Node3D
 	if commander_actor == null:
 		push_error("Commander Ysolde Hart was not spawned into the Northwatch keep chunk.")
@@ -179,15 +208,15 @@ func _initialize() -> void:
 
 	var pasture_chunk := Node3D.new()
 	root.add_child(pasture_chunk)
-	builder.add_settlements_in_chunk(pasture_chunk, Vector2i(-24, 192), 24)
-	for node_name in ["old_mac_pasture", "old_mac_pasture_south_fence", "old_mac_pasture_west_fence_upper", "old_mac_pasture_west_fence_lower", "old_mac_broken_fence_rail", "old_mac_blood_spatter_01", "old_mac_blood_spatter_02", "old_mac_blood_spatter_03", "old_mac_blood_spatter_04", "old_mac_blood_spatter_06", "old_mac_blood_spatter_08", "old_mac_blood_spatter_10", "OldMacSheepA", "OldMacSheepB"]:
+	_add_and_present(builder, pasture_chunk, Vector2i(-24, 192), 24)
+	for node_name in ["old_mac_pasture", "old_mac_pasture_south_fence", "old_mac_pasture_west_fence_upper", "old_mac_pasture_west_fence_lower", "old_mac_broken_fence_rail", "old_mac_blood_spatter_01", "old_mac_blood_spatter_02", "old_mac_blood_spatter_03", "old_mac_blood_spatter_04", "old_mac_blood_spatter_06", "old_mac_blood_spatter_08", "old_mac_blood_spatter_10"]:
 		if pasture_chunk.get_node_or_null(node_name) == null:
 			push_error("Old Mac's source pasture feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
 	var pasture_north_chunk := Node3D.new()
 	root.add_child(pasture_north_chunk)
-	builder.add_settlements_in_chunk(pasture_north_chunk, Vector2i(-24, 168), 24)
+	_add_and_present(builder, pasture_north_chunk, Vector2i(-24, 168), 24)
 	for node_name in ["old_mac_pasture_north_fence", "old_mac_pasture_east_fence_upper"]:
 		if pasture_north_chunk.get_node_or_null(node_name) == null:
 			push_error("Old Mac's northern fence feature was not presented in its owning chunk: " + node_name)
@@ -195,6 +224,13 @@ func _initialize() -> void:
 			return
 	if pasture_chunk.get_node_or_null("old_mac_pasture_north_fence") != null:
 		push_error("Old Mac's northern fence must not be duplicated into the southern pasture chunk.")
+		quit(1)
+		return
+
+	var sheep_a := pasture_chunk.get_node_or_null("OldMacSheepA") as CreatureActor
+	var sheep_b := pasture_chunk.get_node_or_null("OldMacSheepB") as CreatureActor
+	if sheep_a == null or sheep_b == null:
+		push_error("Old Mac pasture sheep must be presented from persistent animal states.")
 		quit(1)
 		return
 
@@ -219,7 +255,7 @@ func _initialize() -> void:
 	var ecology_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, simulation)
 	var wilderness_chunk := Node3D.new()
 	root.add_child(wilderness_chunk)
-	ecology_builder.add_settlements_in_chunk(wilderness_chunk, Vector2i(-48, 0), 24, "chunked")
+	_add_and_present(ecology_builder, wilderness_chunk, Vector2i(-48, 0), 24, "chunked")
 	var deer := wilderness_chunk.get_node_or_null("WildernessDeer") as CreatureActor
 	if deer == null:
 		push_error("Authored Hollowmere wildlife should be presented by its owning chunk.")
@@ -241,11 +277,11 @@ func _initialize() -> void:
 
 	# Retire the presentation nodes, move the simulation state, then rebuild the
 	# destination chunk. The actor must follow saved state, not its authored start.
-	deer_state.axial = Vector2i(30, 80)
+	simulation._commit_move(deer_state, Vector2i(30, 80))
 	wilderness_chunk.free()
 	var destination_chunk := Node3D.new()
 	root.add_child(destination_chunk)
-	ecology_builder.add_settlements_in_chunk(destination_chunk, Vector2i(24, 72), 24, "chunked")
+	_add_and_present(ecology_builder, destination_chunk, Vector2i(24, 72), 24, "chunked")
 	var restored_deer := destination_chunk.get_node_or_null("WildernessDeer") as CreatureActor
 	if restored_deer == null or restored_deer.axial_hex != Vector2i(30, 80):
 		push_error("Rebuilt chunks must restore creature actors at their persistent simulation positions.")
@@ -253,7 +289,7 @@ func _initialize() -> void:
 		return
 	var original_chunk := Node3D.new()
 	root.add_child(original_chunk)
-	ecology_builder.add_settlements_in_chunk(original_chunk, Vector2i(-48, 0), 24, "chunked")
+	_add_and_present(ecology_builder, original_chunk, Vector2i(-48, 0), 24, "chunked")
 	if original_chunk.get_node_or_null("WildernessDeer") != null:
 		push_error("A moved creature must not be duplicated at its authored starting chunk.")
 		quit(1)
@@ -263,18 +299,20 @@ func _initialize() -> void:
 	# settlement definition; named NPCs must resolve into their owning chunks.
 	var silverhart_palace_chunk := Node3D.new()
 	root.add_child(silverhart_palace_chunk)
-	builder.add_settlements_in_chunk(silverhart_palace_chunk, Vector2i(0, -504), 24)
-	for node_name in ["silverhart_grand_hall", "silverhart_barracks", "NPC_queen_seraphine_corrin", "NPC_royal_guard_denna"]:
+	_add_and_present(builder, silverhart_palace_chunk, Vector2i(0, -504), 24)
+	for node_name in ["silverhart_grand_hall", "silverhart_barracks"]:
 		if silverhart_palace_chunk.get_node_or_null(node_name) == null:
-			push_error("Silverhart palace feature or NPC was not presented in its owning chunk: " + node_name)
+			push_error("Silverhart palace feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+	if _has_campaign2_npc(silverhart_palace_chunk, "queen_seraphine_corrin") or _has_campaign2_npc(silverhart_palace_chunk, "royal_guard_denna"):
+		push_error("Palace interior-owned actors must not be duplicated as overworld settlement NPCs.")
+		quit(1)
+		return
 
 	# The main campaign supplies its shared simulation to the same streamed
-	# settlement builder. Named NPCs must become persistent simulation entities,
-	# not presentation-only meshes that disappear when their chunk unloads.
-	# Retire the presentation-only copy above before exercising the
-	# simulation-backed path; the live game never keeps both presenters.
+	# settlement builder. The Palace's interior-owned NPCs must remain persistent
+	# simulation entities while their visuals are presented by the floor runtime.
 	silverhart_palace_chunk.free()
 	var palace_simulation := WorldSimulation.new()
 	root.add_child(palace_simulation)
@@ -286,8 +324,7 @@ func _initialize() -> void:
 	var palace_simulation_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, palace_simulation)
 	var palace_runtime_chunk := Node3D.new()
 	root.add_child(palace_runtime_chunk)
-	palace_simulation_builder.add_settlements_in_chunk(palace_runtime_chunk, Vector2i(0, -504), 24)
-	var queen_actor := palace_runtime_chunk.get_node_or_null("NPC_queen_seraphine_corrin") as Node3D
+	_add_and_present(palace_simulation_builder, palace_runtime_chunk, Vector2i(0, -504), 24)
 	var queen_state := palace_simulation.get_character("queen_seraphine_corrin")
 	if not palace_simulation.building_registry.definitions.has("silverhart_grand_hall") or not palace_simulation.building_registry.definitions.has("silverhart_queens_bedroom"):
 		push_error("The production settlement builder must integrate the Palace's two linked buildings as one continuous compound.")
@@ -297,38 +334,39 @@ func _initialize() -> void:
 		push_error("Both Palace room thresholds must register with shared door state through the production builder.")
 		quit(1)
 		return
-	if queen_actor == null or queen_state == null:
-		push_error("Streamed Queen Seraphine must have both a presentation actor and persistent CharacterState.")
-		quit(1)
-		return
-	if not queen_actor.is_in_group("campaign2_npc") or String(queen_actor.get_meta("dialogue_id", "")) != "silverhart_queen":
-		push_error("Streamed NPC actors must expose stable interaction identity and dialogue metadata.")
+	if queen_state == null:
+		push_error("Queen Seraphine must have a persistent CharacterState before her Palace floor is presented.")
 		quit(1)
 		return
 	if queen_state.side != "neutral" or not queen_state.combat_dormant:
-		push_error("Non-hostile streamed NPCs must not join combat automatically.")
+		push_error("Non-hostile Palace NPCs must not join combat automatically.")
 		quit(1)
 		return
-	# Simulate the NPC moving into an adjacent streamed chunk. The original
-	# authored placement must no longer create a duplicate actor.
-	var old_queen_hex := queen_state.axial
-	palace_simulation.occupied_hexes.erase(old_queen_hex)
-	queen_state.axial = Vector2i(30, -498)
-	palace_simulation.occupied_hexes[queen_state.axial] = queen_state.id
-	palace_runtime_chunk.free()
-	var moved_queen_chunk := Node3D.new()
-	root.add_child(moved_queen_chunk)
-	palace_simulation_builder.add_settlements_in_chunk(moved_queen_chunk, Vector2i(24, -504), 24)
-	var moved_queen_actor := moved_queen_chunk.get_node_or_null("NPC_queen_seraphine_corrin") as Node3D
-	if moved_queen_actor == null or moved_queen_actor.position.distance_to(HexGrid.axial_to_world(queen_state.axial, HexGrid.DEFAULT_RADIUS_M)) > 0.01:
-		push_error("Streamed NPC actor must respawn at its persistent simulation position after chunk movement.")
+	if _has_campaign2_npc(palace_runtime_chunk, "queen_seraphine_corrin") or _has_campaign2_npc(palace_runtime_chunk, "royal_guard_denna"):
+		push_error("Palace interior-owned actors must not be duplicated in the overworld chunk.")
 		quit(1)
 		return
-	var old_queen_chunk := Node3D.new()
-	root.add_child(old_queen_chunk)
-	palace_simulation_builder.add_settlements_in_chunk(old_queen_chunk, Vector2i(0, -504), 24)
-	if old_queen_chunk.get_node_or_null("NPC_queen_seraphine_corrin") != null:
-		push_error("A moved streamed NPC must not be duplicated at its authored starting chunk.")
+	var palace_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", palace_simulation, {}, {"skip_expensive_character_meshes": true})
+	var palace_runtime: Campaign2MultiStoryLocationRuntime = palace_load.get("runtime") as Campaign2MultiStoryLocationRuntime
+	if not bool(palace_load.get("ok", false)) or palace_runtime == null:
+		push_error("The Palace interior runtime must load from its canonical multi-story definition.")
+		quit(1)
+		return
+	for interior_actor_id in ["queen_seraphine_corrin", "royal_guard_denna"]:
+		if not palace_runtime.has_floor_actor(0, interior_actor_id):
+			push_error("Palace floor runtime must present its interior-owned actor: " + interior_actor_id)
+			quit(1)
+			return
+	var queen_interior_actor: Node3D = null
+	for actor_variant in palace_runtime.get_children():
+		var floor_group := actor_variant as Node3D
+		if floor_group == null:
+			continue
+		for actor in floor_group.get_children():
+			if actor is Node3D and String(actor.get_meta("campaign2_npc_id", "")) == "queen_seraphine_corrin":
+				queen_interior_actor = actor
+	if queen_interior_actor == null or String(queen_interior_actor.get_meta("dialogue_id", "")) != "silverhart_queen":
+		push_error("Palace interior Queen actor must retain stable interaction identity and dialogue metadata.")
 		quit(1)
 		return
 
@@ -343,7 +381,7 @@ func _initialize() -> void:
 	for spec in outlying_specs:
 		var outlying_chunk := Node3D.new()
 		root.add_child(outlying_chunk)
-		palace_simulation_builder.add_settlements_in_chunk(outlying_chunk, spec.chunk, 24)
+		_add_and_present(palace_simulation_builder, outlying_chunk, spec.chunk, 24)
 		if outlying_chunk.get_node_or_null(spec.id) == null:
 			push_error("Source-corrected outlying house did not stream in its owning chunk: " + String(spec.id))
 			quit(1)
@@ -355,12 +393,16 @@ func _initialize() -> void:
 
 	var silverhart_warrens_chunk := Node3D.new()
 	root.add_child(silverhart_warrens_chunk)
-	builder.add_settlements_in_chunk(silverhart_warrens_chunk, Vector2i(0, -432), 24)
-	for node_name in ["silverhart_thieves_guild", "silverhart_thieves_guild_vault", "NPC_tessa_nightshade", "NPC_corvin_ashe_guildmaster", "NPC_marsh_dobbins", "NPC_silas_crane"]:
+	_add_and_present(builder, silverhart_warrens_chunk, Vector2i(0, -432), 24)
+	for node_name in ["silverhart_thieves_guild", "silverhart_thieves_guild_vault", "NPC_marsh_dobbins", "NPC_silas_crane"]:
 		if silverhart_warrens_chunk.get_node_or_null(node_name) == null:
-			push_error("Silverhart Warrens feature or NPC was not presented in its owning chunk: " + node_name)
+			push_error("Silverhart Warrens feature or overworld NPC was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+	if _has_campaign2_npc(silverhart_warrens_chunk, "tessa_nightshade") or _has_campaign2_npc(silverhart_warrens_chunk, "corvin_ashe_guildmaster"):
+		push_error("Thieves Guild interior-owned actors must not be duplicated in the Warrens overworld chunk.")
+		quit(1)
+		return
 
 	# The production builder must merge the guild and hidden vault into the
 	# same continuous map while leaving the concealed door discovery-controlled.
@@ -375,7 +417,7 @@ func _initialize() -> void:
 	var guild_simulation_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, guild_simulation)
 	var guild_runtime_chunk := Node3D.new()
 	root.add_child(guild_runtime_chunk)
-	guild_simulation_builder.add_settlements_in_chunk(guild_runtime_chunk, Vector2i(0, -432), 24)
+	_add_and_present(guild_simulation_builder, guild_runtime_chunk, Vector2i(0, -432), 24)
 	if not guild_simulation.building_registry.definitions.has("silverhart_thieves_guild") or not guild_simulation.building_registry.definitions.has("silverhart_thieves_guild_vault"):
 		push_error("The production settlement builder must integrate the Guild and hidden vault as one compound.")
 		quit(1)
@@ -388,6 +430,17 @@ func _initialize() -> void:
 		push_error("The concealed Guild vault must not become walkable before discovery.")
 		quit(1)
 		return
+	var guild_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", guild_simulation, {}, {"skip_expensive_character_meshes": true})
+	var guild_runtime: Campaign2MultiStoryLocationRuntime = guild_load.get("runtime") as Campaign2MultiStoryLocationRuntime
+	if not bool(guild_load.get("ok", false)) or guild_runtime == null:
+		push_error("The Thieves Guild interior runtime must load from its canonical multi-story definition.")
+		quit(1)
+		return
+	for interior_actor_id in ["tessa_nightshade", "corvin_ashe_guildmaster"]:
+		if not guild_runtime.has_floor_actor(0, interior_actor_id):
+			push_error("Thieves Guild floor runtime must present its interior-owned actor: " + interior_actor_id)
+			quit(1)
+			return
 
 	var vault_building := silverhart_warrens_chunk.get_node_or_null("silverhart_thieves_guild_vault")
 	if vault_building != null and vault_building.get_node_or_null("DoorFrame") != null:
@@ -410,7 +463,7 @@ func _initialize() -> void:
 	var mirabel_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, mirabel_simulation)
 	var mirabel_chunk := Node3D.new()
 	root.add_child(mirabel_chunk)
-	mirabel_builder.add_settlements_in_chunk(mirabel_chunk, Vector2i(144, 24), 24)
+	_add_and_present(mirabel_builder, mirabel_chunk, Vector2i(144, 24), 24)
 	var mirabel_actor := mirabel_chunk.get_node_or_null("NPC_mirabel_quill") as Node3D
 	var mirabel_state := mirabel_simulation.get_character("mirabel_quill") as CharacterState
 	var mirabel_authored_hex := Vector2i(156, 26)
@@ -434,7 +487,34 @@ func _initialize() -> void:
 	mirabel_simulation.free()
 
 	print("Campaign 2 canonical settlement builder tests passed.")
-	quit(0)
+	# This integration fixture creates many chunk and interior runtime roots.
+	# Tear down every root-owned node before SceneTree exit so Godot can report
+	# genuine resource leaks rather than test-fixture lifetime noise.
+	for child in root.get_children():
+		child.free()
+	await process_frame
+
+
+func _add_and_present(builder: Campaign2SettlementBuilder, parent: Node3D, chunk_min: Vector2i, chunk_size: int = 24, presentation_mode_override: String = "") -> void:
+	builder.add_settlements_in_chunk(parent, chunk_min, chunk_size, presentation_mode_override)
+	if builder.simulation == null:
+		return
+	var presenter := ENTITY_PRESENTER.new()
+	var first_chunk := Vector2i(floori(float(chunk_min.x) / 24.0), floori(float(chunk_min.y) / 24.0))
+	var last_chunk := Vector2i(floori(float(chunk_min.x + chunk_size - 1) / 24.0), floori(float(chunk_min.y + chunk_size - 1) / 24.0))
+	for chunk_q in range(first_chunk.x, last_chunk.x + 1):
+		for chunk_r in range(first_chunk.y, last_chunk.y + 1):
+			var result: Dictionary = presenter.present_chunk(parent, builder.simulation, Vector2i(chunk_q, chunk_r), 24)
+			if not bool(result.get("ok", false)):
+				push_error("Shared world entity presenter failed in settlement test: %s" % result)
+
+
+func _find_creature_actor(parent: Node, creature_id: String) -> CreatureActor:
+	for actor in parent.get_children():
+		var creature := actor as CreatureActor
+		if creature != null and creature.simulation_state != null and creature.simulation_state.id == creature_id:
+			return creature
+	return null
 
 
 func _has_campaign2_npc(parent: Node, canonical_id: String) -> bool:

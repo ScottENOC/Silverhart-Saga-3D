@@ -47,7 +47,7 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 	var existing_creatures: Dictionary = {}
 	if scene_tree != null:
 		for actor in scene_tree.get_nodes_in_group("campaign2_npc"):
-			var character_id := String(actor.get_meta("campaign2_npc_id", ""))
+			var character_id := str(actor.get_meta("campaign2_npc_id", ""))
 			if not character_id.is_empty():
 				existing_npcs[character_id] = actor
 		for actor in scene_tree.get_nodes_in_group("creature_actors"):
@@ -126,7 +126,7 @@ func _is_overworld_npc(state: CharacterState) -> bool:
 	var placement := world_character_registry.get_placement(state.id)
 	if placement.is_empty():
 		return state.tags.has("quest_actor") or state.tags.has("persistent_world_actor")
-	var source := String(placement.get("primary_source", ""))
+	var source := str(placement.get("primary_source", ""))
 	return source.begins_with("settlement:")
 
 
@@ -159,11 +159,23 @@ func _create_creature_actor(parent: Node3D, state: CharacterState, world_positio
 	var creature_kind := state.creature_kind.to_lower()
 	if not CREATURE_MODEL_PATHS.has(creature_kind):
 		return false
+	var placement := world_character_registry.get_animal_placement(state.id)
 	var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
-	actor.name = state.id
+	actor.name = str(placement.get("creature_id", state.id))
 	actor.creature_kind = creature_kind
-	actor.behaviour = "predator" if state.temperament == "predator" else ("farm" if state.temperament == "domestic" else "passive_wildlife")
-	actor.model_path = String(CREATURE_MODEL_PATHS[creature_kind])
+	actor.behaviour = str(placement.get("behaviour", "passive_wildlife")) if not placement.is_empty() else ("predator" if state.temperament == "predator" else ("farm" if state.temperament == "domestic" else "passive_wildlife"))
+	actor.model_scale = float(placement.get("scale", 1.0))
+	var authored_asset_path := str(placement.get("asset_path", "")).strip_edges()
+	var authored_asset := str(placement.get("asset", "")).strip_edges()
+	if not authored_asset_path.is_empty():
+		actor.model_path = authored_asset_path
+	elif not authored_asset.is_empty():
+		actor.model_path = "res://art/creatures/quaternius/%s" % authored_asset
+	elif not placement.is_empty():
+		actor.model_path = "res://art/creatures/quaternius/%s.gltf" % creature_kind.capitalize()
+	else:
+		actor.model_path = str(CREATURE_MODEL_PATHS[creature_kind])
+	actor.dialogue_id = str(placement.get("dialogue_id", ""))
 	actor.unicorn_horn_enabled = creature_kind == "unicorn"
 	actor.axial_hex = state.axial
 	actor.simulation_state = state
@@ -180,10 +192,10 @@ func _apply_npc_metadata(actor: Node3D, definition: Dictionary, character_id: St
 	actor.set_meta("campaign2_npc_id", character_id)
 	actor.set_meta("campaign2_streamed_npc", true)
 	actor.set_meta("campaign2_streamed_entity", true)
-	actor.set_meta("dialogue_id", String(definition.get("dialogue_id", "")))
-	actor.set_meta("faction_id", String(definition.get("faction_id", "")))
-	actor.set_meta("side", String(definition.get("side", "neutral")))
-	actor.set_meta("title", String(definition.get("title", "")))
+	actor.set_meta("dialogue_id", str(definition.get("dialogue_id", "")))
+	actor.set_meta("faction_id", str(definition.get("faction_id", "")))
+	actor.set_meta("side", str(definition.get("side", "neutral")))
+	actor.set_meta("title", str(definition.get("title", "")))
 	actor.set_meta("class_levels", definition.get("class_levels", []))
 	actor.set_meta("skill_picks", definition.get("skill_picks", []))
 	actor.set_meta("quest_hooks", definition.get("quest_hooks", []))

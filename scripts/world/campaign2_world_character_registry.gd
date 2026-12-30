@@ -189,6 +189,10 @@ func get_placement(character_id: String) -> Dictionary:
 	return (placements_by_id.get(canonical_id, {}) as Dictionary).duplicate(true)
 
 
+func get_animal_placement(animal_id: String) -> Dictionary:
+	return (animal_placements_by_id.get(animal_id, {}) as Dictionary).duplicate(true)
+
+
 func _migrate_known_legacy_positions(simulation: WorldSimulation) -> void:
 	var old_mac: CharacterState = simulation.get_character("old_mac")
 	var placement: Dictionary = placements_by_id.get("old_mac", {})
@@ -332,6 +336,11 @@ func _collect_animal_placements(terrain_data: Campaign2WorldTerrainData) -> void
 				"kind": creature_kind,
 				"display_name": String(creature.get("display_name", creature_id)),
 				"position": _read_axial(creature.get("position", creature.get("hex", Vector2i.ZERO))) + origin,
+				"behaviour": String(creature.get("behaviour", "passive_wildlife")),
+				"scale": float(creature.get("scale", 1.0)),
+				"asset_path": String(creature.get("asset_path", "")),
+				"asset": String(creature.get("asset", "")),
+				"dialogue_id": String(creature.get("dialogue_id", "")),
 				"source": "settlement:%s" % settlement_id
 			}
 			if animal_placements_by_id.has(animal_id):
