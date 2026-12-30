@@ -186,6 +186,13 @@ func _run() -> void:
 		assert(refreshed.has(bottom_visual) and not refreshed[bottom_visual].is_empty(), "Equipment-changed signal did not recreate runtime-generated fitted briefs")
 		assert(refreshed[bottom_visual][0].visible, "Equipment-changed signal did not restore visible fitted briefs")
 	print("CHARACTER_EQUIPMENT_RENDERING_TEST: PASS")
+	# Release every scene-tree fixture before dropping the simulation that owns
+	# the persistent character states. queue_free() is deferred, so let the
+	# tree process those deletions before the process exits.
 	actor.queue_free()
 	male_actor.queue_free()
+	material_free_prebake.queue_free()
+	regional_prebake.queue_free()
+	await process_frame
+	simulation.free()
 	quit(0)

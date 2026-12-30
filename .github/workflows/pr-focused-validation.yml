@@ -645,3 +645,35 @@ jobs:
         env:
           SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --verbose --path . --script res://tests/test_campaign2_settlement_builder.gd
+
+  equipment-rendering-fixture-teardown:
+    if: github.event_name == 'pull_request'
+    name: Equipment rendering fixture teardown
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+      - name: Run equipment rendering fixture with verbose shutdown diagnostics
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=5s 240s godot --headless --verbose --path . --script res://tests/test_character_equipment_rendering.gd 2>&1 | tee equipment-rendering.log
+          if grep -Eq 'WARNING: [0-9]+ ObjectDB instances were leaked|ERROR: [0-9]+ resources still in use' equipment-rendering.log; then
+            echo "::error::Equipment rendering fixture exited with ObjectDB/resource leaks."
+            exit 1
+          fi
+      - name: Upload equipment rendering shutdown diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: equipment-rendering-shutdown-diagnostics
+          path: equipment-rendering.log
+          if-no-files-found: warn
+          retention-days: 14
