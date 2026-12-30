@@ -714,7 +714,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for outer_value in runtime_requests.keys().duplicate():
 		var outer_id := String(outer_value)
 		var outer_appearance: Dictionary = garment_appearances.get(outer_id, {})
-		var outer_profile := ARA_RUNTIME_GARMENT_GENERATOR._interaction_profile_for_garment(outer_id, outer_appearance)
+		var outer_profile := ARA_RUNTIME_GARMENT_GENERATOR.interaction_profile_for_garment(outer_id, outer_appearance)
 		if outer_profile.is_empty():
 			continue
 		var outer_priority := int(garment_render_priorities.get(outer_id, GarmentCatalog.get_render_priority_for_visual(outer_id)))
@@ -725,7 +725,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if inner_priority >= outer_priority:
 				continue
 			var inner_appearance: Dictionary = garment_appearances.get(inner_id, {})
-			var inner_profile := ARA_RUNTIME_GARMENT_GENERATOR._interaction_profile_for_garment(inner_id, inner_appearance)
+			var inner_profile := ARA_RUNTIME_GARMENT_GENERATOR.interaction_profile_for_garment(inner_id, inner_appearance)
 			if inner_profile.is_empty():
 				continue
 			runtime_requests[inner_id] = inner_appearance.duplicate(true)
