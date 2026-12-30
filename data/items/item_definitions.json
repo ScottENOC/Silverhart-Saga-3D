@@ -108,52 +108,57 @@
 			"garment_visual": "leather_armor",
 			"garment_appearance": {
 				"material_id": "leather",
-				"colour": "#76543B",
+				"colour": "#80502F",
 				"opacity": 1,
 				"regions": {
 					"cuirass": {
 						"material_id": "leather",
-						"colour": "#76543B",
+						"colour": "#80502F",
 						"opacity": 1
 					},
 					"shoulder_straps": {
-						"material_id": "hide",
-						"colour": "#4A2F1C",
+						"material_id": "leather",
+						"colour": "#59351F",
 						"opacity": 1
 					},
 					"spaulders": {
 						"material_id": "leather",
-						"colour": "#76543B",
+						"colour": "#80502F",
 						"opacity": 1
 					},
 					"bracers": {
 						"material_id": "leather",
-						"colour": "#76543B",
+						"colour": "#80502F",
 						"opacity": 1
 					},
 					"greaves": {
 						"material_id": "leather",
-						"colour": "#76543B",
+						"colour": "#80502F",
 						"opacity": 1
 					},
 					"boots": {
-						"material_id": "hide",
-						"colour": "#4A2F1C",
+						"material_id": "leather",
+						"colour": "#59351F",
 						"opacity": 1
 					},
 					"body": {
 						"material_id": "leather",
-						"colour": "#76543B",
+						"colour": "#80502F",
 						"opacity": 1
 					},
 					"tassets": {
 						"material_id": "leather",
-						"colour": "#76543B",
+						"colour": "#80502F",
+						"opacity": 1
+					},
+					"fauld": {
+						"material_id": "leather",
+						"colour": "#895735",
 						"opacity": 1
 					}
 				}
 			},
-			"description": "A fitted leather cuirass with leather and hide protection. The lightest of the three common armour grades."
+			"description": "A fitted leather cuirass with layered shoulder, arm, leg and hip protection. The lightest of the three common armour grades."
 		},
 		"medium_armor": {
 			"id": "medium_armor",
