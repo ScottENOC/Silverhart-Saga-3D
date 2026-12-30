@@ -155,12 +155,24 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	for garment_id in runtime_requests:
 		geometry_signatures[garment_id] = actor._runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
 
+	# A matching garment signature is not sufficient if the manifest was baked
+	# against a different body asset. In particular, the player once referenced
+	# the legacy hollowmere/player_avatar.glb while the live actor uses the
+	# Ara runtime player body. Force a rebuild whenever the body path or hash
+	# differs from the exact production model configured above.
+	var existing_manifest := _read_json(OUTPUT_ROOT.path_join(character_id).path_join("manifest.json"))
+	var expected_body_hash := FileAccess.get_sha256(model_path)
+	var manifest_body_matches := (
+		String(existing_manifest.get("body_asset", "")) == model_path
+		and String(existing_manifest.get("body_sha256", "")) == expected_body_hash
+	)
+
 	# Fast path: let the production actor validate and attach the saved scene.
 	# A complete signature match skips expensive garment geometry generation.
 	actor.apply_equipment_visuals(state.equipped_item_data)
 	await process_frame
 	await process_frame
-	var cache_complete := true
+	var cache_complete := manifest_body_matches
 	for garment_id in runtime_requests:
 		var cached_attachments: Array = actor.garment_attachments.get(garment_id, [])
 		if cached_attachments.is_empty():
