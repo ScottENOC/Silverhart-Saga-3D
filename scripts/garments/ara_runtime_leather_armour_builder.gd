@@ -38,6 +38,7 @@ static func _build_component(body: AraRuntimeBody, definition: Dictionary, param
 	var result := AraRuntimeShellGeometry.build_shell(body, {
 		"covers": covers,
 		"offset": offset_spec,
+		"fit_to_layers": true,
 		# Armour is the outermost garment: fit to the already-generated clothing
 		# surfaces in AraRuntimeBody.layered_fit_triangles, not the naked body.
 		"hem_depth": 0.008,
