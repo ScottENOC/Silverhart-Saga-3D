@@ -128,7 +128,7 @@ func _run() -> void:
 	if not _check(String(definitions.leather_cap.equipment_slot) == "helmet", "leather cap must use the separate helmet slot"):
 		return
 	var armour_appearance: Dictionary = definitions.light_armor.get("garment_appearance", {})
-	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass") and armour_appearance.get("regions", {}).has("fauld"), "leather armour must ship with a default leather material appearance"):
+	if not _check(String(armour_appearance.get("material_id", "")) == "leather" and armour_appearance.get("regions", {}).has("cuirass") and not armour_appearance.get("regions", {}).has("fauld"), "leather armour must ship with a default cuirass leather appearance and no separate fauld region"):
 		return
 	for region_id in armour_appearance.get("regions", {}):
 		if not _check(String(armour_appearance.regions[region_id].get("material_id", "")) == "leather", "all leather armour regions must use the natural leather material profile"):
