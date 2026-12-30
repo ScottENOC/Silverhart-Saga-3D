@@ -57,6 +57,7 @@ func _test_unknown_perception_defers_without_inventing_witnesses() -> void:
 	_check(PARTY_REACTIONS.pending_for_companion(simulation, "fenn_oakheart").is_empty(), "A queued reaction is not exposed as private until privacy is verified")
 
 
+	simulation.free()
 func _test_verified_public_channel_routes_immediate_reaction_once() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.clock.world_seconds = 200.0
@@ -89,6 +90,7 @@ func _test_verified_public_channel_routes_immediate_reaction_once() -> void:
 	_check(PARTY_REACTIONS.verified_witness_ids(simulation) == ["wren_talbot"], "Only explicitly witnessed party members are recorded")
 
 
+	simulation.free()
 func _test_companion_profile_can_prefer_deferral() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.clock.world_seconds = 250.0
@@ -118,6 +120,7 @@ func _test_companion_profile_can_prefer_deferral() -> void:
 	_check(result.get("queued", []).size() == 1, "Profile-driven deferral enters the private queue")
 
 
+	simulation.free()
 func _test_private_follow_up_requires_verified_private_space() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.clock.world_seconds = 300.0
@@ -145,6 +148,7 @@ func _test_private_follow_up_requires_verified_private_space() -> void:
 	var pending := PARTY_REACTIONS.pending_for_companion(simulation, "mirabel_quill")
 	_check(pending.size() == 1, "A deferred topic becomes available in a verified private conversation")
 	if pending.is_empty():
+	simulation.free()
 		return
 	_check(bool(pending[0].get("bark_required", false)), "The first private availability requests the authored one-time whisper bark")
 	var repeated_pending := PARTY_REACTIONS.pending_for_companion(simulation, "mirabel_quill")
@@ -194,6 +198,7 @@ func _test_private_follow_up_requires_verified_private_space() -> void:
 	_check(memory.has_evidence("private_reaction:%s:listen" % entry_id), "The response is recorded as explicit player behaviour")
 
 
+	simulation.free()
 func _test_privacy_bark_processes_once_per_game_minute() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.clock.world_seconds = 500.0
@@ -223,6 +228,7 @@ func _test_privacy_bark_processes_once_per_game_minute() -> void:
 	_check(second.get("barks", []).is_empty(), "Privacy processing is idempotent within the same game minute")
 
 
+	simulation.free()
 func _test_queue_survives_save_restore() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.clock.world_seconds = 400.0
@@ -241,3 +247,6 @@ func _test_queue_survives_save_restore() -> void:
 	var restored_state := PARTY_REACTIONS.state_for(restored)
 	_check(restored_state.pending.size() == 1, "The deferred conversation survives save and load")
 	_check(restored_state.routed_event_keys.size() == 1, "The idempotency key survives save and load")
+
+	simulation.free()
+	restored.free()
