@@ -161,7 +161,8 @@ static func _nearest_surface(point: Vector3, bins: Dictionary, interpolate_norma
 						var bary := COLLISION._barycentric(closest, a, b, c)
 						best_normal = (triangle_data["na"] * bary.x + triangle_data["nb"] * bary.y + triangle_data["nc"] * bary.z).normalized()
 					else:
-						best_normal = Vector3(triangle_data.get("normal", Vector3.ZERO)).normalized()
+						var triangle_normal: Vector3 = triangle_data.get("normal", Vector3.ZERO)
+						best_normal = triangle_normal.normalized()
 	return {"found": best_distance_squared < INF, "distance_squared": best_distance_squared, "point": best_point, "normal": best_normal}
 
 
