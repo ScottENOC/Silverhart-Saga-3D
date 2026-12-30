@@ -30,13 +30,21 @@ func _run() -> void:
 	assert(state.equipped_item_data.has("shirt"), "Registered female NPC should receive an equipped starting shirt or dress")
 	assert(not state.equipped_item_data.has("shoes"), "Starting clothing allocation must not invent shoes")
 
+	# Keep this rendering fixture bounded: allocation coverage above still checks
+	# the complete NPC loadout, while this scene test renders one representative
+	# generated layer. Full multi-layer geometry is covered by garment-fit tests.
+	var render_state := CharacterState.new(state.id, state.display_name, Vector2i(1, 1))
+	render_state.gender_presentation = "Feminine"
+	render_state.progression_mode = "npc"
+	render_state.inventory = state.inventory.duplicate(true)
+	render_state.equipped_item_data = {"underBottom": state.equipped_item_data.get("underBottom", {}).duplicate(true)}
 	var npc := {
 		"id": state.id,
 		"name": state.display_name,
 		"body_variant": "female",
 		"appearance": {"gender_presentation": "Feminine", "pronouns": "she/her"}
 	}
-	var actor := FACTORY_SCRIPT.create_settlement_actor(npc, Vector3.ZERO, state)
+	var actor := FACTORY_SCRIPT.create_settlement_actor(npc, Vector3.ZERO, render_state)
 	assert(actor != null, "Settlement factory should create an actor from persistent character state")
 
 	# Actor presentation is a read-only projection of CharacterState. In
@@ -103,12 +111,12 @@ func _run() -> void:
 	baked_tunic.name = "Baked_Tunic"
 	baked_tunic.mesh = BoxMesh.new()
 	model.model_root.add_child(baked_tunic)
-	model.apply_equipment_visuals(state.equipped_item_data)
+	model.apply_equipment_visuals(render_state.equipped_item_data)
 	var baked_tunic_material := baked_tunic.get_active_material(0) as StandardMaterial3D
 	assert(baked_tunic_material != null and is_zero_approx(baked_tunic_material.albedo_color.a), "Unequipped baked tunic must be hidden")
 	var attachments: Dictionary = model.get("garment_attachments")
 	for slot in ["underTop", "underBottom", "shirt", "pants", "skirt", "shoes"]:
-		var item: Dictionary = state.equipped_item_data.get(slot, {})
+		var item: Dictionary = render_state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
 		if visual in ["bikini_top", "briefs", "lace_briefs", "fishnet_briefs"]:
 			assert(attachments.has(visual) and not attachments[visual].is_empty(), "Settlement actor ignored the runtime-generated %s item" % slot)
@@ -140,13 +148,21 @@ func _run() -> void:
 	var male_visual := String(male_state.equipped_item_data.get("shirt", {}).get("garment_visual", ""))
 	assert(male_visual in ["tunic", "long_tunic", "fatigue_shirt"], "Male NPC must not receive a dress or midriff shirt")
 	assert(not male_state.equipped_item_data.has("shoes"), "Male starting clothing allocation must not invent shoes")
+	# As above, retain the complete allocated loadout assertions but render only
+	# the fitted underwear layer here. The tunic is exercised by the dedicated
+	# runtime garment fitting path, not regenerated as a side effect of this test.
+	var male_render_state := CharacterState.new(male_state.id, male_state.display_name, Vector2i(2, 1))
+	male_render_state.gender_presentation = "Masculine"
+	male_render_state.progression_mode = "npc"
+	male_render_state.inventory = male_state.inventory.duplicate(true)
+	male_render_state.equipped_item_data = {"underBottom": male_state.equipped_item_data.get("underBottom", {}).duplicate(true)}
 	var male_npc := {
 		"id": male_state.id,
 		"name": male_state.display_name,
 		"body_variant": "male",
 		"appearance": {"gender_presentation": "Masculine", "pronouns": "he/him"}
 	}
-	var male_actor := FACTORY_SCRIPT.create_settlement_actor(male_npc, Vector3(2.0, 0.0, 0.0), male_state)
+	var male_actor := FACTORY_SCRIPT.create_settlement_actor(male_npc, Vector3(2.0, 0.0, 0.0), male_render_state)
 	assert(male_actor != null, "Settlement factory should create a male actor from persistent character state")
 	root.add_child(male_actor)
 	await process_frame
@@ -154,7 +170,7 @@ func _run() -> void:
 	assert(male_model != null, "Male settlement NPC should use the shared Ara renderer")
 	var male_attachments: Dictionary = male_model.get("garment_attachments")
 	for slot in ["underBottom", "shirt", "pants", "shoes"]:
-		var item: Dictionary = male_state.equipped_item_data.get(slot, {})
+		var item: Dictionary = male_render_state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
 		if visual == "briefs":
 			assert(male_attachments.has(visual) and not male_attachments[visual].is_empty(), "Male settlement actor ignored runtime-generated briefs")
@@ -170,17 +186,17 @@ func _run() -> void:
 	# Unequipping and re-equipping must refresh the visible body through the
 	# CharacterState equipment_changed signal for whichever fitted bottom style
 	# the current catalogue allocated (currently briefs).
-	var fitted_bottom: Dictionary = state.equipped_item_data.get("underBottom", {})
+	var fitted_bottom: Dictionary = render_state.equipped_item_data.get("underBottom", {})
 	if not fitted_bottom.is_empty():
 		var bottom_instance := String(fitted_bottom.get("instance_id", ""))
 		var bottom_visual := String(fitted_bottom.get("garment_visual", fitted_bottom.get("id", "")))
 		assert(not bottom_instance.is_empty(), "NPC fitted bottom should have a persistent item instance ID")
-		assert(state.unequip_equipment_slot("underBottom"), "Could not unequip NPC fitted bottom")
+		assert(render_state.unequip_equipment_slot("underBottom"), "Could not unequip NPC fitted bottom")
 		await process_frame
 		var refreshed: Dictionary = model.get("garment_attachments")
 		if refreshed.has(bottom_visual):
 			assert(not refreshed[bottom_visual][0].visible, "Unequipped fitted bottom remained visible on the actor")
-		assert(state.equip_inventory_item(bottom_instance), "Could not re-equip NPC fitted bottom")
+		assert(render_state.equip_inventory_item(bottom_instance), "Could not re-equip NPC fitted bottom")
 		await process_frame
 		refreshed = model.get("garment_attachments")
 		assert(refreshed.has(bottom_visual) and not refreshed[bottom_visual].is_empty(), "Equipment-changed signal did not recreate runtime-generated fitted briefs")
