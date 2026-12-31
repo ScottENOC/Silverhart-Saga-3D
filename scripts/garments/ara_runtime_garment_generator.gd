@@ -112,6 +112,7 @@ static func attach_equipped_garments(
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
 	var collision_diagnostics: Array[Dictionary] = []
+	var interaction_diagnostics: Array[Dictionary] = []
 	var geometry_diagnostics: Dictionary = {}
 	var existing_fitting_triangles := 0
 	var fitting_layer_order: Array[String] = []
