@@ -116,8 +116,7 @@ func _test_full_chain_payment_and_silas_death() -> void:
 	assert(player.gold == gold_before_score + 100)
 	assert(player.experience == xp_before_score + 400)
 	assert(String(simulation.campaign_journal.quest_state("guild_big_score").get("decisions", {}).get("resolution", "")) == "stealth_placeholder_auto_success")
-
-
+	simulation.free()
 func _test_marsh_death_resolution() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
@@ -136,3 +135,4 @@ func _test_marsh_death_resolution() -> void:
 	assert(String(simulation.campaign_journal.quest_state("guild_favor").get("status", "")) == "completed")
 	assert(player.gold == 15)
 	assert(String(corvin.get("text", "")).contains("Rougher than the guild likes"))
+	simulation.free()
