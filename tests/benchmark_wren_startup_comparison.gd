@@ -9,6 +9,7 @@ const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_ge
 const BODY_PATH := "res://art/characters/companions/wren.glb"
 const PROFILE_PATH := "res://data/characters/hollowmere_npcs.json"
 const EXPECTED_GARMENTS := ["bra", "briefs", "fatigue_shirt", "trousers", "leather_armor"]
+const SUPPORTED_GARMENTS := ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -42,7 +43,9 @@ func _run() -> void:
 		var item: Dictionary = state.equipped_item_data[slot_value]
 		var visual := String(item.get("garment_visual", item.get("id", "")))
 		var appearance: Dictionary = item.get("garment_appearance", {})
-		if not visual.is_empty():
+		# Equipped item data also contains weapons and other non-garment visuals.
+		# Pass only canonical garment visuals to this garment-generation benchmark.
+		if visual in SUPPORTED_GARMENTS:
 			appearances[visual] = appearance
 	var required_ids: Array[String] = []
 	for visual in EXPECTED_GARMENTS:
