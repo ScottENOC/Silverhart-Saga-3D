@@ -56,16 +56,22 @@ jobs:
           set -o pipefail
           # A PR commit can request a narrow diagnostic bake without waiting
           # for workflow_dispatch access. Format: [garment-targets:id1,id2,player]
-          if [[ -z "$CHARACTER_FILTER" ]]; then
-            COMMIT_MESSAGE="$(git log -1 --pretty=%B)"
-            if [[ "$COMMIT_MESSAGE" =~ \[garment-targets:([^]]+)\] ]]; then
-              CHARACTER_FILTER="${BASH_REMATCH[1]}"
-              echo "Using targeted garment bake from commit message: $CHARACTER_FILTER"
-            fi
+          COMMIT_MESSAGE="$(git log -1 --pretty=%B)"
+          if [[ -z "$CHARACTER_FILTER" ]] && [[ "$COMMIT_MESSAGE" =~ \[garment-targets:([^]]+)\] ]]; then
+            CHARACTER_FILTER="${BASH_REMATCH[1]}"
+            echo "Using targeted garment bake from commit message: $CHARACTER_FILTER"
+          fi
+          FORCE_CHARACTER_FILTER=""
+          if [[ "$COMMIT_MESSAGE" =~ \[garment-force-targets:([^]]+)\] ]]; then
+            FORCE_CHARACTER_FILTER="${BASH_REMATCH[1]}"
+            echo "Forcing fresh geometry rebuild for: $FORCE_CHARACTER_FILTER"
           fi
           GODOT_ARGS=()
           if [[ -n "$CHARACTER_FILTER" ]]; then
             GODOT_ARGS+=(-- "--characters=$CHARACTER_FILTER")
+          fi
+          if [[ -n "$FORCE_CHARACTER_FILTER" ]]; then
+            GODOT_ARGS+=(-- "--force-characters=$FORCE_CHARACTER_FILTER")
           fi
           timeout --signal=TERM --kill-after=10s 14400s godot --headless --path . --script res://tools/bake_hollowmere_starting_garments.gd "${GODOT_ARGS[@]}" 2>&1 | tee hollowmere-starting-garment-prebake.log
       - name: Commit completed character prebakes, including partial progress after a validation failure
