@@ -50,3 +50,21 @@ static func cast_spell_at_hex(actor_id: String, target_hex: Vector2i, prepared_s
 		0.0,
 		{"prepared_spell": prepared_spell.to_dict(), "target_hex": {"q": target_hex.x, "r": target_hex.y}}
 	)
+
+
+static func cast_spell_at_world_object(actor_id: String, location_id: String, object_id: String, prepared_spell: PreparedSpell) -> SimulationActionRequest:
+	if prepared_spell == null or location_id.strip_edges().is_empty() or object_id.strip_edges().is_empty():
+		return null
+	return SimulationActionRequest.new(
+		ActionType.CAST_SPELL,
+		actor_id,
+		"",
+		Vector2i.ZERO,
+		0.0,
+		{
+			"target_kind": "world_object",
+			"world_object_location_id": location_id.strip_edges(),
+			"world_object_id": object_id.strip_edges(),
+			"prepared_spell": prepared_spell.to_dict()
+		}
+	)

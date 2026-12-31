@@ -19,7 +19,19 @@ func register_object(location_id: String, object_id: String, object_type: String
 	var location_objects: Dictionary = objects.get(location, {})
 	if location_objects.has(object_key):
 		var existing: Dictionary = location_objects[object_key]
-		return String(existing.get("object_type", "")) == kind
+		if String(existing.get("object_type", "")) != kind:
+			return false
+		# Authored identity/material metadata may be introduced after a save was
+		# created. Refresh only those authored fields while preserving live health,
+		# container contents and environmental state.
+		for field in ["position", "material_id", "material_tags", "interaction_capabilities"]:
+			if not initial_state.has(field):
+				continue
+			var value: Variant = initial_state[field]
+			existing[field] = value.duplicate(true) if value is Array or value is Dictionary else value
+		location_objects[object_key] = existing
+		objects[location] = location_objects
+		return true
 	var material_tags: Variant = initial_state.get("material_tags", [])
 	var capabilities: Variant = initial_state.get("interaction_capabilities", [])
 	if not _valid_string_list(material_tags) or not _valid_string_list(capabilities):

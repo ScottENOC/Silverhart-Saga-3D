@@ -15,6 +15,7 @@ func _run() -> void:
 	_test_capability_gates_and_unknown_effects()
 	_test_damage_uses_persistent_object_health()
 	_test_environmental_state_round_trip_and_validation()
+	_test_authored_metadata_refresh_preserves_live_state()
 	if failures > 0:
 		push_error("%d environmental effect assertion(s) failed." % failures)
 		quit(1)
@@ -28,6 +29,23 @@ func _check(condition: bool, message: String) -> void:
 		return
 	failures += 1
 	push_error("FAIL: " + message)
+
+func _test_authored_metadata_refresh_preserves_live_state() -> void:
+	var state := WORLD_OBJECT_STATE.new()
+	_check(state.register_object("test_location", "oak_door", "door", {"max_health": 12}), "Legacy saved door should register before material metadata is authored.")
+	_check(state.update_environmental_state("test_location", "oak_door", {"burning": true, "heat": 65}), "Live environmental state should be set before authored metadata refresh.")
+	_check(state.register_object("test_location", "oak_door", "door", {
+		"position": {"q": 3, "r": -1},
+		"material_id": "oak",
+		"material_tags": ["wood", "combustible"],
+		"interaction_capabilities": ["heat", "ignite"]
+	}), "Re-registering the same stable object should refresh authored metadata.")
+	var refreshed := state.get_object("test_location", "oak_door")
+	var environmental: Dictionary = refreshed.get("environmental_state", {})
+	_check(String(refreshed.get("material_id", "")) == "oak" and refreshed.get("material_tags", []).has("combustible"), "New authored material metadata should be available after a save restore.")
+	_check(int(refreshed.get("position", {}).get("q", 0)) == 3 and refreshed.get("interaction_capabilities", []).has("ignite"), "Authored position and interaction capabilities should refresh.")
+	_check(bool(environmental.get("burning", false)) and int(environmental.get("heat", 0)) == 65, "Metadata refresh must preserve persistent environmental state.")
+	_check(int(refreshed.get("health", 0)) == 12, "Metadata refresh must preserve existing object durability.")
 
 
 func _new_object_state() -> CampaignWorldObjectState:
