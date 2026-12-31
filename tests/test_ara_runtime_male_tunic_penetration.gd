@@ -56,7 +56,7 @@ func _run() -> void:
 			if garment_id == "tunic":
 				print("MALE_TUNIC_COMPONENT_DIAGNOSTIC ", JSON.stringify({
 					"region": String(part.get("region", "body")),
-					"unresolved_vertex_locations": _unresolved_vertex_locations(corrected.diagnostics.get("unresolved_samples", []), 96),
+					"unresolved_vertex_locations": _unresolved_vertex_locations(corrected.diagnostics.get("unresolved_samples", []), 192),
 					"vertices_checked": corrected.diagnostics.get("vertices_checked", 0),
 					"vertices_corrected": corrected.diagnostics.get("vertices_corrected", 0),
 					"unresolved_penetrations": corrected.diagnostics.get("unresolved_penetrations", 0),
