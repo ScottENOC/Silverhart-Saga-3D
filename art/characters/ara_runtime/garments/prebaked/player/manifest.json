@@ -1,8 +1,9 @@
 {
-	"body_asset": "res://art/characters/hollowmere/player_avatar.glb",
-	"body_sha256": "6fd10b3c3d2f9fc16813a51874ad77e13a948424451531f3e55dd8aa2e29e259",
+	"body_asset": "res://art/characters/ara_runtime/ara_player_female_body.glb",
+	"body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
 	"body_shape_signature": "base-v1:female",
 	"character_id": "player",
+	"collision_correction_version": 2,
 	"display_name": "Player Character",
 	"garments": {
 		"bikini_top": {

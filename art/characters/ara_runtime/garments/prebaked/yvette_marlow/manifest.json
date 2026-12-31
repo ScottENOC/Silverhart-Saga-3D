@@ -3,6 +3,7 @@
 	"body_sha256": "a9ece2c46cb9207897086835666a1939817ad2ddbbc97b6081b5dcb30832eb8e",
 	"body_shape_signature": "base-v1:female",
 	"character_id": "yvette_marlow",
+	"collision_correction_version": 2,
 	"display_name": "Yvette Marlow",
 	"garments": {
 		"bra": {
