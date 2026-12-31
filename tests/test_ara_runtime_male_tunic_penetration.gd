@@ -37,7 +37,21 @@ func _run() -> void:
 		var built: Dictionary = GENERATOR.build_garment_parts(body, "male", garment_id, appearance, parts, geometry_diagnostics)
 		assert(built.get("ok", false), "%s generation failed: %s" % [garment_id, String(built.get("error", ""))])
 		if garment_id == "tunic":
-			var top_build := TOP_BUILDER.build(body, TOP_PARAMS.for_garment("tunic", appearance))
+			var baseline_params := TOP_PARAMS.for_garment("tunic", appearance)
+			_diagnose_top_variant(body, "baseline", baseline_params)
+			var full_width_params := baseline_params.duplicate(true)
+			full_width_params["neckline_width"] = 1.0
+			_diagnose_top_variant(body, "full_width", full_width_params)
+			var shallow_neckline_params := baseline_params.duplicate(true)
+			shallow_neckline_params["neckline_depth"] = 0.0
+			shallow_neckline_params["back_neckline_depth"] = 0.0
+			_diagnose_top_variant(body, "zero_depth", shallow_neckline_params)
+			var neutral_neckline_params := baseline_params.duplicate(true)
+			neutral_neckline_params["neckline_width"] = 1.0
+			neutral_neckline_params["neckline_depth"] = 0.0
+			neutral_neckline_params["back_neckline_depth"] = 0.0
+			_diagnose_top_variant(body, "neutral_neckline", neutral_neckline_params)
+			var top_build := TOP_BUILDER.build(body, baseline_params)
 			assert(top_build.get("ok", false), "Direct tunic builder diagnostic failed.")
 			print("MALE_TUNIC_BUILDER_DIAGNOSTIC ", JSON.stringify({
 				"ring_count": top_build.get("ring_count", 0),
@@ -82,3 +96,28 @@ func _unresolved_vertex_locations(samples: Array, ring_samples: int) -> Array[Di
 			"point": sample.get("point", [])
 		})
 	return locations
+
+
+func _diagnose_top_variant(body: AraRuntimeBody, variant_name: String, params: Dictionary) -> void:
+	var built: Dictionary = TOP_BUILDER.build(body, params)
+	assert(built.get("ok", false), "%s diagnostic top build failed." % variant_name)
+	var total := 0
+	var by_layer: Dictionary = {}
+	var max_required := 0.0
+	for part in built.parts:
+		var corrected: Dictionary = COLLISION.correct_mesh(part.get("mesh", {}), body)
+		assert(corrected.get("ok", false), "%s collision correction failed." % variant_name)
+		var diagnostics: Dictionary = corrected.get("diagnostics", {})
+		total += int(diagnostics.get("unresolved_penetrations", 0))
+		max_required = maxf(max_required, float(diagnostics.get("maximum_required_correction_dm", 0.0)))
+		var region := String(part.get("region", "body"))
+		by_layer[region] = int(by_layer.get(region, 0)) + int(diagnostics.get("unresolved_penetrations", 0))
+	print("MALE_TUNIC_VARIANT_DIAGNOSTIC ", JSON.stringify({
+		"variant": variant_name,
+		"neckline_width": params.get("neckline_width", -1.0),
+		"neckline_depth": params.get("neckline_depth", -1.0),
+		"back_neckline_depth": params.get("back_neckline_depth", -1.0),
+		"unresolved_penetrations": total,
+		"unresolved_by_region": by_layer,
+		"maximum_required_correction_dm": max_required
+	}))
