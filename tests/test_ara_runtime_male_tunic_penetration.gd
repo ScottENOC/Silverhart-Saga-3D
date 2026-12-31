@@ -103,6 +103,7 @@ func _diagnose_top_variant(body: AraRuntimeBody, variant_name: String, params: D
 	assert(built.get("ok", false), "%s diagnostic top build failed." % variant_name)
 	var total := 0
 	var by_layer: Dictionary = {}
+	var ring_counts: Dictionary = {}
 	var max_required := 0.0
 	for part in built.parts:
 		var corrected: Dictionary = COLLISION.correct_mesh(part.get("mesh", {}), body)
@@ -112,7 +113,6 @@ func _diagnose_top_variant(body: AraRuntimeBody, variant_name: String, params: D
 		max_required = maxf(max_required, float(diagnostics.get("maximum_required_correction_dm", 0.0)))
 		var region := String(part.get("region", "body"))
 		by_layer[region] = int(by_layer.get(region, 0)) + int(diagnostics.get("unresolved_penetrations", 0))
-		var ring_counts: Dictionary = {}
 		for sample in diagnostics.get("unresolved_samples", []):
 			var vertex_index := int(sample.get("vertex_index", -1))
 			if vertex_index < 0:
