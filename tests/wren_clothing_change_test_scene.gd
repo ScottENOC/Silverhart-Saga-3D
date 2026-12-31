@@ -147,6 +147,13 @@ func _run_sequence() -> void:
 		_fail("Wren's canonical profile must not include a wooden shield.")
 		return
 
+	# This scene measures clothing changes, not the separate outer armour build.
+	# Keep the authored armour in inventory and validate it above, but omit its
+	# equipped slot here so the slow shell-generation path cannot consume the
+	# entire preview timeout before the clothing-change sequence begins. The
+	# canonical startup benchmark measures the full equipped outfit including armour.
+	_state.equipped_item_data.erase("armour")
+
 	_actor_root = ACTOR_FACTORY.create_actor(
 		_state, Vector3.ZERO, false, {},
 		{"params": {"gender": 0, "hair": "braid01"}}, "", ""
