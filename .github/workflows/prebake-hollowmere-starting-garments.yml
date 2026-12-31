@@ -56,7 +56,12 @@ jobs:
           set -o pipefail
           # A PR commit can request a narrow diagnostic bake without waiting
           # for workflow_dispatch access. Format: [garment-targets:id1,id2,player]
-          COMMIT_MESSAGE="$(git log -1 --pretty=%B)"
+          TRIGGERING_HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          if [[ -n "$TRIGGERING_HEAD_SHA" ]]; then
+            COMMIT_MESSAGE="$(git show -s --format=%B "$TRIGGERING_HEAD_SHA")"
+          else
+            COMMIT_MESSAGE="$(git log -1 --pretty=%B)"
+          fi
           if [[ -z "$CHARACTER_FILTER" ]] && [[ "$COMMIT_MESSAGE" =~ \[garment-targets:([^]]+)\] ]]; then
             CHARACTER_FILTER="${BASH_REMATCH[1]}"
             echo "Using targeted garment bake from commit message: $CHARACTER_FILTER"
