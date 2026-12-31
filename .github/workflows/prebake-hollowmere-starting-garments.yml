@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   prebake:
-    # Targeted PR prebakes run only for explicitly marked [prebake] PRs. A later marked source commit can revalidate the bot-committed prebake cache against the current PR head.
+    # Targeted PR prebakes run only for explicitly marked [prebake] PRs. [garment-force-targets:...] bypasses matching caches for fresh diagnostics.
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[prebake]') && github.actor != 'github-actions[bot]') }}
     name: Generate and verify all canonical world character starting outfits
     runs-on: ubuntu-24.04
