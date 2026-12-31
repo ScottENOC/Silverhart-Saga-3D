@@ -122,7 +122,10 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	assert(actor.model_root != null, "The Ara troll GLB must instantiate as a visible 3D model, not merely be assigned as a path.")
 	assert(actor.animation_player != null and not actor.available_animations().is_empty(), "The imported troll model must expose its animation player and clips.")
 	assert(int(actor.get_meta("experience_value", 0)) == 500, "The actor must retain the source Troll experience value.")
+	var unloaded_chunk := stream.chunk_nodes.get("18,0") as Node
 	stream.chunk_nodes.erase("18,0")
+	if is_instance_valid(unloaded_chunk):
+		unloaded_chunk.free()
 	runtime._sync_presentations()
 	assert(not actor.visible, "Unloading the troll's terrain chunk must hide its visual without deleting its simulation state.")
 	assert(simulation.get_character(TROLL_QUEST.TROLL_ID) == troll, "The troll's CharacterState must survive chunk unload.")
