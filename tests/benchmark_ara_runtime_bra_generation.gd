@@ -81,6 +81,11 @@ func _equip_and_measure(actor: AraCharacterActor, companion: Dictionary, phase: 
 	item["garment_style_id"] = "standard_bra"
 	item["garment_appearance"] = appearance
 
+	var previous_instance_ids: Array[int] = []
+	for previous_value in actor.garment_attachments.get("bra", []):
+		var previous_mesh := previous_value as MeshInstance3D
+		if is_instance_valid(previous_mesh):
+			previous_instance_ids.append(previous_mesh.get_instance_id())
 	var started := Time.get_ticks_usec()
 	actor.apply_equipment_visuals({"underTop": item})
 	await process_frame
@@ -95,6 +100,13 @@ func _equip_and_measure(actor: AraCharacterActor, companion: Dictionary, phase: 
 			return {"ok": false, "elapsed_ms": elapsed_ms, "error": "Generated bra mesh is invalid or unskinned"}
 		if String(companion.id) == "companion_wren_talbot" and phase == "cold" and not bool(mesh.get_meta("ara_runtime_generated_garment", false)):
 			return {"ok": false, "elapsed_ms": elapsed_ms, "error": "Wren did not use shared runtime generation after a deliberately mismatched starting-outfit prebake"}
+	var replacement_instance_ids: Array[int] = []
+	for mesh_value in attachments:
+		var generated_mesh := mesh_value as MeshInstance3D
+		replacement_instance_ids.append(generated_mesh.get_instance_id())
+	var regenerated := previous_instance_ids.is_empty() or previous_instance_ids != replacement_instance_ids
+	if not previous_instance_ids.is_empty() and not regenerated:
+		return {"ok": false, "elapsed_ms": elapsed_ms, "error": "Requested appearance change did not replace the previous generated meshes"}
 	var result := {
 		"ok": true,
 		"phase": phase,
@@ -104,6 +116,7 @@ func _equip_and_measure(actor: AraCharacterActor, companion: Dictionary, phase: 
 		"strapless": strapless,
 		"actor_apply_elapsed_ms": elapsed_ms,
 		"parts": attachments.size(),
+		"meshes_replaced": regenerated,
 		"body_cache_hit": bool(actor.get_meta("ara_runtime_garment_fitting_cache", {}).get("model_root_id", -1) == actor.model_root.get_instance_id())
 	}
 	print("ARA_BRA_BENCHMARK_PHASE " + JSON.stringify(result))
