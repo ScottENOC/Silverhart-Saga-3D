@@ -16,6 +16,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("Player behaviour evidence tests passed.")
+	simulation.free()
+	restored_simulation.free()
 	quit(0)
 
 
