@@ -195,7 +195,11 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	actor.apply_equipment_visuals(state.equipped_item_data)
 	await process_frame
 	await process_frame
-	var cache_complete := manifest_cache_matches
+	var forced_ids := _forced_character_ids()
+	var force_rebuild := character_id in forced_ids
+	var cache_complete := manifest_cache_matches and not force_rebuild
+	if force_rebuild:
+		print("CHARACTER_STARTING_OUTFIT_FORCE_REBUILD " + character_id)
 	for garment_id in runtime_requests:
 		var cached_attachments: Array = actor.garment_attachments.get(garment_id, [])
 		if cached_attachments.is_empty():
@@ -415,6 +419,19 @@ func _failure(message: String) -> Dictionary:
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
+
+
+func _forced_character_ids() -> Array[String]:
+	var forced: Array[String] = []
+	for argument in OS.get_cmdline_user_args():
+		if not String(argument).begins_with("--force-characters="):
+			continue
+		var values := String(argument).trim_prefix("--force-characters=").split(",", false)
+		for value in values:
+			var character_id := String(value).strip_edges()
+			if not character_id.is_empty() and character_id not in forced:
+				forced.append(character_id)
+	return forced
 
 
 func _selected_character_ids() -> Array[String]:
