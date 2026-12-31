@@ -1,11 +1,11 @@
 # Silverhart Saga 3D implementation roadmap
 
-**Status date:** 2026-11-23  
+**Historical snapshot date:** 2026-11-23  
 **Working target:** `dev`  
 **Source project:** `ScottENOC/Hex-crpg`  
 **Purpose:** Keep the active work, dependencies and deferred features visible so parallel development does not duplicate systems or destabilise the shared world architecture.
 
-This is a prioritised work register, not a claim that every item is currently being implemented. Work should move from the active queue to the next item only when its dependencies and validation are clear.
+This is a historical planning snapshot, not a live implementation or pull-request status report. Several referenced PRs and workstream boundaries predate the current `dev` consolidation. Use [coordination issue #1036](https://github.com/ScottENOC/Silverhart-Saga-3D/issues/1036) for current cross-workstream ownership and status, and verify every historical PR before resuming its work. The design dependencies and source-port notes below remain useful context.
 
 ## Immediate priority: bring the campaign to life
 
