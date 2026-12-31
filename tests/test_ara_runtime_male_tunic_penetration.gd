@@ -51,6 +51,8 @@ func _run() -> void:
 			neutral_neckline_params["neckline_depth"] = 0.0
 			neutral_neckline_params["back_neckline_depth"] = 0.0
 			_diagnose_top_variant(body, "neutral_neckline", neutral_neckline_params)
+			_diagnose_torso_ring_inputs(body, baseline_params, 0)
+			_diagnose_torso_ring_inputs(body, baseline_params, 22)
 			var top_build := TOP_BUILDER.build(body, baseline_params)
 			assert(top_build.get("ok", false), "Direct tunic builder diagnostic failed.")
 			print("MALE_TUNIC_BUILDER_DIAGNOSTIC ", JSON.stringify({
@@ -96,6 +98,62 @@ func _unresolved_vertex_locations(samples: Array, ring_samples: int) -> Array[Di
 			"point": sample.get("point", [])
 		})
 	return locations
+
+
+func _diagnose_torso_ring_inputs(body: AraRuntimeBody, params: Dictionary, row: int) -> void:
+	var top_y := float(body.landmarks.get("neck_y", 0.0)) - 0.10
+	var hem_y := top_y - float(params.hem_height) * 0.1
+	var ring_count := maxi(8, ceili((top_y - hem_y) / 0.06))
+	var progress := float(row) / float(ring_count)
+	var y := lerpf(top_y, hem_y, progress)
+	var trunk_points: Array[Vector3] = []
+	for vertex in range(body.regions.size()):
+		var region := int(body.regions[vertex])
+		if region in [BODY.REGION_TORSO, BODY.REGION_HIPS, BODY.REGION_UPPERLEG, BODY.REGION_LOWERLEG]:
+			trunk_points.append(body.p(vertex))
+	var upper_points := trunk_points.duplicate()
+	for vertex in body.verts(BODY.REGION_UPPERARM):
+		upper_points.append(body.p(vertex))
+	var shoulder_transition := lerpf(0.18, 0.34, float(params.armhole))
+	var ring_points: Array[Vector3] = upper_points if progress <= shoulder_transition else trunk_points
+	var body_ring: Array[Vector3] = TOP_BUILDER._adaptive_ring(ring_points, Vector3(0.0, y, float(body.landmarks.torso_z)), {"samples": 96, "offset": 0.0, "slab": 0.16})
+	var looseness_dm := float(params.looseness) * 0.01 * (1.0 - float(params.stretch) * 0.65)
+	var offset := 0.015 + looseness_dm
+	var fitted: Array[Vector3] = TOP_BUILDER._fit_over_layered_section(body, body_ring, y, offset)
+	print("MALE_TUNIC_RING_INPUT_DIAGNOSTIC ", JSON.stringify({
+		"row": row,
+		"ring_count": ring_count,
+		"progress": progress,
+		"y": y,
+		"source": "upper_yoke" if progress <= shoulder_transition else "trunk",
+		"source_points": ring_points.size(),
+		"body_ring_count": body_ring.size(),
+		"body_ring_bounds": _point_bounds(body_ring),
+		"fitted_ring_bounds": _point_bounds(fitted),
+		"fitted_ring_centre": _point_centre(fitted)
+	}))
+
+
+func _point_bounds(points: Array[Vector3]) -> Dictionary:
+	if points.is_empty():
+		return {}
+	var minimum := points[0]
+	var maximum := points[0]
+	for point in points:
+		minimum.x = minf(minimum.x, point.x)
+		minimum.y = minf(minimum.y, point.y)
+		minimum.z = minf(minimum.z, point.z)
+		maximum.x = maxf(maximum.x, point.x)
+		maximum.y = maxf(maximum.y, point.y)
+		maximum.z = maxf(maximum.z, point.z)
+	return {"min": minimum, "max": maximum}
+
+
+func _point_centre(points: Array[Vector3]) -> Vector3:
+	var centre := Vector3.ZERO
+	for point in points:
+		centre += point
+	return centre / float(maxi(1, points.size()))
 
 
 func _diagnose_top_variant(body: AraRuntimeBody, variant_name: String, params: Dictionary) -> void:
