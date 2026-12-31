@@ -112,6 +112,14 @@ func _diagnose_top_variant(body: AraRuntimeBody, variant_name: String, params: D
 		max_required = maxf(max_required, float(diagnostics.get("maximum_required_correction_dm", 0.0)))
 		var region := String(part.get("region", "body"))
 		by_layer[region] = int(by_layer.get(region, 0)) + int(diagnostics.get("unresolved_penetrations", 0))
+		var ring_counts: Dictionary = {}
+		for sample in diagnostics.get("unresolved_samples", []):
+			var vertex_index := int(sample.get("vertex_index", -1))
+			if vertex_index < 0:
+				continue
+			var ring_index := int(floor(float(vertex_index) / 192.0))
+			var ring_key := String.num_int64(ring_index)
+			ring_counts[ring_key] = int(ring_counts.get(ring_key, 0)) + 1
 	print("MALE_TUNIC_VARIANT_DIAGNOSTIC ", JSON.stringify({
 		"variant": variant_name,
 		"neckline_width": params.get("neckline_width", -1.0),
@@ -119,5 +127,6 @@ func _diagnose_top_variant(body: AraRuntimeBody, variant_name: String, params: D
 		"back_neckline_depth": params.get("back_neckline_depth", -1.0),
 		"unresolved_penetrations": total,
 		"unresolved_by_region": by_layer,
+		"unresolved_by_ring": ring_counts,
 		"maximum_required_correction_dm": max_required
 	}))
