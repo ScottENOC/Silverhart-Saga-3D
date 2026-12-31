@@ -34,6 +34,8 @@ func _run() -> void:
 		var appearance := {"male_pouch": true}
 		var built: Dictionary = GENERATOR.build_garment_parts(body, "male", garment_id, appearance, parts, geometry_diagnostics)
 		assert(built.get("ok", false), "%s generation failed: %s" % [garment_id, String(built.get("error", ""))])
+		if garment_id == "tunic":
+			print("MALE_TUNIC_BUILDER_DIAGNOSTIC ", JSON.stringify(geometry_diagnostics))
 		var unresolved := 0
 		for part in parts:
 			var corrected: Dictionary = COLLISION.correct_mesh(part.get("mesh", {}), body)
