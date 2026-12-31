@@ -505,6 +505,7 @@ static func _build_garment_parts(
 			var armour := LEATHER_ARMOUR_BUILDER.build(body, appearance)
 			if not armour.get("ok", false):
 				return armour
+			geometry_diagnostics["leather_armour"] = armour.get("diagnostics", {}).duplicate(true)
 			for armour_part_value in armour.get("parts", []):
 				if not armour_part_value is Dictionary:
 					return _failure("Leather armour builder returned an invalid component.")
