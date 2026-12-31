@@ -58,39 +58,16 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		# broad wing-like extensions where a dress should have a clean shoulder edge.
 		# Sleeve-bearing patterns use the upper-arm surface to carry the yoke into
 		# the independently lofted sleeve caps.
+		var ring_points: Array[Vector3] = upper_yoke_points if has_sleeves and progress <= shoulder_transition else trunk_points
 		var ring_origin := Vector3(0.0, y, float(body.landmarks.torso_z))
-		# Fade the shoulder-cap contribution into the trunk contour over a
-		# short vertical band. A hard switch between upper-yoke and trunk points
-		# can make adjacent rings jump inward while the wearer's shoulder still
-		# occupies that cross-section.
-		var body_ring: Array[Vector3] = []
-		var transition_half_width := 0.06
-		var transition_start := maxf(0.0, shoulder_transition - transition_half_width)
-		var transition_end := minf(1.0, shoulder_transition + transition_half_width)
-		if has_sleeves and progress > transition_start and progress < transition_end:
-			var upper_ring := _adaptive_ring(upper_yoke_points, ring_origin, {
-				"samples": RING_SAMPLES,
-				"offset": 0.0,
-				"slab": 0.16
-			})
-			var trunk_ring := _adaptive_ring(trunk_points, ring_origin, {
-				"samples": RING_SAMPLES,
-				"offset": 0.0,
-				"slab": 0.16
-			})
-			if upper_ring.size() != RING_SAMPLES or trunk_ring.size() != RING_SAMPLES:
-				return _failure("Could not construct both wearer contours in the shoulder transition at ring %d/%d." % [row, ring_count])
-			var blend := clampf((progress - transition_start) / maxf(0.0001, transition_end - transition_start), 0.0, 1.0)
-			blend = blend * blend * (3.0 - 2.0 * blend)
-			for sample in range(RING_SAMPLES):
-				body_ring.append(upper_ring[sample].lerp(trunk_ring[sample], blend))
-		else:
-			var ring_points: Array[Vector3] = upper_yoke_points if has_sleeves and progress <= transition_start else trunk_points
-			body_ring = _adaptive_ring(ring_points, ring_origin, {
-				"samples": RING_SAMPLES,
-				"offset": 0.0,
-				"slab": 0.16
-			})
+		# Fit the wearer first, then include only prior-garment triangles that
+		# actually intersect this horizontal ring. A broad point slab can pull
+		# the shirt outward with trouser vertices from above/below the waist.
+		var body_ring := _adaptive_ring(ring_points, ring_origin, {
+			"samples": RING_SAMPLES,
+			"offset": 0.0,
+			"slab": 0.16
+		})
 		var ring := _fit_over_layered_section(body, body_ring, y, offset)
 		if ring.is_empty():
 			return _failure("Could not construct torso ring %d/%d at y=%.4f." % [row, ring_count, y])
