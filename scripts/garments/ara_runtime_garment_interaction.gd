@@ -113,9 +113,15 @@ static func compress_inner_mesh(inner_mesh: Dictionary, outer_meshes: Array[Dict
 
 static func _mesh_triangles(mesh: Dictionary) -> Array[Dictionary]:
 	var output: Array[Dictionary] = []
-	var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
-	var sizes: PackedByteArray = mesh.get("face_sizes", PackedByteArray())
-	var indices: PackedInt32Array = mesh.get("face_verts", PackedInt32Array())
+	# Generator callers pass complete garment-part records; unwrap their
+	# procedural mesh payload before reading the indexed surface arrays.
+	var mesh_value: Variant = mesh.get("mesh", mesh)
+	if not mesh_value is Dictionary:
+		return output
+	var surface: Dictionary = mesh_value
+	var positions: PackedFloat32Array = surface.get("positions", PackedFloat32Array())
+	var sizes: PackedByteArray = surface.get("face_sizes", PackedByteArray())
+	var indices: PackedInt32Array = surface.get("face_verts", PackedInt32Array())
 	if positions.is_empty() or positions.size() % 3 != 0:
 		return output
 	var cursor := 0
