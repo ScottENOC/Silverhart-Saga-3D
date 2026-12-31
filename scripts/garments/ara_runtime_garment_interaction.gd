@@ -39,12 +39,11 @@ static func resolve_pair(inner_profile: Dictionary, outer_profile: Dictionary, o
 
 ## Compress the inner mesh only where candidate outer triangles are nearby.
 ## Skin lookup positions are intentionally untouched for stable weight transfer.
-static func compress_inner_mesh(inner_mesh: Dictionary, outer_meshes: Array[Dictionary], body, inner_profile: Dictionary, outer_profile: Dictionary) -> Dictionary:
+## Build the expensive spatial surfaces once per outer garment, then reuse them
+## for every component mesh of every affected inner garment.
+static func build_surface_cache(body, outer_meshes: Array[Dictionary]) -> Dictionary:
 	if body == null or outer_meshes.is_empty():
 		return {"ok": false, "error": "Local garment interaction requires body and outer mesh geometry."}
-	var positions: PackedFloat32Array = inner_mesh.get("positions", PackedFloat32Array()).duplicate()
-	if positions.is_empty() or positions.size() % 3 != 0:
-		return {"ok": false, "error": "Inner garment mesh has invalid positions."}
 	var body_triangles: Array[Dictionary] = []
 	for triangle_data in COLLISION._surface_triangles(body):
 		if String(triangle_data.get("source_layer", "")) == "body":
@@ -54,8 +53,25 @@ static func compress_inner_mesh(inner_mesh: Dictionary, outer_meshes: Array[Dict
 		outer_triangles.append_array(_mesh_triangles(outer_mesh))
 	if body_triangles.is_empty() or outer_triangles.is_empty():
 		return {"ok": false, "error": "Local garment interaction could not construct body and outer surfaces."}
-	var body_bins := COLLISION._build_bins(body_triangles)
-	var outer_bins := COLLISION._build_bins(outer_triangles)
+	return {
+		"ok": true,
+		"body_bins": COLLISION._build_bins(body_triangles),
+		"outer_bins": COLLISION._build_bins(outer_triangles)
+	}
+
+
+static func compress_inner_mesh(inner_mesh: Dictionary, outer_meshes: Array[Dictionary], body, inner_profile: Dictionary, outer_profile: Dictionary, surface_cache: Dictionary = {}) -> Dictionary:
+	if surface_cache.is_empty():
+		surface_cache = build_surface_cache(body, outer_meshes)
+	if not surface_cache.get("ok", false):
+		return {"ok": false, "error": String(surface_cache.get("error", "Local garment interaction surface cache is invalid."))}
+	var positions: PackedFloat32Array = inner_mesh.get("positions", PackedFloat32Array()).duplicate()
+	if positions.is_empty() or positions.size() % 3 != 0:
+		return {"ok": false, "error": "Inner garment mesh has invalid positions."}
+	var body_bins: Dictionary = surface_cache.get("body_bins", {})
+	var outer_bins: Dictionary = surface_cache.get("outer_bins", {})
+	if body_bins.is_empty() or outer_bins.is_empty():
+		return {"ok": false, "error": "Local garment interaction surface cache contains no spatial bins."}
 	var changed := 0
 	var covered := 0
 	var maximum_displacement := 0.0
