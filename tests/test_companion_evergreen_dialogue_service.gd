@@ -137,7 +137,7 @@ func _test_other_companion_evergreen_pools() -> void:
 			_check(not lich_topic.is_empty(), "Mirabel's source lich reaction unlocks from the CampaignJournal flag")
 			var lich_response := SERVICE.resolve_topic(simulation, lich_topic)
 			_check(String(lich_response.get("text", "")).contains("unprecedented source of first-hand data"), "Mirabel's lich response preserves her authored dialogue")
-	simulation.free()
+		simulation.free()
 func _test_fenn_and_alden_are_world_npc_dialogue_not_party_companions() -> void:
 	for npc_data in [
 		{"id":"fenn_oakheart","name":"Fenn Oakheart"},
