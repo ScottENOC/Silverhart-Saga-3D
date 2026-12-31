@@ -3,6 +3,7 @@ extends SceneTree
 const PLAYER_CREATION = preload("res://scripts/simulation/character_creation_rules.gd")
 
 var _failures := 0
+var _simulations: Array[WorldSimulation] = []
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -35,7 +36,7 @@ func _run() -> void:
 	_check(String(recipe.get("regions", {}).get("body", {}).get("material", "")) == "open_lace", "Composite recipe body should use open lace")
 	_check(String(recipe.get("regions", {}).get("gusset", {}).get("material", "")) == "jersey", "Composite recipe gusset should use jersey")
 
-	var simulation := WorldSimulation.new()
+	var simulation := _new_tracked_simulation()
 	var male := CharacterState.new("npc_male_test", "Male Test NPC", Vector2i(1, 1))
 	male.race = "human"
 	male.gender_presentation = "Masculine"
@@ -360,7 +361,7 @@ func _run() -> void:
 		"params": {"gender": 1},
 		"clothing_loadout": {"excluded_slots": ["shirt"]}
 	}
-	var excluded_simulation := WorldSimulation.new()
+	var excluded_simulation := _new_tracked_simulation()
 	var excluded_human := CampaignCharacterFactory.create_npc_state(
 		"generic_excluded_shirt_npc", "Generic Excluded Shirt NPC", Vector2i.ZERO,
 		excluded_human_profile, {}
@@ -370,7 +371,7 @@ func _run() -> void:
 	_check(excluded_human.equipped_item_data.has("pants"), "A shirt-only exclusion should not suppress unrelated default trousers")
 	_check(excluded_human.equipped_item_data.has("underBottom"), "A shirt-only exclusion should not suppress ordinary underwear")
 
-	var restored_simulation := WorldSimulation.new()
+	var restored_simulation := _new_tracked_simulation()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
 	restored_female.gender_presentation = "Feminine"
 	restored_female.tags.append("campaign_npc")
@@ -381,17 +382,33 @@ func _run() -> void:
 	legacy_state.gender_presentation = "Feminine"
 	legacy_state.tags.append("campaign_npc")
 	var legacy_save := {"player_character_id": "player", "characters": {"legacy_female": legacy_state.to_dict()}}
-	var loaded_simulation := WorldSimulation.new()
+	var loaded_simulation := _new_tracked_simulation()
 	loaded_simulation.load_dict(legacy_save)
 	var loaded_state := loaded_simulation.get_character("legacy_female")
 	_check(loaded_state != null and loaded_state.equipped_item_data.has("underBottom") and loaded_state.equipped_item_data.has("underTop"), "Legacy save restoration should backfill missing NPC underwear")
 
+	_release_tracked_simulations()
 	if _failures > 0:
 		push_error("%d NPC garment inventory assertion(s) failed." % _failures)
 		quit(1)
 		return
 	print("NPC_GARMENT_INVENTORY_TEST: PASS")
 	quit(0)
+
+
+func _new_tracked_simulation() -> WorldSimulation:
+	var simulation := WorldSimulation.new()
+	_simulations.append(simulation)
+	return simulation
+
+
+func _release_tracked_simulations() -> void:
+	for index in range(_simulations.size() - 1, -1, -1):
+		var simulation := _simulations[index]
+		if is_instance_valid(simulation):
+			simulation.free()
+	_simulations.clear()
+
 
 func _check(condition: bool, message: String) -> void:
 	if not condition:
@@ -421,7 +438,7 @@ func _test_all_female_profiles() -> void:
 	_check(parsed is Dictionary, "Authored Hollowmere NPC profiles should parse")
 	if not parsed is Dictionary:
 		return
-	var simulation := WorldSimulation.new()
+	var simulation := _new_tracked_simulation()
 	for pending_id in ["companion_nix_sharpear", "companion_snik_fangtooth"]:
 		var pending_profile: Dictionary = {}
 		for profile_value in parsed.get("characters", []):
@@ -487,7 +504,7 @@ func _test_all_female_profiles() -> void:
 	if named_file != null:
 		var named_data: Variant = JSON.parse_string(named_file.get_as_text())
 		var named_checked := 0
-		var named_simulation := WorldSimulation.new()
+		var named_simulation := _new_tracked_simulation()
 		for profile_value in named_data.get("characters", []):
 			if not profile_value is Dictionary:
 				continue
