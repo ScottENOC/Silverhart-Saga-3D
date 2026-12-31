@@ -3,6 +3,7 @@
 	"body_sha256": "3e398e3f9a60a460b836272f68d149b75d3d0cb68560074c68e80461ab2dbc39",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "companion_brother_alden",
+	"collision_correction_version": 2,
 	"display_name": "Brother Alden",
 	"garments": {
 		"briefs": {

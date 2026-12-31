@@ -13,6 +13,9 @@ const PREBAKED_OUTFIT = preload("res://scripts/garments/ara_prebaked_starting_ou
 const CHARACTER_PROFILES_PATH := "res://art/characters/hollowmere/profiles.json"
 const CHARACTER_DEFINITION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const OUTPUT_ROOT := "res://art/characters/ara_runtime/garments/prebaked"
+# Bump when garment collision correction or other baked geometry semantics change.
+# Older manifests must be regenerated rather than silently reusing stale meshes.
+const COLLISION_CORRECTION_VERSION := 2
 const RUNTIME_GARMENTS := [
 	"bra", "bikini_top", "bikini_bottom", "skirt", "pants", "trousers",
 	"shorts", "shirt", "tunic", "long_tunic", "uniform_shirt",
@@ -86,8 +89,25 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	var character_started_usec := Time.get_ticks_usec()
 	var display_name := String(profile.get("name", character_id))
 	var params: Dictionary = profile.get("params", {})
-	var body_variant := "male" if int(params.get("gender", 0)) == 1 else "female"
+	var is_player_character := character_id in ["player", "player_avatar", "player_character", "main_character"]
+	# The live actor factory uses the player's explicit body_variant (female by
+	# default), while NPC body variants come from their authored gender field.
+	var body_variant := (
+		String(profile.get("body_variant", "female")).to_lower()
+		if is_player_character
+		else ("male" if int(params.get("gender", 0)) == 1 else "female")
+	)
 	var model_path := ACTOR_FACTORY._resolve_character_model_path(character_id, profile, body_variant)
+	# The profile's legacy "model" field points at player_avatar.glb, which is
+	# not the body used by the live player actor. Match the actor factory's
+	# explicit player-body selection so the manifest and runtime signatures
+	# describe the same asset.
+	if character_id in ["player", "player_avatar", "player_character", "main_character"]:
+		model_path = (
+			"res://art/characters/ara_runtime/ara_player_male_body.glb"
+			if body_variant == "male"
+			else "res://art/characters/ara_runtime/ara_player_female_body.glb"
+		)
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		return _failure("Production body model is missing: " + model_path)
 	var state: CharacterState
@@ -141,6 +161,8 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	if runtime_requests.is_empty():
 		actor.queue_free()
 		await process_frame
+		if character_id in ["player", "player_avatar", "player_character", "main_character"]:
+			return _failure("Player starting state produced no runtime garment requests; refusing to accept a stale player prebake.")
 		return {"ok": true, "character": character_id, "garments": 0, "mesh_parts": 0, "skipped": "no runtime-generated starting garments"}
 
 	var body_morph_required := BODY_SHAPING._has_active_body_morph(body_variant, appearances)
@@ -155,12 +177,29 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 	for garment_id in runtime_requests:
 		geometry_signatures[garment_id] = actor._runtime_garment_geometry_signature(garment_id, runtime_requests[garment_id])
 
+	# A matching garment signature is not sufficient if the manifest was baked
+	# against a different body asset. In particular, the player once referenced
+	# the legacy hollowmere/player_avatar.glb while the live actor uses the
+	# Ara runtime player body. Force a rebuild whenever the body path or hash
+	# differs from the exact production model configured above.
+	var existing_manifest := _read_json(OUTPUT_ROOT.path_join(character_id).path_join("manifest.json"))
+	var expected_body_hash := FileAccess.get_sha256(model_path)
+	var manifest_cache_matches := (
+		String(existing_manifest.get("body_asset", "")) == model_path
+		and String(existing_manifest.get("body_sha256", "")) == expected_body_hash
+		and int(existing_manifest.get("collision_correction_version", 0)) == COLLISION_CORRECTION_VERSION
+	)
+
 	# Fast path: let the production actor validate and attach the saved scene.
 	# A complete signature match skips expensive garment geometry generation.
 	actor.apply_equipment_visuals(state.equipped_item_data)
 	await process_frame
 	await process_frame
-	var cache_complete := true
+	var forced_ids := _forced_character_ids()
+	var force_rebuild := character_id in forced_ids
+	var cache_complete := manifest_cache_matches and not force_rebuild
+	if force_rebuild:
+		print("CHARACTER_STARTING_OUTFIT_FORCE_REBUILD " + character_id)
 	for garment_id in runtime_requests:
 		var cached_attachments: Array = actor.garment_attachments.get(garment_id, [])
 		if cached_attachments.is_empty():
@@ -208,6 +247,20 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 		fitting_cache
 	)
 	var generation_ms := float(Time.get_ticks_usec() - generation_started) / 1000.0
+	# Preserve the generator's per-component collision measurements in the CI
+	# artifact. A successful bake/attachment alone does not prove that the
+	# leather cuirass and tassets cleared every fitted underlayer.
+	if character_id == "tomlin_brask":
+		var collision_reports: Array = actor.model_root.get_meta("ara_garment_collision_diagnostics", [])
+		var leather_armour_reports: Array[Dictionary] = []
+		for report_value in collision_reports:
+			if report_value is Dictionary and String(report_value.get("garment_id", "")) == "leather_armor":
+				leather_armour_reports.append(report_value)
+		print("CHARACTER_STARTING_OUTFIT_COLLISION_DIAGNOSTICS " + JSON.stringify({
+			"character": character_id,
+			"garment": "leather_armor",
+			"component_reports": leather_armour_reports
+		}))
 	var attachments: Dictionary = generated.get("attachments", {})
 	if attachments.is_empty():
 		# No currently supported starting garment could be baked for this actor.
@@ -292,6 +345,7 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 		"body_asset": model_path,
 		"body_sha256": FileAccess.get_sha256(model_path),
 		"body_shape_signature": actor.body_shape_signature,
+		"collision_correction_version": COLLISION_CORRECTION_VERSION,
 		"garments": garment_manifest,
 		"generator": "AraRuntimeGarmentGenerator"
 	}
@@ -379,6 +433,19 @@ func _failure(message: String) -> Dictionary:
 func _fail(message: String) -> void:
 	push_error(message)
 	quit(1)
+
+
+func _forced_character_ids() -> Array[String]:
+	var forced: Array[String] = []
+	for argument in OS.get_cmdline_user_args():
+		if not String(argument).begins_with("--force-characters="):
+			continue
+		var values := String(argument).trim_prefix("--force-characters=").split(",", false)
+		for value in values:
+			var character_id := String(value).strip_edges()
+			if not character_id.is_empty() and character_id not in forced:
+				forced.append(character_id)
+	return forced
 
 
 func _selected_character_ids() -> Array[String]:

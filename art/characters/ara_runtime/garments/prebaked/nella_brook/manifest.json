@@ -3,6 +3,7 @@
 	"body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
 	"body_shape_signature": "base-v1:female",
 	"character_id": "nella_brook",
+	"collision_correction_version": 2,
 	"display_name": "Nella Brook",
 	"garments": {
 		"bikini_top": {

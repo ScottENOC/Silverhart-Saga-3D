@@ -3,6 +3,7 @@
 	"body_sha256": "cf3ffa772223272852961048c59740986c906025e87ec3e3d542a74e74df284e",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "oskar_vinn",
+	"collision_correction_version": 2,
 	"display_name": "Oskar Vinn",
 	"garments": {
 		"briefs": {

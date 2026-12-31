@@ -3,6 +3,7 @@
 	"body_sha256": "8a77233a58943afb9ad939ad36cbe3373449dd7c3014aeeefb823e161b6c7248",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "wick_hallow",
+	"collision_correction_version": 2,
 	"display_name": "Wick Hallow",
 	"garments": {
 		"briefs": {

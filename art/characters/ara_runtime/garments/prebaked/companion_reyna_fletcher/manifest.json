@@ -3,6 +3,7 @@
 	"body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
 	"body_shape_signature": "base-v1:female",
 	"character_id": "companion_reyna_fletcher",
+	"collision_correction_version": 2,
 	"display_name": "Reyna Fletcher",
 	"garments": {
 		"bikini_top": {

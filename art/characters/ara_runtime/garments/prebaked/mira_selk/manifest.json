@@ -3,6 +3,7 @@
 	"body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
 	"body_shape_signature": "base-v1:female",
 	"character_id": "mira_selk",
+	"collision_correction_version": 2,
 	"display_name": "Mira Selk",
 	"garments": {
 		"bikini_top": {
@@ -12,6 +13,10 @@
 		"briefs": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.556340753499577,\"fabric_tension\":0.401168638608031,\"front_coverage\":0.615239163634944,\"leg_cut\":0.410793829341789,\"rise\":0.624871915683556},\"garment\":\"briefs\"}",
 			"mesh_parts": 13
+		},
+		"leather_armor": {
+			"geometry_signature": "{\"armour_params\":{},\"body_shape_signature\":\"base-v1:female\",\"fit_sliders\":{},\"garment\":\"leather_armor\",\"helmet_params\":{}}",
+			"mesh_parts": 7
 		},
 		"skirt": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"skirt\",\"skirt_ease_ratio\":0.01,\"skirt_flare_curve\":1.85,\"skirt_flare_start\":0.38,\"skirt_hem_depth_ratio\":1.09,\"skirt_hem_width_ratio\":1.7,\"skirt_length_ratio\":0.38,\"skirt_looseness\":0.38,\"skirt_profile\":[],\"skirt_slits\":[],\"skirt_top\":0.43,\"skirt_top_ease_ratio\":0.006}",

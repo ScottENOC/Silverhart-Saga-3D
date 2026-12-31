@@ -3,6 +3,7 @@
 	"body_sha256": "634717fc7cd42c433d3af31227a8e9a7453368905eb2e8779ac074cdc8f8c068",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "dray_coltayne",
+	"collision_correction_version": 2,
 	"display_name": "Dray Coltayne",
 	"garments": {
 		"briefs": {

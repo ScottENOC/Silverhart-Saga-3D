@@ -3,11 +3,16 @@
 	"body_sha256": "8e0de456c0f37244914c716a928383546cfa5d8367ddb4b45167992075619c33",
 	"body_shape_signature": "base-v1:male",
 	"character_id": "rowan_fletcher",
+	"collision_correction_version": 2,
 	"display_name": "Rowan Fletcher",
 	"garments": {
 		"briefs": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.75169430063185,\"fabric_tension\":0.632702860856756,\"front_coverage\":0.492367534056477,\"leg_cut\":0.445555576703304,\"rise\":0.587532116187519},\"garment\":\"briefs\"}",
 			"mesh_parts": 13
+		},
+		"leather_armor": {
+			"geometry_signature": "{\"armour_params\":{},\"body_shape_signature\":\"base-v1:male\",\"fit_sliders\":{},\"garment\":\"leather_armor\",\"helmet_params\":{}}",
+			"mesh_parts": 7
 		},
 		"tattered_shirt": {
 			"geometry_signature": "{\"body_shape_signature\":\"base-v1:male\",\"garment\":\"tattered_shirt\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":42.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":0.25,\"stretch\":0.25}}",

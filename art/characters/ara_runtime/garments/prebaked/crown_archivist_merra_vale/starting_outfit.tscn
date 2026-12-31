@@ -6780,9 +6780,9 @@ bind/68/name = &"RightToe_End"
 bind/68/bone = -1
 bind/68/pose = Transform3D(-0.9931941, -6.705529e-08, -0.11647137, -0.11279153, -0.24939035, 0.96181303, -0.029046882, 0.9684031, 0.24769281, -0.1576827, -0.20037259, -0.06351933)
 
-[node name="StartingOutfit_crown_archivist_merra_vale" type="Node3D" unique_id=517114694]
+[node name="StartingOutfit_crown_archivist_merra_vale" type="Node3D" unique_id=580085128]
 
-[node name="Baked_bikini_top_00" type="MeshInstance3D" parent="." unique_id=2002739236]
+[node name="Baked_bikini_top_00" type="MeshInstance3D" parent="." unique_id=35509372]
 visible = false
 mesh = SubResource("ArrayMesh_o10ju")
 skin = SubResource("Skin_jy8e1")
@@ -6790,7 +6790,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "cups"
 
-[node name="Baked_bikini_top_01" type="MeshInstance3D" parent="." unique_id=1944238084]
+[node name="Baked_bikini_top_01" type="MeshInstance3D" parent="." unique_id=1780180132]
 visible = false
 mesh = SubResource("ArrayMesh_3vilc")
 skin = SubResource("Skin_fcn8b")
@@ -6798,7 +6798,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "cups"
 
-[node name="Baked_bikini_top_02" type="MeshInstance3D" parent="." unique_id=1521877221]
+[node name="Baked_bikini_top_02" type="MeshInstance3D" parent="." unique_id=1238899361]
 visible = false
 mesh = SubResource("ArrayMesh_lrvru")
 skin = SubResource("Skin_3g6v2")
@@ -6806,7 +6806,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "cups"
 
-[node name="Baked_bikini_top_03" type="MeshInstance3D" parent="." unique_id=224951923]
+[node name="Baked_bikini_top_03" type="MeshInstance3D" parent="." unique_id=1548904684]
 visible = false
 mesh = SubResource("ArrayMesh_wop7w")
 skin = SubResource("Skin_yukdx")
@@ -6814,7 +6814,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "cups"
 
-[node name="Baked_bikini_top_04" type="MeshInstance3D" parent="." unique_id=1575457214]
+[node name="Baked_bikini_top_04" type="MeshInstance3D" parent="." unique_id=278537155]
 visible = false
 mesh = SubResource("ArrayMesh_4lrgd")
 skin = SubResource("Skin_o3t20")
@@ -6822,7 +6822,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "straps"
 
-[node name="Baked_bikini_top_05" type="MeshInstance3D" parent="." unique_id=1931857499]
+[node name="Baked_bikini_top_05" type="MeshInstance3D" parent="." unique_id=1605339699]
 visible = false
 mesh = SubResource("ArrayMesh_un80a")
 skin = SubResource("Skin_oimx5")
@@ -6830,7 +6830,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "straps"
 
-[node name="Baked_bikini_top_06" type="MeshInstance3D" parent="." unique_id=1960373642]
+[node name="Baked_bikini_top_06" type="MeshInstance3D" parent="." unique_id=885221087]
 visible = false
 mesh = SubResource("ArrayMesh_f7ek3")
 skin = SubResource("Skin_csjke")
@@ -6838,7 +6838,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "straps"
 
-[node name="Baked_bikini_top_07" type="MeshInstance3D" parent="." unique_id=1342347312]
+[node name="Baked_bikini_top_07" type="MeshInstance3D" parent="." unique_id=862955661]
 visible = false
 mesh = SubResource("ArrayMesh_q2mln")
 skin = SubResource("Skin_lskrp")
@@ -6846,7 +6846,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "straps"
 
-[node name="Baked_bikini_top_08" type="MeshInstance3D" parent="." unique_id=2022950425]
+[node name="Baked_bikini_top_08" type="MeshInstance3D" parent="." unique_id=1341534353]
 visible = false
 mesh = SubResource("ArrayMesh_2qsm4")
 skin = SubResource("Skin_mi2dk")
@@ -6854,7 +6854,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "straps"
 
-[node name="Baked_bikini_top_09" type="MeshInstance3D" parent="." unique_id=424965165]
+[node name="Baked_bikini_top_09" type="MeshInstance3D" parent="." unique_id=309244910]
 visible = false
 mesh = SubResource("ArrayMesh_wc0wn")
 skin = SubResource("Skin_86hry")
@@ -6862,7 +6862,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "straps"
 
-[node name="Baked_bikini_top_10" type="MeshInstance3D" parent="." unique_id=1617477447]
+[node name="Baked_bikini_top_10" type="MeshInstance3D" parent="." unique_id=1367140704]
 visible = false
 mesh = SubResource("ArrayMesh_anrqo")
 skin = SubResource("Skin_eimt3")
@@ -6870,7 +6870,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "straps"
 
-[node name="Baked_bikini_top_11" type="MeshInstance3D" parent="." unique_id=1620242326]
+[node name="Baked_bikini_top_11" type="MeshInstance3D" parent="." unique_id=342539843]
 visible = false
 mesh = SubResource("ArrayMesh_u55ou")
 skin = SubResource("Skin_pgrdj")
@@ -6878,7 +6878,7 @@ metadata/ara_runtime_garment = "bikini_top"
 metadata/ara_source_garment = "bikini_top"
 metadata/garment_region = "straps"
 
-[node name="Baked_briefs_00" type="MeshInstance3D" parent="." unique_id=2012433623]
+[node name="Baked_briefs_00" type="MeshInstance3D" parent="." unique_id=1191050520]
 visible = false
 mesh = SubResource("ArrayMesh_ke8dt")
 skin = SubResource("Skin_jyy7t")
@@ -6886,7 +6886,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "body"
 
-[node name="Baked_briefs_01" type="MeshInstance3D" parent="." unique_id=2110730545]
+[node name="Baked_briefs_01" type="MeshInstance3D" parent="." unique_id=1370033805]
 visible = false
 mesh = SubResource("ArrayMesh_11jgb")
 skin = SubResource("Skin_lttt2")
@@ -6894,7 +6894,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "body"
 
-[node name="Baked_briefs_02" type="MeshInstance3D" parent="." unique_id=1402664223]
+[node name="Baked_briefs_02" type="MeshInstance3D" parent="." unique_id=1645917016]
 visible = false
 mesh = SubResource("ArrayMesh_7ui10")
 skin = SubResource("Skin_i8r0l")
@@ -6902,7 +6902,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "gusset"
 
-[node name="Baked_briefs_03" type="MeshInstance3D" parent="." unique_id=1221648809]
+[node name="Baked_briefs_03" type="MeshInstance3D" parent="." unique_id=739230462]
 visible = false
 mesh = SubResource("ArrayMesh_c507a")
 skin = SubResource("Skin_oq870")
@@ -6910,7 +6910,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_04" type="MeshInstance3D" parent="." unique_id=615839431]
+[node name="Baked_briefs_04" type="MeshInstance3D" parent="." unique_id=503687114]
 visible = false
 mesh = SubResource("ArrayMesh_gf1js")
 skin = SubResource("Skin_nyhl1")
@@ -6918,7 +6918,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_05" type="MeshInstance3D" parent="." unique_id=1705830813]
+[node name="Baked_briefs_05" type="MeshInstance3D" parent="." unique_id=480391748]
 visible = false
 mesh = SubResource("ArrayMesh_oqs81")
 skin = SubResource("Skin_4lnyl")
@@ -6926,7 +6926,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_06" type="MeshInstance3D" parent="." unique_id=1693562675]
+[node name="Baked_briefs_06" type="MeshInstance3D" parent="." unique_id=1166836649]
 visible = false
 mesh = SubResource("ArrayMesh_bilf8")
 skin = SubResource("Skin_qs473")
@@ -6934,7 +6934,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_07" type="MeshInstance3D" parent="." unique_id=1049397757]
+[node name="Baked_briefs_07" type="MeshInstance3D" parent="." unique_id=2065031683]
 visible = false
 mesh = SubResource("ArrayMesh_3f5tl")
 skin = SubResource("Skin_w0a1d")
@@ -6942,7 +6942,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_08" type="MeshInstance3D" parent="." unique_id=254422445]
+[node name="Baked_briefs_08" type="MeshInstance3D" parent="." unique_id=250269829]
 visible = false
 mesh = SubResource("ArrayMesh_k7vbr")
 skin = SubResource("Skin_utwqq")
@@ -6950,7 +6950,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_09" type="MeshInstance3D" parent="." unique_id=81295446]
+[node name="Baked_briefs_09" type="MeshInstance3D" parent="." unique_id=156150958]
 visible = false
 mesh = SubResource("ArrayMesh_xotti")
 skin = SubResource("Skin_m5ipv")
@@ -6958,7 +6958,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_10" type="MeshInstance3D" parent="." unique_id=1003120921]
+[node name="Baked_briefs_10" type="MeshInstance3D" parent="." unique_id=235008797]
 visible = false
 mesh = SubResource("ArrayMesh_uu5sr")
 skin = SubResource("Skin_mr1sf")
@@ -6966,7 +6966,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_11" type="MeshInstance3D" parent="." unique_id=1083869468]
+[node name="Baked_briefs_11" type="MeshInstance3D" parent="." unique_id=822374868]
 visible = false
 mesh = SubResource("ArrayMesh_oui2q")
 skin = SubResource("Skin_brqss")
@@ -6974,7 +6974,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_briefs_12" type="MeshInstance3D" parent="." unique_id=90826438]
+[node name="Baked_briefs_12" type="MeshInstance3D" parent="." unique_id=7280911]
 visible = false
 mesh = SubResource("ArrayMesh_avb0h")
 skin = SubResource("Skin_nopgs")
@@ -6982,7 +6982,7 @@ metadata/ara_runtime_garment = "briefs"
 metadata/ara_source_garment = "briefs"
 metadata/garment_region = "waistband"
 
-[node name="Baked_long_tunic_00" type="MeshInstance3D" parent="." unique_id=862683001]
+[node name="Baked_long_tunic_00" type="MeshInstance3D" parent="." unique_id=1370281202]
 visible = false
 mesh = SubResource("ArrayMesh_6s1xo")
 skin = SubResource("Skin_xa4p2")
@@ -6990,7 +6990,7 @@ metadata/ara_runtime_garment = "long_tunic"
 metadata/ara_source_garment = "long_tunic"
 metadata/garment_region = "body"
 
-[node name="Baked_long_tunic_01" type="MeshInstance3D" parent="." unique_id=1313303094]
+[node name="Baked_long_tunic_01" type="MeshInstance3D" parent="." unique_id=834627605]
 visible = false
 mesh = SubResource("ArrayMesh_imvt6")
 skin = SubResource("Skin_piooo")
@@ -6998,7 +6998,7 @@ metadata/ara_runtime_garment = "long_tunic"
 metadata/ara_source_garment = "long_tunic"
 metadata/garment_region = "sleeve"
 
-[node name="Baked_long_tunic_02" type="MeshInstance3D" parent="." unique_id=1246433568]
+[node name="Baked_long_tunic_02" type="MeshInstance3D" parent="." unique_id=1944234565]
 visible = false
 mesh = SubResource("ArrayMesh_jafxu")
 skin = SubResource("Skin_o82cy")
@@ -7006,7 +7006,7 @@ metadata/ara_runtime_garment = "long_tunic"
 metadata/ara_source_garment = "long_tunic"
 metadata/garment_region = "sleeve"
 
-[node name="Baked_skirt_00" type="MeshInstance3D" parent="." unique_id=833803576]
+[node name="Baked_skirt_00" type="MeshInstance3D" parent="." unique_id=296498452]
 visible = false
 mesh = SubResource("ArrayMesh_owdm6")
 skin = SubResource("Skin_vepvj")
@@ -7014,7 +7014,7 @@ metadata/ara_runtime_garment = "skirt"
 metadata/ara_source_garment = "skirt"
 metadata/garment_region = "body"
 
-[node name="Baked_skirt_01" type="MeshInstance3D" parent="." unique_id=1302517035]
+[node name="Baked_skirt_01" type="MeshInstance3D" parent="." unique_id=1212069574]
 visible = false
 mesh = SubResource("ArrayMesh_e4a75")
 skin = SubResource("Skin_5bo8b")
