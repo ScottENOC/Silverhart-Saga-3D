@@ -7,6 +7,8 @@ const BODY = preload("res://scripts/garments/ara_runtime_body.gd")
 const MALE_SUPPORT = preload("res://scripts/garments/ara_runtime_male_support.gd")
 const GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const COLLISION = preload("res://scripts/garments/ara_runtime_garment_collision.gd")
+const TOP_BUILDER = preload("res://scripts/garments/ara_runtime_top_builder.gd")
+const TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -35,7 +37,16 @@ func _run() -> void:
 		var built: Dictionary = GENERATOR.build_garment_parts(body, "male", garment_id, appearance, parts, geometry_diagnostics)
 		assert(built.get("ok", false), "%s generation failed: %s" % [garment_id, String(built.get("error", ""))])
 		if garment_id == "tunic":
-			print("MALE_TUNIC_BUILDER_DIAGNOSTIC ", JSON.stringify(geometry_diagnostics))
+			var top_build := TOP_BUILDER.build(body, TOP_PARAMS.for_garment("tunic", appearance))
+			assert(top_build.get("ok", false), "Direct tunic builder diagnostic failed.")
+			print("MALE_TUNIC_BUILDER_DIAGNOSTIC ", JSON.stringify({
+				"ring_count": top_build.get("ring_count", 0),
+				"top_y": top_build.get("top_y", 0.0),
+				"hem_y": top_build.get("hem_y", 0.0),
+				"params": top_build.get("params", {}),
+				"shoulder_span": top_build.get("shoulder_span", 0.0),
+				"shoulder_transition": top_build.get("shoulder_transition", 0.0)
+			}))
 		var unresolved := 0
 		for part in parts:
 			var corrected: Dictionary = COLLISION.correct_mesh(part.get("mesh", {}), body)
