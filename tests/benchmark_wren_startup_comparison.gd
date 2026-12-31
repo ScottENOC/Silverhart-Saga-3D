@@ -8,7 +8,7 @@ const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd
 const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const BODY_PATH := "res://art/characters/companions/wren.glb"
 const PROFILE_PATH := "res://data/characters/hollowmere_npcs.json"
-const EXPECTED_GARMENTS := ["bra", "briefs", "fatigue_shirt", "trousers"]
+const EXPECTED_GARMENTS := ["bra", "briefs", "fatigue_shirt", "trousers", "leather_armor"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -42,7 +42,7 @@ func _run() -> void:
 		var item: Dictionary = state.equipped_item_data[slot_value]
 		var visual := String(item.get("garment_visual", item.get("id", "")))
 		var appearance: Dictionary = item.get("garment_appearance", {})
-		if not visual.is_empty() and not appearance.is_empty():
+		if not visual.is_empty():
 			appearances[visual] = appearance
 	var required_ids: Array[String] = []
 	for visual in EXPECTED_GARMENTS:
@@ -90,7 +90,8 @@ func _run() -> void:
 		"equipped_garments": required_ids,
 		"garment_mesh_counts": _mesh_counts(attachments),
 		"generator_timings_ms": result.get("diagnostics", {}).get("timings_ms", {}),
-		"interaction_diagnostics": result.get("diagnostics", {}).get("fabric_interaction", [])
+		"interaction_diagnostics": result.get("diagnostics", {}).get("fabric_interaction", []),
+		"geometry_diagnostics": result.get("diagnostics", {}).get("geometry", {})
 	}))
 	quit(0)
 
