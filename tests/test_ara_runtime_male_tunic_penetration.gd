@@ -43,6 +43,7 @@ func _run() -> void:
 			if garment_id == "tunic":
 				print("MALE_TUNIC_COMPONENT_DIAGNOSTIC ", JSON.stringify({
 					"region": String(part.get("region", "body")),
+					"unresolved_vertex_locations": _unresolved_vertex_locations(corrected.diagnostics.get("unresolved_samples", []), 96),
 					"vertices_checked": corrected.diagnostics.get("vertices_checked", 0),
 					"vertices_corrected": corrected.diagnostics.get("vertices_corrected", 0),
 					"unresolved_penetrations": corrected.diagnostics.get("unresolved_penetrations", 0),
@@ -55,3 +56,16 @@ func _run() -> void:
 	wearer.queue_free()
 	await process_frame
 	quit(0)
+
+
+func _unresolved_vertex_locations(samples: Array, ring_samples: int) -> Array[Dictionary]:
+	var locations: Array[Dictionary] = []
+	for sample in samples:
+		var vertex_index := int(sample.get("vertex_index", -1))
+		locations.append({
+			"vertex_index": vertex_index,
+			"ring_index": int(floor(float(vertex_index) / float(ring_samples))) if vertex_index >= 0 else -1,
+			"sample_index": vertex_index % ring_samples if vertex_index >= 0 else -1,
+			"point": sample.get("point", [])
+		})
+	return locations
