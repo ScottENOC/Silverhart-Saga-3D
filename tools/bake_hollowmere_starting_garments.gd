@@ -247,6 +247,20 @@ func _bake_character(profile: Dictionary, character_id: String) -> Dictionary:
 		fitting_cache
 	)
 	var generation_ms := float(Time.get_ticks_usec() - generation_started) / 1000.0
+	# Preserve the generator's per-component collision measurements in the CI
+	# artifact. A successful bake/attachment alone does not prove that the
+	# leather cuirass and tassets cleared every fitted underlayer.
+	if character_id == "tomlin_brask":
+		var collision_reports: Array = actor.model_root.get_meta("ara_garment_collision_diagnostics", [])
+		var leather_armour_reports: Array[Dictionary] = []
+		for report_value in collision_reports:
+			if report_value is Dictionary and String(report_value.get("garment_id", "")) == "leather_armor":
+				leather_armour_reports.append(report_value)
+		print("CHARACTER_STARTING_OUTFIT_COLLISION_DIAGNOSTICS " + JSON.stringify({
+			"character": character_id,
+			"garment": "leather_armor",
+			"component_reports": leather_armour_reports
+		}))
 	var attachments: Dictionary = generated.get("attachments", {})
 	if attachments.is_empty():
 		# No currently supported starting garment could be baked for this actor.
