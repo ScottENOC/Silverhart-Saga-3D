@@ -199,6 +199,13 @@ static func attach_equipped_garments(
 		# layer's fitting triangles so subsequent layers see the changed shape.
 		var outer_profile := interaction_profile_for_garment(garment_id, appearance)
 		if not outer_profile.is_empty():
+			# Body triangles and both spatial-bin maps are independent of the
+			# inner component being compressed. Build them once for this outer
+			# garment instead of rebuilding the full body BVH grid per mesh part.
+			var interaction_surface_cache := GARMENT_INTERACTION.build_surface_cache(body, built_parts)
+			if not interaction_surface_cache.get("ok", false):
+				errors[garment_id] = String(interaction_surface_cache.get("error", "Could not build garment interaction surfaces."))
+				continue
 			var previous_garment_ids: Array[String] = []
 			for previous_id in part_garments:
 				if not previous_garment_ids.has(previous_id):
@@ -219,7 +226,8 @@ static func attach_equipped_garments(
 						built_parts,
 						body,
 						inner_profile,
-						outer_profile
+						outer_profile,
+						interaction_surface_cache
 					)
 					if not compression.get("ok", false):
 						errors[garment_id] = String(compression.get("error", "Local garment interaction failed."))
