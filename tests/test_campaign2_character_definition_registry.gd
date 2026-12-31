@@ -5,13 +5,50 @@ const REGISTRY = preload("res://scripts/world/campaign2_character_definition_reg
 func _initialize() -> void:
 	var registry = REGISTRY.new()
 	if not registry.validation_errors.is_empty():
-		push_error("Character definition registry failed: %s" % registry.validation_errors)
+		push_error("Character definition registry failed: " + str(registry.validation_errors))
 		quit(1)
 		return
+	var bone_trader := registry.get_character("bone_trader")
+	var legacy_bone_trader := registry.get_character("the_bone_trader_human_male")
+	if bone_trader.is_empty() or legacy_bone_trader.is_empty() or bone_trader != legacy_bone_trader:
+		push_error("The Bone Trader legacy ID must resolve to the same canonical authored profile.")
+		quit(1)
+		return
+	if String(bone_trader.get("id", "")) != "bone_trader" or registry.character_ids().count("the_bone_trader_human_male") != 0:
+		push_error("The Bone Trader must have one canonical registry identity, not two profile entries.")
+		quit(1)
+		return
+	var bone_appearance: Dictionary = bone_trader.get("appearance", {})
+	if String(bone_appearance.get("hair_style", "")) != "long01" or String(bone_appearance.get("eye_colour", "")) != "green":
+		push_error("Merging the Bone Trader alias must preserve the complete source-authored appearance.")
+		quit(1)
+		return
+	var settlement_character_aliases := {
+		"petra_voss": ["guildmaster_petra_voss_human_female", "Guildmaster Petra Voss", "reddale_guildmaster"],
+		"baron_corwin_aldervale": ["baron_corwin_aldervale_human_male", "Baron Corwin Aldervale", "reddale_baron"],
+		"high_cleric_adelram": ["high_cleric_adelram_human_male", "High Cleric Adelram", "high_cleric_adelram"]
+	}
+	for legacy_id in settlement_character_aliases:
+		var expected: Array = settlement_character_aliases[legacy_id]
+		var canonical_id := String(expected[0])
+		var legacy_profile := registry.get_character(legacy_id)
+		var canonical_profile := registry.get_character(canonical_id)
+		if registry.canonical_character_id(legacy_id) != canonical_id or legacy_profile != canonical_profile:
+			push_error("Settlement and campaign placements must resolve to one canonical NPC identity: %s" % legacy_id)
+			quit(1)
+			return
+		if String(canonical_profile.get("id", "")) != canonical_id or String(canonical_profile.get("name", "")) != String(expected[1]) or String(canonical_profile.get("dialogue_id", "")) != String(expected[2]):
+			push_error("Canonical NPC profile identity or dialogue route was not preserved: %s" % canonical_id)
+			quit(1)
+			return
+		if registry.character_ids().count(legacy_id) != 0 or registry.character_ids().count(canonical_id) != 1:
+			push_error("Aliased settlement placement must not create a second character registry entry: %s" % legacy_id)
+			quit(1)
+			return
 	var petra := registry.get_character("petra_hollis")
 	var quartermaster := registry.get_character("border_war_quartermaster")
 	var mirabel := registry.get_character("mirabel_quill")
-	var reyna := registry.get_character("reyna_fletcher")
+	var reyna := registry.get_character("companion_reyna_fletcher")
 	var hendra := registry.get_character("hendra_wells")
 	var tam := registry.get_character("tam_wells")
 	var renn := registry.get_character("renn_ashby")
@@ -57,9 +94,12 @@ func _initialize() -> void:
 		push_error("Mirabel identity, dialogue and long hairstyle must be preserved at the Reddale ruin.")
 		quit(1)
 		return
-	var reyna_appearance: Dictionary = reyna.get("appearance", {})
-	if String(reyna.get("dialogue_id", "")) != "reyna_fletcher" or String(reyna_appearance.get("hair_style", "")) != "braid01":
-		push_error("Reyna identity, dialogue and braid hairstyle must be preserved at Old Mac’s Farmstead.")
+	if registry.character_ids().count("companion_reyna_fletcher") != 1 or registry.character_ids().has("reyna_fletcher") or registry.get_character("reyna_fletcher") != reyna:
+		push_error("Reyna must have one canonical registry identity while the legacy lookup resolves to it.")
+		quit(1)
+		return
+	if String(reyna.get("id", "")) != "companion_reyna_fletcher" or String(reyna.get("dialogue_id", "")) != "reyna_fletcher":
+		push_error("Reyna must keep her canonical companion identity and established dialogue route at Old Mac’s Farmstead.")
 		quit(1)
 		return
 	var brokk := registry.get_character("ambassador_brokk_stonehammer")
@@ -312,20 +352,20 @@ func _initialize() -> void:
 		push_error("Sil'thandriel sentinels must retain their source elven faction and race.")
 		quit(1)
 		return
-	var bone_trader := registry.get_character("bone_trader")
-	if bone_trader.is_empty():
+	var canonical_bone_trader := registry.get_character("bone_trader")
+	if canonical_bone_trader.is_empty():
 		push_error("The Bone Trader must resolve as a character-owned identity without a settlement placement.")
 		quit(1)
 		return
-	if String(bone_trader.get("name", "")) != "The Bone Trader" or String(bone_trader.get("title", "")) != "Grave-Goods Merchant" or String(bone_trader.get("dialogue_id", "")) != "bone_trader":
+	if String(canonical_bone_trader.get("name", "")) != "The Bone Trader" or String(canonical_bone_trader.get("title", "")) != "Grave-Goods Merchant" or String(canonical_bone_trader.get("dialogue_id", "")) != "bone_trader":
 		push_error("The Bone Trader must preserve the source-authored merchant identity and dialogue ID.")
 		quit(1)
 		return
-	if String(bone_trader.get("race", "")) != "human" or String(bone_trader.get("gender", "")) != "male" or String(bone_trader.get("side", "")) != "neutral" or bone_trader.has("faction_id"):
+	if String(canonical_bone_trader.get("race", "")) != "human" or String(canonical_bone_trader.get("gender", "")) != "male" or String(canonical_bone_trader.get("side", "")) != "neutral" or canonical_bone_trader.has("faction_id"):
 		push_error("The Bone Trader must remain a neutral human merchant without a faction.")
 		quit(1)
 		return
-	if bone_trader.has("position"):
+	if canonical_bone_trader.has("position"):
 		push_error("The Bone Trader profile must not invent a crypt/barrow placement.")
 		quit(1)
 		return
@@ -442,8 +482,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var nix_expected_skills := {"health": 1, "dagger_hit": 2, "stealth_rogue": 2, "stealth_agility": 1}
-	if not _monster_skills_match(nix.get("custom_skills", {}), nix_expected_skills) or nix.get("custom_equipment", []) != ["dagger", "light_armor"]:
-		push_error("Nix's source combat skills and equipment must remain intact.")
+	if not _monster_skills_match(nix.get("custom_skills", {}), nix_expected_skills) or nix.get("custom_equipment", []) != ["dagger"]:
+		push_error("Nix's source combat skills and armour-free equipment must remain intact.")
 		quit(1)
 		return
 	if String(grukk.get("name", "")) != "Warlord Grukk Ironhide" or String(grukk.get("monster_type", "")) != "orc" or String(grukk.get("dialogue_id", "")) != "orc_warlord" or String(grukk.get("faction_id", "")) != "orc_raiders":

@@ -3,7 +3,9 @@ extends SceneTree
 const CHARACTER_STATE_SCRIPT = preload("res://scripts/simulation/character_state.gd")
 const RELATIONSHIP_STATE_SCRIPT = preload("res://scripts/simulation/companion_relationship_state.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
+const ARA_CHARACTER_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
+const DEV_COMPANION_TELEPORT = preload("res://scripts/world/dev_companion_teleport_service.gd")
 
 var _failures: int = 0
 
@@ -18,8 +20,17 @@ func _run() -> void:
 		quit(0)
 		return
 	DEV_MODE_ACCESS.set_enabled(true)
+	var dev_settings := DEV_MODE_ACCESS.settings_node()
+	dev_settings.call("set_hide_npc_outer_clothing", true)
+	dev_settings.call("set_hide_npc_underwear", true)
+	_check(bool(dev_settings.get("hide_npc_outer_clothing")), "Dev Mode should retain the NPC outer-clothing visibility toggle.")
+	_check(bool(dev_settings.get("hide_npc_underwear")), "Dev Mode should retain the NPC underwear visibility toggle.")
+	dev_settings.call("set_hide_npc_outer_clothing", false)
+	dev_settings.call("set_hide_npc_underwear", false)
+	_test_npc_garment_visibility_slots()
 	_test_relationship_overrides()
 	_test_real_class_level_grant()
+	_test_companion_teleport_resolution()
 	DEV_MODE_ACCESS.set_enabled(false)
 	if _failures > 0:
 		push_error("%d developer narrative tool assertion(s) failed." % _failures)
@@ -33,6 +44,18 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		push_error(message)
+
+
+
+func _test_npc_garment_visibility_slots() -> void:
+	_check(not ARA_CHARACTER_ACTOR.is_dev_hidden_npc_equipment_slot("player", "shirt", true, true), "Dev garment visibility must never hide the player's outer clothing.")
+	_check(not ARA_CHARACTER_ACTOR.is_dev_hidden_npc_equipment_slot("player", "underTop", true, true), "Dev garment visibility must never hide the player's underwear.")
+	_check(ARA_CHARACTER_ACTOR.is_dev_hidden_npc_equipment_slot("elder_marta", "shirt", true, false), "Hide top should hide NPC shirt slots.")
+	_check(ARA_CHARACTER_ACTOR.is_dev_hidden_npc_equipment_slot("elder_marta", "pants", true, false), "Hide pants should hide NPC pants/skirt slots.")
+	_check(not ARA_CHARACTER_ACTOR.is_dev_hidden_npc_equipment_slot("elder_marta", "underTop", true, false), "Hiding outer clothing should leave NPC underwear visible.")
+	_check(ARA_CHARACTER_ACTOR.is_dev_hidden_npc_equipment_slot("companion_reyna_fletcher", "underTop", false, true), "Hide bra should include named companion actors.")
+	_check(ARA_CHARACTER_ACTOR.is_dev_hidden_npc_equipment_slot("companion_reyna_fletcher", "underBottom", false, true), "Hide briefs should include named companion actors.")
+	_check(not ARA_CHARACTER_ACTOR.is_dev_hidden_npc_equipment_slot("elder_marta", "helmet", true, true), "Dev garment visibility must not hide unrelated equipment slots.")
 
 
 func _test_relationship_overrides() -> void:
@@ -66,4 +89,29 @@ func _test_real_class_level_grant() -> void:
 	_check(character.level == 2, "A granted class level should increment character level.")
 	_check(int(character.class_levels.get("fighter", 0)) == 1, "The selected class should be recorded in class history.")
 	_check(character.class_level_sequence.has("fighter"), "The class-level sequence should record the selected class.")
-	_check(int(character.attributes.get("strength", 0)) == 2, "The real class bonus should be granted.")
+	_check(int(result.get("race_pools", {}).get("strength", 0)) == 1, "The level-up should grant the Human race Strength allocation.")
+	_check(int(result.get("class_pools", {}).get("strength", 0)) == 2, "The level-up should grant the Fighter class Strength allocation.")
+	_check(int(character.attributes.get("strength", 0)) == 3, "The real race and class Strength bonuses should both be granted.")
+
+class MockCompanionSimulation extends RefCounted:
+	var characters: Dictionary = {}
+
+	func get_character(character_id: String) -> CharacterState:
+		return characters.get(character_id) as CharacterState
+
+
+func _test_companion_teleport_resolution() -> void:
+	var simulation := MockCompanionSimulation.new()
+	var reyna = CHARACTER_STATE_SCRIPT.new("runtime_npc_reyna", "Reyna Fletcher")
+	simulation.characters[reyna.id] = reyna
+	_check(DEV_COMPANION_TELEPORT.find_companion(simulation, "reyna") == reyna, "Reyna teleport should resolve the full display name when the runtime ID differs.")
+
+	var mirabel = CHARACTER_STATE_SCRIPT.new("mirabel_quill", "Mirabel Quill")
+	simulation.characters[mirabel.id] = mirabel
+	_check(DEV_COMPANION_TELEPORT.find_companion(simulation, "mirabel") == mirabel, "Mirabel teleport should resolve her canonical runtime ID.")
+
+	var aldric = CHARACTER_STATE_SCRIPT.new("runtime_aldric", "Ser Aldric Thorne")
+	simulation.characters[aldric.id] = aldric
+	_check(DEV_COMPANION_TELEPORT.find_companion(simulation, "aldric") == aldric, "Aldric teleport should resolve his full display name.")
+
+	_check(DEV_COMPANION_TELEPORT.find_companion(simulation, "dagna") == null, "An absent companion must not resolve to an unrelated character.")

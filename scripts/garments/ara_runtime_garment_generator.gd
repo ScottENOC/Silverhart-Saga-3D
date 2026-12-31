@@ -1,6 +1,10 @@
 class_name AraRuntimeGarmentGenerator
 extends RefCounted
-## Builds equipped Ara underwear and skirts directly against the wearer's stored body GLB.
+
+const LEATHER_ARMOUR_BUILDER = preload("res://scripts/garments/ara_runtime_leather_armour_builder.gd")
+const LEATHER_HEAD_BUILDER = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
+const GARMENT_COLLISION = preload("res://scripts/garments/ara_runtime_garment_collision.gd")
+## Builds equipped Ara clothing directly against the wearer's stored body GLB.
 ## No per-character garment GLBs or body-slider presets are involved.
 
 static func attach_equipped_garment(
@@ -26,49 +30,202 @@ static func attach_equipped_garment(
 static func attach_equipped_garments(
 	model_root: Node3D,
 	body_variant: String,
-	garment_appearances: Dictionary
+	garment_appearances: Dictionary,
+	cache: Dictionary = {},
+	fitting_garment_ids: Array[String] = [],
+	fit_priorities: Dictionary = {},
+	fitting_garment_signatures: Dictionary = {}
 ) -> Dictionary:
+	var total_started := Time.get_ticks_usec()
+	var extraction_ms := 0.0
+	var assembly_ms := 0.0
+	var body_model_ms := 0.0
+	var geometry_build_ms := 0.0
+	var skin_transfer_ms := 0.0
+	var mesh_assembly_ms := 0.0
+	var attachment_ms := 0.0
+	var stage_started := 0
 	if model_root == null or not is_instance_valid(model_root):
 		return _failure("Equipped garments have no live character model root.")
 	if garment_appearances.is_empty():
 		return _failure("No equipped garment items were supplied.")
 	for garment_variant in garment_appearances.keys():
-		if String(garment_variant) not in ["bikini_top", "bikini_bottom", "skirt"]:
+		if String(garment_variant) not in ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]:
 			return _failure("Native runtime generator does not yet support garment visual '%s'." % String(garment_variant))
 
-	var extracted := AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant)
-	if not extracted.get("ok", false):
-		return _failure(String(extracted.get("error", "Could not extract the wearer's live body GLB.")))
-	var assembled := AraRuntimeBodySurfaceAssembler.assemble(extracted)
-	if not assembled.get("ok", false):
-		return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
-	var body_result := AraRuntimeBody.create(assembled.surface)
-	if not body_result.get("ok", false):
-		return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
-	var body: AraRuntimeBody = body_result.body
+	var sorted_fitting_ids: Array[String] = fitting_garment_ids.duplicate()
+	sorted_fitting_ids.sort()
+	var fitting_signature_parts: Array[String] = []
+	for fitting_id in sorted_fitting_ids:
+		fitting_signature_parts.append("%s:%s" % [fitting_id, String(fitting_garment_signatures.get(fitting_id, ""))])
+	var fitting_signature := "|".join(fitting_signature_parts)
+	var cache_matches := (
+		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
+		and String(cache.get("body_variant", "")) == body_variant
+		and float(cache.get("male_support", -1.0)) == float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+		and String(cache.get("fitting_signature", "")) == fitting_signature
+		and cache.has("extracted") and cache.has("assembled") and cache.has("body")
+	)
+	var extracted: Dictionary
+	var assembled: Dictionary
+	var body: AraRuntimeBody
+	if cache_matches:
+		extracted = cache.extracted
+		assembled = cache.assembled
+		body = cache.body as AraRuntimeBody
+	else:
+		stage_started = Time.get_ticks_usec()
+		extracted = AraRuntimeGarmentSurfaceExtractor.new().extract(model_root, body_variant, sorted_fitting_ids)
+		extraction_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+		if not extracted.get("ok", false):
+			return _failure(String(extracted.get("error", "Could not extract the wearer's live body GLB.")))
+		stage_started = Time.get_ticks_usec()
+		assembled = AraRuntimeBodySurfaceAssembler.assemble(extracted)
+		assembly_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+		if not assembled.get("ok", false):
+			return _failure(String(assembled.get("error", "Could not assemble the wearer's live body surface.")))
+		stage_started = Time.get_ticks_usec()
+		var body_result := AraRuntimeBody.create(assembled.surface)
+		body_model_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+		if not body_result.get("ok", false):
+			return _failure(String(body_result.get("error", "Could not create the native Ara body fitting model.")))
+		body = body_result.body as AraRuntimeBody
+		cache["model_root_id"] = model_root.get_instance_id()
+		cache["body_variant"] = body_variant
+		cache["male_support"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
+		cache["fitting_signature"] = fitting_signature
+		cache["extracted"] = extracted
+		cache["assembled"] = assembled
+		cache["body"] = body
+		cache["skinning_spatial"] = {}
 
 	var raw_parts: Array[Dictionary] = []
+	var geometry_started := Time.get_ticks_usec()
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
+	var collision_diagnostics: Array[Dictionary] = []
+	var geometry_diagnostics: Dictionary = {}
+	var existing_fitting_triangles := 0
+	var fitting_layer_order: Array[String] = []
+	var fitting_triangles_by_layer: Dictionary = {}
+	var fitting_dependencies_by_layer: Dictionary = {}
+	body.clear_layered_fit_surface()
+
+	# Group the actual attached prebaked/runtime meshes by garment identity.
+	# These are inserted at their catalogue priorities alongside new requests.
+	var fitting_meshes_by_garment: Dictionary = {}
+	for fitting_mesh_value in extracted.get("fitting_meshes", []):
+		if not fitting_mesh_value is Dictionary:
+			continue
+		var fitting_mesh: Dictionary = fitting_mesh_value
+		var fitting_id := String(fitting_mesh.get("garment_id", ""))
+		if fitting_id.is_empty():
+			continue
+		var fitting_parts: Array = fitting_meshes_by_garment.get(fitting_id, [])
+		fitting_parts.append(fitting_mesh)
+		fitting_meshes_by_garment[fitting_id] = fitting_parts
+	var missing_fitting_surfaces: Array[String] = []
+	for fitting_id in sorted_fitting_ids:
+		if not fitting_meshes_by_garment.has(fitting_id):
+			missing_fitting_surfaces.append(fitting_id)
+	if not missing_fitting_surfaces.is_empty():
+		return {
+			"ok": false,
+			"error": "Could not extract attached fitting surfaces for: " + ", ".join(missing_fitting_surfaces),
+			"errors": {},
+			"attachments": {}
+		}
+
+	var ordered_garments: Array[String] = []
 	for garment_variant in garment_appearances.keys():
-		var garment_id := String(garment_variant)
+		ordered_garments.append(String(garment_variant))
+	for fitting_variant in fitting_meshes_by_garment.keys():
+		if not ordered_garments.has(String(fitting_variant)):
+			ordered_garments.append(String(fitting_variant))
+	ordered_garments = ordered_layer_ids(ordered_garments, fit_priorities)
+	var processed_layers: Dictionary = {}
+	for garment_id in ordered_garments:
+		# Existing attachments are already skinned and rendered. Add their bind
+		# geometry to the fitting surface at their actual position in the stack.
+		if not garment_appearances.has(garment_id):
+			var added_existing := 0
+			for fitting_part in fitting_meshes_by_garment.get(garment_id, []):
+				added_existing += body.add_layered_fit_mesh(fitting_part, garment_id)
+			existing_fitting_triangles += added_existing
+			if added_existing <= 0:
+				errors[garment_id] = "Attached fitting surface contains no valid triangles."
+				continue
+			fitting_layer_order.append(garment_id)
+			fitting_triangles_by_layer[garment_id] = added_existing
+			processed_layers[garment_id] = true
+			continue
+
 		var built_parts: Array[Dictionary] = []
-		var build_result := _build_garment_parts(body, body_variant, garment_id, garment_appearances[garment_variant], built_parts)
+		var appearance: Dictionary = garment_appearances[garment_id].duplicate(true)
+		var required_layers: Dictionary = appearance.get("fitting_layers", {})
+		var missing_layers: Array[String] = []
+		for required_layer_value in required_layers.keys():
+			var required_layer_id := String(required_layer_value)
+			if not processed_layers.has(required_layer_id):
+				missing_layers.append(required_layer_id)
+		if not missing_layers.is_empty():
+			errors[garment_id] = "Cannot fit %s because required inner layers were not generated or extracted: %s" % [garment_id, ", ".join(missing_layers)]
+			continue
+		var fitting_dependencies: Array[String] = []
+		for required_layer_value in required_layers.keys():
+			fitting_dependencies.append(String(required_layer_value))
+		fitting_dependencies.sort()
+		fitting_dependencies_by_layer[garment_id] = fitting_dependencies
+		appearance["male_pouch"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0)) > 0.0
+		var garment_geometry_diagnostics: Dictionary = {}
+		var build_result := _build_garment_parts(body, body_variant, garment_id, appearance, built_parts, garment_geometry_diagnostics)
+		if not garment_geometry_diagnostics.is_empty():
+			geometry_diagnostics[garment_id] = garment_geometry_diagnostics
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
 			continue
+		var garment_collision_failed := false
+		var garment_collision_reports: Array[Dictionary] = []
+		for part in built_parts:
+			var collision: Dictionary = GARMENT_COLLISION.correct_mesh(part.get("mesh", {}), body)
+			if not collision.get("ok", false):
+				errors[garment_id] = String(collision.get("error", "Garment collision correction failed."))
+				garment_collision_failed = true
+				break
+			part["mesh"] = collision.mesh
+			var collision_report: Dictionary = collision.diagnostics.duplicate(true)
+			collision_report["garment_id"] = garment_id
+			collision_report["component_region"] = String(part.get("region", "body"))
+			garment_collision_reports.append(collision_report)
+		if garment_collision_failed:
+			continue
+		collision_diagnostics.append_array(garment_collision_reports)
+		var added_generated_triangles := 0
 		for part in built_parts:
 			raw_parts.append(part)
 			part_garments.append(garment_id)
+			added_generated_triangles += body.add_layered_fit_mesh(part.get("mesh", {}), garment_id)
+		if added_generated_triangles <= 0:
+			errors[garment_id] = "Generated garment has no valid fitting triangles."
+			continue
+		fitting_layer_order.append(garment_id)
+		fitting_triangles_by_layer[garment_id] = added_generated_triangles
+		processed_layers[garment_id] = true
+	geometry_build_ms = float(Time.get_ticks_usec() - geometry_started) / 1000.0
 	if raw_parts.is_empty():
 		return {"ok": false, "error": "No equipped garments could be generated.", "errors": errors}
 
 	var skin_source: Dictionary = assembled.surface.get("skin_source", {})
-	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source)
+	var spatial_cache: Dictionary = cache.get("skinning_spatial", {})
+	stage_started = Time.get_ticks_usec()
+	var transferred := AraRuntimeSkinning.transfer_runtime_skin_weights(raw_parts, skin_source, spatial_cache)
+	skin_transfer_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	cache["skinning_spatial"] = spatial_cache
 	if not transferred.get("ok", false):
 		return _failure(String(transferred.get("error", "Could not transfer garment skin weights to the wearer.")))
 
 	var final_by_garment: Dictionary = {}
+	stage_started = Time.get_ticks_usec()
 	for part_index in range(raw_parts.size()):
 		var raw_part: Dictionary = raw_parts[part_index]
 		var garment_id := part_garments[part_index]
@@ -102,7 +259,11 @@ static func attach_equipped_garments(
 	if target_skin == null or target_parent == null:
 		return _failure("Wearer's body GLB has no usable target Skin or attachment parent.")
 
+	mesh_assembly_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
+	model_root.set_meta("ara_garment_collision_diagnostics", collision_diagnostics.duplicate(true))
+	model_root.set_meta("ara_garment_geometry_diagnostics", geometry_diagnostics.duplicate(true))
 	var attachments: Dictionary = {}
+	stage_started = Time.get_ticks_usec()
 	var adapter := AraRuntimeGarmentMeshAdapter.new()
 	for garment_variant in final_by_garment.keys():
 		var garment_id := String(garment_variant)
@@ -120,8 +281,11 @@ static func attach_equipped_garments(
 		for index in range(meshes.size()):
 			meshes[index].set_meta("garment_region", String(final_by_garment[garment_variant][index].get("region", "body")))
 			meshes[index].set_meta("ara_runtime_generated_garment", true)
+			if garment_id == "corset":
+				meshes[index].set_meta("garment_shade", AraRuntimeCorsetGeometry.SHADES.get(String(meshes[index].get_meta("garment_region")), 1.0))
 		attachments[garment_id] = meshes
 
+	attachment_ms = float(Time.get_ticks_usec() - stage_started) / 1000.0
 	return {
 		"ok": not attachments.is_empty(),
 		"attachments": attachments,
@@ -130,9 +294,42 @@ static func attach_equipped_garments(
 			"wearer_skin_vertices": int(assembled.get("anatomy_vertex_count", 0)),
 			"generated_garments": attachments.size(),
 			"garment_parts": raw_parts.size(),
-			"skin_transfer": transferred
+			"existing_fitting_triangles": existing_fitting_triangles,
+			"fitting_garments": sorted_fitting_ids,
+			"fitting_layer_order": fitting_layer_order,
+			"fitting_triangles_by_layer": fitting_triangles_by_layer,
+			"fitting_dependencies_by_layer": fitting_dependencies_by_layer,
+			"body_cache_hit": cache_matches,
+			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
+			"timings_ms": {
+				"body_extraction": extraction_ms,
+				"body_assembly": assembly_ms,
+				"body_model": body_model_ms,
+				"geometry_build": geometry_build_ms,
+				"skin_transfer": skin_transfer_ms,
+				"mesh_assembly": mesh_assembly_ms,
+				"attachment": attachment_ms,
+				"total": float(Time.get_ticks_usec() - total_started) / 1000.0
+			},
+			"skin_transfer": transferred,
+			"geometry": geometry_diagnostics,
+			"collision_correction": collision_diagnostics
 		}
 	}
+
+
+## Data-only geometry entry point for background garment preparation. The caller must
+## pass an AraRuntimeBody and skin source assembled on the main thread. This method
+## must remain free of SceneTree, Node, Mesh and Resource access.
+static func build_garment_parts(
+	body: AraRuntimeBody,
+	body_variant: String,
+	garment_id: String,
+	appearance: Dictionary,
+	output: Array[Dictionary],
+	geometry_diagnostics: Dictionary = {}
+) -> Dictionary:
+	return _build_garment_parts(body, body_variant, garment_id, appearance, output, geometry_diagnostics)
 
 
 static func _build_garment_parts(
@@ -140,9 +337,27 @@ static func _build_garment_parts(
 	body_variant: String,
 	garment_id: String,
 	appearance: Dictionary,
-	output: Array[Dictionary]
+	output: Array[Dictionary],
+	geometry_diagnostics: Dictionary = {}
 ) -> Dictionary:
 	match garment_id:
+		"corset":
+			var corset := AraRuntimeCorsetGeometry.build(body, appearance)
+			if not corset.get("ok", false):
+				return corset
+			for part in corset.parts:
+				_append_mesh(output, part.mesh, String(part.region), garment_id, PackedFloat32Array(), appearance)
+		"bra":
+			var bra := AraRuntimeBraGeometry.build(body, body_variant, appearance)
+			if not bra.get("ok", false):
+				return bra
+			for part_value in bra.get("parts", []):
+				if not part_value is Dictionary:
+					return _failure("Bra generator returned an invalid component.")
+				var part: Dictionary = part_value
+				_append_mesh(output, part.get("mesh", {}), String(part.get("region", "cups")), garment_id, PackedFloat32Array(), appearance)
+			if output.is_empty():
+				return _failure("Bra generator produced no mesh components.")
 		"bikini_top":
 			var top_part_start := output.size()
 			var top := AraRuntimeBikiniTopGeometry.build(body, body_variant)
@@ -154,41 +369,126 @@ static func _build_garment_parts(
 			var expected_top_parts: int = top.get("cups", []).size() + top.get("piping", []).size() + top.get("strings", []).size()
 			if output.size() - top_part_start != expected_top_parts:
 				return _failure("Bikini top mesh assembly omitted one or more generated components.")
-		"bikini_bottom":
+		"briefs", "lace_briefs", "fishnet_briefs":
 			var bottom_part_start := output.size()
 			var fit: Dictionary = appearance.get("fit_sliders", {})
 			var options := {
 				"body_variant": body_variant,
+				"male_pouch": bool(appearance.get("male_pouch", false)),
 				"rise": float(fit.get("rise", 0.6)),
 				"front_coverage": float(fit.get("front_coverage", 0.8)),
 				"back_coverage": float(fit.get("back_coverage", 0.5)),
 				"leg_cut": float(fit.get("leg_cut", 0.2)),
-				"fabric_tension": float(appearance.get("fabric_tension", 0.6)),
+				"fabric_tension": float(fit.get("fabric_tension", appearance.get("fabric_tension", 0.6))),
 				"bottom_cut": String(appearance.get("bottom_cut", "string"))
 			}
-			var bottom := AraRuntimeBikiniBottomGeometry.build(body, options)
+			var bottom := AraRuntimeBriefsGeometry.build(body, options)
+			if bottom.get("ok", false) and bottom.has("diagnostics"):
+				geometry_diagnostics["projection"] = bottom.diagnostics.duplicate(true)
+				geometry_diagnostics["component_meshes"] = {
+					"front": _mesh_diagnostic(bottom.get("front", {})),
+					"back": _mesh_diagnostic(bottom.get("back", {})),
+					"gusset": _mesh_diagnostic(bottom.get("gusset", {})),
+					"front_waistband": _mesh_diagnostic(bottom.get("front_waistband", {})),
+					"back_waistband": _mesh_diagnostic(bottom.get("back_waistband", {}))
+				}
 			if not bottom.get("ok", false):
 				return bottom
 			_append_mesh(output, bottom.get("front", {}), "body", garment_id, PackedFloat32Array(), appearance)
 			_append_mesh(output, bottom.get("back", {}), "body", garment_id, PackedFloat32Array(), appearance)
 			_append_mesh(output, bottom.get("gusset", {}), "gusset", garment_id, PackedFloat32Array(), appearance)
+			# The band starts on the exact top edge of each brief panel, forming a continuous garment.
+			_append_mesh(output, bottom.get("front_waistband", {}), "waistband", garment_id, PackedFloat32Array(), appearance)
+			_append_mesh(output, bottom.get("back_waistband", {}), "waistband", garment_id, PackedFloat32Array(), appearance)
 			_append_meshes(output, bottom.get("front_trims", []), "waistband", garment_id, appearance)
 			_append_meshes(output, bottom.get("back_trims", []), "waistband", garment_id, appearance)
 			_append_meshes(output, bottom.get("side_seams", []), "waistband", garment_id, appearance)
-			var expected_bottom_parts: int = 3 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
+			var expected_bottom_parts: int = 5 + bottom.get("front_trims", []).size() + bottom.get("back_trims", []).size() + bottom.get("side_seams", []).size()
 			if output.size() - bottom_part_start != expected_bottom_parts:
-				return _failure("Bikini bottom mesh assembly omitted one or more panels, gusset or trims.")
+				return _failure("Briefs mesh assembly omitted one or more panels, gusset or trims.")
+		"shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress":
+			return _build_top_parts(body, garment_id, appearance, output)
+		"pants", "trousers", "shorts":
+			var pants_part_start := output.size()
+			var pants_appearance := appearance.duplicate(true)
+			var pants_fit: Dictionary = pants_appearance.get("fit_sliders", {})
+			if not pants_fit.has("length"):
+				pants_fit["length"] = 0.3 if garment_id == "shorts" else 1.0
+			pants_appearance["fit_sliders"] = pants_fit
+			var pants := AraRuntimeParametricPantsGeometry.build(body, pants_appearance)
+			if not pants.get("ok", false):
+				return pants
+			for part_value in pants.get("parts", []):
+				if not part_value is Dictionary:
+					return _failure("Parametric pants generator returned an invalid component.")
+				var pants_part: Dictionary = part_value
+				_append_mesh(output, pants_part.get("mesh", {}), String(pants_part.get("region", "body")), garment_id, pants_part.get("skin_at", PackedFloat32Array()), appearance)
+			if output.size() - pants_part_start != pants.get("parts", []).size() or output.size() == pants_part_start:
+				return _failure("Parametric pants assembly omitted its connected garment mesh.")
 		"skirt":
 			var skirt_part_start := output.size()
-			var length_cm := float(appearance.get("skirt_length_cm", 45.0))
-			var skirt := AraRuntimeSkirtGeometry.build(body, length_cm)
+			var skirt := AraRuntimeParametricSkirtGeometry.build(body, appearance)
 			if not skirt.get("ok", false):
 				return skirt
 			_append_mesh(output, skirt.get("mesh", {}), "body", garment_id, skirt.get("skin_at", PackedFloat32Array()), appearance)
 			_append_mesh(output, skirt.get("waistband", {}), "waistband", garment_id, PackedFloat32Array(), appearance)
 			if output.size() - skirt_part_start != 2:
-				return _failure("Skirt mesh assembly omitted the skirt surface or waistband.")
+				return _failure("Parametric skirt assembly omitted the skirt surface or waistband.")
+		"leather_armor":
+			var armour := LEATHER_ARMOUR_BUILDER.build(body, appearance)
+			if not armour.get("ok", false):
+				return armour
+			for armour_part_value in armour.get("parts", []):
+				if not armour_part_value is Dictionary:
+					return _failure("Leather armour builder returned an invalid component.")
+				var armour_part: Dictionary = armour_part_value
+				_append_mesh(output, armour_part.get("mesh", {}), String(armour_part.get("region", "cuirass")), garment_id, armour_part.get("skin_at", PackedFloat32Array()), appearance)
+		"leather_cap":
+			var cap := LEATHER_HEAD_BUILDER.build(body, appearance)
+			if not cap.get("ok", false):
+				return cap
+			for cap_part_value in cap.get("parts", []):
+				if not cap_part_value is Dictionary:
+					return _failure("Leather cap builder returned an invalid component.")
+				var cap_part: Dictionary = cap_part_value
+				_append_mesh(output, cap_part.get("mesh", {}), String(cap_part.get("region", "cap_crown")), garment_id, cap_part.get("skin_at", PackedFloat32Array()), appearance)
 	return {"ok": not output.is_empty()}
+
+
+static func _build_top_parts(body: AraRuntimeBody, garment_id: String, appearance: Dictionary, output: Array[Dictionary]) -> Dictionary:
+	var partial_value: Variant = appearance.get("top_params", appearance)
+	var partial: Dictionary = partial_value.duplicate(true) if partial_value is Dictionary else {}
+	var params := AraRuntimeTopParams.for_garment(garment_id, partial)
+	var built := AraRuntimeTopBuilder.build(body, params)
+	if not built.get("ok", false):
+		return built
+	var expected_parts: Array = built.get("parts", [])
+	var start := output.size()
+	for part_value in expected_parts:
+		if not part_value is Dictionary:
+			return _failure("Native top builder returned an invalid pattern component.")
+		var source_part: Dictionary = part_value
+		var mesh_value: Variant = source_part.get("mesh", {})
+		if not mesh_value is Dictionary:
+			return _failure("Native top builder returned a component without mesh geometry.")
+		var mesh: Dictionary = mesh_value
+		var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())
+		if positions.is_empty() or positions.size() % 3 != 0:
+			return _failure("Native top builder returned an empty or malformed mesh component.")
+		var region := "sleeve" if String(source_part.get("source_garment", "")).contains("sleeve") else "body"
+		var skin_at: PackedFloat32Array = source_part.get("skin_at", positions)
+		if skin_at.size() != positions.size():
+			return _failure("Native top builder component lost its wearer skin lookup positions.")
+		output.append({
+			"mesh": mesh.duplicate(true),
+			"skin_at": skin_at.duplicate(),
+			"region": region,
+			"source_garment": garment_id,
+			"material": _base_material(region, appearance)
+		})
+	if output.size() - start != expected_parts.size():
+		return _failure("Native top assembly omitted one or more torso/sleeve pattern components.")
+	return {"ok": true, "diagnostics": built}
 
 
 static func _append_meshes(output: Array[Dictionary], meshes: Array, region: String, garment_id: String, appearance: Dictionary = {}) -> void:
@@ -252,6 +552,26 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 	}
 
 
+static func ordered_layer_ids(garment_ids: Array, fit_priorities: Dictionary = {}) -> Array[String]:
+	var ordered: Array[String] = []
+	for garment_value in garment_ids:
+		var garment_id := String(garment_value)
+		if not garment_id.is_empty() and not ordered.has(garment_id):
+			ordered.append(garment_id)
+	ordered.sort_custom(func(a: String, b: String) -> bool:
+		var priority_a := int(fit_priorities.get(a, _garment_layer_order(a)))
+		var priority_b := int(fit_priorities.get(b, _garment_layer_order(b)))
+		return priority_a < priority_b if priority_a != priority_b else a < b
+	)
+	return ordered
+
+
+static func _garment_layer_order(garment_id: String) -> int:
+	# Catalogue metadata is the single source of truth for render and fitting
+	# order. Stable garment-ID sorting resolves equal-priority layers.
+	return GarmentCatalog.get_render_priority_for_visual(garment_id)
+
+
 static func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
 		return node as Skeleton3D
@@ -260,6 +580,21 @@ static func _find_skeleton(node: Node) -> Skeleton3D:
 		if found != null:
 			return found
 	return null
+
+
+static func _mesh_diagnostic(mesh_data: Dictionary) -> Dictionary:
+	var positions: PackedFloat32Array = mesh_data.get("positions", PackedFloat32Array())
+	var face_sizes: PackedByteArray = mesh_data.get("face_sizes", PackedByteArray())
+	var face_verts: PackedInt32Array = mesh_data.get("face_verts", PackedInt32Array())
+	var triangle_count := 0
+	for face_size in face_sizes:
+		triangle_count += maxi(0, int(face_size) - 2)
+	return {
+		"vertex_count": int(positions.size() / 3),
+		"face_count": face_sizes.size(),
+		"index_count": face_verts.size(),
+		"triangle_count": triangle_count
+	}
 
 
 static func _failure(message: String) -> Dictionary:

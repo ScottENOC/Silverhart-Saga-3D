@@ -3,20 +3,12 @@ extends RefCounted
 
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 const CAMPING_STARTING_GEAR = preload("res://scripts/simulation/camping_starting_gear.gd")
+const ARMOUR_APPEARANCE = preload("res://scripts/simulation/armour_appearance_service.gd")
 
 
 static func load_starting_loadouts() -> Dictionary:
-	var file := FileAccess.open("res://data/characters/hollowmere_loadouts.json", FileAccess.READ)
-	if file == null:
-		push_error("Hollowmere starting loadouts are missing.")
-		return {}
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if not parsed is Dictionary:
-		push_error("Hollowmere starting loadouts are not valid JSON.")
-		return {}
-	var characters: Variant = parsed.get("characters", {})
-	if characters is Dictionary:
-		return characters
+	# Compatibility shim for older scene callers. Starting equipment now lives
+	# on each canonical character definition as starting_equipment.
 	return {}
 
 
@@ -52,6 +44,16 @@ static func create_npc_state(
 			var tag := String(tag_variant).strip_edges()
 			if not tag.is_empty() and not state.tags.has(tag):
 				state.tags.append(tag)
+	var profile_clothing: Variant = npc_profile.get("clothing_loadout", {})
+	if profile_clothing is Dictionary:
+		var excluded_slots: Variant = profile_clothing.get("excluded_slots", [])
+		if excluded_slots is Array:
+			for slot_value in excluded_slots:
+				var excluded_slot := String(slot_value).strip_edges()
+				if excluded_slot in ["shirt", "pants", "skirt", "shoes", "underTop", "underBottom", "armour", "helmet"]:
+					var exclusion_tag := "garment_excluded_slot:" + excluded_slot
+					if not state.tags.has(exclusion_tag):
+						state.tags.append(exclusion_tag)
 	var profile_params: Dictionary = npc_profile.get("params", {})
 	var appearance: Dictionary = npc_profile.get("appearance", {})
 	var gender_value: Variant = profile_params.get("gender", npc_profile.get("gender", 1))
@@ -61,10 +63,9 @@ static func create_npc_state(
 	var is_numeric_female := gender_value is int or gender_value is float
 	var is_feminine := (is_numeric_female and int(gender_value) == 0) or gender_text in ["0", "female", "feminine", "woman", "she/her"] or body_variant == "female" or presentation in ["female", "feminine"]
 	state.gender_presentation = "Feminine" if is_feminine else "Masculine"
-	_apply_starting_loadout(state, starting_loadouts)
+	var starting_equipment: Variant = npc_profile.get("starting_equipment", npc_profile.get("equipment", starting_loadouts.get(state.id, [])))
+	_apply_starting_loadout(state, starting_equipment)
 	_apply_npc_clothing_loadout(state, npc_profile)
-	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		ensure_wren_skirt_loadout(state)
 
 	var progression: Dictionary = npc_profile.get("progression", {})
 	if not progression.is_empty():
@@ -84,6 +85,35 @@ static func create_npc_state(
 		)
 		if not bool(build_result.get("ok", false)):
 			push_error("Could not build canonical companion %s: %s" % [character_id, build_result])
+	else:
+		# Profiles without an explicit build still enter shared progression.
+		# Civilians remain level zero; capable roles receive a class level.
+		var role := String(npc_profile.get("role", "")).to_lower()
+		var npc_level := maxi(0, int(npc_profile.get("level", 1)))
+		var npc_race := state.race
+		if npc_level == 0 or _is_civilian_role(role):
+			var civilian_result := NPCSkillSpending.build_civilian(state, npc_race)
+			if not bool(civilian_result.get("ok", false)):
+				push_error("Could not build civilian NPC %s: %s" % [character_id, civilian_result])
+		else:
+			var class_sequence: Array[String] = []
+			var authored_class := String(npc_profile.get("class_id", _class_for_npc_role(role)))
+			for _level_index in range(npc_level):
+				class_sequence.append(authored_class)
+			var preferred_skills: Dictionary = {}
+			for skill_id in npc_profile.get("skill_picks", []):
+				var key := String(skill_id)
+				preferred_skills[key] = int(preferred_skills.get(key, 0)) + 1
+			var build_result := NPCSkillSpending.build_npc(state, {
+				"race": npc_race,
+				"class_levels": class_sequence,
+				"preferred_skills": preferred_skills,
+				"seed": "npc-profile:" + character_id,
+				"mode": "population",
+				"authored": false
+			})
+			if not bool(build_result.get("ok", false)):
+				push_error("Could not build NPC %s through shared progression: %s" % [character_id, build_result])
 
 	for extra_item_id in npc_profile.get("extra_inventory", []):
 		var extra_item := ItemCatalog.create_instance(String(extra_item_id), "start_%s_extra_%s" % [character_id, String(extra_item_id)])
@@ -101,10 +131,9 @@ static func create_npc_state(
 	return state
 
 
-static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Dictionary) -> void:
-	var item_ids: Variant = starting_loadouts.get(state.id, [])
+static func _apply_starting_loadout(state: CharacterState, item_ids: Variant) -> void:
 	if not item_ids is Array:
-		push_error("Starting loadout for %s is not an array." % state.id)
+		push_error("Starting equipment for %s is not an array." % state.id)
 		return
 	for index in range(item_ids.size()):
 		var item_id := String(item_ids[index])
@@ -113,91 +142,137 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 		if item.is_empty():
 			push_error("Unknown starting item '%s' for %s." % [item_id, state.id])
 			continue
+		if String(item.get("equipment_slot", "")) == "armour":
+			var faction_id := ""
+			for tag_value in state.tags:
+				var tag := String(tag_value)
+				if tag.begins_with("faction:"):
+					faction_id = tag.trim_prefix("faction:")
+					break
+			if not faction_id.is_empty():
+				item = ARMOUR_APPEARANCE.apply_faction_palette(item, faction_id)
 		if not state.add_inventory_item(item):
 			push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
 			continue
 		if not state.equip_inventory_item(instance_id):
-			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
+			var slot := String(item.get("equipment_slot", ""))
+			var weapon: Dictionary = state.equipped_item_data.get("weapon", {})
+			var blocked_by_two_handed_weapon := slot == "offhand" and String(weapon.get("type", "")) == "weapon" and int(weapon.get("hands", 1)) >= 2
+			if blocked_by_two_handed_weapon:
+				push_warning("Starting off-hand item '%s' remains in %s's inventory while the two-handed weapon is equipped." % [item_id, state.id])
+			else:
+				push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
 
 
-static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
-	if state == null or state.id.to_lower() not in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		return false
-	var changed := false
-	var signal_emitted := false
-	if not state.tags.has("clothing_loadout_locked"):
-		state.tags.append("clothing_loadout_locked")
-		changed = true
-	# Wren's requested swimwear is her visible outfit. Keep replaced garments
-	# and armour in inventory rather than rendering them over the bikini.
-	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
-		var unequipped := state.unequip_equipment_slot(slot)
-		changed = unequipped or changed
-		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top"]:
-		var slot := "pants" if garment_id == "skirt" else "underTop"
-		var appearance := _wren_bikini_appearance(garment_id)
-		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
-		if String(equipped.get("id", "")) == garment_id:
-			if equipped.get("garment_appearance", {}) != appearance:
-				equipped["garment_style_id"] = garment_id
-				equipped["garment_appearance"] = appearance
-				state.equipped_item_data[slot] = equipped
-				changed = true
+static func profile_intentionally_unclothed(npc_profile: Dictionary) -> bool:
+	if bool(npc_profile.get("clothing_intentionally_none", false)):
+		return true
+	var loadout: Variant = npc_profile.get("clothing_loadout", null)
+	if loadout is Dictionary:
+		return bool(loadout.get("intentionally_unclothed", false)) or String(loadout.get("mode", "")).to_lower() in ["none", "unclothed"]
+	return false
+
+
+static func profile_declares_authored_clothing(npc_profile: Dictionary) -> bool:
+	if profile_intentionally_unclothed(npc_profile):
+		return true
+	for field in ["clothing_loadout", "clothing"]:
+		var value: Variant = npc_profile.get(field, null)
+		if value is Dictionary:
+			for slot_value in value:
+				if String(slot_value) not in ["mode", "intentionally_unclothed", "excluded_slots"]:
+					return true
+		if value != null and not value is Dictionary:
+			var text_value := String(value).strip_edges().to_lower()
+			if not text_value.is_empty() and text_value != "none":
+				return true
+	var params: Dictionary = npc_profile.get("params", {})
+	for key in ["outfit", "top", "underTop", "underBottom", "jacket", "bottom", "shoes", "hat"]:
+		var garment_id := String(params.get(key, "")).strip_edges().to_lower()
+		if not garment_id.is_empty() and garment_id != "none":
+			return true
+	var appearance: Dictionary = npc_profile.get("appearance", {})
+	for field in ["clothing", "clothing_loadout"]:
+		var appearance_value: Variant = appearance.get(field, null)
+		if appearance_value is Dictionary and not appearance_value.is_empty():
+			return true
+		if appearance_value != null and not appearance_value is Dictionary:
+			var appearance_text_value := String(appearance_value).strip_edges().to_lower()
+			if not appearance_text_value.is_empty() and appearance_text_value != "none":
+				return true
+	return false
+
+
+static func _apply_profile_clothing_loadout(state: CharacterState, loadout: Dictionary) -> void:
+	for slot_value in loadout.keys():
+		var slot := String(slot_value)
+		if slot in ["mode", "intentionally_unclothed", "excluded_slots"] or state.tags.has("garment_excluded_slot:" + slot):
 			continue
-		var instance_id := "wren_start_%s" % garment_id
-		var item: Dictionary = {}
+		var entry_value: Variant = loadout[slot_value]
+		var entry: Dictionary = entry_value.duplicate(true) if entry_value is Dictionary else {"item_id": String(entry_value)}
+		var item_id := String(entry.get("item_id", entry.get("id", ""))).strip_edges()
+		if item_id.is_empty():
+			continue
+		var instance_id := String(entry.get("instance_id", "start_%s_clothing_%s" % [state.id, slot]))
+		var item := ItemCatalog.create_instance(item_id, instance_id)
+		if item.is_empty():
+			push_error("NPC %s has an authored clothing loadout with unknown item '%s' in slot '%s'." % [state.id, item_id, slot])
+			continue
+		item["equipment_slot"] = slot
+		item["garment_visual"] = String(entry.get("garment_visual", item.get("garment_visual", item_id)))
+		item["garment_style_id"] = String(entry.get("style_id", entry.get("garment_style_id", item.get("garment_style_id", item_id))))
+		var appearance_value: Variant = entry.get("appearance", {})
+		if appearance_value is Dictionary:
+			item["garment_appearance"] = appearance_value.duplicate(true)
+		if entry.has("npc_wear_category"):
+			item["npc_wear_category"] = String(entry["npc_wear_category"])
+		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
+		if String(equipped.get("instance_id", "")) == instance_id:
+			state.equipped_item_data[slot] = item.duplicate(true)
+			continue
+		if state.equipped_item_data.has(slot) and not state.unequip_equipment_slot(slot):
+			push_error("Could not replace existing NPC clothing in slot '%s' for %s." % [slot, state.id])
+			continue
+		var inventory_index := -1
 		for index in range(state.inventory.size()):
 			if String(state.inventory[index].get("instance_id", "")) == instance_id:
-				item = state.inventory[index].duplicate(true)
-				item["garment_style_id"] = garment_id
-				item["garment_appearance"] = appearance
-				state.inventory[index] = item.duplicate(true)
+				inventory_index = index
 				break
-		if item.is_empty():
-			item = ItemCatalog.create_instance(garment_id, instance_id)
-			if item.is_empty():
-				push_error("Wren starting garment item definition is missing: %s" % garment_id)
-				continue
-			item["garment_style_id"] = garment_id
-			item["garment_appearance"] = appearance
+		if inventory_index >= 0:
+			state.inventory[inventory_index] = item.duplicate(true)
+		else:
 			if not state.add_inventory_item(item):
-				push_error("Could not add Wren's %s to inventory." % garment_id)
+				push_error("Could not add authored NPC clothing '%s' to %s." % [item_id, state.id])
 				continue
 		if not state.equip_inventory_item(instance_id):
-			push_error("Could not equip Wren's %s." % garment_id)
-		else:
-			changed = true
-			signal_emitted = true
-	if changed and not signal_emitted:
-		state.equipment_changed.emit()
-	return changed
-
-
-static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
-	var opacity := 0.5 if garment_id == "bikini_top" else 1.0
-	var regions: Dictionary = {}
-	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body", "waistband"]):
-		regions[region_id] = {
-			"material_id": "solid",
-			"colour_id": "black",
-			"colour": "#171717",
-			"opacity": opacity
-		}
-	var appearance := {
-		"material_id": "solid",
-		"colour_id": "black",
-		"colour": "#171717",
-		"opacity": opacity,
-		"regions": regions
-	}
-	if garment_id == "skirt":
-		appearance["skirt_length_cm"] = 45
-	return appearance
+			push_error("Could not equip authored NPC clothing '%s' on %s." % [item_id, state.id])
 
 
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
 	var params: Dictionary = npc_profile.get("params", {})
+	# An intentionally unclothed NPC must opt in explicitly. Legacy Ara profiles
+	# contain default "none" values for every clothing field; those are not an
+	# authored empty outfit and must not disable procedural backstop allocation.
+	if profile_intentionally_unclothed(npc_profile):
+		if not state.tags.has("clothing_intentionally_none"):
+			state.tags.append("clothing_intentionally_none")
+		# The marker means no worn clothing, including any legacy starting gear.
+		# Keep removed pieces in inventory so the decision is reversible in-game.
+		for slot in ["shirt", "pants", "shoes", "underTop", "underBottom", "armour", "helmet"]:
+			state.unequip_equipment_slot(slot)
+		return
+	if profile_declares_authored_clothing(npc_profile) and not state.tags.has("clothing_loadout_authored"):
+		state.tags.append("clothing_loadout_authored")
+	var authored_loadout: Variant = npc_profile.get("clothing_loadout", {})
+	var has_authored_slots := false
+	if authored_loadout is Dictionary:
+		for slot_value in authored_loadout:
+			if String(slot_value) not in ["mode", "intentionally_unclothed", "excluded_slots"]:
+				has_authored_slots = true
+				break
+	if has_authored_slots:
+		_apply_profile_clothing_loadout(state, authored_loadout)
+		return
 	var clothing_parameters := [
 		{"parameter": "underTop", "slot": "underTop"},
 		{"parameter": "underBottom", "slot": "underBottom"},
@@ -206,6 +281,8 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 		{"parameter": "shoes", "slot": "shoes"}
 	]
 	for entry in clothing_parameters:
+		if state.tags.has("garment_excluded_slot:" + String(entry.slot)):
+			continue
 		var garment_id := String(params.get(entry.parameter, "none"))
 		if garment_id.is_empty() or garment_id == "none":
 			continue
@@ -243,3 +320,24 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 			continue
 		if not state.equip_inventory_item(String(item.instance_id)):
 			push_error("Could not equip NPC clothing '%s' on %s." % [garment_id, state.id])
+
+
+static func _is_civilian_role(role: String) -> bool:
+	for civilian_term in ["villager", "tavern keeper", "innkeeper", "resident", "merchant", "blacksmith", "farmer", "child", "civilian", "shopkeeper", "store keeper"]:
+		if role.contains(civilian_term):
+			return true
+	return false
+
+
+static func _class_for_npc_role(role: String) -> String:
+	if role.contains("archer") or role.contains("bow") or role.contains("hunter") or role.contains("ranger") or role.contains("thief") or role.contains("rogue") or role.contains("cutpurse"):
+		return "rogue"
+	if role.contains("healer") or role.contains("priest") or role.contains("cleric"):
+		return "cleric"
+	if role.contains("wizard") or role.contains("mage") or role.contains("arcanist"):
+		return "wizard"
+	if role.contains("druid"):
+		return "druid"
+	if role.contains("monk"):
+		return "monk"
+	return "fighter"

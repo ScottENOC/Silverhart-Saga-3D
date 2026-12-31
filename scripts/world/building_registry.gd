@@ -83,19 +83,29 @@ func to_dict() -> Dictionary:
 		saved_doors[door_id] = (doors[door_id] as BuildingDoorState).to_dict()
 	return {"doors": saved_doors}
 
-func load_dict(data: Dictionary) -> void:
-	pending_door_states.clear()
-	var saved_doors: Dictionary = data.get("doors", {})
+func load_dict(data: Dictionary) -> bool:
+	var saved_doors: Variant = data.get("doors", {})
+	if not saved_doors is Dictionary:
+		return false
+	var validated: Dictionary = {}
 	for door_id_variant in saved_doors:
 		var door_id := String(door_id_variant)
 		var saved_state: Variant = saved_doors[door_id_variant]
-		if not saved_state is Dictionary:
-			continue
-		var door := get_door(door_id)
+		if door_id.is_empty() or not BuildingDoorState.validate_saved_state(saved_state, door_id):
+			return false
+		var existing_door := get_door(door_id)
+		if existing_door != null and not BuildingDoorState.validate_saved_state(saved_state, door_id, existing_door.building_id):
+			return false
+		validated[door_id] = saved_state.duplicate(true)
+	pending_door_states.clear()
+	for door_id in validated:
+		var door := get_door(String(door_id))
 		if door != null:
 			var authored_hex := door.hex
-			door.load_dict(saved_state)
+			if not door.load_dict(validated[door_id]):
+				return false
 			door.hex = authored_hex
-			door_state_changed.emit(door_id)
+			door_state_changed.emit(String(door_id))
 		else:
-			pending_door_states[door_id] = saved_state.duplicate(true)
+			pending_door_states[String(door_id)] = validated[door_id]
+	return true

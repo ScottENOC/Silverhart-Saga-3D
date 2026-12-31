@@ -91,6 +91,41 @@ func _run() -> void:
 	_check(animation_player.current_animation == "Idle",
 		"Character returns to idle after the stair traversal completes")
 
+
+	# Choreography must exclusively own the visual root while it authors a deliberate
+	# advance/stance trajectory; ordinary path movement must not fight that transform.
+	var owner := &"combat_sequence_01"
+	var lease: Dictionary = presentation.acquire_choreography_motion(owner)
+	_check(bool(lease.get("ok", false)), "Choreography can acquire exclusive visual-root ownership")
+	_check(presentation.choreography_motion_owner() == owner, "The active choreography owner is explicit")
+	var competing_lease: Dictionary = presentation.acquire_choreography_motion(&"dance_sequence_02")
+	_check(not bool(competing_lease.get("ok", true)), "A second choreography cannot steal an active root lease")
+	var scale_before_pose: Vector3 = presentation.global_transform.basis.get_scale()
+	var authored_transform := Transform3D(Basis.from_euler(Vector3(0.0, PI / 4.0, 0.0)), Vector3(6.0, 3.5, 1.0))
+	var wrong_owner_pose: Dictionary = presentation.set_choreography_root_transform(&"other_sequence", authored_transform)
+	_check(not bool(wrong_owner_pose.get("ok", true)), "Only the lease owner can author the root transform")
+	var authored_pose: Dictionary = presentation.set_choreography_root_transform(owner, authored_transform)
+	_check(bool(authored_pose.get("ok", false)), "Lease owner can set an authored world-space root pose")
+	_check(presentation.global_position.is_equal_approx(authored_transform.origin), "Authored root position is applied")
+	_check(absf(wrapf(presentation.global_rotation.y - PI / 4.0, -PI, PI)) < 0.02,
+		"Authored root facing is applied")
+	_check(presentation.global_transform.basis.get_scale().is_equal_approx(scale_before_pose),
+		"Choreography root poses preserve the actor presentation scale")
+	var leased_position := presentation.global_position
+	presentation.present_move_to(Vector3(99.0, 0.0, 0.0))
+	await create_timer(0.08).timeout
+	_check(presentation.global_position.is_equal_approx(leased_position),
+		"Ordinary world movement cannot overwrite a choreography-owned root")
+	var wrong_owner_release: Dictionary = presentation.release_choreography_motion(&"other_sequence")
+	_check(not bool(wrong_owner_release.get("ok", true)), "A different caller cannot release the root lease")
+	var released_lease: Dictionary = presentation.release_choreography_motion(owner)
+	_check(bool(released_lease.get("ok", false)), "The choreography owner can release the root lease")
+	_check(presentation.choreography_motion_owner() == &"", "Root ownership clears after release")
+	presentation.present_move_to(leased_position + Vector3(0.4, 0.0, 0.0), NAN, 0.10)
+	await create_timer(0.14).timeout
+	_check(presentation.global_position.is_equal_approx(leased_position + Vector3(0.4, 0.0, 0.0)),
+		"Ordinary movement resumes after the choreography releases the root")
+
 	presentation.queue_free()
 	if failures > 0:
 		push_error("%d character presentation assertion(s) failed." % failures)

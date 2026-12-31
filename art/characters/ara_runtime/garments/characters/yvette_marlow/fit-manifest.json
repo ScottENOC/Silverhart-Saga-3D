@@ -1,12 +1,12 @@
 {
   "character": "yvette-marlow",
   "garments": {
-    "bikini_bottom": {
+    "briefs": {
       "body_sha256": "a9ece2c46cb9207897086835666a1939817ad2ddbbc97b6081b5dcb30832eb8e",
       "cache_key": "b0b74e989c8647adf7206f2891ca54b3c2cf5c3f3adb1b8b9aae9367bdd9b887",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "c210a61b360e0c9af70b4991583268c867e98de602a45005fa4f4b4a6c92e92a",
-      "review_dir": "build/all-npc-garments/yvette-marlow/bikini_bottom/review",
+      "review_dir": "build/all-npc-garments/yvette-marlow/briefs/review",
       "settings": {
         "fabric_tension": 0.6,
         "fit_sliders": {

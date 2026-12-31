@@ -11,11 +11,11 @@
     },
     "aldric.glb": {
       "character": "Ser Aldric Thorne",
-      "workflow_run": 47020982929,
-      "build": 246,
-      "source_commit": "bcce53be4247c00e77ba884e8f90bb61206fd0d8",
-      "size_bytes": 32492740,
-      "sha256": "dc0d29fb624614bec6354c2c760afe92adf9f6c1a83ea532a80420d914529be7"
+      "workflow_run": 51756265272,
+      "build": 290,
+      "source_commit": "fd47a9014aae4478d82c57aa72708e47aa8e6c4a",
+      "size_bytes": 34666988,
+      "sha256": "b57a0ccb74c3342304c04ac27f2f5b0bd0085cca2eb77cea1660d456d8e94b75"
     },
     "dagna.glb": {
       "character": "Dagna Stoneward",
@@ -31,7 +31,8 @@
       "build": 82,
       "accepted_source_commit": "89f67d1aab3b33bed7c146b742a3a583ac92340f",
       "size_bytes": 28093548,
-      "sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07"
+      "sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
+      "character_id": "companion_reyna_fletcher"
     },
     "mirabel.glb": {
       "character": "Mirabel Quill",

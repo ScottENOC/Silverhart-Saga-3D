@@ -72,7 +72,7 @@ def stable_slider(wearer_id: str, slider_id: str) -> float:
     if canonical_id in COMPANION_FIT_OVERRIDES:
         return COMPANION_FIT_OVERRIDES[canonical_id]
     value = 2166136261
-    for byte_value in (canonical_id + ":bikini_bottom:" + slider_id).encode("utf-8"):
+    for byte_value in (canonical_id + ":briefs:" + slider_id).encode("utf-8"):
         value = ((value ^ byte_value) * 16777619) & 0x7fffffff
     return 0.4 + 0.4 * value / 2147483647.0
 
@@ -203,7 +203,7 @@ def main():
         params.setdefault("gender", 0)
         is_female = int(params.get("gender", 0)) != 1
         garment_specs = []
-        under_garment_obj = work_dir / key / "bikini_bottom" / "bikini_bottom" / f"{key}_Ara_Traditional_Briefs.obj"
+        under_garment_obj = work_dir / key / "briefs" / "briefs" / f"{key}_Ara_Traditional_Briefs.obj"
         if is_female:
             wearer_id = str(entry.get("wearer_id", key))
             slider_args = [
@@ -214,7 +214,7 @@ def main():
                 "--fabric-tension", "0.6",
             ]
             # Build the briefs first: the skirt's pair-clearance pass needs the actual fitted OBJ.
-            garment_specs.append(("bikini_bottom", ["--bikini-bottom", *slider_args]))
+            garment_specs.append(("briefs", ["--briefs", *slider_args]))
             skirt_args = [
                 "--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm)),
                 "--skirt-over", "briefs",
@@ -241,9 +241,9 @@ def main():
                 "params": params,
                 "wearer_id": str(entry.get("wearer_id", key)),
                 "skirt_length_cm": entry.get("skirt_length_cm", opt.skirt_length_cm) if garment == "skirt" else None,
-                "fit_sliders": {name: stable_slider(str(entry.get("wearer_id", key)), name) for name in ("rise", "front_coverage", "back_coverage", "leg_cut")} if garment == "bikini_bottom" else None,
-                "fabric_tension": 0.6 if garment == "bikini_bottom" else None,
-                "under_garment_sha256": manifest.get("garments", {}).get("bikini_bottom", {}).get("output_sha256") if garment == "skirt" and is_female else None,
+                "fit_sliders": {name: stable_slider(str(entry.get("wearer_id", key)), name) for name in ("rise", "front_coverage", "back_coverage", "leg_cut")} if garment == "briefs" else None,
+                "fabric_tension": 0.6 if garment == "briefs" else None,
+                "under_garment_sha256": manifest.get("garments", {}).get("briefs", {}).get("output_sha256") if garment == "skirt" and is_female else None,
             }
             if garment == "skirt" and entry.get("skirt_ease_cm") is not None:
                 settings["skirt_ease_cm"] = float(entry["skirt_ease_cm"])
@@ -252,8 +252,8 @@ def main():
                 "generator_sha256": generator_hash,
             })
             previous = manifest.get("garments", {}).get(garment, {})
-            briefs_obj_path = work_dir / key / "bikini_bottom" / "bikini_bottom" / f"{key}_Ara_Traditional_Briefs.obj"
-            briefs_obj_ready = garment != "bikini_bottom" or briefs_obj_path.is_file()
+            briefs_obj_path = work_dir / key / "briefs" / "briefs" / f"{key}_Ara_Traditional_Briefs.obj"
+            briefs_obj_ready = garment != "briefs" or briefs_obj_path.is_file()
             if opt.skip_existing and briefs_obj_ready and output_path.is_file() and previous.get("cache_key") == cache_key and previous.get("output_sha256") == sha256_file(output_path):
                 skipped.append(f"{key}/{garment}")
                 print("CACHE_HIT", key, garment, flush=True)
@@ -327,7 +327,7 @@ def main():
         if key == "player":
             # Generic NPCs without a dedicated authored body use the canonical female
             # base skeleton, so publish matching fallback top and brief meshes too.
-            for generic_garment in ("bikini_top", "bikini_bottom"):
+            for generic_garment in ("bikini_top", "briefs"):
                 generic_source = target_dir / (generic_garment + ".glb")
                 if generic_source.is_file():
                     generic_target = asset_root.parent / ("female_" + generic_garment + ".glb")

@@ -13,7 +13,7 @@ display_name=""
 output_dir=""
 include_bikini=0
 include_bikini_top=0
-include_bikini_bottom=0
+include_briefs=0
 skirt_length_cm="45"
 skirt_top=""
 skirt_hem_width=""
@@ -45,7 +45,7 @@ while (($#)); do
     --output-dir) output_dir="$2"; shift 2 ;;
     --bikini) include_bikini=1; shift ;;
     --bikini-top) include_bikini_top=1; shift ;;
-    --bikini-bottom) include_bikini_bottom=1; shift ;;
+    --briefs) include_briefs=1; shift ;;
     --skirt-length-cm) skirt_length_cm="$2"; shift 2 ;;
     --skirt-top) skirt_top="$2"; shift 2 ;;
     --skirt-hem-width-cm) skirt_hem_width="$2"; shift 2 ;;
@@ -95,8 +95,8 @@ if [[ "$include_bikini" -eq 1 ]]; then
   garments+=(bikini skirt)
 elif [[ "$include_bikini_top" -eq 1 ]]; then
   garments+=(bikini_top)
-elif [[ "$include_bikini_bottom" -eq 1 ]]; then
-  garments+=(bikini_bottom)
+elif [[ "$include_briefs" -eq 1 ]]; then
+  garments+=(briefs)
 else
   garments+=(skirt)
 fi
@@ -106,7 +106,7 @@ for garment in "${garments[@]}"; do
   generator_args=(--profile "$profile" --body-surface "$surface" --out "$garment_dir" --character-key "$character_key" --garment "$([[ "$garment" == "skirt" ]] && echo skirt || echo bikini)" --skirt-length-cm "$skirt_length_cm" --material jersey --color "#09090B" --accent "#17171C")
   case "$garment" in
     bikini_top) generator_args+=(--only-top); obj="$garment_dir/${character_key}_Ara_Bikini_Top.obj"; kind="bikini_top_only" ;;
-    bikini_bottom) generator_args+=(--only-bottom --bottom-cut brief); obj="$garment_dir/${character_key}_Ara_Traditional_Briefs.obj"; kind="traditional_briefs_only" ;;
+    briefs) generator_args+=(--only-bottom --bottom-cut brief); obj="$garment_dir/${character_key}_Ara_Traditional_Briefs.obj"; kind="traditional_briefs_only" ;;
     bikini) obj="$garment_dir/${character_key}_Ara_Bikini.obj"; kind="bikini_set" ;;
     skirt) obj="$garment_dir/${character_key}_Silverhart_Skirt_${skirt_length_cm//./p}cm.obj"; kind="silverhart_skirt" ;;
   esac
@@ -127,7 +127,7 @@ for garment in "${garments[@]}"; do
     [[ -z "$skirt_profile" ]] || generator_args+=(--skirt-profile "$skirt_profile")
     [[ -z "$skirt_opacity" ]] || generator_args+=(--opacity "$skirt_opacity")
   fi
-  if [[ "$garment" == "bikini_bottom" ]]; then
+  if [[ "$garment" == "briefs" ]]; then
     [[ -z "$rise" ]] || generator_args+=(--rise "$rise")
     [[ -z "$front_coverage" ]] || generator_args+=(--front-coverage "$front_coverage")
     [[ -z "$back_coverage" ]] || generator_args+=(--back-coverage "$back_coverage")
@@ -151,7 +151,7 @@ for garment in "${garments[@]}"; do
   : > "$checks_log"
   fit_failed=0
   clearance_tension="0.7"
-  if [[ "$garment" == "bikini_bottom" && -n "$fabric_tension" ]]; then clearance_tension="$fabric_tension"; fi
+  if [[ "$garment" == "briefs" && -n "$fabric_tension" ]]; then clearance_tension="$fabric_tension"; fi
   if [[ "$garment" == "skirt" && -n "$skirt_looseness" ]]; then clearance_tension="$skirt_looseness"; fi
   if "${GARMENT_PYTHON:-python3}" tools/garment_poc/clearance.py "$obj" "$surface" 0.0015 "$clearance_tension" >> "$checks_log" 2>&1; then
     echo "BODY_CLEARANCE=PASS" >> "$checks_log"

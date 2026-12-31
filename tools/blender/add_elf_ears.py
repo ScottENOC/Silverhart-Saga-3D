@@ -1,8 +1,9 @@
 """Create a reusable pointed-elf-ear shape key on an Ara GLB.
 
-Ara's exported GLB is Y-up and faces +Z (verified against the exported skin
-mesh and the body-hair UV pass). Ear selection therefore uses Y for height,
-X for left/right and -Z for the rearward sweep.
+The exported GLB is Y-up and faces +Z. Blender's glTF importer converts that
+to a Z-up scene facing -Y, so this script detects axes from the imported skin
+bounds (normally Z vertical, X lateral, Y depth). Export converts back to GLB
+Y-up. Keep Blender-scene and exported-GLB axis conventions distinct.
 """
 import argparse
 import os

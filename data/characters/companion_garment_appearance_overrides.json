@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "description": "Authored NPC underwear appearance overrides. Character identity aliases and garment appearance are data, not allocator branches.",
+  "aliases": {
+    "dagna": "companion_dagna",
+    "dagna_stoneward": "companion_dagna",
+    "companion_dagna_stoneward": "companion_dagna",
+    "mirabel_quill": "companion_mirabel_quill",
+    "reyna_fletcher": "companion_reyna_fletcher",
+    "ser_aldric_thorne": "companion_ser_aldric_thorne",
+    "ser_aldric_thorne_human_male": "companion_ser_aldric_thorne",
+    "wren": "companion_wren_talbot",
+    "wren_talbot": "companion_wren_talbot",
+    "wren_talbot_companion": "companion_wren_talbot"
+  },
+  "characters": {
+    "companion_mirabel_quill": {
+      "material_id": "satin",
+      "colour_id": "sapphire",
+      "colour": "#1646A0",
+      "opacity": 1,
+      "slider": 0.1
+    },
+    "companion_dagna": {
+      "material_id": "linen",
+      "colour_id": "grey_green",
+      "colour": "#737D6B",
+      "opacity": 1,
+      "slider": 0.7
+    },
+    "companion_reyna_fletcher": {
+      "material_id": "lace",
+      "colour_id": "white",
+      "colour": "#F2F0EA",
+      "opacity": 0.8,
+      "slider": 0.5
+    },
+    "companion_ser_aldric_thorne": {
+      "material_id": "solid",
+      "colour_id": "white",
+      "colour": "#E9E5D9",
+      "opacity": 1
+    }
+  }
+}

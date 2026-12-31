@@ -5,6 +5,7 @@ const AMBIENT_CHATTER_SCRIPT = preload("res://scripts/simulation/ambient_chatter
 const HOLLOWMERE_OPENING_SEQUENCE_SCRIPT = preload("res://scripts/simulation/hollowmere_opening_sequence_controller.gd")
 const WORLD_VEGETATION_SCRIPT = preload("res://scripts/world/world_vegetation_generator.gd")
 const RESOURCE_VISUAL_SCRIPT = preload("res://scripts/presentation/wilderness_resource_visual.gd")
+const SITTING_SURFACE_PROFILE = preload("res://scripts/presentation/sitting_surface_profile.gd")
 const WORLD_LOOT_PRESENTER_SCRIPT = preload("res://scripts/presentation/world_loot_presenter.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const HOLLOWMERE_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/hollowmere_encounter.gd")
@@ -14,8 +15,12 @@ const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_camp
 const CAMPAIGN_QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_ambassador_dialogue_service.gd")
 const CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const DRUID_GROVE_QUEST_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const DRUID_GROVE_ENCOUNTER_SERVICE = preload("res://scripts/simulation/druid_grove_encounter_service.gd")
 const CAMPAIGN_MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
+const CAMPAIGN_CLOTHING_INTERACTION_SERVICE = preload("res://scripts/simulation/campaign_clothing_interaction_service.gd")
 const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const COMPANION_AFFECTION = preload("res://scripts/simulation/companion_affection_service.gd")
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const TOLL_TAKER_CONTENT_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const TOLL_TAKER_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_encounter.gd")
@@ -41,9 +46,6 @@ const HOLLOWMERE_BUILDINGS = preload("res://data/settlements/hollowmere/building
 const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
 const HOLLOWMERE_TERRAIN_PROVIDER = preload("res://scripts/world/authored_settlement_terrain_provider.gd")
 const HOLLOWMERE_TERRAIN_DEFINITION = preload("res://data/settlements/hollowmere/terrain.gd")
-const WORLD_CELL_LOADER_SCRIPT = preload("res://scripts/world/campaign2_world_cell_loader.gd")
-const REGIONAL_TERRAIN_DATA_SCRIPT = preload("res://scripts/world/campaign2_world_terrain_data.gd")
-const REGIONAL_WORLD_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_regional_world_runtime_host.gd")
 const WORLD_PLAYER_MOVEMENT_CONTROLLER = preload("res://scripts/world/world_player_movement_controller.gd")
 
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
@@ -53,19 +55,22 @@ const INTERIOR_LAYOUT_REGISTRAR = preload("res://scripts/world/world_interior_la
 const INTERIOR_LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_layout_presenter.gd")
 const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
-const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const NORTHWATCH_SALLY_CONTENT = preload("res://scripts/simulation/northwatch_sally_encounter_content.gd")
 const CAMPAIGN_MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const CAMPAIGN_CHARACTER_SPAWNER = preload("res://scripts/world/campaign_character_spawner.gd")
 const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
+const ORC_TROLL_CONTENT = preload("res://scripts/simulation/orc_stronghold_troll_quest_content.gd")
+const DENNING_TROLL_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign2_denning_troll_encounter_resolver.gd")
 const CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/camp_night_ambush_encounter.gd")
 const CAMP_NIGHT_AMBUSH_SPAWN_SELECTOR = preload("res://scripts/simulation/camp_night_ambush_spawn_selector.gd")
+const HEX_SPAWN_PLACEMENT = preload("res://scripts/simulation/hex_spawn_placement_service.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const CAMPAIGN_CHARACTER_SAVE_DIFFS = preload("res://scripts/campaign/campaign_character_save_diffs.gd")
+const CAMPAIGN_DYNAMIC_ACTOR_RESTORER = preload("res://scripts/presentation/campaign_dynamic_actor_restorer.gd")
 const PERSISTENT_RELATIONSHIP_STORE = preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const PERSISTENT_DIALOGUE_CONTENT = preload("res://scripts/simulation/persistent_character_dialogue_content.gd")
 const ILSA_WATCH_CAPTAIN_CONTENT_SCRIPT = preload("res://scripts/simulation/ilsa_watch_captain_content.gd")
@@ -95,6 +100,7 @@ var upper_shell_group: Node3D
 var upper_floor_group: Node3D
 var upper_interior_group: Node3D
 var upper_floor_tiles: Node3D
+var taproom_furniture: Node3D
 var tavern_door_pivot: Campaign2DoorLeaf
 
 # First authored location: the Hollow Tankard and its immediate approach.
@@ -105,9 +111,6 @@ const ROOM_HALF_DEPTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_DEPTH
 
 var simulation: WorldSimulation
 var world_loot_presenter: WorldLootPresenter
-var world_cell_loader: Campaign2WorldCellLoader
-var regional_terrain_data: Campaign2WorldTerrainData
-var regional_world_runtime_host: Campaign2RegionalWorldRuntimeHost
 var multistory_runtime_host: Campaign2MultiStoryRuntimeHost
 var active_multistory_runtime: Campaign2MultiStoryLocationRuntime
 var spell_vfx: Node3D
@@ -130,6 +133,8 @@ var combat_target_highlights: Dictionary = {}
 var starting_loadouts: Dictionary = {}
 var player_profile: Dictionary = {}
 var active_party_index: int = 0
+var campaign_playtime_seconds: float = 0.0
+var session_started_ticks_msec: int = 0
 var active_character_id: String = "player"
 var party_switch_button: Button
 var group_movement_button: Button
@@ -170,6 +175,7 @@ var active_merchant_id: String = ""
 var dialogue_panel: CampaignDialoguePanel
 var world_interaction_controller: Campaign2WorldInteractionController
 var conversation_controller: CampaignConversationController
+var interaction_player: Variant
 var combat_hud: CampaignCombatHud
 var combat_controller: CombatEncounterController
 var resource_status_label: Label
@@ -199,6 +205,8 @@ func _save_manager_service() -> Node:
 	return get_node_or_null("/root/SaveManager")
 
 func _ready() -> void:
+	campaign_playtime_seconds = maxf(0.0, float(pending_save_data.get("playtime_seconds", 0.0)))
+	session_started_ticks_msec = Time.get_ticks_msec()
 	_create_materials()
 	_create_lighting()
 	ambient_dialogue_presenter = CampaignAmbientDialoguePresenter.new()
@@ -219,7 +227,6 @@ func _ready() -> void:
 	_create_characters()
 	_create_party_reaction_world_adapter()
 	_create_world_loot_presenter()
-	_create_regional_world_runtime_host()
 	_create_garrick_bar_wipe_activity()
 	_create_household_world_service()
 	_create_reyna_shelter()
@@ -234,19 +241,29 @@ func _ready() -> void:
 	ambient_rng.randomize()
 	_create_wilderness_creature_spawn_service()
 	var restored_from_save := not pending_save_data.is_empty()
+	var restored_campaign_data: Dictionary = pending_save_data.duplicate(true) if restored_from_save else {}
 
 	if restored_from_save:
-		_apply_save_data(pending_save_data)
+		var restore_result: Dictionary = _apply_save_data(pending_save_data)
+		if not bool(restore_result.get("ok", false)):
+			_show_restore_failure(restore_result)
+			return
 		var saved_multistory_location := String(pending_save_data.get("active_multistory_location_id", ""))
 		if not saved_multistory_location.is_empty():
 			var restored_location := enter_multistory_location(saved_multistory_location)
 			if not bool(restored_location.get("ok", false)):
-				push_warning("Saved multi-story location could not be restored: %s" % restored_location)
+				_show_restore_failure({"reason": "multistory_location_restore_failed", "details": restored_location})
+				return
 		pending_save_data.clear()
 	_refresh_dwelling_world_presentation()
 	_restore_abandoned_house_guardian_actors()
 	_restore_toll_ogre_actor()
 	_restore_active_lich_hunt_wave()
+	if restored_from_save:
+		var actor_restore_result := _restore_dynamic_campaign_actor_presentations(restored_campaign_data)
+		if not bool(actor_restore_result.get("ok", false)):
+			_show_restore_failure({"reason": "dynamic_actor_presentation_restore_failed", "details": actor_restore_result})
+			return
 	_initialise_companion_relationship_context()
 	var initial_player_state := simulation.get_character("player")
 	var player_race := initial_player_state.race if initial_player_state != null else "human"
@@ -354,13 +371,8 @@ func _configure_location_simulation() -> void:
 	if not simulation.weather_changed.is_connected(_on_world_weather_changed):
 		simulation.weather_changed.connect(_on_world_weather_changed)
 	simulation.action_committed.connect(_on_simulation_action_committed)
-	# Materialise the opening area through the same world provider used by the
-	# regional preview. Hollowmere is no longer a bypassed special-case radius.
-	world_cell_loader = WORLD_CELL_LOADER_SCRIPT.new() as Campaign2WorldCellLoader
-	regional_terrain_data = REGIONAL_TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
-	world_cell_loader.terrain_data = regional_terrain_data
-	simulation.world_cell_loader = world_cell_loader
-	world_cell_loader.load_around(simulation.map_data, Vector2i.ZERO, 4)
+	# WorldRoot owns the single cell loader and campaign terrain stream.
+	# This location registers only its authored interior and gameplay hooks.
 	var interior_result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_catalogue(
 		simulation, HOLLOWMERE_BUILDINGS.BUILDINGS
 	)
@@ -375,7 +387,6 @@ func _configure_location_simulation() -> void:
 		return
 	simulation.building_registry.door_state_changed.connect(_on_building_door_state_changed)
 	simulation.character_moved.connect(_on_character_moved)
-	simulation.combat_action_resolved.connect(_on_combat_action_resolved)
 	simulation.reaction_requested.connect(_on_reaction_requested)
 	simulation.reaction_resolved.connect(_on_reaction_resolved)
 	simulation.movement_reaction_resolved.connect(_on_movement_reaction_resolved)
@@ -1071,6 +1082,7 @@ func _present_interior_layout() -> void:
 		push_error("Could not present Hollow Tankard authored interior: %s" % result)
 		return
 	tile_mesh = result.get("tile_mesh") as ArrayMesh
+	taproom_furniture = result.get("taproom") as Node3D
 	tavern_door_pivot = result.get("door_pivot") as Campaign2DoorLeaf
 	upper_shell_group = result.get("upper_exterior") as Node3D
 	upper_floor_group = result.get("upper_floor") as Node3D
@@ -1079,23 +1091,6 @@ func _present_interior_layout() -> void:
 	roof_group = result.get("roof") as Node3D
 	_refresh_tavern_floor_presentation()
 
-
-func _create_regional_world_runtime_host() -> void:
-	if simulation == null or regional_terrain_data == null:
-		push_error("Regional world streaming could not start without the campaign simulation and terrain provider.")
-		return
-	regional_world_runtime_host = REGIONAL_WORLD_RUNTIME_HOST_SCRIPT.new() as Campaign2RegionalWorldRuntimeHost
-	regional_world_runtime_host.name = "Campaign2RegionalWorldRuntime"
-	add_child(regional_world_runtime_host)
-	var result: Dictionary = regional_world_runtime_host.configure(
-		simulation,
-		regional_terrain_data,
-		simulation.player_character_id
-	)
-	if not bool(result.get("ok", false)):
-		push_error("Regional world streaming could not initialise: %s" % result)
-		regional_world_runtime_host.queue_free()
-		regional_world_runtime_host = null
 
 func _create_characters() -> void:
 	starting_loadouts = _load_starting_loadouts()
@@ -1132,8 +1127,8 @@ func _create_characters() -> void:
 		var spawn: Vector2i = HOLLOWMERE_PLACEMENTS.CHARACTER_STARTS[model_id]
 		_spawn_character(actor_id, display_name, spawn, false, model_id, profile)
 
-	# Old Mac lives at his farmstead on the same continuous axial world grid.
-	_spawn_character("old_mac", "Old Mac", HOLLOWMERE_PLACEMENTS.OLD_MAC_START_HEX, false, "", {"params": {"gender": 1}})
+	# Old Mac is registered from the canonical Farmstead placement by
+	# Campaign2WorldCharacterRegistry and presented only when that world chunk loads.
 	var wolf_result := FARMSTEAD_DIRE_WOLF_SCRIPT.create_dire_wolf(simulation, HOLLOWMERE_PLACEMENTS.FARMSTEAD_DIRE_WOLF_HEX)
 	if bool(wolf_result.get("ok", false)):
 		_spawn_farmstead_dire_wolf()
@@ -1215,8 +1210,8 @@ func _create_garrick_bar_wipe_activity() -> void:
 		garrick,
 		Callable(self, "_is_garrick_bar_wipe_interrupted"),
 		station_world,
-		Vector3.ZERO,
-		Vector3.ZERO
+		to_global(Vector3(1.25, 1.38, -4.05)),
+		to_global(Vector3(3.75, 1.38, -4.05))
 	)
 
 
@@ -1406,7 +1401,8 @@ func _load_starting_loadouts() -> Dictionary:
 
 
 func _spawn_character(id: String, display_name: String, hex: Vector2i, is_player: bool = false, ara_model_id: String = "", npc_profile: Dictionary = {}) -> void:
-	var spawn_hex := _find_valid_spawn_hex(hex)
+	var existing_state: CharacterState = simulation.get_character(id) if simulation != null else null
+	var spawn_hex := existing_state.axial if existing_state != null else hex
 	CampaignCharacterSpawner.spawn_character(
 		simulation,
 		self,
@@ -1451,7 +1447,6 @@ func _create_camp_presentation() -> void:
 	camp_activity_director.name = "CampPartyActivityDirector"
 	camp_activity_director.configure(simulation, Callable(self, "_camp_actor_for_id"))
 	camp_activity_director.companion_exchange.connect(_on_camp_companion_exchange)
-	camp_activity_director.activity_reached.connect(_on_camp_activity_reached)
 	add_child(camp_activity_director)
 	rowan_world_service = ROWAN_WORLD_SERVICE_SCRIPT.new() as RowanFletcherWorldService
 	rowan_world_service.name = "RowanFletcherWorldService"
@@ -1486,14 +1481,6 @@ func _create_camp_lifecycle_controller() -> void:
 func _is_encounter_active() -> bool:
 	return encounter_active
 
-func _on_camp_activity_reached(character_id: String, activity: String) -> void:
-	if activity != "set_up_tents" or camp_presentation == null:
-		return
-	await camp_presentation.complete_gear_setup()
-	if simulation != null:
-		simulation.camp_simulation.environment["defer_camp_gear_setup"] = false
-		if simulation.camp_simulation.phase == "evening":
-			camp_activity_director.complete_camp_setup_activity(character_id)
 
 
 func _on_camp_companion_exchange(exchange: Dictionary) -> void:
@@ -1586,7 +1573,7 @@ func _create_hud() -> void:
 	if campaign_hud == null:
 		push_error("WorldRoot did not provide the shared CampaignHUD.")
 		return
-	var configured := campaign_hud.configure(simulation, camera_rig, active_character_id)
+	var configured := campaign_hud.configure(simulation, active_character_id)
 	if not bool(configured.get("ok", false)):
 		push_error("Shared CampaignHUD could not be configured: %s" % configured)
 		return
@@ -1616,8 +1603,6 @@ func _create_hud() -> void:
 	campaign_hud.camp_toggle_requested.connect(_toggle_camp_site_selection)
 	campaign_hud.camp_sleep_requested.connect(_sleep_or_pack_camp)
 	campaign_hud.rotate_requested.connect(_rotate_active_character)
-	campaign_hud.zoom_step_requested.connect(_on_zoom_step_requested)
-	campaign_hud.zoom_value_changed.connect(_on_zoom_slider_changed)
 	campaign_hud.combat_attack_requested.connect(_attack_active_character)
 	campaign_hud.combat_end_turn_requested.connect(_end_active_turn)
 	campaign_hud.combat_wait_requested.connect(_wait_active_character)
@@ -1627,9 +1612,6 @@ func _create_hud() -> void:
 	campaign_hud.nearby_location_selected.connect(_on_nearby_dwelling_site_pressed)
 	campaign_hud.reaction_choice_selected.connect(_on_reaction_choice_selected)
 
-	combat_controller = COMBAT_ENCOUNTER_CONTROLLER_SCRIPT.new() as CombatEncounterController
-	combat_controller.configure(simulation, combat_hud)
-	combat_controller.resolution_check_requested.connect(_check_encounter_resolution)
 	combat_hud.parley_requested.connect(_on_corvin_parley_requested)
 	_create_dialogue_panel()
 	_refresh_tavern_floor_presentation()
@@ -1694,6 +1676,9 @@ func _quick_save() -> void:
 		_show_save_notice("Save service is unavailable.")
 		return
 	var result: Dictionary = save_manager.call("save_quick", _build_save_snapshot())
+	if bool(result.get("ok", false)) and bool(save_manager.get("ironman_mode")):
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		return
 	_show_save_notice("Quick save complete." if bool(result.get("ok", false)) else "Quick save failed: %s" % String(result.get("reason", "unknown error")))
 
 func _quick_load() -> void:
@@ -1730,7 +1715,7 @@ func _build_appearance_diffs() -> Dictionary:
 func _build_save_snapshot() -> Dictionary:
 	var active_location_id := String(active_multistory_runtime.definition.get("id", "")) if is_instance_valid(active_multistory_runtime) else ""
 	var snapshot := {
-		"schema_version": 1,
+		"schema_version": 2,
 		"location": "Hollowmere — Hollow Tankard",
 		"player_profile": player_profile.duplicate(true),
 		"world_flags": {
@@ -1748,7 +1733,7 @@ func _build_save_snapshot() -> Dictionary:
 			"zoom_distance": camera_rig.zoom_distance if camera_rig != null else 28.0,
 			"rotation": camera_rig.rotation if camera_rig != null else Vector3.ZERO
 		},
-		"playtime_seconds": 0.0
+		"playtime_seconds": campaign_playtime_seconds + maxf(0.0, float(Time.get_ticks_msec() - session_started_ticks_msec) / 1000.0)
 	}
 	var simulation_snapshot := CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER.build(
 		simulation,
@@ -1763,28 +1748,12 @@ func _build_save_snapshot() -> Dictionary:
 	return snapshot
 
 
-func _apply_save_data(data: Dictionary) -> void:
+func _apply_save_data(data: Dictionary) -> Dictionary:
 	var restore_result := CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER.restore(simulation, data)
 	if not bool(restore_result.get("ok", false)):
-		push_error("Saved campaign simulation state could not be restored: %s" % String(restore_result.get("reason", "unknown error")))
-		return
+		return restore_result
 
-	# Actor appearance and dynamic actor creation remain presentation/world work.
-	var appearance_diffs: Variant = data.get("appearance_diffs", {})
-	if appearance_diffs is Dictionary:
-		for actor_id_variant in appearance_diffs.keys():
-			var actor_id := String(actor_id_variant)
-			var actor := actor_by_id.get(actor_id) as Node3D
-			if actor == null:
-				continue
-			var base: Dictionary = actor.get_meta("base_appearance_profile", {})
-			var merged_appearance := base.duplicate(true)
-			merged_appearance.merge(appearance_diffs[actor_id], true)
-			CampaignCharacterActorFactory.apply_npc_parameters(actor, merged_appearance)
-	# Dynamic Tessa is saved as a full character record. Recreate her presentation after journal restore.
-	if simulation.get_character("missing_child_tessa") != null:
-		_spawn_missing_child()
-
+	# Dynamic actor presentation is rebuilt after the quest-owned restorers run.
 	var flags: Dictionary = data.get("world_flags", {})
 	ambient_security = int(flags.get("ambient_security", ambient_security))
 	shakedown_started = bool(flags.get("shakedown_started", false))
@@ -1836,6 +1805,66 @@ func _apply_save_data(data: Dictionary) -> void:
 		character_panel.set_character(active_character_id)
 	_update_combat_ui()
 	_refresh_resource_visuals()
+	return {"ok": true}
+
+
+func _show_restore_failure(result: Dictionary) -> void:
+	push_error("Campaign save restore failed; the loaded world is being blocked: %s" % result)
+	var notice := AcceptDialog.new()
+	notice.title = "Save could not be loaded"
+	notice.dialog_text = "This save could not be restored completely. No playable session has been started.\n\nReason: %s" % String(result.get("reason", "unknown error"))
+	add_child(notice)
+	notice.confirmed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	notice.canceled.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	notice.popup_centered()
+
+
+func _restore_dynamic_campaign_actor_presentations(data: Dictionary) -> Dictionary:
+	var character_diffs: Variant = data.get("character_diffs", {})
+	var dynamic_records: Variant = data.get("dynamic_campaign_characters", {})
+	var appearance_diffs: Variant = data.get("appearance_diffs", {})
+	if not character_diffs is Dictionary:
+		return {"ok": false, "reason": "invalid_character_diffs"}
+	if not dynamic_records is Dictionary:
+		return {"ok": false, "reason": "invalid_dynamic_campaign_characters"}
+	if not appearance_diffs is Dictionary:
+		return {"ok": false, "reason": "invalid_appearance_diffs"}
+
+	var result: Dictionary = CAMPAIGN_DYNAMIC_ACTOR_RESTORER.restore(
+		simulation,
+		self,
+		actor_by_id,
+		character_diffs,
+		dynamic_records,
+		initial_character_baselines,
+		player_profile,
+		Callable(self, "_hex_world_position")
+	)
+	if not bool(result.get("ok", false)):
+		return {"ok": false, "reason": "dynamic_actor_creation_failed", "details": result}
+
+	# Validate every appearance target before applying any appearance mutation.
+	var appearance_targets: Dictionary = {}
+	for actor_id_variant in appearance_diffs.keys():
+		var actor_id := String(actor_id_variant)
+		var appearance_diff: Variant = appearance_diffs[actor_id_variant]
+		var actor := actor_by_id.get(actor_id) as Node3D
+		if actor_id.is_empty() or not appearance_diff is Dictionary:
+			return {"ok": false, "reason": "invalid_appearance_record", "character_id": actor_id}
+		if actor == null or not is_instance_valid(actor):
+			return {"ok": false, "reason": "appearance_actor_missing", "character_id": actor_id}
+		appearance_targets[actor_id] = {"actor": actor, "diff": appearance_diff}
+
+	for actor_id in appearance_targets:
+		var target: Dictionary = appearance_targets[actor_id]
+		var actor := target["actor"] as Node3D
+		var base: Dictionary = actor.get_meta("base_appearance_profile", {})
+		var merged_appearance := base.duplicate(true)
+		merged_appearance.merge(target["diff"], true)
+		CampaignCharacterActorFactory.apply_npc_parameters(actor, merged_appearance)
+		if actor_id == "missing_child_tessa":
+			actor.scale = Vector3.ONE * 0.72
+	return {"ok": true, "created": result.get("created", [])}
 
 
 func configure_world_interaction_controller(controller: Campaign2WorldInteractionController) -> void:
@@ -1926,6 +1955,34 @@ func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
 func _select_dialogue_choice(choice: Dictionary) -> void:
 	_refresh_party_reaction_perception()
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("container_take:"):
+		var runtime := multistory_runtime_host.get_active_runtime() if multistory_runtime_host != null else null
+		if runtime == null:
+			_show_dialogue("Storage chest", "The chest is no longer accessible.", [{"id": "conversation_end", "label": "Close", "text": ""}])
+			return
+		var transfer := runtime.take_container_item(
+			active_character_id,
+			String(choice.get("container_object_id", "")),
+			String(choice.get("container_item_instance_id", ""))
+		)
+		if not bool(transfer.get("ok", false)):
+			_show_dialogue("Storage chest", "That item could not be taken: %s." % String(transfer.get("reason", "unknown error")), [{"id": "conversation_end", "label": "Close", "text": ""}])
+			return
+		var chest_dialogue: Variant = transfer.get("dialogue", {})
+		if chest_dialogue is Dictionary and not chest_dialogue.is_empty():
+			_show_dialogue(
+				String(chest_dialogue.get("speaker", "Storage chest")),
+				String(chest_dialogue.get("text", "")),
+				chest_dialogue.get("choices", [])
+			)
+		return
+	if choice_id.begins_with(COMPANION_AFFECTION.PREFIX):
+		await _perform_affection(choice)
+		return
+	if CAMPAIGN_CLOTHING_INTERACTION_SERVICE.handles_choice(choice_id):
+		if campaign_hud != null:
+			campaign_hud.tailor_open_requested.emit()
+		return
 	if choice_id.begins_with("rowan_camp:"):
 		_resolve_rowan_camp_choice(choice)
 		return
@@ -2238,6 +2295,14 @@ func _interact_with_character(character_id: String) -> void:
 	if player_state == null or target_state == null or not simulation.are_characters_within_hex_range(active_character_id, character_id, 2):
 		return
 	_refresh_party_reaction_perception()
+	var clothing_interaction := CAMPAIGN_CLOTHING_INTERACTION_SERVICE.greeting_for_character(character_id, target_state.display_name)
+	if not clothing_interaction.is_empty():
+		_show_dialogue(
+			String(clothing_interaction.get("speaker", target_state.display_name)),
+			String(clothing_interaction.get("text", "")),
+			clothing_interaction.get("choices", [])
+		)
+		return
 	if character_id == "steward_halvard_greer":
 		_show_halvard_household_dialogue()
 		return
@@ -2474,11 +2539,46 @@ func _show_companion_dialogue(character_id: String) -> void:
 	if conversation.is_empty():
 		return
 	await _present_party_reactions(conversation.get("party_reaction_presentation", {}))
+	var choices: Array = conversation.get("choices", []).duplicate()
+	for affection in COMPANION_AFFECTION.choices_for(simulation, character_id, active_character_id):
+		choices.insert(0, affection)
 	_show_dialogue(
 		String(conversation.get("speaker", character_id)),
 		String(conversation.get("text", "")),
-		conversation.get("choices", [])
+		choices
 	)
+
+
+func configure_interaction_player(player: Node) -> void:
+	interaction_player = player
+
+
+## The companion answers, then both characters perform the paired interaction.
+func _perform_affection(choice: Dictionary) -> void:
+	var option := COMPANION_AFFECTION.option(String(choice.get("id", "")))
+	var companion_id := String(choice.get("companion_id", ""))
+	var player_actor := actor_by_id.get(active_character_id) as Node3D
+	if not actor_by_id.has(companion_id):
+		companion_id = "companion_" + companion_id
+	var partner := actor_by_id.get(companion_id) as Node3D
+	if option.is_empty() or player_actor == null or partner == null or interaction_player == null:
+		push_warning("Affection interaction could not start: missing option, actor, or world interaction player.")
+		return
+	if simulation == null or simulation.is_in_combat:
+		return
+	dialogue_open = true
+	if movement_controller != null:
+		movement_controller.clear_path()
+	_show_speech_bubble(companion_id, String(option.reply))
+	await get_tree().create_timer(1.6).timeout
+	if is_instance_valid(interaction_player) and not simulation.is_in_combat:
+		if interaction_player.play(String(option.interaction), player_actor, partner):
+			while interaction_player.is_busy():
+				if simulation.is_in_combat:
+					interaction_player.cancel()
+					break
+				await get_tree().process_frame
+	dialogue_open = false
 
 
 func _recruit_staged_companion(character_id: String) -> void:
@@ -2535,13 +2635,29 @@ func _run_opening_sequence() -> void:
 	)
 
 
+func _opening_wren_actor() -> Node3D:
+	# Wren's live actor uses the same stable ID as the companion registry.
+	# Keep the older scene ID as a fallback for legacy actor maps.
+	var actor := actor_by_id.get("companion_wren_talbot") as Node3D
+	if actor == null:
+		actor = actor_by_id.get("wren_talbot") as Node3D
+	return actor
+
+
 func _prepare_opening_tavern_scene() -> void:
-	# Use the two benches on the left-hand taproom table. The characters face
-	# across the tabletop; their simulation hexes remain authoritative.
+	# Seat positions come from the imported furniture's authored anchors. The
+	# simulation hexes remain authoritative; this is presentation staging only.
 	var player_actor := actor_by_id.get("player") as Node3D
-	var wren_actor := actor_by_id.get("wren_talbot") as Node3D
+	var wren_actor := _opening_wren_actor()
 	if player_actor == null or wren_actor == null:
 		push_warning("Hollow Tankard opening could not stage the player and Wren at the table.")
+		return
+	var player_surface := _opening_sitting_surface_profile("taproom_left_south_bench")
+	var wren_surface := _opening_sitting_surface_profile("taproom_left_north_bench")
+	var player_anchor := _opening_sitting_surface_anchor(player_surface)
+	var wren_anchor := _opening_sitting_surface_anchor(wren_surface)
+	if player_anchor == null or wren_anchor == null:
+		push_warning("Hollow Tankard dining-set seat anchors are unavailable; opening seating was skipped.")
 		return
 	opening_tavern_saved_transforms = {
 		"player": player_actor.global_transform,
@@ -2551,12 +2667,20 @@ func _prepare_opening_tavern_scene() -> void:
 	dialogue_open = true
 	if movement_controller != null:
 		movement_controller.clear_path()
-	_position_opening_tavern_actor(player_actor, Vector3(-2.65, 0.0, 1.45), 0.0)
-	_position_opening_tavern_actor(wren_actor, Vector3(-2.65, 0.0, -1.45), PI)
+	var player_seat_position := to_local(player_anchor.global_position)
+	var wren_seat_position := to_local(wren_anchor.global_position)
+	# Actor roots use the same ground-level origin as normal world actors. Only
+	# the resolved sitting offset raises the authored animation seat point.
+	player_seat_position.y = 0.0
+	wren_seat_position.y = 0.0
+	_position_opening_tavern_actor(player_actor, player_seat_position, float(player_surface.get("facing_yaw", 0.0)))
+	_position_opening_tavern_actor(wren_actor, wren_seat_position, float(wren_surface.get("facing_yaw", PI)))
 	var player_model := player_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	var wren_model := wren_actor.get_node_or_null("CharacterModel") as AraCharacterActor
-	var player_sit := player_model.start_interaction_animation(["sit"]) if player_model != null else {"ok": false, "reason": "missing_player_model"}
-	var wren_sit := wren_model.start_interaction_animation(["sit"]) if wren_model != null else {"ok": false, "reason": "missing_wren_model"}
+	var player_sit_tokens := _opening_sitting_animation_tokens(player_surface)
+	var wren_sit_tokens := _opening_sitting_animation_tokens(wren_surface)
+	var player_sit := player_model.start_interaction_animation(player_sit_tokens) if player_model != null else {"ok": false, "reason": "missing_player_model"}
+	var wren_sit := wren_model.start_interaction_animation(wren_sit_tokens) if wren_model != null else {"ok": false, "reason": "missing_wren_model"}
 	if not bool(player_sit.get("ok", false)):
 		push_warning("Player Ara sit animation unavailable: %s" % player_sit)
 	if not bool(wren_sit.get("ok", false)):
@@ -2568,6 +2692,74 @@ func _prepare_opening_tavern_scene() -> void:
 		player_model.hold_current_animation_at_end(String(player_sit.get("clip", "")))
 	if wren_model != null and bool(wren_sit.get("ok", false)):
 		wren_model.hold_current_animation_at_end(String(wren_sit.get("clip", "")))
+	if bool(player_sit.get("ok", false)):
+		await _align_opening_tavern_sitter(player_actor, player_model, "taproom_left_south_bench")
+	if bool(wren_sit.get("ok", false)):
+		await _align_opening_tavern_sitter(wren_actor, wren_model, "taproom_left_north_bench")
+
+func _opening_sitting_surface_profile(surface_id: String) -> Dictionary:
+	var surfaces: Array = HOLLOW_TANKARD_LAYOUT.DEFINITION.get("taproom", {}).get("sitting_surfaces", [])
+	for candidate in surfaces:
+		if candidate is Dictionary and String(candidate.get("id", "")) == surface_id:
+			return candidate.duplicate(true)
+	return {}
+
+
+func _opening_sitting_surface_anchor(surface: Dictionary) -> Node3D:
+	if taproom_furniture == null:
+		return null
+	var anchor_path := String(surface.get("seat_anchor_path", "")).strip_edges()
+	if anchor_path.is_empty():
+		return null
+	return taproom_furniture.get_node_or_null(NodePath(anchor_path)) as Node3D
+
+
+func _opening_sitting_animation_tokens(surface: Dictionary) -> Array[String]:
+	var tokens: Array[String] = []
+	var authored: Variant = surface.get("animation_tokens", ["sit"])
+	if authored is Array:
+		for token in authored:
+			var cleaned := String(token).strip_edges()
+			if not cleaned.is_empty():
+				tokens.append(cleaned)
+	if tokens.is_empty():
+		tokens.append("sit")
+	return tokens
+
+
+func _align_opening_tavern_sitter(actor: Node3D, model: AraCharacterActor, surface_id: String) -> void:
+	if actor == null or model == null:
+		return
+	var surface := _opening_sitting_surface_profile(surface_id)
+	if surface.is_empty():
+		push_warning("Opening tavern sitting surface '%s' is not defined." % surface_id)
+		return
+	var seat_anchor := _opening_sitting_surface_anchor(surface)
+	if seat_anchor == null:
+		push_warning("Sitting surface '%s' has no imported seat anchor." % surface_id)
+		return
+	var surface_height_m := to_local(seat_anchor.global_position).y
+	var alignment: Dictionary = SITTING_SURFACE_PROFILE.resolve(
+		surface_height_m,
+		float(surface.get("animation_seat_height_m", 0.57)),
+		model.get_character_height_m(),
+		model.get_reference_character_height_m(),
+		float(surface.get("foot_forward_per_extra_m", 0.30)),
+		float(surface.get("max_foot_forward_m", 0.18))
+	)
+	if not bool(alignment.get("ok", false)):
+		push_warning("Could not resolve sitting surface '%s': %s" % [surface_id, alignment])
+		return
+	# The actor root is raised only enough to put the animation's authored seat
+	# point on the support surface. Feet are then solved independently to floor.
+	actor.global_position += global_transform.basis.y.normalized() * float(alignment.get("actor_vertical_offset_m", 0.0))
+	var floor_world_y := to_global(Vector3(0.0, float(surface.get("floor_height_m", 0.0)), 0.0)).y
+	var feet_result: Dictionary = await model.apply_sitting_foot_clearance(
+		floor_world_y,
+		float(alignment.get("foot_forward_offset_m", 0.0))
+	)
+	if not bool(feet_result.get("ok", false)):
+		push_warning("Sitting surface '%s' could not fully align the character's feet: %s" % [surface_id, feet_result])
 
 
 func _position_opening_tavern_actor(actor: Node3D, local_position: Vector3, facing_yaw: float) -> void:
@@ -2586,12 +2778,13 @@ func _finish_opening_tavern_scene() -> void:
 	dialogue_open = true
 	var transition_duration := 0.0
 	for character_id in ["player", "wren_talbot"]:
-		var actor := actor_by_id.get(character_id) as Node3D
+		var actor := _opening_wren_actor() if character_id == "wren_talbot" else actor_by_id.get(character_id) as Node3D
 		if actor == null:
 			continue
 		var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 		if model == null:
 			continue
+		model.clear_sitting_surface_pose()
 		var stand_result := model.start_interaction_animation(["stand_from_sit", "stand_up", "get_up", "sit_to_stand", "rise_from_sit", "stand"])
 		if bool(stand_result.get("ok", false)):
 			transition_duration = maxf(transition_duration, float(stand_result.get("duration", 0.0)))
@@ -2601,7 +2794,7 @@ func _finish_opening_tavern_scene() -> void:
 	if transition_duration > 0.0:
 		await get_tree().create_timer(transition_duration).timeout
 	for character_id in ["player", "wren_talbot"]:
-		var actor := actor_by_id.get(character_id) as Node3D
+		var actor := _opening_wren_actor() if character_id == "wren_talbot" else actor_by_id.get(character_id) as Node3D
 		if actor == null or not opening_tavern_saved_transforms.has(character_id):
 			continue
 		var saved: Transform3D = opening_tavern_saved_transforms[character_id]
@@ -2612,7 +2805,7 @@ func _finish_opening_tavern_scene() -> void:
 			tween.tween_property(actor, "global_transform", saved, 0.5)
 	await get_tree().create_timer(0.55).timeout
 	for character_id in ["player", "wren_talbot"]:
-		var actor := actor_by_id.get(character_id) as Node3D
+		var actor := _opening_wren_actor() if character_id == "wren_talbot" else actor_by_id.get(character_id) as Node3D
 		if actor is HexActorPresentation:
 			(actor as HexActorPresentation).stop_moving()
 		var model: AraCharacterActor = null
@@ -3104,15 +3297,64 @@ func _check_farm_wolf_proximity() -> void:
 		_start_farm_wolf_encounter()
 
 
+func _check_druid_grove_wolf_proximity() -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active:
+		return
+	var encounter_result: Dictionary = DRUID_GROVE_ENCOUNTER_SERVICE.try_begin(simulation)
+	if not bool(encounter_result.get("ok", false)) or not bool(encounter_result.get("started", false)):
+		return
+	active_combat_session = encounter_result.get("session", {})
+	active_encounter_resolver = encounter_result.get("resolver", Callable())
+	encounter_active = true
+	active_character_id = String(encounter_result.get("active_character_id", simulation.player_character_id))
+	var enemy_ids: Array[String] = encounter_result.get("enemy_ids", [])
+	var party_ids: Array[String] = encounter_result.get("party_ids", [])
+	var controlled_ids: Array[String] = encounter_result.get("controlled_ids", [])
+	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
+	_update_combat_ui()
+	_show_dialogue(
+		String(encounter_result.get("speaker", "Emberwood Grove")),
+		String(encounter_result.get("opening_text", "The wolves attack.")),
+		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
+	)
+
+
+func _sync_druid_grove_actor_registry() -> void:
+	if get_tree() == null:
+		return
+	var character_ids: Array[String] = [
+		"elder_nessa_wren",
+		"wild_unicorn"
+	]
+	character_ids.append_array(DRUID_GROVE_QUEST_CONTENT.WOLF_IDS)
+	for character_id in character_ids:
+		var existing := actor_by_id.get(character_id) as Node3D
+		if existing != null and is_instance_valid(existing):
+			continue
+		for group_name in ["campaign2_npc", "creature_actors"]:
+			for candidate in get_tree().get_nodes_in_group(group_name):
+				var candidate_id := String(candidate.get_meta(
+					"campaign2_npc_id",
+					candidate.get_meta("campaign2_actor_id", "")
+				))
+				if candidate_id != character_id:
+					continue
+				actor_by_id[character_id] = candidate as Node3D
+				break
+			if actor_by_id.has(character_id):
+				break
+
+
 func _start_farm_wolf_encounter() -> void:
 	if simulation.is_in_combat or farm_wolves_spawned and _farm_wolves_remaining() == 0:
 		return
 	if not farm_wolves_spawned:
-		var spawn_hexes: Array[Vector2i] = []
+		var preferred_spawn_hexes: Array[Vector2i] = []
 		for index in range(FARM_WOLVES_QUEST_SCRIPT.WOLF_IDS.size()):
-			var preferred: Vector2i = HOLLOWMERE_PLACEMENTS.FARM_WOLF_DEN_HEX + HOLLOWMERE_PLACEMENTS.FARM_WOLF_SPAWN_OFFSETS[index]
-			spawn_hexes.append(_find_valid_spawn_hex(preferred))
-		var ensured: Dictionary = FARM_WOLVES_QUEST_SCRIPT.ensure_wolves(simulation, spawn_hexes)
+			preferred_spawn_hexes.append(
+				HOLLOWMERE_PLACEMENTS.FARM_WOLF_DEN_HEX + HOLLOWMERE_PLACEMENTS.FARM_WOLF_SPAWN_OFFSETS[index]
+			)
+		var ensured: Dictionary = FARM_WOLVES_QUEST_SCRIPT.ensure_wolves(simulation, preferred_spawn_hexes)
 		if not bool(ensured.get("ok", false)):
 			push_error("Could not prepare farm wolf combatants: %s" % ensured)
 			farm_wolves_retry_armed = true
@@ -3353,13 +3595,6 @@ func _on_movement_reaction_resolved(_mover_id: String, halted: bool) -> void:
 	if halted:
 		_clear_path_markers()
 
-func _on_zoom_slider_changed(value: float) -> void:
-	camera_rig.set_zoom(value)
-
-func _on_zoom_step_requested(amount: float) -> void:
-	if camera_rig != null:
-		camera_rig.zoom_by(amount)
-
 func _switch_party_member() -> void:
 	var party_ids := simulation.get_party_member_ids()
 	if party_ids.is_empty():
@@ -3394,6 +3629,8 @@ func _process(delta: float) -> void:
 	_process_party_reaction_privacy()
 	_check_reyna_story_proximity()
 	_check_farm_wolf_proximity()
+	_check_druid_grove_wolf_proximity()
+	_sync_druid_grove_actor_registry()
 	_check_abandoned_house_proximity()
 	_update_combat(delta)
 	_refresh_combat_target_highlights()
@@ -3745,40 +3982,77 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 		_refresh_tavern_floor_presentation()
 	if character_id == "player" and wilderness_creature_spawner != null:
 		wilderness_creature_spawner.player_moved(to_hex)
-	if simulation != null and simulation.is_in_combat and combat_hud != null:
-		var moved_state := simulation.get_character(character_id)
-		if moved_state != null:
-			combat_hud.add_combat_log_entry("%s moves." % moved_state.display_name)
+	if simulation != null and character_id == simulation.player_character_id:
+		_check_denning_troll_proximity(to_hex)
+		call_deferred("_check_denning_troll_proximity_after_stream", to_hex)
 
 
-func _on_combat_action_resolved(result: Dictionary) -> void:
-	if combat_hud == null or result.is_empty():
+func _check_denning_troll_proximity_after_stream(requested_player_hex: Vector2i) -> void:
+	for _frame in range(4):
+		await get_tree().process_frame
+		if simulation == null or simulation.is_in_combat:
+			return
+		var player := simulation.get_character(simulation.player_character_id)
+		if player == null or player.axial != requested_player_hex:
+			return
+		if simulation.get_character(ORC_TROLL_CONTENT.TROLL_ID) != null:
+			break
+	_check_denning_troll_proximity(requested_player_hex)
+
+
+func _check_denning_troll_proximity(player_hex: Vector2i) -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active or dialogue_open:
 		return
-	var action_type := String(result.get("action_type", result.get("type", "")))
-	var actor_id := String(result.get("actor_id", ""))
-	var target_id := String(result.get("target_id", ""))
-	var actor := simulation.get_character(actor_id) if simulation != null else null
-	var target := simulation.get_character(target_id) if simulation != null and not target_id.is_empty() else null
-	var actor_name := actor.display_name if actor != null else actor_id
-	var target_name := target.display_name if target != null else target_id
-	var payload: Dictionary = result
-	if action_type == "attack":
-		var damage := int(payload.get("damage", 0))
-		if bool(payload.get("parried", false)):
-			combat_hud.add_combat_log_entry("%s's attack was parried by %s." % [actor_name, target_name])
-		elif bool(payload.get("hit", false)):
-			combat_hud.add_combat_log_entry("%s hits %s for %d damage." % [actor_name, target_name, damage])
-		else:
-			combat_hud.add_combat_log_entry("%s misses %s." % [actor_name, target_name])
-	elif action_type == "cast_spell":
-		var spell_id := String(payload.get("spell_id", payload.get("effect", "spell")) )
-		var damage := int(payload.get("damage", 0))
-		if bool(payload.get("hit", false)):
-			combat_hud.add_combat_log_entry("%s casts %s on %s (%d damage)." % [actor_name, spell_id.capitalize(), target_name, damage])
-		else:
-			combat_hud.add_combat_log_entry("%s casts %s." % [actor_name, spell_id.capitalize()])
-	elif action_type == "move":
-		combat_hud.add_combat_log_entry("%s moves." % actor_name)
+	if ORC_TROLL_CONTENT.troll_is_defeated(simulation):
+		return
+	var troll := simulation.get_character(ORC_TROLL_CONTENT.TROLL_ID)
+	var player := simulation.get_character(simulation.player_character_id)
+	if troll == null or not troll.can_act() or player == null or not player.can_act():
+		return
+	if HexGrid.distance(player_hex, troll.axial) > 3:
+		return
+	var party_ids: Array[String] = []
+	for member_id_value in simulation.get_party_member_ids():
+		var member_id := String(member_id_value)
+		var member := simulation.get_character(member_id)
+		if member != null and member.can_act() and not party_ids.has(member_id):
+			party_ids.append(member_id)
+	if not party_ids.has(simulation.player_character_id):
+		party_ids.push_front(simulation.player_character_id)
+	var enemy_ids: Array[String] = [ORC_TROLL_CONTENT.TROLL_ID]
+	var begin_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
+	if not bool(begin_result.get("ok", false)):
+		push_warning("Could not begin the Denning Troll encounter: %s" % begin_result)
+		return
+	active_combat_session = begin_result.get("session", {})
+	active_combat_session["enemy_ids"] = enemy_ids.duplicate()
+	active_combat_session["enemy_rewards"] = {
+		ORC_TROLL_CONTENT.TROLL_ID: {"experience": 500, "gold": 0}
+	}
+	active_combat_session["enemy_defeat_requires_death"] = true
+	active_combat_session["encounter_type"] = "denning_troll"
+	active_encounter_resolver = Callable(DENNING_TROLL_ENCOUNTER_RESOLVER, "resolve_combat")
+	encounter_active = true
+	if not party_ids.has(active_character_id):
+		active_character_id = simulation.player_character_id
+	_activate_combat_controller(enemy_ids, party_ids, COMBAT_ENCOUNTER_SERVICE.player_controlled_ids(simulation, party_ids))
+	_update_combat_ui()
+	_show_dialogue(
+		"Denning Troll",
+		"A huge shape stirs among the rocks. The troll rises with a guttural roar, hefting its crude club.",
+		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
+	)
+
+
+## WorldRoot injects the shared encounter controller; this location only consumes it.
+func configure_combat_controller(controller: CombatEncounterController) -> void:
+	combat_controller = controller
+
+
+## Read-only bridge for the world-owned combat animation service.
+func get_combat_animation_actor_registry() -> Dictionary:
+	return actor_by_id
+
 
 
 func _refresh_combat_target_highlights() -> void:

@@ -13,6 +13,14 @@ on:
       - "data/arena/arena_opponents.json"
       - "tools/ci/validate_legacy_character_rosters.py"
       - "tests/test_legacy_character_rosters.py"
+      - "tests/test_ara_animation_inventory.gd"
+      - "tests/test_posing_garrick_bar_wipe.gd"
+      - "scripts/presentation/garrick_bar_wipe_controller.gd"
+      - "tools/review/garrick_bar_wipe_preview.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/presentation/ara_skeleton_retargeter.gd"
+      - "art/characters/ara_runtime/ara_person_benchmark.glb"
+      - "art/characters/ara_runtime/manifest.json"
       - ".github/workflows/character-validation.yml"
   push:
     branches: [dev]
@@ -21,6 +29,14 @@ on:
       - "tools/ara/**"
       - "tests/test_assemble_modular_glb.py"
       - "tests/test_male_anatomy_distribution.py"
+      - "tests/test_ara_animation_inventory.gd"
+      - "tests/test_posing_garrick_bar_wipe.gd"
+      - "scripts/presentation/garrick_bar_wipe_controller.gd"
+      - "tools/review/garrick_bar_wipe_preview.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/presentation/ara_skeleton_retargeter.gd"
+      - "art/characters/ara_runtime/ara_person_benchmark.glb"
+      - "art/characters/ara_runtime/manifest.json"
       - ".github/workflows/character-validation.yml"
   workflow_dispatch:
 
@@ -51,3 +67,54 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_assemble_modular_glb.py' -v
       - name: Validate complete legacy NPC, enemy and Arena rosters
         run: python -m unittest discover -s tests -p 'test_legacy_character_rosters.py' -v
+
+  ara-animation-inventory:
+    name: Inventory Ara animation clips and root motion
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import Ara runtime assets
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Inventory every carrier clip, track and root transform
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_animation_inventory.gd
+      - name: Upload animation inventory report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ara-animation-inventory-${{ github.sha }}
+          path: build/ara_animation_inventory.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Measure Garrick bar-wipe rig and pose transitions
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_posing_garrick_bar_wipe.gd
+      - name: Install virtual display and GIF encoder
+        if: always()
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg libgl1-mesa-dri
+      - name: Capture and encode the full Garrick bar-wipe loop
+        if: always()
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 960x720x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/garrick_bar_wipe_preview.gd
+          test -s build/garrick-bar-wipe/preview-report.json
+          test -s build/garrick-bar-wipe/frames/frame_0000.png
+          test -s build/garrick-bar-wipe/frames/frame_0869.png
+          ffmpeg -y -framerate 60 -i build/garrick-bar-wipe/frames/frame_%04d.png -filter_complex "[0:v]fps=60,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" -loop 0 build/garrick-bar-wipe/garrick-bar-wipe.gif
+          test -s build/garrick-bar-wipe/garrick-bar-wipe.gif
+      - name: Upload Garrick bar-wipe measurements and GIF
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: garrick-bar-wipe-review-${{ github.run_number }}
+          path: build/garrick-bar-wipe/
+          if-no-files-found: warn
+          retention-days: 30

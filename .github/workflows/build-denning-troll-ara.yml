@@ -1,0 +1,111 @@
+name: Build Denning Troll placeholder with Ara
+
+on:
+  push:
+    branches:
+      - art/denning-troll-ara-placeholder-20261209
+    paths:
+      - ".github/workflows/build-denning-troll-ara.yml"
+      - "character-preview/denning-troll-ara.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: denning-troll-ara-placeholder
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Validate the dedicated troll profile
+        run: |
+          set -euo pipefail
+          python -m json.tool character-preview/denning-troll-ara.json >/dev/null
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("character-preview/denning-troll-ara.json").read_text())["params"]
+          for key in ("muscle", "weight", "height", "proportions"):
+              assert p[key] == 1.0, f"{key} is not at maximum"
+          assert p["gender"] == 1
+          assert p["skinTint"].lower() == "#587b3d"
+          assert p["outfit"] == "none" and p["hair"] == "none"
+          print("Troll profile validated: male, max body sliders, green skin, unclothed base")
+          PY
+
+      - name: Export the Denning Troll GLB with Ara 3D Gen
+        run: |
+          set -euo pipefail
+          mkdir -p build/denning-troll/ara-export
+          npx --yes ara3d@0.7.4 export \
+            --params character-preview/denning-troll-ara.json \
+            --detail high --formats glb \
+            --out build/denning-troll/ara-export
+          source_glb="$(find build/denning-troll/ara-export -maxdepth 1 -type f -name '*.glb' -print -quit)"
+          test -n "$source_glb"
+          test -s "$source_glb"
+          cp "$source_glb" build/denning-troll/denning_troll_ara.glb
+
+      - name: Verify GLB container and write build manifest
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, struct
+          from pathlib import Path
+          glb = Path("build/denning-troll/denning_troll_ara.glb")
+          data = glb.read_bytes()
+          assert len(data) >= 20, "GLB is unexpectedly small"
+          magic, version, declared_length = struct.unpack_from("<4sII", data, 0)
+          assert magic == b"glTF", f"Unexpected GLB magic: {magic!r}"
+          assert version == 2, f"Expected GLB v2, got {version}"
+          assert declared_length == len(data), f"GLB length header {declared_length} != file size {len(data)}"
+          manifest = {
+              "asset": glb.name,
+              "format": "glTF Binary",
+              "glb_version": version,
+              "size_bytes": len(data),
+              "sha256": hashlib.sha256(data).hexdigest(),
+              "profile": "character-preview/denning-troll-ara.json",
+              "purpose": "Temporary visual placeholder for the Denning Troll encounter"
+          }
+          Path("build/denning-troll/build-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print(json.dumps(manifest, indent=2))
+          PY
+
+
+      - name: Commit the generated Troll model to the asset branch
+        run: |
+          set -euo pipefail
+          mkdir -p art/characters/monsters
+          cp build/denning-troll/denning_troll_ara.glb art/characters/monsters/denning_troll_ara.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/monsters/denning_troll_ara.glb
+          if git diff --cached --quiet; then
+            echo "Generated Troll model is already current"
+          else
+            git commit -m "Add Ara-generated Denning Troll placeholder"
+            git push origin HEAD:art/denning-troll-ara-placeholder-20261209
+          fi
+
+      - name: Upload troll GLB and reproducible profile
+        uses: actions/upload-artifact@v7
+        with:
+          name: denning-troll-ara-placeholder-${{ github.run_number }}
+          path: |
+            build/denning-troll/denning_troll_ara.glb
+            build/denning-troll/build-manifest.json
+            character-preview/denning-troll-ara.json
+          if-no-files-found: error
+          retention-days: 30

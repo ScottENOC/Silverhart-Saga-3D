@@ -49,6 +49,16 @@ func _run() -> void:
 	var female: Dictionary = TOP.build(body, "female")
 	assert(female.ok, String(female.get("error", "female bikini top build failed")))
 	assert(female.cups.size() == 2)
+	assert(female.cup_fits.size() == 2)
+	for cup_fit in female.cup_fits:
+		var anchor: Vector2 = cup_fit.anchor
+		var inner: Vector2 = cup_fit.inner
+		var outer: Vector2 = cup_fit.outer
+		var apex: Vector2 = cup_fit.apex
+		assert(is_equal_approx((inner.x + outer.x) * 0.5, anchor.x), "Female cup base must be centred on its chest/nipple anchor")
+		assert(is_equal_approx(apex.x, anchor.x), "Female cup apex must align over its chest/nipple anchor")
+		assert(float(cup_fit.half_width) > 0.0 and float(cup_fit.half_width) <= 9.0 * 0.1)
+		assert(inner.x >= 0.6 * 0.1, "Centred cup must retain clearance from the chest midline")
 	assert(female.piping.size() == 2)
 	assert(female.strings.size() >= 6)
 	for string_mesh in female.strings:

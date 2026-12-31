@@ -11,7 +11,6 @@ const PHYSICAL_OBJECT_PRESENTER = preload("res://scripts/world/campaign2_physica
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
 const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement_presentation.gd")
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
-const CHARACTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const CAMPAIGN_NPC_PLACEMENT_REGISTRY = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
@@ -25,7 +24,7 @@ var definition: Dictionary = {}
 var character_registry: Campaign2CharacterDefinitionRegistry
 var campaign_npc_placement_registry: Campaign2CampaignNpcPlacementRegistry
 var simulation: WorldSimulation
-var _settlement_starting_loadouts: Dictionary = {}
+var _presentation_options: Dictionary = {}
 var location_state: Campaign2MultiStoryLocationState
 var floor_groups: Dictionary = {}
 var floor_hexes: Dictionary = {}
@@ -42,16 +41,58 @@ func configure_location(location_definition: Dictionary) -> void:
 	definition = location_definition.duplicate(true)
 	_configured_location = not definition.is_empty()
 
-func configure_campaign(campaign_simulation: WorldSimulation, _profile: Dictionary, save_data: Dictionary) -> void:
+func configure_campaign(campaign_simulation: WorldSimulation, presentation_options: Dictionary, save_data: Dictionary) -> void:
 	if campaign_simulation == null:
 		push_error("Multi-story location runtime requires the shared campaign simulation.")
 		return
 	simulation = campaign_simulation
+	_presentation_options = presentation_options.duplicate(true)
 	var saved_locations: Variant = save_data.get("multistory_locations", {})
 	if saved_locations is Dictionary and not saved_locations.is_empty():
 		simulation.restore_multistory_location_states(saved_locations)
 	location_state = simulation.register_multistory_location_state(definition)
 	_configured_campaign = location_state != null
+
+	_register_persistent_world_objects()
+
+
+func _register_persistent_world_objects() -> void:
+	if simulation == null:
+		return
+	var location_id := String(definition.get("id", "")).strip_edges()
+	if location_id.is_empty():
+		return
+	for floor_variant in definition.get("floors", []):
+		if not floor_variant is Dictionary:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if not object_variant is Dictionary:
+				continue
+			var object_data: Dictionary = object_variant
+			var object_id := String(object_data.get("id", "")).strip_edges()
+			var object_type := String(object_data.get("type", "")).strip_edges()
+			var source_items: Variant = object_data.get("items", [])
+			var durability := maxi(0, int(object_data.get("durability", 0)))
+			if object_type != "storage_chest" and durability == 0:
+				continue
+			var container_items: Array[Dictionary] = []
+			if source_items is Array:
+				for item_index in range(source_items.size()):
+					var item_id := String(source_items[item_index]).strip_edges()
+					if item_id.is_empty():
+						continue
+					var instance_id := "world_object_%s_%s_%d" % [location_id, object_id, item_index]
+					var item := ItemCatalog.create_instance(item_id, instance_id)
+					if item.is_empty():
+						push_warning("World object %s references unknown item %s." % [object_id, item_id])
+						continue
+					container_items.append(item)
+			var initial_state := {
+				"container_items": container_items,
+				"max_health": durability
+			}
+			if not simulation.world_objects.register_object(location_id, object_id, object_type, initial_state):
+				push_warning("Could not register persistent world object %s/%s." % [location_id, object_id])
 
 func _ready() -> void:
 	if not _configured_location or not _configured_campaign:
@@ -59,7 +100,6 @@ func _ready() -> void:
 		return
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
 	campaign_npc_placement_registry = CAMPAIGN_NPC_PLACEMENT_REGISTRY.new() as Campaign2CampaignNpcPlacementRegistry
-	_settlement_starting_loadouts = CHARACTER_STATE_FACTORY.load_starting_loadouts()
 	_register_discovered_secret_doors()
 	_build_floor_presentations()
 	location_state.floor_changed.connect(_on_state_floor_changed)
@@ -127,7 +167,7 @@ func has_floor_actor(floor_number: int, character_id: String) -> bool:
 	if group == null:
 		return false
 	for child in group.get_children():
-		if child is Node3D and String(child.get_meta("campaign2_npc_id", "")) == character_id:
+		if child is Node3D and str(child.get_meta("campaign2_npc_id", "")) == character_id:
 			return true
 	return false
 
@@ -190,6 +230,8 @@ func interact_with_tile_object(character_id: String, object_id: String) -> Dicti
 		return {"ok": false, "reason": "object_not_nearby"}
 	if String(target.get("type", "")) == "rune_forge":
 		return LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_world_object(simulation, object_id)
+	if String(target.get("type", "")) == "storage_chest":
+		return _container_dialogue(character_id, object_id, target)
 	var read_id := String(target.get("read_id", "")).strip_edges()
 	match read_id:
 		"wizard_corruption_ledger":
@@ -202,6 +244,74 @@ func interact_with_tile_object(character_id: String, object_id: String) -> Dicti
 			return LOCAL_QUEST_DIALOGUE_SERVICE.read_spy_evidence(simulation, "spy_on_guild")
 		_:
 			return {"ok": false, "reason": "unsupported_read_id", "read_id": read_id}
+
+
+func _container_dialogue(character_id: String, object_id: String, target: Dictionary) -> Dictionary:
+	var location_id := String(definition.get("id", ""))
+	var object_state := simulation.world_objects.get_object(location_id, object_id)
+	if object_state.is_empty():
+		return {"ok": false, "reason": "container_state_missing", "object_id": object_id}
+	if bool(object_state.get("destroyed", false)):
+		return {"ok": false, "reason": "container_destroyed", "object_id": object_id}
+	if not simulation.world_objects.set_container_opened(location_id, object_id, true):
+		return {"ok": false, "reason": "container_open_failed", "object_id": object_id}
+	var items: Array = object_state.get("container_items", [])
+	var choices: Array = []
+	for item_variant in items:
+		if not item_variant is Dictionary:
+			continue
+		var item: Dictionary = item_variant
+		var instance_id := String(item.get("instance_id", ""))
+		if instance_id.is_empty():
+			continue
+		var item_name := String(item.get("name", item.get("id", "Item")))
+		choices.append({
+			"id": "container_take:%s:%s" % [object_id, instance_id],
+			"label": "Take %s" % item_name,
+			"text": "",
+			"container_object_id": object_id,
+			"container_item_instance_id": instance_id
+		})
+	choices.append({"id": "conversation_end", "label": "Close", "text": "", "ends_conversation": true})
+	var chest_name := String(target.get("name", "Storage chest"))
+	var body := "The chest is empty." if items.is_empty() else "Inside the %s you find:" % chest_name.to_lower()
+	return {"ok": true, "speaker": chest_name, "text": body, "choices": choices, "container_opened": true}
+
+
+func take_container_item(character_id: String, object_id: String, instance_id: String) -> Dictionary:
+	if simulation == null or location_state == null:
+		return {"ok": false, "reason": "runtime_not_ready"}
+	var character := simulation.get_character(character_id)
+	if character == null:
+		return {"ok": false, "reason": "unknown_character"}
+	var location_id := String(definition.get("id", ""))
+	var state := simulation.world_objects.get_object(location_id, object_id)
+	if state.is_empty() or bool(state.get("destroyed", false)):
+		return {"ok": false, "reason": "container_unavailable"}
+	var target_hex := Vector2i.ZERO
+	var found := false
+	for floor_variant in definition.get("floors", []):
+		if not floor_variant is Dictionary or int(floor_variant.get("floor", 999999)) != location_state.current_floor:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if object_variant is Dictionary and String(object_variant.get("id", "")) == object_id and String(object_variant.get("type", "")) == "storage_chest":
+				var position: Dictionary = object_variant.get("position", {})
+				target_hex = Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
+				found = true
+				break
+		if found:
+			break
+	if not found or HexGrid.distance(character.axial, target_hex) > 1:
+		return {"ok": false, "reason": "container_not_nearby"}
+	var transfer := simulation.world_objects.take_container_item(location_id, object_id, instance_id, character)
+	if not bool(transfer.get("ok", false)):
+		return transfer
+	return {
+		"ok": true,
+		"item": transfer.get("item", {}),
+		"remaining": int(transfer.get("remaining", 0)),
+		"dialogue": _container_dialogue(character_id, object_id, {"name": "Storage chest"})
+	}
 
 
 func has_floor_object(floor_number: int, object_id: String) -> bool:
@@ -717,6 +827,7 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		var character_id := String(actor_data.get("character_id", actor_data.get("id", ""))).strip_edges()
 		if character_id.is_empty():
 			continue
+		character_id = character_registry.canonical_character_id(character_id)
 		var character_definition := character_registry.get_npc_definition(character_id)
 		if character_definition.is_empty():
 			push_warning("Multi-story location %s references missing character %s." % [String(definition.get("id", "")), character_id])
@@ -727,12 +838,29 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		var character_state := _get_or_create_settlement_character_state(character_definition, character_id, hex)
 		if character_state == null:
 			continue
-		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(character_definition, local_position, character_state)
+		var actor := _create_settlement_actor_presentation(character_definition, local_position, character_state)
 		if actor == null:
 			continue
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
 		actor.set_meta("multistory_floor", floor_number)
 		group.add_child(actor)
+
+## Tests that exercise floor, party and save contracts can use lightweight
+## actor markers; Ara mesh fitting is covered by dedicated presentation tests.
+func _create_settlement_actor_presentation(npc: Dictionary, world_position: Vector3, state: CharacterState) -> Node3D:
+	if not bool(_presentation_options.get("skip_expensive_character_meshes", false)):
+		return CHARACTER_ACTOR_FACTORY.create_settlement_actor(npc, world_position, state)
+	var character_id := str(npc.get("id", state.id))
+	var actor := Node3D.new()
+	actor.name = "NPC_" + character_id
+	actor.position = world_position
+	actor.set_meta("campaign2_npc_id", character_id)
+	actor.set_meta("dialogue_id", str(npc.get("dialogue_id", "")))
+	actor.set_meta("faction_id", str(npc.get("faction_id", "")))
+	actor.set_meta("side", str(npc.get("side", "neutral")))
+	actor.add_to_group("campaign2_npc")
+	return actor
+
 
 func _present_floor_creatures(group: Node3D, creatures: Array, anchor: Vector2i, floor_number: int) -> void:
 	if simulation == null:
@@ -1035,68 +1163,13 @@ func _restore_active_map_cells() -> void:
 ## Settlement residents use the same authoritative CharacterState registry as
 ## campaign characters. Their authored equipment is loaded into inventory and
 ## equipped before the Ara presentation is created.
-func _get_or_create_settlement_character_state(
-	character_definition: Dictionary,
-	character_id: String,
-	spawn_hex: Vector2i
-) -> CharacterState:
-	if simulation == null:
-		return null
-	var existing := simulation.get_character(character_id)
-	if existing != null:
-		return existing
-
-	if String(character_definition.get("profile_kind", "")) == "monster_npc":
-		var monster_state := MONSTER_STATE_FACTORY.create_state(character_definition, spawn_hex)
-		if monster_state == null:
-			return null
-		simulation.register_character(monster_state)
-		var registered_monster := simulation.get_character(character_id)
-		if registered_monster != monster_state:
-			push_error("Could not register monster-backed CharacterState for %s at %s." % [character_id, spawn_hex])
-			return null
-		return registered_monster
-
-	var npc_profile := character_definition.duplicate(true)
-	var appearance: Dictionary = npc_profile.get("appearance", {})
-	var body_variant := String(npc_profile.get("body_variant", appearance.get("body_variant", ""))).to_lower()
-	if body_variant.is_empty():
-		var gender := String(npc_profile.get("gender", appearance.get("gender_presentation", ""))).to_lower()
-		body_variant = "female" if gender in ["female", "feminine", "woman", "she/her"] else "male"
-	var params: Dictionary = npc_profile.get("params", {}).duplicate(true)
-	params["gender"] = 0 if body_variant == "female" else 1
-	npc_profile["params"] = params
-
-	var class_levels: Array = npc_profile.get("class_levels", [])
-	if not class_levels.is_empty():
-		npc_profile["progression"] = {
-			"race": String(npc_profile.get("race", "human")),
-			"class_levels": class_levels.duplicate(true),
-			"skill_picks": npc_profile.get("skill_picks", []).duplicate(true),
-			"seed": "settlement:" + character_id
-		}
-
-	var starting_loadouts := _settlement_starting_loadouts.duplicate(true)
-	var authored_equipment: Variant = npc_profile.get("equipment", [])
-	if authored_equipment is Array and not authored_equipment.is_empty():
-		starting_loadouts[character_id] = authored_equipment.duplicate(true)
-	var display_name := String(npc_profile.get("name", character_id))
-	var state := CHARACTER_STATE_FACTORY.create_npc_state(
-		character_id,
-		display_name,
-		spawn_hex,
-		npc_profile,
-		starting_loadouts
-	)
+func _get_or_create_settlement_character_state(_character: Dictionary, character_id: String, _spawn_hex: Vector2i) -> CharacterState:
+	var state: CharacterState = simulation.get_character(character_id) if simulation != null else null
 	if state == null:
-		push_error("Could not create authoritative settlement CharacterState for %s in location %s." % [character_id, String(definition.get("id", ""))])
-		return null
-	state.gender_presentation = "Feminine" if body_variant == "female" else "Masculine"
-	state.side = String(npc_profile.get("side", "neutral"))
-	state.combat_dormant = state.side == "neutral"
-	simulation.register_character(state)
-	var registered := simulation.get_character(character_id)
-	if registered != state:
-		push_error("Could not register authoritative settlement CharacterState for %s at %s." % [character_id, spawn_hex])
-		return null
-	return registered
+		push_error(
+			(
+				"Multi-story actor %s reached floor presentation without a pre-registered CharacterState. " +
+				"Floor presentation must never create logical population."
+			) % character_id
+		)
+	return state

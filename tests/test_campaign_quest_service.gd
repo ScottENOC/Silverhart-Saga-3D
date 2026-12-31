@@ -38,8 +38,11 @@ const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_m
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const DRUID_GROVE_ENCOUNTER_SERVICE = preload("res://scripts/simulation/druid_grove_encounter_service.gd")
+const UNICORN_TRACKING_SERVICE = preload("res://scripts/simulation/unicorn_tracking_service.gd")
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
+const WORLD_CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_world_character_registry.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const MULTISTORY_LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const MULTISTORY_LOCATION_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_runtime.gd")
@@ -53,6 +56,11 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	await process_frame
+	if OS.get_environment("SILVERHART_TEST_FILTER") == "wizard_tower":
+		await _test_wizard_vendetta_tower_ledger_interaction()
+		print("Wizard Tower quest service test passed.")
+		quit(0)
+		return
 	_test_registry_registration()
 	_test_campaign_coordinator_initialization()
 	_test_service_journal_facade()
@@ -115,13 +123,15 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
-	assert(result.get("registered_quest_ids", []).size() == 49, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 50, "The central registry should register every campaign quest module.")
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
+	assert(simulation.campaign_journal.quest_definitions.has("orc_stronghold_trust"), "The Denning Troll / Grukk trust quest must be centrally registered.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
+	simulation.free()
 
 
 func _test_campaign_coordinator_initialization() -> void:
@@ -144,6 +154,7 @@ func _test_campaign_coordinator_initialization() -> void:
 	var repeated: Dictionary = coordinator.quest_service.register_definitions()
 	assert(bool(repeated.get("ok", false)), "Campaign registration should be safe to repeat.")
 	coordinator.free()
+	simulation.free()
 
 
 func _test_service_journal_facade() -> void:
@@ -153,7 +164,8 @@ func _test_service_journal_facade() -> void:
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
 	var registered_ids: Array = registration.get("registered_quest_ids", [])
-	assert(registered_ids.size() == 49, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.size() == 50, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.has("orc_stronghold_trust"), "The service facade should expose the Denning Troll / Grukk trust quest module.")
 	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
@@ -170,6 +182,7 @@ func _test_service_journal_facade() -> void:
 	var failed := service.fail(ABANDONED_HOUSE.QUEST_ID, "service regression test")
 	assert(bool(failed.get("ok", false)), "Quest failures should pass through the service facade.")
 	assert(String(service.state(ABANDONED_HOUSE.QUEST_ID).get("status", "")) == "failed")
+	simulation.free()
 
 
 func _test_unconfigured_service_fails_safely() -> void:
@@ -249,6 +262,9 @@ func _test_missing_child_quest_time_branches() -> void:
 	assert(late_player.gold == MISSING_CHILD.REWARD_CORPSE_GOLD and late_player.experience == MISSING_CHILD.REWARD_CORPSE_EXPERIENCE, "The corpse outcome grants its lower source rewards.")
 	assert(is_equal_approx(late_simulation.campaign_journal.npc_standing(MISSING_CHILD.HENDRA_ID), MISSING_CHILD.REWARD_CORPSE_REPUTATION), "The corpse outcome grants the lower source reputation.")
 	assert(MISSING_CHILD.corpse_encounter_text(false).contains("Something got to him"), "Without Nature knowledge the corpse discovery uses the source's uncertain wording.")
+	simulation.free()
+	restored.free()
+	late_simulation.free()
 
 
 func _test_ore_road_reopened_source_flow() -> void:
@@ -286,6 +302,7 @@ func _test_ore_road_reopened_source_flow() -> void:
 	assert(is_equal_approx(peaceful_simulation.campaign_journal.region_stat_value("emberlode", "prosperity"), 24.0), "The dialogue adapter applies the source donation's four Emberlode prosperity once to its audited base of 20.")
 	var repeated_departure := LOCAL_QUEST_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_depart"})
 	assert(not bool(repeated_departure.get("ok", false)), "The wagon cannot depart and pay twice.")
+	peaceful_simulation.free()
 
 	var ambush_simulation := WorldSimulation.new()
 	var ambush_player := CharacterState.new("player", "Player")
@@ -602,6 +619,7 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	assert(not bool(SkillCatalog.get_skill("lich_grave_chill").get("requires_runtime_port", true)))
 	assert(not bool(SkillCatalog.get_skill("lich_withering_touch").get("requires_runtime_port", true)))
 	player.health = 80
+	player.max_health = 100
 	var target := CharacterState.new("lich_skill_target", "Target", Vector2i(3, 0))
 	target.max_health = 100
 	target.health = 100
@@ -770,6 +788,7 @@ func _test_lich_companion_fallout() -> void:
 		"The source departure lines and Wren's vampire transformation are emitted as campaign events.")
 
 	wren.health = 50
+	wren.max_health = 100
 	var target := CharacterState.new("vampire_drain_target", "Target", Vector2i(4, 0))
 	var events := StatusEffectRules.apply_on_hit(
 		wren, target, {"is_ranged": false, "has_weapon": true}, 5, RandomNumberGenerator.new()
@@ -1003,6 +1022,8 @@ func _test_oskar_wager_and_tavern_brawl_source_flow() -> void:
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
 	var oskar := CharacterState.new("oskar_vinn", "Oskar Vinn", Vector2i(1, 0))
+	oskar.health = 100
+	oskar.max_health = 100
 	simulation.register_character(oskar)
 	var garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(11, 10))
 	simulation.register_character(garrick)
@@ -1833,6 +1854,9 @@ func _test_deepholds_infestation_and_last_hold_chain() -> void:
 				assert(String(saved_policy.get("mode", "")) == "survey" and not bool(saved_policy.get("extraction", true)))
 			"bounded_reclamation":
 				assert(String(saved_policy.get("extraction_limit", "")) == "upper_safe_seam_only")
+		creature_group.free()
+		runtime.free()
+		simulation.free()
 
 
 func _test_kragmoor_runesmith_quest_chain() -> void:
@@ -1871,6 +1895,7 @@ func _test_kragmoor_runesmith_quest_chain() -> void:
 		assert(int(player.skills.get("runesmithing", 0)) == 1)
 		assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_RUNESMITH_CONTENT.TEACH_QUEST_ID).get("status", "")) == "completed")
 		assert(KRAGMOOR_RUNESMITH_CONTENT._ore_count(player) == 0)
+		simulation.free()
 
 
 func _test_elven_gift_source_flow() -> void:
@@ -2050,28 +2075,44 @@ func _test_elf_archivist_source_dialogue() -> void:
 
 func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	var simulation := WorldSimulation.new()
-	var player := CharacterState.new("player", "Player")
-	simulation.register_character(player)
 	simulation.player_character_id = "player"
+	var player := CharacterState.new("player", "Player", DRUID_GROVE_CONTENT.WOLF_SPAWNS[0] + Vector2i(1, 0))
+	simulation.register_character(player)
 	var result := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(result.get("ok", false)))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	var early_sighting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, DRUID_GROVE_CONTENT.UNICORN_ID)
 	assert(String(early_sighting.get("text", "")).contains("legend"))
-	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_ask_unicorn"})
+	var offer := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_ask_unicorn"})
+	assert(bool(offer.get("ok", false)))
+	assert(not bool(offer.get("quest_started", false)), "Asking about the unicorn must not accept the trust-task on its own.")
+	assert(_has_choice_prefix(offer.get("dialogue", {}).get("choices", []), "druid_grove_accept_trial"))
+	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.OLD_FAITH_ID).is_empty())
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_accept_trial"})
 	assert(bool(accepted.get("quest_started", false)))
 	assert(accepted.get("encounter", {}).get("actor_ids", []).size() == 3)
 	var blocked := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
 	assert(not bool(blocked.get("ok", false)))
-	for wolf_index in range(DRUID_GROVE_CONTENT.WOLF_IDS.size()):
-		var wolf := CharacterState.new(
-			DRUID_GROVE_CONTENT.WOLF_IDS[wolf_index],
-			"Feral Wolf",
-			DRUID_GROVE_CONTENT.WOLF_SPAWNS[wolf_index]
-		)
-		wolf.alive = false
-		simulation.register_character(wolf)
+	for wolf_id in DRUID_GROVE_CONTENT.WOLF_IDS:
+		var wolf := simulation.get_character(wolf_id)
+		assert(wolf != null, "Accepting the Grove trial must register each feral wolf in the shared simulation.")
+		assert(wolf.race == "animal" and wolf.creature_kind == "wolf", "The feral den actors must use the real wolf animal profile.")
+		assert(wolf.side == "enemy" and not wolf.combat_dormant, "Feral wolves must be live hostile encounter actors.")
+	var encounter := DRUID_GROVE_ENCOUNTER_SERVICE.try_begin(simulation)
+	assert(bool(encounter.get("ok", false)) and bool(encounter.get("started", false)), "Approaching the den must start the shared party-versus-wolves encounter.")
+	assert(simulation.is_in_combat)
+	assert(encounter.get("enemy_ids", []).size() == 3)
+	for wolf_id in DRUID_GROVE_CONTENT.WOLF_IDS:
+		simulation.get_character(wolf_id).alive = false
+	var combat_resolution := DRUID_GROVE_CONTENT.resolve_combat(
+		simulation,
+		simulation.campaign_journal,
+		encounter.get("party_ids", []),
+		encounter.get("session", {})
+	)
+	assert(bool(combat_resolution.get("resolved", false)) and String(combat_resolution.get("outcome", "")) == "victory")
+	assert(not simulation.is_in_combat, "The shared combat resolver must close the encounter.")
 	var resolved := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
 	assert(bool(resolved.get("ok", false)))
 	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.OLD_FAITH_ID).get("status", "") == "completed")
@@ -2083,8 +2124,10 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(String(remote_trust.get("reason", "")) == "unicorn_not_within_reach")
 	assert(String(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "")) == "active")
 	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 0)
-	var unicorn := CharacterState.new(DRUID_GROVE_CONTENT.UNICORN_ID, "Wild Unicorn", Vector2i(1, 0))
+	var unicorn := CharacterState.new(DRUID_GROVE_CONTENT.UNICORN_ID, "Wild Unicorn", player.axial + Vector2i(1, 0))
 	simulation.register_character(unicorn)
+	simulation.campaign_journal.world_flags["wild_unicorn_patrol_target_index"] = 5
+	assert(UNICORN_TRACKING_SERVICE.current_waypoint_index(simulation) == 5, "The tracking interaction must read the saved patrol target index.")
 	var trust := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"})
 	assert(bool(trust.get("ok", false)))
 	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 1)
@@ -2209,11 +2252,20 @@ func _test_wizard_vendetta_three_resolutions() -> void:
 func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var simulation := WorldSimulation.new()
 	root.add_child(simulation)
-	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(-7, -478))
-	simulation.register_character(player)
+	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(500, 500))
+	player.side = "player"
 	simulation.player_character_id = player.id
+	simulation.register_character(player)
 	var registered := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(registered.get("ok", false)))
+	var world_registry = WORLD_CHARACTER_REGISTRY_SCRIPT.new()
+	var world_population: Dictionary = world_registry.populate_simulation(simulation)
+	assert(bool(world_population.get("ok", false)), "The shared world-character registry must populate before the Wizard Tower is presented: %s" % str(world_population.get("errors", [])))
+	var thessaly_placement: Dictionary = world_registry.get_placement(WIZARD_VENDETTA_CONTENT.THESSALY_ID)
+	var thessaly: CharacterState = simulation.get_character(WIZARD_VENDETTA_CONTENT.THESSALY_ID)
+	assert(thessaly != null, "Court Wizard Thessaly must be registered before the Wizard Tower floor is presented.")
+	assert(thessaly != null and thessaly.axial == Vector2i(-7, -481), "Thessaly's CharacterState must use her authored Wizard Tower position.")
+	assert(thessaly_placement.get("position", Vector2i.ZERO) == Vector2i(-7, -481), "The shared world registry must index Thessaly's authored multi-story position.")
 	assert(bool(simulation.campaign_journal.start_quest(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("ok", false)))
 	var runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
 	root.add_child(runtime_host)
@@ -2223,6 +2275,17 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	assert(bool(activation.get("ok", false)), "Wizard's Tower must activate through the campaign runtime host.")
 	var runtime := runtime_host.get_active_runtime()
 	assert(runtime != null)
+	if runtime == null:
+		runtime_host.free()
+		simulation.free()
+		return
+	var thessaly_actor := runtime.find_child("NPC_court_wizard_thessaly", true, false) as Node3D
+	assert(thessaly_actor != null, "The registered Thessaly state must produce the authored Wizard Tower actor.")
+	if thessaly_actor != null:
+		var actor_character_id := String(thessaly_actor.get_meta("campaign2_npc_id", ""))
+		assert(actor_character_id == WIZARD_VENDETTA_CONTENT.THESSALY_ID, "The spawned actor must retain Thessaly's stable world-character ID.")
+		var thessaly_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, actor_character_id)
+		assert(String(thessaly_dialogue.get("speaker", "")) == "Court Wizard Thessaly", "Thessaly's spawned actor stable ID must resolve through the shared Wizard Vendetta dialogue service.")
 	assert(runtime.has_floor_object(0, "wizard_corruption_ledger"))
 	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
 	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
@@ -2271,6 +2334,7 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	assert(float(simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("objectives", {}).get(WIZARD_VENDETTA_CONTENT.OBJECTIVE_ID, {}).get("progress", 0.0)) >= 1.0)
 	conversation_controller.select_choice("conversation_end")
 	assert(not conversation_controller.session.active and not dialogue_panel.visible)
+	camera.free()
 	world_interaction.free()
 	conversation_controller.free()
 	dialogue_panel.free()

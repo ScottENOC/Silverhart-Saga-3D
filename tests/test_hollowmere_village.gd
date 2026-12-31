@@ -2,6 +2,8 @@ extends SceneTree
 
 const MAIN_CAMPAIGN_MAP = preload("res://scripts/world/main_campaign_world_map_data.gd")
 const WORLD_SETTLEMENT_PRESENTER = preload("res://scripts/world/world_settlement_presenter.gd")
+const WORLD_CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_world_character_registry.gd")
+const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 const HOLLOWMERE_PRESENTATION = preload("res://data/settlements/hollowmere/presentation.gd")
 const WORLD_BUILDING_FACTORY = preload("res://scripts/world/world_building_factory.gd")
 const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
@@ -47,7 +49,7 @@ func _initialize() -> void:
 	_test_tavern_stair_geometry()
 	_test_building_definitions_use_shared_factory()
 	_test_hollowmere_character_manifest()
-	_test_animal_actor_registration()
+	_test_animal_actor_binding()
 	print("Hollowmere village tests passed.")
 	quit()
 
@@ -329,23 +331,27 @@ func _test_main_campaign_world_map() -> void:
 	assert(river_path[14] == Vector2i(15, 4))
 	assert(MAIN_CAMPAIGN_MAP.world_cell_from_local_hex(Vector2i(8, 24)) == Vector2i(6, 6), "The local crossroads must map to Hollowmere's world cell")
 
-func _test_animal_actor_registration() -> void:
+func _test_animal_actor_binding() -> void:
 	var village := WORLD_SETTLEMENT_PRESENTER.new() as Node3D
 	village.call("configure_location", HOLLOWMERE_PRESENTATION.DEFINITION)
 	village.call("_spawn_authored_creatures", HOLLOWMERE_PRESENTATION.DEFINITION.creatures, HexGrid.DEFAULT_RADIUS_M)
 	var simulation := WorldSimulation.new()
-	# Simulate a saved animal already restored into WorldSimulation before
-	# WorldRoot reconnects the exterior presentation actors.
+	simulation.world_cell_loader.terrain_data = TERRAIN_DATA.new()
+	# Population owns all authored animal states before any location visual binds.
 	var restored_horse := AnimalCatalog.create_state("horse", "animal_farmhorse", "Farm Horse", Vector2i(30, 61), 991)
 	restored_horse.side = "player"
 	restored_horse.combat_dormant = false
 	restored_horse.facing_direction = 3
-	assert(bool(simulation.register_animal(restored_horse).get("ok", false)), "The saved horse fixture should register before scene binding")
-	var result: Dictionary = village.call("register_animals_with_simulation", simulation)
-	assert(bool(result.get("ok", false)), "All authored Hollowmere animals should register or bind to restored states")
-	var registered_ids: Array = result.get("registered_ids", [])
-	assert(registered_ids.size() == 10, "The six farm animals and four wilderness animals should be bound")
-	assert((result.get("skipped", []) as Array).is_empty(), "No authored animal should be skipped during registration")
+	assert(bool(simulation.register_animal(restored_horse).get("ok", false)), "The saved horse fixture should register before world population")
+	var population_registry := WORLD_CHARACTER_REGISTRY.new() as Campaign2WorldCharacterRegistry
+	var population: Dictionary = population_registry.populate_simulation(simulation)
+	assert(bool(population.get("ok", false)), "World population should create all missing authored animal states before presentation")
+	assert(int(population.get("registered_animal_count", 0)) == population_registry.get_animal_ids().size() - 1, "The bootstrap should create every missing world animal and preserve the restored horse")
+	var result: Dictionary = village.call("bind_animals_to_simulation", simulation)
+	assert(bool(result.get("ok", false)), "All authored animal visuals should bind to authoritative world states")
+	var bound_ids: Array = result.get("bound_ids", [])
+	assert(bound_ids.size() == 10, "The six farm animals and four wilderness animals should be bound")
+	assert((result.get("skipped", []) as Array).is_empty(), "No authored animal should be skipped during visual binding")
 	var actor_count := 0
 	var farm_horse: CreatureActor
 	for child in village.get_children():
@@ -355,7 +361,7 @@ func _test_animal_actor_registration() -> void:
 		actor_count += 1
 		assert(actor.axial_hex != Vector2i.ZERO, "%s should retain its authored or restored hex" % actor.name)
 		assert(actor.is_in_group("creature_actors"), "%s should be discoverable by mount presentation lookup" % actor.name)
-		assert(actor.simulation_state != null, "%s should retain its registered simulation state" % actor.name)
+		assert(actor.simulation_state != null, "%s should bind to an existing simulation state" % actor.name)
 		assert(simulation.get_character(actor.simulation_state.id) == actor.simulation_state, "%s should reference the canonical simulation state" % actor.name)
 		if actor.name == "FarmHorse":
 			farm_horse = actor
@@ -369,13 +375,23 @@ func _test_animal_actor_registration() -> void:
 	assert(farm_horse.position.distance_to(HexGrid.axial_to_world(Vector2i(30, 61), HexGrid.DEFAULT_RADIUS_M, 0.0)) < 0.001, "The visual horse should restore its saved world position")
 	assert(is_equal_approx(farm_horse.rotation.y, deg_to_rad(-60.0)), "The visual horse should restore its saved facing")
 	assert(restored_horse.side == "player" and not restored_horse.combat_dormant, "Binding must not reset restored animal status")
-	var repeated: Dictionary = village.call("register_animals_with_simulation", simulation)
-	assert(bool(repeated.get("ok", false)), "Repeated registration should be idempotent")
-	assert((repeated.get("registered_ids", []) as Array).size() == 10, "Repeated registration should bind all ten canonical states")
-	assert((repeated.get("skipped", []) as Array).is_empty(), "Repeated registration should not report duplicates as errors")
-	assert(simulation.characters.size() == 10, "Repeated registration must leave the campaign registry unchanged")
+	var character_count_before_rebind := simulation.characters.size()
+	var repeated: Dictionary = village.call("bind_animals_to_simulation", simulation)
+	assert(bool(repeated.get("ok", false)), "Repeated visual binding should be idempotent")
+	assert((repeated.get("bound_ids", []) as Array).size() == 10, "Repeated binding should reconnect all ten canonical states")
+	assert((repeated.get("skipped", []) as Array).is_empty(), "Repeated binding should not report already-bound actors as errors")
+	assert(simulation.characters.size() == character_count_before_rebind, "Visual binding must never mutate logical population")
+
+	# A presentation without bootstrap state must report missing authority and
+	# must not manufacture a replacement CharacterState.
+	var unpopulated := WorldSimulation.new()
+	var unpopulated_binding: Dictionary = village.call("bind_animals_to_simulation", unpopulated)
+	assert(not bool(unpopulated_binding.get("ok", false)), "Missing bootstrap state should be reported by the presenter")
+	assert((unpopulated_binding.get("skipped", []) as Array).size() == 10, "Every unbound animal should be reported")
+	assert(unpopulated.characters.is_empty(), "Location presentation must not create animal simulation states")
 	village.free()
 	simulation.free()
+	unpopulated.free()
 
 func _test_village_uses_shared_vegetation_generator() -> void:
 	var village := WORLD_SETTLEMENT_PRESENTER.new() as Node3D

@@ -13,6 +13,21 @@ window/size/window_width_override=1600
 window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 
+[input]
+
+camera_zoom_modifier={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"button_index":9)]
+}
+camera_zoom_in={
+"deadzone": 0.25,
+"events": [Object(InputEventJoypadMotion,"axis":3,"axis_value":-1.0)]
+}
+camera_zoom_out={
+"deadzone": 0.25,
+"events": [Object(InputEventJoypadMotion,"axis":3,"axis_value":1.0)]
+}
+
 [rendering]
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"

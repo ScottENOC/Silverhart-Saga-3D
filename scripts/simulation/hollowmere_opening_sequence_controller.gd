@@ -22,14 +22,14 @@ func begin(
 	line_pause_seconds: float = 2.25,
 	prepare_opening_scene: Callable = Callable()
 ) -> void:
-	if _running or player_race in ["goblin", "orc"]:
+	if _running or player_race in ["goblin", "orc"] or _resolved(is_shakedown_resolved):
 		return
 	_running = true
 	if prepare_opening_scene.is_valid():
-		var preparation_result: Variant = prepare_opening_scene.call()
-		# Synchronous staging adapters return null; only await coroutine callbacks.
-		if preparation_result != null and preparation_result is Signal:
-			await preparation_result
+		# The tavern staging adapter is asynchronous: it waits for the sit
+		# animations to finish before the opening dialogue is allowed to begin.
+		# Await the callable itself so Godot does not start that coroutine detached.
+		await prepare_opening_scene.call()
 		if not is_inside_tree():
 			return
 	if start_quest.is_valid():

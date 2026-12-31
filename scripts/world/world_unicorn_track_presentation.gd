@@ -3,6 +3,7 @@ extends RefCounted
 ## The unicorn actor, patrol AI, discovery checks and dialogue remain campaign-owned.
 
 const TRACKING_SERVICE = preload("res://scripts/simulation/unicorn_tracking_service.gd")
+const TRACK_MARKER_SCRIPT = preload("res://scripts/world/unicorn_track_marker.gd")
 
 ## Source spawnWildUnicorn: Druid Grove centre (-266,10), then
 ## vale centre (-286,24), radius 12, eight equally spaced hex-rounded
@@ -60,18 +61,22 @@ static func present_chunk(parent: Node3D, terrain_data: Campaign2WorldTerrainDat
 		var player := simulation.get_character(simulation.player_character_id)
 		nature_rank = TRACKING_SERVICE.nature_rank_for_character(player)
 	var count := 0
+	var visible_count := 0
 	for track_index in range(TRACKS.size()):
 		var track: Dictionary = TRACKS[track_index]
 		var hex: Vector2i = track["hex"] + anchor_offset
-		if not _contains(hex, chunk_min, chunk_size) or not TRACKING_SERVICE.track_is_visible(hex, nature_rank):
+		if not _contains(hex, chunk_min, chunk_size):
 			continue
-		_add_track(parent, terrain_data, hex, track["direction"], floori(float(track_index) / 3.0), hex_radius)
+		_add_track(parent, terrain_data, hex, track["direction"], floori(float(track_index) / 3.0), hex_radius, simulation)
 		count += 1
-	return {"ok": true, "features": count, "vale_center": vale_center, "nature_rank": nature_rank}
+		if TRACKING_SERVICE.track_is_visible(hex, nature_rank):
+			visible_count += 1
+	return {"ok": true, "features": count, "visible_features": visible_count, "vale_center": vale_center, "nature_rank": nature_rank}
 
 
-static func _add_track(parent: Node3D, terrain_data: Campaign2WorldTerrainData, hex: Vector2i, direction: Vector2i, segment_index: int, radius: float) -> void:
+static func _add_track(parent: Node3D, terrain_data: Campaign2WorldTerrainData, hex: Vector2i, direction: Vector2i, segment_index: int, radius: float, simulation: WorldSimulation) -> void:
 	var root := Area3D.new()
+	root.set_script(TRACK_MARKER_SCRIPT)
 	root.name = "UnicornHoofprints_%d_%d" % [hex.x, hex.y]
 	root.position = HexGrid.axial_to_world(hex, radius, terrain_data.elevation_for_hex(hex))
 	root.collision_layer = 1
@@ -82,11 +87,13 @@ static func _add_track(parent: Node3D, terrain_data: Campaign2WorldTerrainData, 
 	root.set_meta("campaign2_unicorn_track_direction", direction)
 	root.set_meta("campaign2_unicorn_track_segment_index", segment_index)
 	var hit_shape := CollisionShape3D.new()
+	hit_shape.name = "CollisionShape3D"
 	var hit_sphere := SphereShape3D.new()
 	hit_sphere.radius = 0.48
 	hit_shape.shape = hit_sphere
 	hit_shape.position.y = 0.08
 	root.add_child(hit_shape)
+	root.call("configure", simulation, hex)
 	parent.add_child(root)
 	var next_hex := hex + direction
 	var origin := HexGrid.axial_to_world(hex, radius, terrain_data.elevation_for_hex(hex))

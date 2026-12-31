@@ -29,6 +29,7 @@ const ARA_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 
 var name_edit: LineEdit
 var difficulty_select: OptionButton
+var ironman_check: CheckBox
 var race_select: OptionButton
 var class_select: OptionButton
 var rules_preview: Label
@@ -158,6 +159,10 @@ func _build_screen() -> void:
 	for i in range(3):
 		difficulty_select.set_item_metadata(i, ["easy", "normal", "hard"][i])
 	_select_metadata(difficulty_select, "normal")
+	ironman_check = CheckBox.new()
+	ironman_check.text = "Ironman mode — one save, permanent death"
+	ironman_check.tooltip_text = "Saving returns to the main menu. The run ends permanently if your character dies."
+	panel.add_child(ironman_check)
 
 	_section(panel, "IDENTITY")
 	name_edit = _line_edit(panel, "Character name", "Your name")
@@ -369,6 +374,7 @@ func _load_saved_profile() -> void:
 	_select_metadata(race_select, str(data.get("race", "human")))
 	_select_metadata(class_select, str(data.get("character_class", "fighter")))
 	_select_metadata(difficulty_select, str(data.get("difficulty_mode", "normal")))
+	ironman_check.button_pressed = bool(data.get("ironman_mode", false))
 	_select_text(body_variant_select, "Male" if str(data.get("body_variant", "female")) == "male" else "Female")
 	_select_text(presentation_select, str(data.get("gender_presentation", "Masculine")))
 	_select_text(pronoun_select, str(data.get("pronoun_preset", "They / them")))
@@ -584,7 +590,7 @@ func _finish() -> void:
 		"game_mode": "campaign",
 		"campaign_id": "2",
 		"difficulty_mode": _selected_id(difficulty_select, "normal"),
-		"ironman_mode": false,
+		"ironman_mode": ironman_check.button_pressed,
 		"body_variant": "male" if body_variant_select.get_item_text(body_variant_select.selected) == "Male" else "female",
 		"height_scale": height_slider.value,
 		"height": inverse_lerp(0.90, 1.10, height_slider.value),

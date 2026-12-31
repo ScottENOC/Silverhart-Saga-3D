@@ -187,18 +187,6 @@
         "weapon": "none",
         "carry": "none",
         "accessories": [],
-        "garmentStyles": {
-          "tunic": {
-            "pattern": "solid",
-            "color": "#8b6843",
-            "color2": "#b18a59"
-          },
-          "wrapper_long": {
-            "pattern": "solid",
-            "color": "#4d5140",
-            "color2": "#4d5140"
-          }
-        },
         "detail": "medium",
         "rig": "game",
         "restPose": "A",
@@ -1150,24 +1138,24 @@
       }
     },
     {
-      "id": "reyna_fletcher",
+      "id": "companion_reyna_fletcher",
       "game_id": "companion_reyna_fletcher",
       "name": "Reyna Fletcher",
       "role": "companion",
       "dialogue_id": "reyna_fletcher",
       "detail": "runtime",
-      "model": "reyna_fletcher.glb",
+      "model": "res://art/characters/companions/reyna.glb",
       "params": {
-        "seed": 1112680012,
+        "seed": 3217,
         "gender": 0,
-        "age": 0.5,
-        "muscle": 0.78,
-        "weight": 0.25,
+        "age": 0.34,
+        "muscle": 0.9,
+        "weight": 0.18,
         "height": 0.56,
         "proportions": 0.62,
-        "african": 0.82,
-        "asian": 0.12,
-        "caucasian": 0.06,
+        "african": 0.8,
+        "asian": 0.1,
+        "caucasian": 0.1,
         "eyes": "brown",
         "hair": "braid01",
         "hairTint": "#17120F",
@@ -1192,14 +1180,23 @@
         "name": "Reyna Fletcher",
         "earrings": "none",
         "piercings": [],
-        "detail": "runtime",
+        "detail": "high",
         "rig": "game",
         "restPose": "A",
-        "animations": true,
+        "animations": false,
         "faceBones": true,
         "faceShapes": true,
-        "speechShapes": false,
-        "expression": "neutral"
+        "speechShapes": true,
+        "expression": "neutral",
+        "breastSize": 0.1,
+        "skin": "auto",
+        "tattoo_ink": "#17120F",
+        "teeth": "teeth_base",
+        "tongue": true,
+        "ageYears": 32,
+        "modifiers": {
+          "stomach/stomach-tone": 0.72
+        }
       }
     },
     {

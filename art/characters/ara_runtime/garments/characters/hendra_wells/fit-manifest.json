@@ -1,12 +1,12 @@
 {
   "character": "hendra-wells",
   "garments": {
-    "bikini_bottom": {
+    "briefs": {
       "body_sha256": "2e72fa5520eac29a5705105bb96e9dd89a7c33619eb7c1683517786e063a6015",
       "cache_key": "5e16d6efd6c7ea36bc01dd83e466f930aaf71fea6b32f46c5174073de02d872d",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "ed2f80c181fb6ea6eaeddbfa9608730f445275e58fb37df078ce372cf88baaf0",
-      "review_dir": "build/all-npc-garments/hendra-wells/bikini_bottom/review",
+      "review_dir": "build/all-npc-garments/hendra-wells/briefs/review",
       "settings": {
         "fabric_tension": 0.6,
         "fit_sliders": {

@@ -1,12 +1,12 @@
 {
   "character": "companion-dagna",
   "garments": {
-    "bikini_bottom": {
+    "briefs": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
       "cache_key": "368868722768a4f520e47ddf5d543f97db7b26948d03ee6ccfa831cb24928cd6",
       "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "190e6fb32010a60448fbd675a4124633d8f6d80e6c6ccb4296eebbf4dd79f71b",
-      "review_dir": "build/all-npc-garments/companion-dagna/bikini_bottom/review",
+      "review_dir": "build/all-npc-garments/companion-dagna/briefs/review",
       "settings": {
         "fabric_tension": 0.6,
         "fit_sliders": {

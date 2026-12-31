@@ -8,6 +8,7 @@ const COMBAT_AI_SCRIPT = preload("res://scripts/simulation/combat_ai.gd")
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 
 signal resolution_check_requested
+signal weapon_presentation_changed(ready_for_combat: bool)
 
 var simulation: WorldSimulation
 var hud: CampaignCombatHud
@@ -25,6 +26,16 @@ func configure(world_simulation: WorldSimulation, combat_hud: CampaignCombatHud)
 	hud = combat_hud
 
 
+## Extend the next-action grace period without shortening an existing presentation pause.
+func extend_action_pause(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	ai_action_pause_until_msec = maxi(
+		ai_action_pause_until_msec,
+		Time.get_ticks_msec() + int(seconds * 1000.0) + 200
+	)
+
+
 func begin_encounter(
 	encounter_enemy_ids: Array[String],
 	encounter_party_ids: Array[String],
@@ -36,12 +47,14 @@ func begin_encounter(
 	if simulation != null:
 		player_controlled_ids = COMBAT_ENCOUNTER_SERVICE.player_controlled_ids(simulation, encounter_party_ids)
 	active = true
+	weapon_presentation_changed.emit(true)
 	enemy_turn_processed = false
 	enemy_turn_waiting_for_reaction = false
 
 
 func end_encounter() -> void:
 	active = false
+	weapon_presentation_changed.emit(false)
 	enemy_ids.clear()
 	party_ids.clear()
 	player_controlled_ids.clear()
@@ -88,7 +101,8 @@ func update_combat(encounter_active: bool, selected_character_id: String) -> voi
 	# hex step over roughly 0.4s. Hold the next AI action through the walk-cycle
 	# grace period so the player can watch the movement instead of seeing turns pile up.
 	if not enemy_turn_waiting_for_reaction:
-		ai_action_pause_until_msec = Time.get_ticks_msec() + 560
+		# Preserve any longer pause requested by an attack presentation.
+		ai_action_pause_until_msec = maxi(ai_action_pause_until_msec, Time.get_ticks_msec() + 560)
 
 
 func request_player_attack(encounter_active: bool, selected_character_id: String, target_id: String = "") -> void:
@@ -108,18 +122,20 @@ func request_player_attack(encounter_active: bool, selected_character_id: String
 		if hud != null:
 			hud.set_status_text("That is not a valid enemy target.")
 		return
-	var distance := HexGrid.distance(current.axial, target.axial)
-	var attack_range := COMBAT_AI_SCRIPT.attack_range_for(current)
-	if distance > attack_range:
+	var attack_validation := COMBAT_AI_SCRIPT.validate_attack_target(simulation, current, target)
+	if not COMBAT_AI_SCRIPT.can_attack_target(simulation, current, target):
 		if hud != null:
-			hud.set_status_text("%s is out of reach. Move closer first." % target.display_name)
+			var is_ranged := bool(COMBAT_AI_SCRIPT.attack_options_for(current).get("is_ranged", false))
+			if not is_ranged or String(attack_validation.get("reason", "")) == "target_out_of_range":
+				hud.set_status_text("%s is out of reach. Move closer first." % target.display_name)
+			else:
+				hud.set_status_text("There is no clear line of sight to %s." % target.display_name)
 		return
 	var options := COMBAT_AI_SCRIPT.attack_options_for(current)
 	var result := simulation.try_attack_character(
 		current.id,
 		target.id,
-		options,
-		int(current.id.hash() + target.id.hash())
+		options
 	)
 	if bool(result.get("pending", false)) or simulation.has_pending_reaction():
 		if hud != null:
@@ -136,12 +152,11 @@ func valid_attack_target_ids(selected_character_id: String) -> Array[String]:
 	var attacker := simulation.get_character(selected_character_id)
 	if attacker == null or not attacker.can_act():
 		return result
-	var attack_range := COMBAT_AI_SCRIPT.attack_range_for(attacker)
 	for enemy_id in enemy_ids:
 		var enemy := simulation.get_character(enemy_id)
 		if enemy == null or not enemy.can_be_targeted() or enemy.side == attacker.side:
 			continue
-		if HexGrid.distance(attacker.axial, enemy.axial) <= attack_range:
+		if COMBAT_AI_SCRIPT.can_attack_target(simulation, attacker, enemy):
 			result.append(enemy_id)
 	return result
 
@@ -207,7 +222,7 @@ func _nearby_lich_boss(attacker: CharacterState) -> CharacterState:
 		var enemy := simulation.get_character(enemy_id)
 		if enemy == null or not enemy.can_act() or not enemy.tags.has("corvin_ashgrave_lich"):
 			continue
-		if HexGrid.distance(attacker.axial, enemy.axial) <= 2:
+		if attacker.distance_to_character(enemy) <= 2:
 			return enemy
 	return null
 
@@ -221,8 +236,8 @@ func _nearest_enemy_in_attack_range(attacker: CharacterState) -> CharacterState:
 		var enemy := simulation.get_character(enemy_id)
 		if enemy == null or not enemy.can_act():
 			continue
-		var distance := HexGrid.distance(attacker.axial, enemy.axial)
-		if distance <= COMBAT_AI_SCRIPT.attack_range_for(attacker) and distance < best_distance:
+		var distance := attacker.distance_to_character(enemy)
+		if COMBAT_AI_SCRIPT.can_attack_target(simulation, attacker, enemy) and distance < best_distance:
 			best_distance = distance
 			best = enemy
 	return best
