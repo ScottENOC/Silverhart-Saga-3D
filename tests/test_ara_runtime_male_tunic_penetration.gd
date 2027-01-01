@@ -9,6 +9,7 @@ const GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.
 const COLLISION = preload("res://scripts/garments/ara_runtime_garment_collision.gd")
 const TOP_BUILDER = preload("res://scripts/garments/ara_runtime_top_builder.gd")
 const TOP_PARAMS = preload("res://scripts/garments/ara_runtime_top_params.gd")
+const RING_GEOMETRY = preload("res://scripts/garments/ara_runtime_ring_geometry.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -278,7 +279,7 @@ func _diagnose_ring_source_variant(
 			TOP_BUILDER._apply_neckline_edge(ring, params, ring_centre_3d)
 		rings.append(ring)
 		centres.append(ring_centre)
-	var lofted: Dictionary = TOP_BUILDER.RING.loft_rings(rings, {"closed_around": true, "closed_across": false, "tile_u": 0.25, "tile_v": 0.25})
+	var lofted: Dictionary = RING_GEOMETRY.loft_rings(rings, {"closed_around": true, "closed_across": false, "tile_u": 0.25, "tile_v": 0.25})
 	if not lofted.get("ok", false):
 		print("MALE_TUNIC_RING_SOURCE_VARIANT_FAILED ", JSON.stringify({"variant": variant_name, "error": lofted.get("error", "loft failed")}))
 		return
@@ -286,7 +287,7 @@ func _diagnose_ring_source_variant(
 	for centre in centres:
 		centre_2d += centre
 	centre_2d /= float(maxi(1, centres.size()))
-	var mesh: Dictionary = TOP_BUILDER.RING.orient_outward(lofted.mesh, Vector3(centre_2d.x, (top_y + hem_y) * 0.5, centre_2d.y))
+	var mesh: Dictionary = RING_GEOMETRY.orient_outward(lofted.mesh, Vector3(centre_2d.x, (top_y + hem_y) * 0.5, centre_2d.y))
 	var corrected: Dictionary = COLLISION.correct_mesh(mesh, body)
 	assert(corrected.get("ok", false), "%s collision correction failed." % variant_name)
 	var diagnostics: Dictionary = corrected.get("diagnostics", {})
