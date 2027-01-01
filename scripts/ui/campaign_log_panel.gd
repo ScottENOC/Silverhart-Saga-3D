@@ -76,7 +76,7 @@ func record_dialogue(speaker: String, body: String) -> void:
 
 
 func record_event(event: SimulationEvent, simulation: WorldSimulation) -> void:
-	if event == null:
+	if event == null or event.event_type == "character_moved":
 		return
 	var details := _flatten_payload(event.payload)
 	var actor_id := event.actor_id
@@ -219,6 +219,6 @@ func _refresh() -> void:
 			lines.append("%s: %s" % [speaker, body] if not speaker.is_empty() else body)
 		else:
 			lines.append(str(entry.get("text", "")))
-	_log_text.text = "\n\n".join(lines)
+	_log_text.text = "\n".join(lines)
 	if _log_text.get_line_count() > 0:
 		_log_text.scroll_to_line(_log_text.get_line_count() - 1)
