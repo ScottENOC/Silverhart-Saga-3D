@@ -21,6 +21,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - name: Install software-rendering display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes xvfb libgl1-mesa-dri
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
@@ -29,7 +33,12 @@ jobs:
       - name: Import project resources
         run: godot --headless --editor --path . --quit
       - name: Render canonical NPC briefs diagnostic
-        run: timeout --signal=TERM --kill-after=10s 900s godot --headless --path . --script res://tools/review/ara_npc_briefs_fit_diagnostic.gd
+        run: >-
+          timeout --signal=TERM --kill-after=10s 900s
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1
+          godot --path . --rendering-method gl_compatibility
+          --rendering-driver opengl3
+          --script res://tools/review/ara_npc_briefs_fit_diagnostic.gd
       - name: Upload Yvette and comparison renders
         if: always()
         uses: actions/upload-artifact@v6
