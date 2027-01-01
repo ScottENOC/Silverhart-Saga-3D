@@ -49,3 +49,21 @@ Track the startup issues exposed by the pre-#1085 garment startup profile. This 
 - The captured startup log predates #1085 and is evidence for the startup/prebake/legacy-path investigation, not a regression test of #1085.
 - The reported timings are observations from that run, not performance targets.
 - Procedural footwear is not assumed to exist. This PR must not claim that boots or sandals are procedurally generated until that category is implemented and validated.
+
+## Investigation update
+
+### Player body-hash mismatch
+
+The player prebake manifest currently records `art/characters/hollowmere/player_avatar.glb`. The general player actor factory also has female/male runtime fallback assets under `art/characters/ara_runtime/ara_player_*_body.glb`; the actual runtime body path must be captured before deciding whether the mismatch is an expected custom-player-body rejection or a stale bake. The cache must continue rejecting a non-identical body. The loader now reports manifest body path, runtime body path, expected SHA-256, and actual SHA-256 so the next startup run can settle this directly.
+
+### Footwear boundary implementation
+
+The actor's runtime-generated garment allowlist does not include shoes, but the visibility path previously fell through to `_load_garment_attachment()`, which can resolve wearer-specific legacy fitted GLBs. `combat_boots` and `sandals` are now explicitly blocked before that loader is reached and produce a one-time unsupported-procedural-footwear warning. Their catalogue identities remain intact; no GLB has been added to procedural generation or prebakes.
+
+### Manifest reconciliation caution
+
+The committed Wren prebake contains bra, briefs, fatigue shirt, and trousers. Tomlin and Hask manifests contain briefs, trousers, and uniform shirt. The startup capture reports leather armour being equipped later and generated at runtime. Do not simply append armour IDs to these manifests: the bake must use the exact live starting equipment state and armour geometry signature, otherwise a superficially complete manifest would be stale or invalid. Trace the equipment-state timing and rerun the canonical bake for only the affected characters after that source is established.
+
+### Tests
+
+Added `tests/test_ara_legacy_footwear_boundary.gd` and a dedicated PR-focused validation job. CI results are pending; this update does not claim a passing test.
