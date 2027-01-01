@@ -58,6 +58,10 @@ func _run() -> void:
 			_diagnose_torso_ring_inputs(body, baseline_params, 21)
 			_diagnose_torso_ring_inputs(body, baseline_params, 22)
 			_diagnose_torso_ring_inputs(body, baseline_params, 23)
+			_diagnose_ring_source_variant(body, baseline_params, "production", [])
+			_diagnose_ring_source_variant(body, baseline_params, "row22_upper_yoke", [22])
+			_diagnose_ring_source_variant(body, baseline_params, "rows21_22_23_trunk", [21, 22, 23], false)
+			_diagnose_ring_source_variant(body, baseline_params, "rows21_22_23_upper_yoke", [21, 22, 23], true)
 			var top_build := TOP_BUILDER.build(body, baseline_params)
 			assert(top_build.get("ok", false), "Direct tunic builder diagnostic failed.")
 			print("MALE_TUNIC_BUILDER_DIAGNOSTIC ", JSON.stringify({
@@ -225,4 +229,78 @@ func _diagnose_top_variant(body: AraRuntimeBody, variant_name: String, params: D
 		"unresolved_by_region": by_layer,
 		"unresolved_by_ring": ring_counts,
 		"maximum_required_correction_dm": max_required
+	}))
+
+
+func _diagnose_ring_source_variant(
+	body: AraRuntimeBody,
+	params: Dictionary,
+	variant_name: String,
+	rows_to_override: Array,
+	use_upper_yoke: bool = true
+) -> void:
+	var top_y := float(body.landmarks.get("neck_y", 0.0)) - 0.10
+	var hem_y := top_y - float(params.hem_height) * 0.1
+	var ring_count := maxi(8, ceili((top_y - hem_y) / 0.06))
+	var trunk_points: Array[Vector3] = []
+	for vertex in range(body.regions.size()):
+		var region := int(body.regions[vertex])
+		if region in [BODY.REGION_TORSO, BODY.REGION_HIPS, BODY.REGION_UPPERLEG, BODY.REGION_LOWERLEG]:
+			trunk_points.append(body.p(vertex))
+	var upper_points := trunk_points.duplicate()
+	for vertex in body.verts(BODY.REGION_UPPERARM):
+		upper_points.append(body.p(vertex))
+	var rings: Array = []
+	var centres: Array[Vector2] = []
+	for row in range(ring_count + 1):
+		var progress := float(row) / float(ring_count)
+		var y := lerpf(top_y, hem_y, progress)
+		var flare_progress := clampf((progress - float(params.flare_start)) / maxf(0.0001, 1.0 - float(params.flare_start)), 0.0, 1.0)
+		flare_progress = pow(flare_progress, float(params.flare_curve))
+		var flare := lerpf(1.0, float(params.hem_width), flare_progress)
+		var looseness_dm := float(params.looseness) * 0.01 * (1.0 - float(params.stretch) * 0.65)
+		var offset := 0.015 + looseness_dm + (flare - 1.0) * 0.12
+		var production_upper := float(params.sleeve_length) > 0.001 and progress <= lerpf(0.18, 0.34, float(params.armhole))
+		var choose_upper := production_upper
+		if rows_to_override.has(row):
+			choose_upper = use_upper_yoke
+		var ring_points: Array[Vector3] = upper_points if choose_upper else trunk_points
+		var ring_origin := Vector3(0.0, y, float(body.landmarks.torso_z))
+		var body_ring: Array[Vector3] = TOP_BUILDER._adaptive_ring(ring_points, ring_origin, {"samples": 96, "offset": 0.0, "slab": 0.16})
+		var ring: Array[Vector3] = TOP_BUILDER._fit_over_layered_section(body, body_ring, y, offset)
+		if ring.is_empty():
+			print("MALE_TUNIC_RING_SOURCE_VARIANT_FAILED ", JSON.stringify({"variant": variant_name, "row": row}))
+			return
+		var ring_centre: Vector2 = TOP_BUILDER._ring_centroid(ring)
+		var ring_centre_3d := Vector3(ring_centre.x, y, ring_centre.y)
+		TOP_BUILDER._apply_hem_shape(ring, progress, params, ring_centre_3d)
+		if row == 0:
+			TOP_BUILDER._apply_neckline_edge(ring, params, ring_centre_3d)
+		rings.append(ring)
+		centres.append(ring_centre)
+	var lofted: Dictionary = TOP_BUILDER.RING.loft_rings(rings, {"closed_around": true, "closed_across": false, "tile_u": 0.25, "tile_v": 0.25})
+	if not lofted.get("ok", false):
+		print("MALE_TUNIC_RING_SOURCE_VARIANT_FAILED ", JSON.stringify({"variant": variant_name, "error": lofted.get("error", "loft failed")}))
+		return
+	var centre_2d := Vector2.ZERO
+	for centre in centres:
+		centre_2d += centre
+	centre_2d /= float(maxi(1, centres.size()))
+	var mesh: Dictionary = TOP_BUILDER.RING.orient_outward(lofted.mesh, Vector3(centre_2d.x, (top_y + hem_y) * 0.5, centre_2d.y))
+	var corrected: Dictionary = COLLISION.correct_mesh(mesh, body)
+	assert(corrected.get("ok", false), "%s collision correction failed." % variant_name)
+	var diagnostics: Dictionary = corrected.get("diagnostics", {})
+	var ring_counts: Dictionary = {}
+	for sample in diagnostics.get("unresolved_samples", []):
+		var vertex_index := int(sample.get("vertex_index", -1))
+		if vertex_index >= 0:
+			var ring_key := String.num_int64(int(floor(float(vertex_index) / 192.0)))
+			ring_counts[ring_key] = int(ring_counts.get(ring_key, 0)) + 1
+	print("MALE_TUNIC_RING_SOURCE_VARIANT_RESULT ", JSON.stringify({
+		"variant": variant_name,
+		"overridden_rows": rows_to_override,
+		"use_upper_yoke": use_upper_yoke,
+		"unresolved_penetrations": diagnostics.get("unresolved_penetrations", 0),
+		"unresolved_by_ring": ring_counts,
+		"maximum_required_correction_dm": diagnostics.get("maximum_required_correction_dm", 0.0)
 	}))
