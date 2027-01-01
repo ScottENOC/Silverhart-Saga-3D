@@ -51,6 +51,9 @@ func _run() -> void:
 			neutral_neckline_params["neckline_depth"] = 0.0
 			neutral_neckline_params["back_neckline_depth"] = 0.0
 			_diagnose_top_variant(body, "neutral_neckline", neutral_neckline_params)
+			_diagnose_top_height_variant(body, baseline_params, 0.05)
+			_diagnose_top_height_variant(body, baseline_params, 0.10)
+			_diagnose_top_height_variant(body, baseline_params, 0.15)
 			_diagnose_torso_ring_inputs(body, baseline_params, 0)
 			_diagnose_torso_ring_inputs(body, baseline_params, 22)
 			var top_build := TOP_BUILDER.build(body, baseline_params)
@@ -154,6 +157,13 @@ func _point_centre(points: Array[Vector3]) -> Vector3:
 	for point in points:
 		centre += point
 	return centre / float(maxi(1, points.size()))
+
+
+func _diagnose_top_height_variant(body: AraRuntimeBody, params: Dictionary, lift_dm: float) -> void:
+	var original_neck_y := float(body.landmarks.get("neck_y", 0.0))
+	body.landmarks["neck_y"] = original_neck_y + lift_dm
+	_diagnose_top_variant(body, "top_lift_%.2f_dm" % lift_dm, params)
+	body.landmarks["neck_y"] = original_neck_y
 
 
 func _diagnose_top_variant(body: AraRuntimeBody, variant_name: String, params: Dictionary) -> void:
