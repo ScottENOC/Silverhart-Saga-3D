@@ -100,6 +100,8 @@ func _run() -> void:
 				}))
 			body.add_layered_fit_mesh(part.get("mesh", {}), garment_id)
 		totals[garment_id] = unresolved
+		if garment_id == "tunic":
+			assert(unresolved == 0, "Male tunic must clear all body penetrations; found %d." % unresolved)
 	print("MALE_TUNIC_REPRODUCTION_TOTALS ", JSON.stringify(totals))
 	wearer.queue_free()
 	await process_frame
