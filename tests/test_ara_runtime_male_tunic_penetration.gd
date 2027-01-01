@@ -63,6 +63,10 @@ func _run() -> void:
 			_diagnose_ring_source_variant(body, baseline_params, "row22_upper_yoke", [22])
 			_diagnose_ring_source_variant(body, baseline_params, "rows21_22_23_trunk", [21, 22, 23], false)
 			_diagnose_ring_source_variant(body, baseline_params, "rows21_22_23_upper_yoke", [21, 22, 23], true)
+			_diagnose_ring_source_variant(body, baseline_params, "row0_trunk", [0], false)
+			_diagnose_ring_source_variant(body, baseline_params, "row0_slab_0.08", [], true, 0.08)
+			_diagnose_ring_source_variant(body, baseline_params, "row0_slab_0.28", [], true, 0.28)
+			_diagnose_ring_source_variant(body, baseline_params, "row0_slab_0.45", [], true, 0.45)
 			var top_build := TOP_BUILDER.build(body, baseline_params)
 			assert(top_build.get("ok", false), "Direct tunic builder diagnostic failed.")
 			print("MALE_TUNIC_BUILDER_DIAGNOSTIC ", JSON.stringify({
@@ -238,7 +242,8 @@ func _diagnose_ring_source_variant(
 	params: Dictionary,
 	variant_name: String,
 	rows_to_override: Array,
-	use_upper_yoke: bool = true
+	use_upper_yoke: bool = true,
+	ring0_slab: float = 0.16
 ) -> void:
 	var top_y := float(body.landmarks.get("neck_y", 0.0)) - 0.10
 	var hem_y := top_y - float(params.hem_height) * 0.1
@@ -267,7 +272,8 @@ func _diagnose_ring_source_variant(
 			choose_upper = use_upper_yoke
 		var ring_points: Array[Vector3] = upper_points if choose_upper else trunk_points
 		var ring_origin := Vector3(0.0, y, float(body.landmarks.torso_z))
-		var body_ring: Array[Vector3] = TOP_BUILDER._adaptive_ring(ring_points, ring_origin, {"samples": 96, "offset": 0.0, "slab": 0.16})
+		var slab := ring0_slab if row == 0 else 0.16
+		var body_ring: Array[Vector3] = TOP_BUILDER._adaptive_ring(ring_points, ring_origin, {"samples": 96, "offset": 0.0, "slab": slab})
 		var ring: Array[Vector3] = TOP_BUILDER._fit_over_layered_section(body, body_ring, y, offset)
 		if ring.is_empty():
 			print("MALE_TUNIC_RING_SOURCE_VARIANT_FAILED ", JSON.stringify({"variant": variant_name, "row": row}))
