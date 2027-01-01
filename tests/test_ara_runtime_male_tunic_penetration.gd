@@ -55,7 +55,9 @@ func _run() -> void:
 			_diagnose_top_height_variant(body, baseline_params, 0.10)
 			_diagnose_top_height_variant(body, baseline_params, 0.15)
 			_diagnose_torso_ring_inputs(body, baseline_params, 0)
+			_diagnose_torso_ring_inputs(body, baseline_params, 21)
 			_diagnose_torso_ring_inputs(body, baseline_params, 22)
+			_diagnose_torso_ring_inputs(body, baseline_params, 23)
 			var top_build := TOP_BUILDER.build(body, baseline_params)
 			assert(top_build.get("ok", false), "Direct tunic builder diagnostic failed.")
 			print("MALE_TUNIC_BUILDER_DIAGNOSTIC ", JSON.stringify({
