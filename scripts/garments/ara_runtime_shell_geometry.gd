@@ -43,7 +43,9 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 		return _failure("Native fitted shell requires a valid covers Callable.")
 	var offset_spec: Variant = spec.get("offset", 0.0)
 	var fit_to_layers := bool(spec.get("fit_to_layers", false))
-	var fit_bins := _build_layered_fit_bins(body) if fit_to_layers else {}
+	var fit_bins: Dictionary = spec.get("fit_bins", {})
+	if fit_to_layers and fit_bins.is_empty():
+		fit_bins = _build_layered_fit_bins(body)
 	var tile := float(spec.get("tile", 0.25))
 	if tile <= 0.0:
 		return _failure("Native fitted shell requires a positive UV tile size.")
@@ -303,7 +305,7 @@ static func _inner_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Varian
 	var offset := _offset_at(vertex, body, offset_spec)
 	var depth := maxf(offset - float(spec.hem_depth), 0.0) if spec.has("hem_depth") else minf(offset * 0.15, 0.01)
 	var shift: Vector3 = shifts.get(vertex, Vector3.ZERO)
-	var base := _layered_fit_point(vertex, body) if fit_to_layers else body.p(vertex)
+	var base := _layered_fit_point(vertex, body, fit_bins) if fit_to_layers else body.p(vertex)
 	var point := base + _normal_at(body, vertex) * depth + shift
 	positions.append(point.x)
 	positions.append(point.y)

@@ -87,6 +87,21 @@ func clear_layered_fit_surface() -> void:
 	layered_fit_triangles.clear()
 
 
+## Remove one generated layer after local fabric compression and rebuild its
+## fitting-surface contribution without disturbing prebaked/extracted layers.
+func remove_layered_fit_mesh(source_layer: String) -> void:
+	var retained: Array[Dictionary] = []
+	for triangle_data in layered_fit_triangles:
+		if String(triangle_data.get("source_layer", "")) != source_layer:
+			retained.append(triangle_data)
+	layered_fit_triangles = retained
+	layered_fit_points.clear()
+	for triangle_data in layered_fit_triangles:
+		var points: PackedVector3Array = triangle_data.get("points", PackedVector3Array())
+		for point in points:
+			layered_fit_points.append(point)
+
+
 ## Add one completed garment mesh to the fitting surface for subsequent layers.
 func add_layered_fit_mesh(mesh: Dictionary, source_layer: String = "unknown") -> int:
 	var positions: PackedFloat32Array = mesh.get("positions", PackedFloat32Array())

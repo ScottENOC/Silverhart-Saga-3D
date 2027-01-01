@@ -1,28 +1,61 @@
 extends SceneTree
-## Identical Wren startup benchmark, copied into both the PR and base-dev checkout.
-## Measures actor configure plus the actual allocated equipment visual path.
+## Canonical Wren runtime-generation benchmark, copied into both PR and base-dev.
+## Uses the production NPC profile and bypasses prebake attachment so runtime work
+## is measured explicitly rather than timing an unrelated random NPC outfit.
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
+const CAMPAIGN_CHARACTER_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const BODY_SHAPING = preload("res://scripts/garments/ara_runtime_body_shaping.gd")
-const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+const GARMENT_GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
 const BODY_PATH := "res://art/characters/companions/wren.glb"
+const PROFILE_PATH := "res://data/characters/hollowmere_npcs.json"
+const EXPECTED_GARMENTS := ["bra", "briefs", "fatigue_shirt", "trousers", "leather_armor"]
+const SUPPORTED_GARMENTS := ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var state := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i.ZERO)
-	state.race = "human"
-	state.gender_presentation = "Feminine"
-	state.progression_mode = "npc"
-	state.tags.append("garment_fitting_supported")
-	var allocation_started := Time.get_ticks_usec()
-	var allocation_ok := NPC_GARMENT_ALLOCATOR.apply_to_state(state, {"race": "human", "params": {"gender": 0}})
-	var allocation_ms := _elapsed_ms(allocation_started)
-	if not allocation_ok and state.equipped_item_data.is_empty():
-		_fail("Wren starting equipment allocation failed.")
+	var profile_file := FileAccess.open(PROFILE_PATH, FileAccess.READ)
+	if profile_file == null:
+		_fail("Could not read canonical NPC profile catalogue.")
 		return
+	var parsed: Variant = JSON.parse_string(profile_file.get_as_text())
+	profile_file.close()
+	if not parsed is Dictionary:
+		_fail("Canonical NPC profile catalogue is invalid.")
+		return
+	var wren_profile: Dictionary = {}
+	for candidate in parsed.get("characters", []):
+		if candidate is Dictionary and String(candidate.get("game_id", "")) == "companion_wren_talbot":
+			wren_profile = candidate
+			break
+	if wren_profile.is_empty():
+		_fail("Canonical Wren NPC profile is missing.")
+		return
+	var allocation_started := Time.get_ticks_usec()
+	var state: CharacterState = CAMPAIGN_CHARACTER_FACTORY.create_npc_state(
+		"companion_wren_talbot", "Wren Talbot", Vector2i.ZERO, wren_profile, {}
+	)
+	state.tags.append("garment_fitting_supported")
+	var allocation_ms := _elapsed_ms(allocation_started)
+	var appearances: Dictionary = {}
+	for slot_value in state.equipped_item_data:
+		var item: Dictionary = state.equipped_item_data[slot_value]
+		var visual := String(item.get("garment_visual", item.get("id", "")))
+		var appearance: Dictionary = item.get("garment_appearance", {})
+		# Equipped item data also contains weapons and other non-garment visuals.
+		# Pass only canonical garment visuals to this garment-generation benchmark.
+		if visual in SUPPORTED_GARMENTS:
+			appearances[visual] = appearance
+	var required_ids: Array[String] = []
+	for visual in EXPECTED_GARMENTS:
+		if not appearances.has(visual):
+			_fail("Canonical Wren outfit is missing runtime appearance: " + visual)
+			return
+		required_ids.append(visual)
+
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
-	actor.name = "WrenStartupBenchmark"
+	actor.name = "WrenRuntimeBenchmark"
 	actor.character_id = "companion_wren_talbot"
 	actor.body_variant = "female"
 	root.add_child(actor)
@@ -32,32 +65,44 @@ func _run() -> void:
 		return
 	await process_frame
 	var configure_ms := _elapsed_ms(configure_started)
-	var appearances := {}
-	for slot_value in state.equipped_item_data:
-		var item: Dictionary = state.equipped_item_data[slot_value]
-		var visual := String(item.get("garment_visual", item.get("id", "")))
-		var appearance: Dictionary = item.get("garment_appearance", {})
-		if not visual.is_empty() and not appearance.is_empty():
-			appearances[visual] = appearance
 	actor.body_shape_signature = BODY_SHAPING.refresh_model(actor.model_root, "female", appearances)
-	var visual_started := Time.get_ticks_usec()
-	actor.apply_equipment_visuals(state.equipped_item_data)
+	var generation_started := Time.get_ticks_usec()
+	var result: Dictionary = GARMENT_GENERATOR.attach_equipped_garments(
+		actor.model_root, "female", appearances
+	)
 	await process_frame
-	await process_frame
-	var visuals_ms := _elapsed_ms(visual_started)
-	var mesh_counts := {}
-	for garment_id in actor.garment_attachments:
-		mesh_counts[String(garment_id)] = actor.garment_attachments[garment_id].size()
+	var generation_ms := _elapsed_ms(generation_started)
+	if not result.get("ok", false):
+		_fail("Canonical Wren runtime garment generation failed: " + str(result.get("errors", result.get("error", "unknown"))))
+		return
+	var attachments: Dictionary = result.get("attachments", {})
+	var missing: Array[String] = []
+	for garment_id in required_ids:
+		if not attachments.has(garment_id):
+			missing.append(garment_id)
+	if not missing.is_empty():
+		_fail("Canonical Wren runtime generation omitted: " + ", ".join(missing))
+		return
 	print("WREN_STARTUP_COMPARISON " + JSON.stringify({
+		"outfit_source": "canonical_hollowmere_npc_profile",
+		"runtime_generation_only": true,
 		"allocator_ms": allocation_ms,
 		"configure_ms": configure_ms,
-		"equipment_visuals_ms": visuals_ms,
-		"total_ms": allocation_ms + configure_ms + visuals_ms,
-		"equipped_slots": state.equipped_item_data.keys(),
-		"garment_mesh_counts": mesh_counts,
-		"equipped_underTop_style": String(state.equipped_item_data.get("underTop", {}).get("garment_style_id", ""))
+		"equipment_visuals_ms": generation_ms,
+		"total_ms": allocation_ms + configure_ms + generation_ms,
+		"equipped_garments": required_ids,
+		"garment_mesh_counts": _mesh_counts(attachments),
+		"generator_timings_ms": result.get("diagnostics", {}).get("timings_ms", {}),
+		"interaction_diagnostics": result.get("diagnostics", {}).get("fabric_interaction", []),
+		"geometry_diagnostics": result.get("diagnostics", {}).get("geometry", {})
 	}))
 	quit(0)
+
+func _mesh_counts(attachments: Dictionary) -> Dictionary:
+	var counts := {}
+	for garment_variant in attachments:
+		counts[String(garment_variant)] = attachments[garment_variant].size()
+	return counts
 
 func _elapsed_ms(started_usec: int) -> float:
 	return float(Time.get_ticks_usec() - started_usec) / 1000.0

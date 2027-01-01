@@ -8,8 +8,11 @@ const ARMOUR_PARAMS = preload("res://scripts/garments/ara_runtime_leather_armour
 static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 	if body == null:
 		return _failure("Leather armour requires the wearer's live Ara body.")
+	var build_started_usec := Time.get_ticks_usec()
 	var params := ARMOUR_PARAMS.for_appearance(appearance)
 	var parts: Array[Dictionary] = []
+	var component_timings_ms: Dictionary = {}
+	var layered_fit_bins := AraRuntimeShellGeometry._build_layered_fit_bins(body)
 	var definitions: Array[Dictionary] = [
 		{"id": "cuirass", "offset": 0.045, "required": true},
 		{"id": "shoulder_straps", "offset": 0.052, "required": false},
@@ -19,7 +22,9 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		{"id": "boots", "offset": 0.045, "required": false}
 	]
 	for definition in definitions:
-		var built := _build_component(body, definition, params)
+		var component_started_usec := Time.get_ticks_usec()
+		var built := _build_component(body, definition, params, layered_fit_bins)
+		component_timings_ms[String(definition.id)] = float(Time.get_ticks_usec() - component_started_usec) / 1000.0
 		if not built.get("ok", false):
 			if bool(definition.required):
 				return _failure("Leather armour %s failed: %s" % [String(definition.id), String(built.get("error", "no fitted surface"))])
@@ -27,10 +32,18 @@ static func build(body: AraRuntimeBody, appearance: Dictionary) -> Dictionary:
 		parts.append({"region": String(definition.id), "mesh": built.mesh, "skin_at": built.skin_at})
 	if parts.is_empty():
 		return _failure("Leather armour generated no fitted components.")
-	return {"ok": true, "parts": parts, "diagnostics": {"component_count": parts.size()}}
+	return {
+		"ok": true,
+		"parts": parts,
+		"diagnostics": {
+			"component_count": parts.size(),
+			"component_timings_ms": component_timings_ms,
+			"total_build_ms": float(Time.get_ticks_usec() - build_started_usec) / 1000.0
+		}
+	}
 
 
-static func _build_component(body: AraRuntimeBody, definition: Dictionary, params: Dictionary) -> Dictionary:
+static func _build_component(body: AraRuntimeBody, definition: Dictionary, params: Dictionary, layered_fit_bins: Dictionary) -> Dictionary:
 	var component_id := String(definition.get("id", ""))
 	var covers := func(info: Dictionary, _point: Vector3) -> bool:
 		return _component_covers(component_id, info, params)
@@ -39,6 +52,7 @@ static func _build_component(body: AraRuntimeBody, definition: Dictionary, param
 		"covers": covers,
 		"offset": offset_spec,
 		"fit_to_layers": true,
+		"fit_bins": layered_fit_bins,
 		# Armour is the outermost garment: fit to the already-generated clothing
 		# surfaces in AraRuntimeBody.layered_fit_triangles, not the naked body.
 		"hem_depth": 0.008,

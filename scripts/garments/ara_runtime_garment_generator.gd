@@ -4,6 +4,8 @@ extends RefCounted
 const LEATHER_ARMOUR_BUILDER = preload("res://scripts/garments/ara_runtime_leather_armour_builder.gd")
 const LEATHER_HEAD_BUILDER = preload("res://scripts/garments/ara_runtime_leather_head_builder.gd")
 const GARMENT_COLLISION = preload("res://scripts/garments/ara_runtime_garment_collision.gd")
+const GARMENT_INTERACTION = preload("res://scripts/garments/ara_runtime_garment_interaction.gd")
+const GARMENT_CATALOG = preload("res://scripts/characters/garment_catalog.gd")
 ## Builds equipped Ara clothing directly against the wearer's stored body GLB.
 ## No per-character garment GLBs or body-slider presets are involved.
 
@@ -59,11 +61,16 @@ static func attach_equipped_garments(
 	for fitting_id in sorted_fitting_ids:
 		fitting_signature_parts.append("%s:%s" % [fitting_id, String(fitting_garment_signatures.get(fitting_id, ""))])
 	var fitting_signature := "|".join(fitting_signature_parts)
+	# Body shaping is resolved by AraCharacterActor before this generator runs.
+	# Keep the final anatomical signature in this cache boundary as a second line
+	# of defence against stale extraction if a caller forgets explicit invalidation.
+	var body_shape_signature := String(model_root.get_meta("ara_body_shape_signature", ""))
 	var cache_matches := (
 		int(cache.get("model_root_id", -1)) == model_root.get_instance_id()
 		and String(cache.get("body_variant", "")) == body_variant
 		and float(cache.get("male_support", -1.0)) == float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
 		and String(cache.get("fitting_signature", "")) == fitting_signature
+		and _cache_body_shape_signature_matches(cache, body_shape_signature)
 		and cache.has("extracted") and cache.has("assembled") and cache.has("body")
 	)
 	var extracted: Dictionary
@@ -94,6 +101,7 @@ static func attach_equipped_garments(
 		cache["body_variant"] = body_variant
 		cache["male_support"] = float(model_root.get_meta(AraRuntimeMaleSupport.META, -1.0))
 		cache["fitting_signature"] = fitting_signature
+		cache["body_shape_signature"] = body_shape_signature
 		cache["extracted"] = extracted
 		cache["assembled"] = assembled
 		cache["body"] = body
@@ -104,6 +112,7 @@ static func attach_equipped_garments(
 	var part_garments: Array[String] = []
 	var errors: Dictionary = {}
 	var collision_diagnostics: Array[Dictionary] = []
+	var interaction_diagnostics: Array[Dictionary] = []
 	var geometry_diagnostics: Dictionary = {}
 	var existing_fitting_triangles := 0
 	var fitting_layer_order: Array[String] = []
@@ -184,6 +193,63 @@ static func attach_equipped_garments(
 		if not build_result.get("ok", false) or built_parts.is_empty():
 			errors[garment_id] = String(build_result.get("error", "Native garment geometry generation produced no parts."))
 			continue
+
+		# A rigid outer layer may compress only the already-generated inner
+		# fabric where its candidate surface is spatially close. Rebuild that
+		# layer's fitting triangles so subsequent layers see the changed shape.
+		var outer_profile := interaction_profile_for_garment(garment_id, appearance)
+		if not outer_profile.is_empty():
+			# Body triangles and both spatial-bin maps are independent of the
+			# inner component being compressed. Build them once for this outer
+			# garment instead of rebuilding the full body BVH grid per mesh part.
+			var interaction_surface_cache := GARMENT_INTERACTION.build_surface_cache(body, built_parts)
+			if not interaction_surface_cache.get("ok", false):
+				errors[garment_id] = String(interaction_surface_cache.get("error", "Could not build garment interaction surfaces."))
+				continue
+			var previous_garment_ids: Array[String] = []
+			for previous_id in part_garments:
+				if not previous_garment_ids.has(previous_id):
+					previous_garment_ids.append(previous_id)
+			for inner_id in previous_garment_ids:
+				if inner_id == garment_id:
+					continue
+				var inner_profile := interaction_profile_for_garment(inner_id)
+				if inner_profile.is_empty():
+					continue
+				var changed_inner := false
+				for raw_index in range(raw_parts.size()):
+					if part_garments[raw_index] != inner_id:
+						continue
+					var inner_part: Dictionary = raw_parts[raw_index]
+					var compression := GARMENT_INTERACTION.compress_inner_mesh(
+						inner_part.get("mesh", {}),
+						built_parts,
+						body,
+						inner_profile,
+						outer_profile,
+						interaction_surface_cache
+					)
+					if not compression.get("ok", false):
+						errors[garment_id] = String(compression.get("error", "Local garment interaction failed."))
+						changed_inner = false
+						break
+					inner_part["mesh"] = compression.mesh
+					raw_parts[raw_index] = inner_part
+					var report: Dictionary = compression.diagnostics.duplicate(true)
+					report["inner_garment"] = inner_id
+					report["outer_garment"] = garment_id
+					interaction_diagnostics.append(report)
+					changed_inner = true
+				if errors.has(garment_id):
+					break
+				if changed_inner:
+					body.remove_layered_fit_mesh("generated:" + inner_id)
+					for raw_index in range(raw_parts.size()):
+						if part_garments[raw_index] == inner_id:
+							body.add_layered_fit_mesh(raw_parts[raw_index].get("mesh", {}), "generated:" + inner_id)
+			if errors.has(garment_id):
+				continue
+
 		var garment_collision_failed := false
 		var garment_collision_reports: Array[Dictionary] = []
 		for part in built_parts:
@@ -204,7 +270,7 @@ static func attach_equipped_garments(
 		for part in built_parts:
 			raw_parts.append(part)
 			part_garments.append(garment_id)
-			added_generated_triangles += body.add_layered_fit_mesh(part.get("mesh", {}), garment_id)
+			added_generated_triangles += body.add_layered_fit_mesh(part.get("mesh", {}), "generated:" + garment_id)
 		if added_generated_triangles <= 0:
 			errors[garment_id] = "Generated garment has no valid fitting triangles."
 			continue
@@ -299,6 +365,7 @@ static func attach_equipped_garments(
 			"fitting_layer_order": fitting_layer_order,
 			"fitting_triangles_by_layer": fitting_triangles_by_layer,
 			"fitting_dependencies_by_layer": fitting_dependencies_by_layer,
+			"fabric_interaction": interaction_diagnostics,
 			"body_cache_hit": cache_matches,
 			"skin_bvh_cache_hit": bool(transferred.get("spatial_cache_hit", false)),
 			"timings_ms": {
@@ -438,6 +505,7 @@ static func _build_garment_parts(
 			var armour := LEATHER_ARMOUR_BUILDER.build(body, appearance)
 			if not armour.get("ok", false):
 				return armour
+			geometry_diagnostics["leather_armour"] = armour.get("diagnostics", {}).duplicate(true)
 			for armour_part_value in armour.get("parts", []):
 				if not armour_part_value is Dictionary:
 					return _failure("Leather armour builder returned an invalid component.")
@@ -550,6 +618,21 @@ static func _base_material(region: String, appearance: Dictionary) -> Dictionary
 		"pattern_id": pattern_id,
 		"doubleSided": true
 	}
+
+
+static func interaction_profile_for_garment(garment_id: String, appearance: Dictionary = {}) -> Dictionary:
+	var item := appearance.duplicate(true)
+	item["garment_visual"] = String(item.get("garment_visual", garment_id))
+	var profile := GARMENT_CATALOG.get_interaction_profile_for_item(item)
+	if profile.is_empty():
+		profile = GARMENT_CATALOG.get_interaction_profile_for_item({"garment_style_id": garment_id})
+	if profile.is_empty():
+		profile = GARMENT_CATALOG.get_interaction_profile_for_item({"id": garment_id})
+	return profile
+
+
+static func _cache_body_shape_signature_matches(cache: Dictionary, current_signature: String) -> bool:
+	return String(cache.get("body_shape_signature", "")) == current_signature
 
 
 static func ordered_layer_ids(garment_ids: Array, fit_priorities: Dictionary = {}) -> Array[String]:
