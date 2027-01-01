@@ -138,15 +138,18 @@ func _run() -> void:
 				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 					vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 			var material_alpha: Array[float] = []
+			var material_details: Array[Dictionary] = []
 			for surface in range(mesh.mesh.get_surface_count()):
 				var material := mesh.get_active_material(surface) as StandardMaterial3D
 				material_alpha.append(material.albedo_color.a if material != null else -1.0)
+				material_details.append({"name": material.resource_name if material != null else "", "cull_mode": material.cull_mode if material != null else -1, "transparency": material.transparency if material != null else -1, "shading_mode": material.shading_mode if material != null else -1})
 			components.append({
 				"name": mesh.name,
 				"region": String(mesh.get_meta("garment_region", "unknown")),
 				"vertices": vertices,
 				"surface_count": mesh.mesh.get_surface_count(),
 				"material_alpha": material_alpha,
+				"material_details": material_details,
 				"local_bounds": {"position": mesh.get_aabb().position, "size": mesh.get_aabb().size}
 			})
 		_create_or_reposition_camera(stage, attachments)
@@ -165,6 +168,27 @@ func _run() -> void:
 				_fail("Could not save %s (error %d)." % [filename, error])
 				return
 			renders.append(filename)
+		var cull_disabled_render := ""
+		if String(target.id) == "yvette_marlow":
+			for value in attachments:
+				var mesh := value as MeshInstance3D
+				if mesh == null or mesh.mesh == null:
+					continue
+				for surface in range(mesh.mesh.get_surface_count()):
+					var source := mesh.get_active_material(surface) as StandardMaterial3D
+					if source == null:
+						continue
+					var diagnostic_material := source.duplicate() as StandardMaterial3D
+					diagnostic_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+					mesh.set_surface_override_material(surface, diagnostic_material)
+			_position_camera("back")
+			for frame in range(3):
+				await process_frame
+			var cull_image := root.get_texture().get_image()
+			cull_disabled_render = "yvette_marlow-back-cull-disabled.png"
+			if cull_image == null or cull_image.is_empty() or cull_image.save_png(output_dir.path_join(cull_disabled_render)) != OK:
+				_fail("Could not save Yvette cull-disabled back-face diagnostic.")
+				return
 		reports.append({
 			"character_id": target.id,
 			"display_name": target.name,
@@ -174,7 +198,8 @@ func _run() -> void:
 			"attachment_source": "starting_outfit_prebake" if used_prebake else "runtime_generation",
 			"geometry_diagnostics": geometry.get("briefs", {}),
 			"collision_correction": actor.model_root.get_meta("ara_garment_collision_diagnostics", []),
-			"renders": renders
+			"renders": renders,
+			"cull_disabled_back_render": cull_disabled_render
 		})
 		print("ARA_NPC_BRIEFS_DIAGNOSTIC_OK character=%s components=%d" % [String(target.id), components.size()])
 
