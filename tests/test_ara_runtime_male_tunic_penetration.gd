@@ -56,6 +56,8 @@ func _run() -> void:
 			_diagnose_top_height_variant(body, baseline_params, 0.10)
 			_diagnose_top_height_variant(body, baseline_params, 0.15)
 			_diagnose_torso_ring_inputs(body, baseline_params, 0)
+			_diagnose_torso_ring_inputs(body, baseline_params, 1)
+			_diagnose_torso_ring_inputs(body, baseline_params, 2)
 			_diagnose_torso_ring_inputs(body, baseline_params, 21)
 			_diagnose_torso_ring_inputs(body, baseline_params, 22)
 			_diagnose_torso_ring_inputs(body, baseline_params, 23)
@@ -64,6 +66,9 @@ func _run() -> void:
 			_diagnose_ring_source_variant(body, baseline_params, "rows21_22_23_trunk", [21, 22, 23], false)
 			_diagnose_ring_source_variant(body, baseline_params, "rows21_22_23_upper_yoke", [21, 22, 23], true)
 			_diagnose_ring_source_variant(body, baseline_params, "row0_trunk", [0], false)
+			_diagnose_ring_source_variant(body, baseline_params, "combined_row0_trunk_row22_upper_yoke", [], true, 0.16, {0: false, 22: true})
+			_diagnose_ring_source_variant(body, baseline_params, "combined_rows0_1_trunk_row22_upper_yoke", [], true, 0.16, {0: false, 1: false, 22: true})
+			_diagnose_ring_source_variant(body, baseline_params, "combined_rows0_1_2_trunk_row22_upper_yoke", [], true, 0.16, {0: false, 1: false, 2: false, 22: true})
 			_diagnose_ring_source_variant(body, baseline_params, "row0_slab_0.08", [], true, 0.08)
 			_diagnose_ring_source_variant(body, baseline_params, "row0_slab_0.28", [], true, 0.28)
 			_diagnose_ring_source_variant(body, baseline_params, "row0_slab_0.45", [], true, 0.45)
@@ -243,7 +248,8 @@ func _diagnose_ring_source_variant(
 	variant_name: String,
 	rows_to_override: Array,
 	use_upper_yoke: bool = true,
-	ring0_slab: float = 0.16
+	ring0_slab: float = 0.16,
+	source_overrides: Dictionary = {}
 ) -> void:
 	var top_y := float(body.landmarks.get("neck_y", 0.0)) - 0.10
 	var hem_y := top_y - float(params.hem_height) * 0.1
@@ -270,6 +276,8 @@ func _diagnose_ring_source_variant(
 		var choose_upper := production_upper
 		if rows_to_override.has(row):
 			choose_upper = use_upper_yoke
+		if source_overrides.has(row):
+			choose_upper = bool(source_overrides[row])
 		var ring_points: Array[Vector3] = upper_points if choose_upper else trunk_points
 		var ring_origin := Vector3(0.0, y, float(body.landmarks.torso_z))
 		var slab := ring0_slab if row == 0 else 0.16
@@ -306,6 +314,7 @@ func _diagnose_ring_source_variant(
 	print("MALE_TUNIC_RING_SOURCE_VARIANT_RESULT ", JSON.stringify({
 		"variant": variant_name,
 		"overridden_rows": rows_to_override,
+		"source_overrides": source_overrides,
 		"use_upper_yoke": use_upper_yoke,
 		"unresolved_penetrations": diagnostics.get("unresolved_penetrations", 0),
 		"unresolved_by_ring": ring_counts,
