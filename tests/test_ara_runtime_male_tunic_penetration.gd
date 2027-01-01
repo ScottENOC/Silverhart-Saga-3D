@@ -119,23 +119,49 @@ func _diagnose_torso_ring_inputs(body: AraRuntimeBody, params: Dictionary, row: 
 	var upper_points := trunk_points.duplicate()
 	for vertex in body.verts(BODY.REGION_UPPERARM):
 		upper_points.append(body.p(vertex))
-	var shoulder_transition := lerpf(0.18, 0.34, float(params.armhole))
-	var ring_points: Array[Vector3] = upper_points if progress <= shoulder_transition else trunk_points
-	var body_ring: Array[Vector3] = TOP_BUILDER._adaptive_ring(ring_points, Vector3(0.0, y, float(body.landmarks.torso_z)), {"samples": 96, "offset": 0.0, "slab": 0.16})
+	var ring_origin := Vector3(0.0, y, float(body.landmarks.torso_z))
+	var options := {"samples": 96, "offset": 0.0, "slab": 0.16}
+	var trunk_ring: Array[Vector3] = TOP_BUILDER._adaptive_ring(trunk_points, ring_origin, options)
+	var upper_ring: Array[Vector3] = TOP_BUILDER._adaptive_ring(upper_points, ring_origin, options)
 	var looseness_dm := float(params.looseness) * 0.01 * (1.0 - float(params.stretch) * 0.65)
 	var offset := 0.015 + looseness_dm
-	var fitted: Array[Vector3] = TOP_BUILDER._fit_over_layered_section(body, body_ring, y, offset)
-	print("MALE_TUNIC_RING_INPUT_DIAGNOSTIC ", JSON.stringify({
+	var trunk_fitted: Array[Vector3] = TOP_BUILDER._fit_over_layered_section(body, trunk_ring, y, offset)
+	var upper_fitted: Array[Vector3] = TOP_BUILDER._fit_over_layered_section(body, upper_ring, y, offset)
+	var pointwise_distance_total := 0.0
+	var pointwise_distance_max := 0.0
+	var radius_delta_total := 0.0
+	var radius_delta_max := 0.0
+	var paired_count := mini(trunk_fitted.size(), upper_fitted.size())
+	var trunk_centre := _point_centre(trunk_fitted)
+	var upper_centre := _point_centre(upper_fitted)
+	for index in range(paired_count):
+		var point_distance := trunk_fitted[index].distance_to(upper_fitted[index])
+		pointwise_distance_total += point_distance
+		pointwise_distance_max = maxf(pointwise_distance_max, point_distance)
+		var trunk_radius := Vector2(trunk_fitted[index].x - trunk_centre.x, trunk_fitted[index].z - trunk_centre.z).length()
+		var upper_radius := Vector2(upper_fitted[index].x - upper_centre.x, upper_fitted[index].z - upper_centre.z).length()
+		var radius_delta := absf(upper_radius - trunk_radius)
+		radius_delta_total += radius_delta
+		radius_delta_max = maxf(radius_delta_max, radius_delta)
+	print("MALE_TUNIC_RING_SOURCE_COMPARISON ", JSON.stringify({
 		"row": row,
 		"ring_count": ring_count,
 		"progress": progress,
 		"y": y,
-		"source": "upper_yoke" if progress <= shoulder_transition else "trunk",
-		"source_points": ring_points.size(),
-		"body_ring_count": body_ring.size(),
-		"body_ring_bounds": _point_bounds(body_ring),
-		"fitted_ring_bounds": _point_bounds(fitted),
-		"fitted_ring_centre": _point_centre(fitted)
+		"production_source": "upper_yoke" if progress <= lerpf(0.18, 0.34, float(params.armhole)) else "trunk",
+		"trunk_source_points": trunk_points.size(),
+		"upper_yoke_source_points": upper_points.size(),
+		"trunk_ring_bounds": _point_bounds(trunk_ring),
+		"upper_yoke_ring_bounds": _point_bounds(upper_ring),
+		"trunk_fitted_bounds": _point_bounds(trunk_fitted),
+		"upper_yoke_fitted_bounds": _point_bounds(upper_fitted),
+		"trunk_fitted_centre": trunk_centre,
+		"upper_yoke_fitted_centre": upper_centre,
+		"paired_samples": paired_count,
+		"mean_pointwise_distance_dm": pointwise_distance_total / float(maxi(1, paired_count)),
+		"max_pointwise_distance_dm": pointwise_distance_max,
+		"mean_radial_delta_dm": radius_delta_total / float(maxi(1, paired_count)),
+		"max_radial_delta_dm": radius_delta_max
 	}))
 
 
