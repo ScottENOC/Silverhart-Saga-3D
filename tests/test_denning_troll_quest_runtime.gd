@@ -94,7 +94,7 @@ func _release_runtime_setup(setup: Dictionary) -> void:
 			if is_instance_valid(chunk_node):
 				chunk_node.free()
 		stream.chunk_nodes.clear()
-			stream.free()
+		stream.free()
 	var simulation := setup.get("simulation") as WorldSimulation
 	if is_instance_valid(simulation):
 		simulation.free()
