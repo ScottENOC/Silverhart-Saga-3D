@@ -33,6 +33,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  legacy-footwear-boundary:
+    name: Legacy footwear is not procedural output
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Verify legacy footwear cannot enter procedural fitting
+        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_legacy_footwear_boundary.gd
+
+
 
   weapon-sheathing-regressions:
     name: Weapon sheathing regressions

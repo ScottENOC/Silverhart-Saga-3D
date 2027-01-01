@@ -31,6 +31,7 @@ var _last_equipped_item_data: Dictionary = {}
 var helmet_hides_hair: bool = false
 var helmet_visible: bool = true
 const RUNTIME_GENERATED_GARMENTS := ["corset", "bra", "bikini_top", "briefs", "lace_briefs", "fishnet_briefs", "skirt", "pants", "trousers", "shorts", "shirt", "tunic", "long_tunic", "uniform_shirt", "fatigue_shirt", "tattered_shirt", "dress", "leather_armor", "leather_cap"]
+const UNSUPPORTED_PROCEDURAL_GARMENTS := ["combat_boots", "sandals"]
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -238,8 +239,19 @@ func _clear_garment_attachments() -> void:
 	garment_attachment_signatures.clear()
 
 
+static func is_unsupported_procedural_garment(garment_id: String) -> bool:
+	return UNSUPPORTED_PROCEDURAL_GARMENTS.has(garment_id)
+
+
 func _set_garment_attachment_visible(garment_id: String, visible: bool, appearance: Dictionary = {}, render_priority: int = -1) -> void:
 	if garment_id.is_empty() or body_variant not in ["female", "male"]:
+		return
+	# Footwear is catalogued as equipment intent, but has no native procedural
+	# geometry yet. Never route it through the legacy fitted-GLB loader.
+	if visible and is_unsupported_procedural_garment(garment_id):
+		if not has_meta("ara_unsupported_footwear_reported_" + garment_id):
+			set_meta("ara_unsupported_footwear_reported_" + garment_id, true)
+			push_warning("[Ara procedural garment unsupported] character=%s garment=%s reason=procedural footwear geometry is not implemented; legacy GLB fallback disabled" % [character_id, garment_id])
 		return
 	if not visible:
 		for instance in garment_attachments.get(garment_id, []):

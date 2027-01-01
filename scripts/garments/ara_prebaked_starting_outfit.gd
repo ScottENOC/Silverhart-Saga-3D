@@ -42,8 +42,17 @@ static func attach(
 		return _failure("Starting-outfit manifest is invalid for %s." % character_id)
 	var manifest: Dictionary = parsed
 	var expected_body_hash := String(manifest.get("body_sha256", ""))
-	if expected_body_hash.is_empty() or FileAccess.get_sha256(body_asset_path).to_lower() != expected_body_hash.to_lower():
-		return _failure("Body asset hash does not match the starting-outfit bake for %s." % character_id)
+	var actual_body_hash := FileAccess.get_sha256(body_asset_path).to_lower()
+	if expected_body_hash.is_empty() or actual_body_hash != expected_body_hash.to_lower():
+		return _failure(
+			"Body asset hash mismatch for %s: manifest_asset=%s runtime_asset=%s expected_sha256=%s actual_sha256=%s." % [
+				character_id,
+				String(manifest.get("body_asset", "")),
+				body_asset_path,
+				expected_body_hash,
+				actual_body_hash
+			]
+		)
 	if String(manifest.get("body_shape_signature", "")) != body_shape_signature:
 		return _failure("Body-shape signature does not match the starting-outfit bake for %s." % character_id)
 
