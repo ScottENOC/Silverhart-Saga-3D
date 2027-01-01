@@ -649,3 +649,23 @@ jobs:
         env:
           SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --verbose --path . --script res://tests/test_campaign2_settlement_builder.gd
+
+
+  character-appearance-base-regression:
+    name: Character appearance regression on original dev base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6c6aa9c7387a60c3622863fd1ff5f37c17529d99
+          fetch-depth: 1
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import original dev-base project resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Run character appearance regression on original dev base
+        run: timeout --signal=TERM --kill-after=5s 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_character_appearance.gd
