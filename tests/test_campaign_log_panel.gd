@@ -43,20 +43,20 @@ func _run() -> void:
 	}).to_dict()
 	var movement := SIMULATION_EVENT.new("character_moved", "Wren", "", movement_result)
 	log.record_event(movement, null)
-	_check(str(log._entries[2].get("text", "")).contains("Wren moves (2.0 TP)"), "Movement events should retain the actual movement cost.")
+	_check(log._entries.size() == 2, "Character movement should not create campaign-log entries.")
 
 	var spell_result := ACTION_RESULT.new("cast_spell", true, "", "Wren", "Garrick", {
 		"spell_name": "Fireball", "spell_id": "fireball", "mana_cost": 7
 	}).to_dict()
 	var spell := SIMULATION_EVENT.new("spell_cast", "Wren", "Garrick", spell_result)
 	log.record_event(spell, null)
-	_check(str(log._entries[3].get("text", "")).contains("Wren casts Fireball on Garrick (7 mana)"), "Spell events should retain spell, target and mana cost.")
+	_check(str(log._entries[2].get("text", "")).contains("Wren casts Fireball on Garrick (7 mana)"), "Spell events should retain spell, target and mana cost.")
 
 	var fall := SIMULATION_EVENT.new("fall_resolved", "Wren", "", {
 		"ok": true, "prevented": false, "damage": 3, "health": 7, "lifecycle": "injured"
 	})
 	log.record_event(fall, null)
-	var fall_text := str(log._entries[4].get("text", ""))
+	var fall_text := str(log._entries[3].get("text", ""))
 	_check(fall_text.contains("fall resolved") and fall_text.contains("damage: 3") and fall_text.contains("health: 7"), "Non-combat simulation events should retain meaningful result details.")
 
 	var wrapped := SIMULATION_EVENT.new("fall_resolved", "Wren", "", {
@@ -71,6 +71,7 @@ func _run() -> void:
 	_check(not log._log_text.text.contains("The exact words.") and log._log_text.text.contains("4 damage"), "Rolls & Effects tab should show simulation outcomes only.")
 	log._select_tab("All")
 	_check(log._log_text.text.contains("The exact words.") and log._log_text.text.contains("4 damage"), "All tab should show both types of entry.")
+	_check(not log._log_text.text.contains("\n\n"), "Campaign log entries should be separated by a single line break, not a blank line.")
 
 	for index in range(LOG_PANEL.MAX_ENTRIES + 5):
 		log.record_dialogue("Tester", "Entry %d" % index)
