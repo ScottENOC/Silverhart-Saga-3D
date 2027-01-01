@@ -454,8 +454,35 @@ func _complete_tent_setup_task(character_id: String) -> void:
 	if not bool(result.get("ok", false)):
 		push_warning("Camp tent-setup chore for '%s' did not complete: %s" % [character_id, String(result.get("reason", "unknown"))])
 		return
+	# The tent remains hidden until this authoritative simulation completion.
+	# Reveal the props here, not when the player later opens the sleep menu.
+	if camp_presentation != null and is_instance_valid(camp_presentation):
+		await camp_presentation.complete_gear_setup(0.0)
+	simulation.camp_simulation.environment["defer_camp_gear_setup"] = false
 	var next_activity := simulation.camp_simulation.next_essential_evening_activity()
 	simulation.camp_simulation.assign_activity(character_id, next_activity, false)
+
+
+func wait_for_tent_setup(timeout_seconds: float = 10.0) -> bool:
+	if simulation == null:
+		return false
+	var camp := simulation.camp_simulation
+	var setup_assigned := false
+	for character_id_value in camp.assignments:
+		if String(camp.assignments[character_id_value].get("activity", "")) == "set_up_tents":
+			setup_assigned = true
+			break
+	if not setup_assigned or bool(camp.environment.get("tent_setup_complete", false)):
+		return true
+	var waited := 0.0
+	while waited < maxf(0.0, timeout_seconds):
+		if camp.phase != "evening":
+			return false
+		if bool(camp.environment.get("tent_setup_complete", false)):
+			return true
+		await get_tree().create_timer(0.1).timeout
+		waited += 0.1
+	return bool(camp.environment.get("tent_setup_complete", false))
 
 
 func _complete_fire_starting_task(character_id: String) -> void:

@@ -6,6 +6,7 @@ extends Node3D
 
 var movement_tween: Tween
 var locomotion_stop_tween: Tween
+var _choreography_motion_owner: StringName = &""
 
 
 func present_move_to(
@@ -13,6 +14,8 @@ func present_move_to(
 	facing_rotation: float = NAN,
 	duration_override: float = -1.0
 ) -> void:
+	if _choreography_motion_owner != &"":
+		return
 	if movement_tween != null and movement_tween.is_running():
 		movement_tween.kill()
 	if locomotion_stop_tween != null and locomotion_stop_tween.is_running():
@@ -35,7 +38,7 @@ func present_move_to(
 		var travel_direction := world_position - global_position
 		travel_direction.y = 0.0
 		if travel_direction.length_squared() > 0.0001:
-			facing_rotation = atan2(-travel_direction.x, -travel_direction.z)
+			facing_rotation = HexGrid.yaw_for_world_vector(travel_direction)
 	if not is_nan(facing_rotation):
 		var shortest_turn := wrapf(facing_rotation - global_rotation.y, -PI, PI)
 		movement_tween.parallel().tween_property(
@@ -46,6 +49,49 @@ func present_move_to(
 		)
 
 	movement_tween.tween_callback(_finish_locomotion)
+
+
+## Temporarily gives a choreography exclusive ownership of this visual actor's world transform.
+## This never changes the character's logical simulation position.
+func acquire_choreography_motion(owner: StringName) -> Dictionary:
+	if owner == &"":
+		return _choreography_motion_fail("a non-empty choreography owner is required")
+	if _choreography_motion_owner != &"":
+		return _choreography_motion_fail("visual root motion is already owned by %s" % _choreography_motion_owner)
+	if movement_tween != null and movement_tween.is_running():
+		movement_tween.kill()
+	if locomotion_stop_tween != null and locomotion_stop_tween.is_running():
+		locomotion_stop_tween.kill()
+	_set_locomotion(false)
+	_choreography_motion_owner = owner
+	return {"ok": true, "reason": "", "start_transform": global_transform}
+
+
+## Applies one authored world-space root pose while the caller holds the lease.
+## Rotation is accepted; scale remains owned by the actor presentation setup.
+func set_choreography_root_transform(owner: StringName, world_transform: Transform3D) -> Dictionary:
+	if owner == &"" or owner != _choreography_motion_owner:
+		return _choreography_motion_fail("caller does not own this visual root")
+	var actor_scale := global_transform.basis.get_scale()
+	var rotation_basis := world_transform.basis.orthonormalized()
+	global_transform = Transform3D(rotation_basis.scaled(actor_scale), world_transform.origin)
+	return {"ok": true, "reason": ""}
+
+
+## Releases exclusive root ownership without snapping or resuming ordinary locomotion.
+func release_choreography_motion(owner: StringName) -> Dictionary:
+	if owner == &"" or owner != _choreography_motion_owner:
+		return _choreography_motion_fail("caller does not own this visual root")
+	_choreography_motion_owner = &""
+	return {"ok": true, "reason": ""}
+
+
+func choreography_motion_owner() -> StringName:
+	return _choreography_motion_owner
+
+
+func _choreography_motion_fail(reason: String) -> Dictionary:
+	return {"ok": false, "reason": reason}
 
 
 func stop_moving() -> void:

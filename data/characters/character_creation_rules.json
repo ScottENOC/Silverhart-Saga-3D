@@ -61,12 +61,12 @@
       },
       "starting_equipment": [
         "sword",
-        "reinforced_leather_armor",
+        "light_armor",
         "wooden_shield"
       ],
       "equipped": [
         "sword",
-        "reinforced_leather_armor",
+        "light_armor",
         "wooden_shield"
       ]
     },

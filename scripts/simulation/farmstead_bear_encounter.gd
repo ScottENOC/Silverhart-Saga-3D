@@ -4,13 +4,18 @@ extends RefCounted
 
 const BEAR_ID := "old_mac_grain_bear"
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
+const SPAWN_PLACEMENT = preload("res://scripts/simulation/hex_spawn_placement_service.gd")
 
 static func create_bear(simulation: WorldSimulation, hex: Vector2i) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "reason": "missing_simulation"}
 	if simulation.get_character(BEAR_ID) != null:
 		return {"ok": false, "reason": "bear_already_exists"}
-	var bear := CharacterState.new(BEAR_ID, "Grain-raiding bear", hex)
+	var placement: Dictionary = SPAWN_PLACEMENT.find_nearest_valid_hex(simulation, hex)
+	if not bool(placement.get("ok", false)):
+		return {"ok": false, "reason": String(placement.get("reason", "no_valid_spawn_hex")), "preferred_hex": hex}
+	var spawn_hex: Vector2i = placement["hex"]
+	var bear := CharacterState.new(BEAR_ID, "Grain-raiding bear", spawn_hex)
 	bear.race = "bear"
 	bear.character_class = "beast"
 	bear.health = 180
@@ -24,7 +29,7 @@ static func create_bear(simulation: WorldSimulation, hex: Vector2i) -> Dictionar
 	bear.combat_dormant = true
 	bear.time_points = 100.0
 	simulation.register_character(bear)
-	return {"ok": true, "character_id": BEAR_ID}
+	return {"ok": simulation.get_character(BEAR_ID) != null, "character_id": BEAR_ID, "spawn_hex": spawn_hex}
 
 
 static func start(simulation: WorldSimulation, party_ids: Array[String]) -> Dictionary:

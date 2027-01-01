@@ -1,10 +1,10 @@
 {
   "character": "elder-marta",
   "garments": {
-    "bikini_bottom": {
+    "briefs": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
       "cache_key": "5c3af64a5f017715bfb3186043ba5cd6088839e76740373ba1d96c4887004f52",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/elder_marta.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/elder-marta.json', '--character-key', 'elder-marta', '--display-name', 'Elder Marta Wynfield', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/elder-marta/bikini_bottom', '--bikini-bottom', '--rise', '0.6730384593238302', '--front-coverage', '0.6257973025673057', '--back-coverage', '0.735834742307586', '--leg-cut', '0.6064811577119311']' returned non-zero exit status 1.",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/elder_marta.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/elder-marta.json', '--character-key', 'elder-marta', '--display-name', 'Elder Marta Wynfield', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/elder-marta/briefs', '--briefs', '--rise', '0.6730384593238302', '--front-coverage', '0.6257973025673057', '--back-coverage', '0.735834742307586', '--leg-cut', '0.6064811577119311']' returned non-zero exit status 1.",
       "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
       "status": "failed"
     },

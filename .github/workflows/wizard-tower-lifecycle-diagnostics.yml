@@ -1,0 +1,68 @@
+name: Wizard Tower registration and shutdown diagnostics
+
+on:
+  push:
+    branches:
+      - "wizard-tower/**"
+    paths:
+      - ".github/workflows/wizard-tower-lifecycle-diagnostics.yml"
+      - "scripts/**"
+      - "data/**"
+      - "tests/**"
+      - "scenes/**"
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/wizard-tower-lifecycle-diagnostics.yml"
+      - "scripts/**"
+      - "data/**"
+      - "tests/**"
+      - "scenes/**"
+
+permissions:
+  contents: read
+
+jobs:
+  wizard-tower-lifecycle:
+    name: Wizard Tower quest service and shutdown
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+      - name: Reproduce campaign quest service and Wizard Tower lifecycle
+        env:
+          SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
+        run: |
+          set -o pipefail
+          godot --headless --verbose --path . --script res://tests/test_campaign_character_actor_factory_lifecycle.gd 2>&1 | tee actor-factory-lifecycle.log
+          godot --headless --verbose --path . --script res://tests/test_campaign2_world_character_registry.gd 2>&1 | tee world-character-registry.log
+          godot --headless --verbose --path . --script res://tests/test_campaign_quest_service.gd 2>&1 | tee campaign-quest-service-full.log
+          SILVERHART_TEST_FILTER=wizard_tower godot --headless --verbose --path . --script res://tests/test_campaign_quest_service.gd 2>&1 | tee wizard-tower-isolated.log
+          grep -F "Campaign character actor factory lifecycle tests passed." actor-factory-lifecycle.log
+          grep -F "Campaign2 world character registry tests passed." world-character-registry.log
+          grep -F "Campaign quest service tests passed." campaign-quest-service-full.log
+          grep -F "Wizard Tower quest service test passed." wizard-tower-isolated.log
+          if grep -E "SCRIPT ERROR|Assertion failed|ObjectDB instances were leaked|resources still in use at exit|RID allocations of type|Leaked instance:|Cannot get path of node as it is not in a scene tree" actor-factory-lifecycle.log world-character-registry.log campaign-quest-service-full.log wizard-tower-isolated.log; then
+            echo "::error::Godot shutdown leak diagnostics remain in the campaign quest service or isolated Wizard Tower test."
+            exit 1
+          fi
+          if grep -E "Multi-story actor court_wizard_thessaly reached floor presentation without a pre-registered CharacterState|references missing character court_wizard_thessaly" campaign-quest-service-full.log wizard-tower-isolated.log; then
+            echo "::error::Court Wizard Thessaly is missing from the shared world character population."
+            exit 1
+          fi
+      - name: Upload full Godot diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wizard-tower-lifecycle-diagnostics
+          path: '*.log'
+          if-no-files-found: warn

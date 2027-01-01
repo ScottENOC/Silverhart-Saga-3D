@@ -1,0 +1,29 @@
+[
+  {
+    "name": "hit-forehand",
+    "variant": "hit",
+    "kind": "forehand",
+    "ay": -1.0,
+    "dy": 2.2,
+    "result": {"hit": true},
+    "times": [0.0, 0.35, 0.7, 1.0, 1.15, 1.35, 1.7, 2.0]
+  },
+  {
+    "name": "parry-overhead",
+    "variant": "parry",
+    "kind": "overhead",
+    "ay": -1.0,
+    "dy": 2.2,
+    "result": {"parried": true},
+    "times": [0.0, 0.35, 0.7, 1.0, 1.15, 1.35, 1.7, 2.0]
+  },
+  {
+    "name": "block-low",
+    "variant": "block",
+    "kind": "low",
+    "ay": -1.0,
+    "dy": 2.2,
+    "result": {"hit": false},
+    "times": [0.0, 0.35, 0.7, 1.0, 1.15, 1.35, 1.7, 2.0]
+  }
+]

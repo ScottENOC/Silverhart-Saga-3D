@@ -30,7 +30,8 @@ static func merchant_definition(merchant_id: String) -> Dictionary:
 	return value.duplicate(true) if value is Dictionary else {}
 
 
-static func stock_for(merchant_id: String) -> Array[Dictionary]:
+static func stock_for(merchant_id: String, world_seconds: float = -1.0) -> Array[Dictionary]:
+	world_seconds = _resolve_world_seconds(world_seconds)
 	var result: Array[Dictionary] = []
 	var merchant := merchant_definition(merchant_id)
 	if merchant.is_empty():
@@ -50,6 +51,24 @@ static func stock_for(merchant_id: String) -> Array[Dictionary]:
 			"description": String(item.get("description", "")),
 			"stock_mode": String(merchant.get("stock_mode", "unlimited"))
 		})
+	# Clothing is generated per merchant refresh window. Village stores have a
+	# small, ordinary selection; capital general goods have a broader selection.
+	var clothing_tier := ""
+	if merchant_id == "wick_hallow":
+		clothing_tier = "village"
+	elif merchant_id == "silverhart_general_goods":
+		clothing_tier = "capital"
+	if not clothing_tier.is_empty():
+		for clothing in CampaignClothingService.stock_for(merchant_id, clothing_tier, world_seconds):
+			result.append({
+				"item_id": String(clothing.get("item_id", "")),
+				"name": String(clothing.get("name", "Clothing")),
+				"price": int(clothing.get("price", 0)),
+				"description": "Procedurally selected clothing. Stock refreshes every few in-game days.",
+				"stock_mode": "finite",
+				"garment_stock": true,
+				"appearance": clothing.get("appearance", {}).duplicate(true)
+			})
 	return result
 
 
@@ -57,8 +76,10 @@ static func purchase(
 	merchant_id: String,
 	buyer: CharacterState,
 	item_id: String,
-	instance_id: String = ""
+	instance_id: String = "",
+	world_seconds: float = -1.0
 ) -> Dictionary:
+	world_seconds = _resolve_world_seconds(world_seconds)
 	if buyer == null:
 		return {"ok": false, "reason": "missing_buyer"}
 	if instance_id.strip_edges().is_empty():
@@ -66,6 +87,11 @@ static func purchase(
 	var merchant := merchant_definition(merchant_id)
 	if merchant.is_empty():
 		return {"ok": false, "reason": "unknown_merchant"}
+	var garment_tier := "village" if merchant_id == "wick_hallow" else ("capital" if merchant_id == "silverhart_general_goods" else "")
+	if not garment_tier.is_empty():
+		for clothing in CampaignClothingService.stock_for(merchant_id, garment_tier, world_seconds):
+			if String(clothing.get("item_id", "")) == item_id:
+				return CampaignClothingService.purchase_stock(buyer, clothing)
 	if not merchant.get("item_ids", []).has(item_id):
 		return {"ok": false, "reason": "item_not_sold"}
 	var item := ITEM_CATALOG.create_instance(item_id, instance_id)
@@ -118,3 +144,14 @@ static func _next_instance_id(buyer: CharacterState, item_id: String) -> String:
 		if not collision:
 			return candidate
 	return ""
+
+
+static func _resolve_world_seconds(requested: float) -> float:
+	if requested >= 0.0:
+		return requested
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		for node in (loop as SceneTree).get_nodes_in_group("world_simulations"):
+			if node is WorldSimulation:
+				return (node as WorldSimulation).clock.world_seconds
+	return 0.0

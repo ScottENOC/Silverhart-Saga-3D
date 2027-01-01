@@ -51,3 +51,18 @@ A fortified, livable Silverhart Manor automatically appoints Halvard Greer as it
 Halvard's cooking has a small, real inventory consequence. During the 07:00–09:00 and 17:00–19:00 cooking windows, he consumes one existing food item from the player's carried supplies and stores one prepared household meal. Each window can run once per world day. A prepared meal can be consumed when establishing camp at the manor; it sets the camp's existing prepared-meal condition and improves the party's overnight nutrition. Cooking limits and ready meals are saved. If the player has no food, no meal is created.
 
 The current resident presentation is a world-map routine with station movement, not a fully explorable interior simulation. Household residents remain independent of the party roster.
+
+
+## Reusable sitting surfaces
+
+Sitting is authored against a support surface, not a particular furniture class. Each surface definition supplies its top height, floor height, the animation's reference seat height, and stature-based foot-clearance limits. A surface at height `0.0` is valid and represents ground sitting. The shared `SittingSurfaceProfile` resolver aligns the actor root to the animation seat point and calculates a bounded forward foot offset for taller rigs. Stature is measured against each character's own neutral Ara rig height, including either model scaling or height blend shapes, rather than assuming every race shares one baseline. The character presentation applies the resulting foot targets through the existing bilateral leg IK layer; it does not scale bones or move the logical simulation character.
+
+The Hollow Tankard declares reusable profiles for all four taproom benches; the opening scene currently uses the two benches beside its left-hand table. Their seat top is 0.68 m in the room's local frame (0.56 m above its 0.12 m floor), raised from the previous 0.45 m above-floor seat. The tabletop remains at 0.96 m (0.84 m above the floor), leaving 0.28 m between the seat and tabletop.
+
+### Integrated tavern dining set
+
+The approved ThreeNative combined dining set is committed at `art/environment/furniture/tavern_dining_set.glb`. The original GLB remains one source asset with separate table, north-bench and south-bench assemblies. The reusable interior feature presenter now instantiates that scene as a generic furniture feature, so the Hollow Tankard uses two copies to replace its two table-and-bench blockouts.
+
+The opening scene reads the four named seat-anchor transforms from the imported GLB. Actor positions and seat heights are derived from those anchors at runtime rather than duplicated as guessed coordinates. The authored seat anchors are 0.456 m above the model origin; with the furniture resting on the taproom floor at 0.12 m, the sitting surface resolves to 0.576 m. The sit animation's 0.57 m reference seat point therefore needs only a small alignment correction, while the existing floor-target IK handles feet and stature differences. The logical furniture blockers remain separate from the visual GLB scene.
+
+The combined master asset is present at the same path in both `main` and `dev`. The standalone Grab3D Tavern Table shown in the lower reference image remains explicitly not selected. Godot import, visual fit, collision and in-game seating still require the PR validation and a visual review before the blockout replacement is considered fully signed off.

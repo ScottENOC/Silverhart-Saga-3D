@@ -19,11 +19,14 @@ const VERBS := {
 	"stop_reach": {"required": ["side"], "optional": []},
 	"grip": {"required": ["side"], "optional": ["amount"]},
 	"release_grip": {"required": ["side"], "optional": []},
+	"plant_foot": {"required": ["side"], "optional": []},
+	"step_foot": {"required": ["side", "target"], "optional": ["duration", "foot_forward"]},
+	"release_foot": {"required": ["side"], "optional": []},
 	"relax": {"required": [], "optional": []},
 }
 const SIDES := ["right", "left"]
 ## Words that mean the script is asking for legs or feet, which are not implemented yet.
-const LEG_WORDS := ["leg", "foot", "feet", "step", "walk", "run", "kick", "crouch", "kneel", "sit", "stand", "hip", "knee", "jump"]
+const LEG_WORDS := ["leg", "walk", "run", "kick", "crouch", "kneel", "sit", "stand", "hip", "knee", "jump"]
 
 
 ## Returns {"ok": bool, "errors": Array[String], "warnings": Array[String]}.
@@ -77,9 +80,15 @@ static func validate(script: Variant, known_targets: Variant = null) -> Dictiona
 				warnings.append("%s: %s" % [where, problem.trim_prefix("warning:")])
 			elif problem != "":
 				errors.append("%s: %s" % [where, problem])
-		for key in ["amount", "speed", "forward_deg", "side_deg", "twist_deg"]:
+		for key in ["amount", "speed", "duration", "forward_deg", "side_deg", "twist_deg"]:
 			if s.has(key) and not (s[key] is float or s[key] is int):
 				errors.append("%s: '%s' must be a number" % [where, key])
+		if s.has("duration") and float(s["duration"]) < 0.0:
+			errors.append("%s: 'duration' cannot be negative" % where)
+		if s.has("foot_forward"):
+			var direction_problem := _vector_problem(s["foot_forward"], "foot_forward")
+			if direction_problem != "":
+				errors.append("%s: %s" % [where, direction_problem])
 	if data.has("duration") and (not (data["duration"] is float or data["duration"] is int) or float(data["duration"]) < latest):
 		errors.append("'duration' must be a number at least as long as the last step (%.2f s)" % latest)
 	return {"ok": errors.is_empty(), "errors": errors, "warnings": warnings}
@@ -115,6 +124,17 @@ static func load_file(path: String) -> Dictionary:
 		return {}
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	return parsed if parsed is Dictionary else {}
+
+
+static func _vector_problem(value: Variant, label: String) -> String:
+	if value is Vector3:
+		return ""
+	if not (value is Array) or (value as Array).size() != 3:
+		return "'%s' must be a Vector3 or three-number array" % label
+	for component in value:
+		if not (component is float or component is int):
+			return "'%s' must contain three numbers" % label
+	return ""
 
 
 static func _target_problem(target: Variant, known_targets: Variant) -> String:

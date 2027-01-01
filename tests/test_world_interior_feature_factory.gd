@@ -6,6 +6,7 @@ const UPPER_ROOMS = preload("res://data/settlements/hollowmere/interiors/hollow_
 const STRUCTURE = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_structure.gd")
 const LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const PRESENTER = preload("res://scripts/world/world_interior_layout_presenter.gd")
+const DOOR_LEAF = preload("res://scripts/world/campaign2_door_leaf.gd")
 const TAVERN = preload("res://scripts/world/hollow_tankard.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const LOCATION_COMPONENT = preload("res://tests/fixtures/test_location_component.gd")
@@ -16,10 +17,12 @@ const WORLD_CELL_LOADER = preload("res://scripts/world/campaign2_world_cell_load
 func _initialize() -> void:
 	_test_authored_taproom_features()
 	_test_invalid_interior_is_atomic()
+	_test_domestic_bed_variants()
 	_test_tavern_uses_shared_interior_layout()
 	_test_upper_rooms_use_authored_data()
 	_test_building_structure_uses_authored_data()
 	_test_tavern_building_assembly_keeps_live_door_and_floor_groups()
+	_test_stable_door_id_binding()
 	_test_location_loader_instantiates_data_components()
 	_test_authored_logical_interior_registration()
 	print("World interior feature tests passed.")
@@ -39,7 +42,9 @@ func _test_authored_taproom_features() -> void:
 	assert(root.get_child_count() == TAPROOM.DEFINITION.features.size())
 	assert(root.get_node_or_null("BarFront") != null)
 	assert(root.get_node_or_null("FireplaceStone") != null)
-	assert(root.get_node_or_null("TableTop") != null)
+	assert(root.get_node_or_null("LeftDiningSet") != null, "The left approved combined dining set should be presented")
+	assert(root.get_node_or_null("RightDiningSet") != null, "The right approved combined dining set should be presented")
+	assert(root.get_node_or_null("TableTop") == null, "The obsolete table blockout should not return")
 	assert(root.get_node_or_null("StorageChest") != null)
 	var bar := root.get_node("BarFront") as MeshInstance3D
 	assert((bar.mesh as BoxMesh).size == Vector3(5.2, 1.15, 0.85))
@@ -50,7 +55,35 @@ func _test_invalid_interior_is_atomic() -> void:
 	var parent := Node3D.new()
 	var bad := {"id":"BadInterior","features":[{"name":"Broken","position":Vector3.ZERO,"size":Vector3(1,0,1),"material":"timber"}]}
 	assert(FACTORY.present(parent, bad, _materials()) == null)
+	var bad_bed := {"id":"BadBed","features":[{"kind":"bed","name":"BrokenBed","bed_type":"triple","position":Vector3.ZERO}]}
+	assert(FACTORY.present(parent, bad_bed, _materials()) == null)
 	assert(parent.get_child_count() == 0)
+	parent.free()
+
+func _test_domestic_bed_variants() -> void:
+	var parent := Node3D.new()
+	var materials := _materials()
+	var definitions := {
+		"SingleBed": {"kind":"bed","name":"SingleBed","bed_type":"single","position":Vector3.ZERO,"blanket_colour":Color(0.30,0.40,0.55)},
+		"DoubleBed": {"kind":"bed","name":"DoubleBed","bed_type":"double","position":Vector3(3.0,0.0,0.0),"width":1.7},
+		"BunkBed": {"kind":"bed","name":"BunkBed","bed_type":"bunk","position":Vector3(6.0,0.0,0.0)}
+	}
+	for bed_name in definitions:
+		var root := FACTORY.present(parent, {"id":bed_name,"features":[definitions[bed_name]]}, materials)
+		assert(root != null, "%s should be presented" % bed_name)
+		assert(root.get_child_count() >= 6, "%s should contain a recognisable bed assembly" % bed_name)
+	var single := parent.get_node("SingleBed") as Node3D
+	assert(single.get_node_or_null("LowerHeadboard") != null)
+	assert(single.get_node_or_null("LowerMattress") != null)
+	assert(single.get_node_or_null("LowerBlanket") != null)
+	var double := parent.get_node("DoubleBed") as Node3D
+	assert(double.get_node_or_null("LowerPillow2") != null, "Double beds need two pillows")
+	var bunk := parent.get_node("BunkBed") as Node3D
+	assert(bunk.get_node_or_null("UpperMattress") != null)
+	assert(bunk.get_node_or_null("UpperSafetyRail") != null)
+	assert(bunk.get_node_or_null("LadderRung3") != null)
+	var blanket := single.get_node("LowerBlanket") as MeshInstance3D
+	assert((blanket.material_override as StandardMaterial3D).albedo_color.is_equal_approx(Color(0.30,0.40,0.55)))
 	parent.free()
 
 func _test_tavern_uses_shared_interior_layout() -> void:
@@ -60,7 +93,7 @@ func _test_tavern_uses_shared_interior_layout() -> void:
 	tavern.call("_present_interior_layout")
 	assert(tavern.get_node_or_null("TaproomFurniture") != null)
 	assert(tavern.get_node("TaproomFurniture").get_child_count() == TAPROOM.DEFINITION.features.size())
-	assert(tavern.get_node_or_null("HollowTankardBuilding/FrontDoorHinge/FrontDoorLeaf") != null)
+	assert(tavern.get_node_or_null("HollowTankardBuilding/FrontDoorLeaf") != null)
 	assert(tavern.get_node_or_null("UpperFloorPresentation/UpperBedrooms/UpperRoomPresentation") != null)
 	assert(tavern.get_node_or_null("UpperFloorPresentation/UpperBedrooms/GarrickBed") != null)
 	assert(tavern.get_node_or_null("UpperFloorPresentation/UpperBedrooms/SouthGuestBedB") != null)
@@ -73,6 +106,8 @@ func _test_upper_rooms_use_authored_data() -> void:
 	var simulation := WorldSimulation.new()
 	var result: Dictionary = PRESENTER.present(parent, LAYOUT.DEFINITION, _materials(), simulation.map_data, HexGrid.DEFAULT_RADIUS_M)
 	assert(bool(result.get("ok", false)), "The shared presenter should compose all authored upper-room features")
+	var presented_door := result.get("door_pivot") as Campaign2DoorLeaf
+	assert(presented_door != null and presented_door.door_id == String(LAYOUT.DEFINITION.door.door_id), "The shared presenter must pass the authored stable door ID to the leaf")
 	var upper_floor := result.get("upper_floor") as Node3D
 	var bedrooms := upper_floor.get_node_or_null("UpperBedrooms")
 	assert(bedrooms != null)
@@ -107,6 +142,22 @@ func _test_building_structure_uses_authored_data() -> void:
 	var foundation := shell.get_node("StoneFloorFoundation") as MeshInstance3D
 	assert((foundation.mesh as BoxMesh).size == Vector3(16.7, 0.16, 11.7))
 	parent.free()
+
+
+func _test_stable_door_id_binding() -> void:
+	var simulation := WorldSimulation.new()
+	assert(simulation.building_registry.register_building({"id": "first_building", "entrance_hex": Vector2i(0, 4)}))
+	assert(simulation.building_registry.register_building({"id": "target_building", "entrance_hex": Vector2i(0, 4)}))
+	assert(simulation.building_registry.register_door("first_door", "first_building", Vector2i(0, 4), false, false))
+	assert(simulation.building_registry.register_door("target_door", "target_building", Vector2i(0, 4), false, false))
+	var leaf := DOOR_LEAF.new() as Campaign2DoorLeaf
+	leaf.configure(Vector2i(0, 4), "south", 1.3, Color.WHITE, "target_door")
+	leaf.set("_simulation", simulation)
+	assert(leaf.call("_get_door") == simulation.building_registry.get_door("target_door"), "A configured stable door ID must resolve its exact registry entry even when another door shares its hex")
+	leaf.set("door_id", "")
+	assert(leaf.call("_get_door") == simulation.building_registry.get_door_at(Vector2i(0, 4)), "Legacy leaves without a stable ID must retain hex-based lookup")
+	leaf.free()
+	simulation.free()
 
 func _test_location_loader_instantiates_data_components() -> void:
 	var parent := Node3D.new()
@@ -163,7 +214,7 @@ func _test_tavern_building_assembly_keeps_live_door_and_floor_groups() -> void:
 	var upper_floor := tavern.get_node_or_null("UpperFloorPresentation")
 	var roof := tavern.get_node_or_null("RoofCutaway")
 	assert(building != null and upper_shell != null and upper_floor != null and roof != null)
-	assert(building.get_node_or_null("FrontDoorHinge/FrontDoorLeaf") != null)
+	assert(building.get_node_or_null("FrontDoorLeaf") != null)
 	assert(upper_floor.get_node_or_null("UpperHexFloor") != null)
 	assert(upper_floor.get_node("UpperHexFloor").get_child_count() == 45)
 	assert(upper_floor.get_node_or_null("UpperBedrooms/UpperRoomPresentation") != null)

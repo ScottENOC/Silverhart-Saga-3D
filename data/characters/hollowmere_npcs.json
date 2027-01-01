@@ -31,11 +31,11 @@
         "underTop": "bra",
         "underBottom": "briefs",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": true,
         "shoes": "combat_boots",
         "hat": "none",
-        "weapon": "sword",
+        "weapon": "hunting_bow",
         "carry": "none",
         "accessories": [],
         "garmentStyles": {
@@ -54,7 +54,7 @@
             "color": "#55452d",
             "color2": "#d0c3a2"
           },
-          "fatigue_pants": {
+          "trousers": {
             "pattern": "solid",
             "color": "#29292d",
             "color2": "#29292d"
@@ -80,7 +80,159 @@
         "starts_in_party": true,
         "never_voluntarily_leaves": true
       },
-      "extra_inventory": ["rucksack"]
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "rogue"
+        ],
+        "skill_picks": [
+          "health",
+          "bow_hit",
+          "bow_dmg"
+        ],
+        "seed": "canonical-companion:wren-talbot-rogue"
+      },
+      "extra_inventory": [
+        "rucksack",
+        "sword",
+        "dagger"
+      ],
+      "starting_equipment": [
+        "hunting_bow",
+        "light_armor"
+      ],
+      "clothing_loadout": {
+        "underTop": {
+          "item_id": "bra",
+          "garment_visual": "bra",
+          "style_id": "standard_bra",
+          "appearance": {
+            "colour": "#29292d",
+            "colour_id": "black",
+            "fit_sliders": {
+              "compression": 0.18,
+              "coverage": 0.78,
+              "firmness": 0.55,
+              "shoulder_strap_cm": 2,
+              "strapless": false,
+              "support": 0.72
+            },
+            "material_id": "solid",
+            "opacity": 1,
+            "regions": {
+              "band": {
+                "colour": "#29292d",
+                "colour_id": "black",
+                "material_id": "solid",
+                "opacity": 1
+              },
+              "cups": {
+                "colour": "#29292d",
+                "colour_id": "black",
+                "material_id": "solid",
+                "opacity": 1
+              },
+              "straps": {
+                "colour": "#29292d",
+                "colour_id": "black",
+                "material_id": "solid",
+                "opacity": 1
+              }
+            }
+          }
+        },
+        "underBottom": {
+          "item_id": "briefs",
+          "garment_visual": "briefs",
+          "style_id": "briefs",
+          "npc_wear_category": "female",
+          "appearance": {
+            "material_id": "solid",
+            "colour_id": "black",
+            "colour": "#080808",
+            "opacity": 1,
+            "regions": {
+              "body": {
+                "material_id": "solid",
+                "colour_id": "black",
+                "colour": "#080808",
+                "opacity": 1
+              },
+              "waistband": {
+                "material_id": "solid",
+                "colour_id": "black",
+                "colour": "#080808",
+                "opacity": 1
+              }
+            },
+            "fit_sliders": {
+              "rise": 0.4,
+              "front_coverage": 0.4,
+              "back_coverage": 0.4,
+              "leg_cut": 0.4,
+              "fabric_tension": 0.4
+            },
+            "bottom_cut": "string"
+          }
+        },
+        "shirt": {
+          "item_id": "fatigue_shirt",
+          "garment_visual": "fatigue_shirt",
+          "style_id": "fatigue_shirt",
+          "appearance": {
+            "material_id": "solid",
+            "colour_id": "black",
+            "colour": "#29292d",
+            "opacity": 0.9,
+            "regions": {
+              "body": {
+                "material_id": "solid",
+                "colour_id": "black",
+                "colour": "#29292d",
+                "opacity": 0.9
+              }
+            },
+            "top_params": {
+              "sleeve_length": 1,
+              "sleeve_ease": 0.05,
+              "looseness": 0,
+              "stretch": 1
+            }
+          }
+        },
+        "pants": {
+          "item_id": "trousers",
+          "garment_visual": "trousers",
+          "style_id": "trousers",
+          "appearance": {
+            "material_id": "solid",
+            "colour_id": "black",
+            "colour": "#29292d",
+            "opacity": 0.9,
+            "regions": {
+              "body": {
+                "material_id": "solid",
+                "colour_id": "black",
+                "colour": "#29292d",
+                "opacity": 0.9
+              }
+            },
+            "fit_sliders": {
+              "top": 0.55,
+              "length": 1,
+              "seat_fit": 1,
+              "thigh_fit": 1,
+              "calf_fit": 1,
+              "hem_fit": 1
+            },
+            "elasticity": 1
+          }
+        },
+        "shoes": {
+          "item_id": "combat_boots",
+          "garment_visual": "combat_boots"
+        }
+      }
     },
     {
       "id": "garrick_holt",
@@ -143,7 +295,22 @@
         "legs": 0.68,
         "skinTint": "#DDAE8D"
       },
-      "dialogue_id": "garrick_holt"
+      "dialogue_id": "garrick_holt",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "club_hit",
+          "club_dmg"
+        ],
+        "seed": "hollowmere:garrick-holt-defender"
+      },
+      "starting_equipment": [
+        "club"
+      ]
     },
     {
       "id": "mira_ashbrook",
@@ -168,31 +335,17 @@
         "facialHair": "none",
         "tattoos": [],
         "outfit": "none",
-        "top": "tunic",
-        "underTop": "bra",
+        "top": "none",
+        "underTop": "none",
         "underBottom": "none",
         "jacket": "none",
-        "bottom": "wrapper_long",
+        "bottom": "none",
         "underwear": false,
-        "shoes": "sandals",
+        "shoes": "none",
         "hat": "none",
-        "weapon": "knife",
+        "weapon": "none",
         "carry": "none",
-        "accessories": [
-          "bead_necklace"
-        ],
-        "garmentStyles": {
-          "tunic": {
-            "pattern": "solid",
-            "color": "#8b6843",
-            "color2": "#b18a59"
-          },
-          "wrapper_long": {
-            "pattern": "solid",
-            "color": "#4d5140",
-            "color2": "#4d5140"
-          }
-        },
+        "accessories": [],
         "detail": "medium",
         "rig": "game",
         "restPose": "A",
@@ -206,7 +359,22 @@
         "breasts": 0.43,
         "skinTint": "#C99A75"
       },
-      "dialogue_id": "mira_ashbrook"
+      "dialogue_id": "mira_ashbrook",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "rogue"
+        ],
+        "skill_picks": [
+          "health",
+          "dagger_hit",
+          "dagger_dmg"
+        ],
+        "seed": "hollowmere:mira-ashbrook-defender"
+      },
+      "starting_equipment": [
+        "dagger"
+      ]
     },
     {
       "id": "oskar_vinn",
@@ -269,7 +437,22 @@
         "legs": 0.64,
         "skinTint": "#B98260"
       },
-      "dialogue_id": "oskar_vinn"
+      "dialogue_id": "oskar_vinn",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "sword_hit",
+          "sword_dmg"
+        ],
+        "seed": "hollowmere:oskar-vinn-defender"
+      },
+      "starting_equipment": [
+        "sword"
+      ]
     },
     {
       "id": "wick_hallow",
@@ -330,13 +513,17 @@
         "legs": 0.4,
         "skinTint": "#70452F"
       },
-      "dialogue_id": "wick_hallow"
+      "dialogue_id": "wick_hallow",
+      "starting_equipment": [
+        "dagger"
+      ]
     },
     {
       "id": "dray",
       "game_id": "dray_coltayne",
       "name": "Dray Coltayne",
       "role": "ironbond soldier",
+      "faction_id": "ironbond_company",
       "detail": "medium",
       "params": {
         "seed": 1175,
@@ -363,7 +550,7 @@
         "underTop": "none",
         "underBottom": "none",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": false,
         "shoes": "combat_boots",
         "hat": "none",
@@ -378,7 +565,7 @@
             "color": "#394b38",
             "color2": "#242b22"
           },
-          "fatigue_pants": {
+          "trousers": {
             "pattern": "solid",
             "color": "#30322d",
             "color2": "#30322d"
@@ -396,13 +583,32 @@
         "legs": 0.74,
         "skinTint": "#8F6045"
       },
-      "dialogue_id": "dray_coltayne"
+      "dialogue_id": "dray_coltayne",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "sword_hit",
+          "sword_dmg",
+          "sword_parry"
+        ],
+        "seed": "hollowmere:dray-coltayne-soldier"
+      },
+      "starting_equipment": [
+        "sword",
+        "medium_armor",
+        "wooden_shield"
+      ]
     },
     {
       "id": "tomlin",
       "game_id": "tomlin_brask",
       "name": "Tomlin Brask",
       "role": "ironbond soldier",
+      "faction_id": "ironbond_company",
       "detail": "medium",
       "params": {
         "seed": 1286,
@@ -425,7 +631,7 @@
         "underTop": "none",
         "underBottom": "none",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": false,
         "shoes": "combat_boots",
         "hat": "none",
@@ -440,7 +646,7 @@
             "color": "#394b38",
             "color2": "#242b22"
           },
-          "fatigue_pants": {
+          "trousers": {
             "pattern": "solid",
             "color": "#30322d",
             "color2": "#30322d"
@@ -458,13 +664,30 @@
         "legs": 0.6,
         "skinTint": "#8F6045"
       },
-      "dialogue_id": "tomlin_brask"
+      "dialogue_id": "tomlin_brask",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "spear_hit",
+          "spear_dmg"
+        ],
+        "seed": "hollowmere:tomlin-brask-soldier"
+      },
+      "starting_equipment": [
+        "spear",
+        "light_armor"
+      ]
     },
     {
       "id": "hask",
       "game_id": "hask_greel",
       "name": "Hask Greel",
       "role": "ironbond soldier",
+      "faction_id": "ironbond_company",
       "detail": "medium",
       "params": {
         "seed": 1397,
@@ -491,7 +714,7 @@
         "underTop": "none",
         "underBottom": "none",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": false,
         "shoes": "combat_boots",
         "hat": "none",
@@ -504,7 +727,7 @@
             "color": "#394b38",
             "color2": "#242b22"
           },
-          "fatigue_pants": {
+          "trousers": {
             "pattern": "solid",
             "color": "#30322d",
             "color2": "#30322d"
@@ -522,7 +745,23 @@
         "legs": 0.7,
         "skinTint": "#B98260"
       },
-      "dialogue_id": "hask_greel"
+      "dialogue_id": "hask_greel",
+      "progression": {
+        "race": "human",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "health",
+          "axe_hit",
+          "axe_dmg"
+        ],
+        "seed": "hollowmere:hask-greel-soldier"
+      },
+      "starting_equipment": [
+        "axe",
+        "light_armor"
+      ]
     },
     {
       "id": "yvette",
@@ -588,7 +827,10 @@
         "breasts": 0.58,
         "skinTint": "#D0A17D"
       },
-      "dialogue_id": "yvette_marlow"
+      "dialogue_id": "yvette_marlow",
+      "starting_equipment": [
+        "dagger"
+      ]
     },
     {
       "id": "hendra",
@@ -651,7 +893,11 @@
         "breasts": 0.66,
         "skinTint": "#E8C5A5"
       },
-      "dialogue_id": "hendra_wells"
+      "dialogue_id": "hendra_wells",
+      "starting_equipment": [
+        "bow",
+        "light_armor"
+      ]
     },
     {
       "id": "tavern_patron",
@@ -710,7 +956,10 @@
         "hairColor": "#241A16",
         "legs": 0.52,
         "skinTint": "#A87552"
-      }
+      },
+      "starting_equipment": [
+        "club"
+      ]
     },
     {
       "id": "elder_marta",
@@ -773,7 +1022,10 @@
         "breasts": 0.4,
         "skinTint": "#E0B99B"
       },
-      "dialogue_id": "marta_wynfield"
+      "dialogue_id": "marta_wynfield",
+      "starting_equipment": [
+        "club"
+      ]
     },
     {
       "id": "rowan_fletcher",
@@ -839,7 +1091,11 @@
         "legs": 0.68,
         "skinTint": "#A87552"
       },
-      "dialogue_id": "hollowmere_hunter"
+      "dialogue_id": "hollowmere_hunter",
+      "starting_equipment": [
+        "bow",
+        "light_armor"
+      ]
     },
     {
       "id": "player_avatar",
@@ -899,7 +1155,8 @@
         "legs": 0.5,
         "breasts": 0.5,
         "skinTint": "#B98260"
-      }
+      },
+      "starting_equipment": []
     },
     {
       "id": "ser_aldric_thorne",
@@ -960,7 +1217,11 @@
         "skinTint": "#9A6D50"
       },
       "dialogue_id": "ser_aldric_captive",
-      "companion_dialogue_id": "companion_ser_aldric"
+      "companion_dialogue_id": "companion_ser_aldric",
+      "starting_equipment": [
+        "sword",
+        "wooden_shield"
+      ]
     },
     {
       "id": "nix_sharpear",
@@ -1022,7 +1283,14 @@
         "skinTint": "#B98260"
       },
       "dialogue_id": "nix_sharpear",
-      "companion_dialogue_id": "companion_nix_sharpear"
+      "companion_dialogue_id": "companion_nix_sharpear",
+      "starting_equipment": [
+        "dagger",
+        "light_armor"
+      ],
+      "clothing_loadout": {
+        "excluded_slots": ["shirt", "pants"]
+      }
     },
     {
       "id": "warlord_grukk_ironhide",
@@ -1072,7 +1340,7 @@
         "underTop": "none",
         "underBottom": "none",
         "jacket": "none",
-        "bottom": "fatigue_pants",
+        "bottom": "trousers",
         "underwear": false,
         "shoes": "sandals",
         "hat": "none",
@@ -1084,10 +1352,15 @@
         "skinTint": "#8F6045"
       },
       "dialogue_id": "orc_warlord",
-      "companion_dialogue_id": "companion_orc_warlord"
+      "companion_dialogue_id": "companion_orc_warlord",
+      "starting_equipment": [
+        "axe",
+        "heavy_armor",
+        "wooden_shield"
+      ]
     },
     {
-      "id": "reyna_fletcher",
+      "id": "companion_reyna_fletcher",
       "game_id": "companion_reyna_fletcher",
       "name": "Reyna Fletcher",
       "role": "companion",
@@ -1109,40 +1382,55 @@
         "sword"
       ],
       "params": {
-        "seed": 1112680012,
+        "name": "Reyna Fletcher",
         "gender": 0,
-        "age": 0.5,
-        "muscle": 0.78,
-        "weight": 0.25,
+        "age": 0.34,
+        "muscle": 0.9,
+        "weight": 0.18,
         "height": 0.56,
         "proportions": 0.62,
-        "african": 0.82,
-        "asian": 0.12,
-        "caucasian": 0.06,
+        "breastSize": 0.1,
+        "african": 0.8,
+        "asian": 0.1,
+        "caucasian": 0.1,
+        "skin": "auto",
+        "skinTint": "#5A3426",
         "eyes": "brown",
         "hair": "braid01",
         "hairTint": "#17120F",
         "facialHair": "none",
-        "tattoos": [],
         "outfit": "none",
-        "top": "tunic",
-        "underTop": "none",
-        "underBottom": "none",
+        "top": "none",
         "jacket": "none",
-        "bottom": "trousers",
+        "bottom": "none",
         "underwear": false,
-        "shoes": "sandals",
-        "hat": "none",
-        "weapon": "none",
-        "carry": "none",
         "accessories": [],
-        "hairColor": "#17120F",
-        "legs": 0.7,
-        "breasts": 0.2,
-        "skinTint": "#5A3426"
+        "shoes": "none",
+        "hat": "none",
+        "tattoos": [],
+        "detail": "high",
+        "rig": "game",
+        "faceBones": true,
+        "restPose": "A",
+        "animations": false,
+        "faceShapes": true,
+        "speechShapes": true,
+        "expression": "neutral",
+        "teeth": "teeth_base",
+        "tongue": true,
+        "ageYears": 32,
+        "seed": 3217,
+        "modifiers": {
+          "stomach/stomach-tone": 0.72
+        },
+        "tattoo_ink": "#17120F"
       },
       "dialogue_id": "reyna_fletcher",
-      "companion_dialogue_id": "reyna_fletcher"
+      "companion_dialogue_id": "reyna_fletcher",
+      "starting_equipment": [
+        "bow"
+      ],
+      "external_model": "art/characters/companions/reyna.glb"
     },
     {
       "id": "mirabel_quill",
@@ -1199,7 +1487,10 @@
         "breasts": 0.7
       },
       "dialogue_id": "mirabel_quill",
-      "companion_dialogue_id": "mirabel_quill"
+      "companion_dialogue_id": "mirabel_quill",
+      "starting_equipment": [
+        "dagger"
+      ]
     },
     {
       "id": "fenn_oakheart",
@@ -1254,7 +1545,10 @@
         "skinTint": "#E0B99B"
       },
       "dialogue_id": "fenn_oakheart",
-      "companion_dialogue_id": "fenn_oakheart"
+      "companion_dialogue_id": "fenn_oakheart",
+      "starting_equipment": [
+        "club"
+      ]
     },
     {
       "id": "brother_alden",
@@ -1309,7 +1603,8 @@
         "skinTint": "#70452F"
       },
       "dialogue_id": "brother_alden",
-      "companion_dialogue_id": "brother_alden"
+      "companion_dialogue_id": "brother_alden",
+      "starting_equipment": []
     },
     {
       "id": "snik_fangtooth",
@@ -1368,7 +1663,13 @@
         "skinTint": "#D0A17D"
       },
       "dialogue_id": "snik_fangtooth",
-      "companion_dialogue_id": "snik_fangtooth"
+      "companion_dialogue_id": "snik_fangtooth",
+      "starting_equipment": [
+        "dagger"
+      ],
+      "clothing_loadout": {
+        "excluded_slots": ["shirt", "pants"]
+      }
     }
   ]
 }

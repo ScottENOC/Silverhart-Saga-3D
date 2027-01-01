@@ -6,6 +6,16 @@ static func apply_to(meshes: Array, appearance: Dictionary, apply_geometry_param
 	if apply_geometry_parameters:
 		_apply_skirt_length(meshes, appearance)
 	var regions: Dictionary = appearance.get("regions", {})
+	# Geometry-only appearance updates (for example skirt length) do not need
+	# to inspect or duplicate surface materials. Flat item colour/opacity and
+	# material settings are also valid when a prebake has no region dictionary.
+	var has_flat_material_appearance := (
+		appearance.has("colour")
+		or appearance.has("opacity")
+		or appearance.has("material_id")
+	)
+	if regions.is_empty() and not has_flat_material_appearance:
+		return 0
 	var changed := 0
 	for mesh_value in meshes:
 		if not mesh_value is MeshInstance3D:
@@ -20,10 +30,16 @@ static func apply_to(meshes: Array, appearance: Dictionary, apply_geometry_param
 				source = mesh_instance.get_meta(base_key) as Material
 			else:
 				source = mesh_instance.get_active_material(surface)
-				if source != null:
-					mesh_instance.set_meta(base_key, source)
-			if source == null:
-				continue
+				if source == null:
+					# Generated/prebaked garment surfaces may intentionally ship without
+					# an authored material. They still need a real material so the
+					# equipped item's colour, opacity and fabric profile can be applied.
+					source = StandardMaterial3D.new()
+					source.resource_name = "GarmentAppearanceFallback"
+				# Keep the unmodified source. get_active_material() can return our
+				# previous per-item override on later calls; using that as the next
+				# source compounds alpha and transparency across outfit changes.
+				mesh_instance.set_meta(base_key, source)
 			if appearance.is_empty():
 				mesh_instance.set_surface_override_material(surface, null)
 				continue
@@ -40,6 +56,8 @@ static func apply_to(meshes: Array, appearance: Dictionary, apply_geometry_param
 			var source_alpha := source_base.albedo_color.a if source_base != null else 1.0
 			var source_transparency := source_base.transparency if source_base != null else BaseMaterial3D.TRANSPARENCY_DISABLED
 			var tinted_colour := Color.from_string(colour, material.albedo_color)
+			var shade := float(mesh_instance.get_meta("garment_shade", 1.0))
+			tinted_colour = Color(tinted_colour.r * shade, tinted_colour.g * shade, tinted_colour.b * shade)
 			tinted_colour.a = source_alpha * opacity
 			material.albedo_color = tinted_colour
 			material.roughness = clampf(float(profile.get("roughness", material.roughness)), 0.0, 1.0)

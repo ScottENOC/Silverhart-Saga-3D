@@ -36,6 +36,31 @@ func _init() -> void:
 		_actors_by_location_floor[key] = actors
 
 
+## All campaign-owned placements, preserving their location/floor context.
+## Used by the world character registry so these actors have state before any
+## interior floor is presented.
+func all_placements() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for key_variant in _actors_by_location_floor:
+		var key := String(key_variant)
+		var separator := key.rfind(":")
+		if separator < 0:
+			continue
+		var location_id := key.substr(0, separator)
+		var floor_number := int(key.substr(separator + 1))
+		result.append({
+			"location_id": location_id,
+			"floor": floor_number,
+			"actors": (_actors_by_location_floor[key] as Array).duplicate(true)
+		})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if String(a.get("location_id", "")) == String(b.get("location_id", "")):
+			return int(a.get("floor", 0)) < int(b.get("floor", 0))
+		return String(a.get("location_id", "")) < String(b.get("location_id", ""))
+	)
+	return result
+
+
 func actors_for(location_id: String, floor_number: int) -> Array:
 	var key := _key(location_id, floor_number)
 	var actors: Array = _actors_by_location_floor.get(key, [])

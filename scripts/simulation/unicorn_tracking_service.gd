@@ -32,6 +32,18 @@ static func track_detail(direction: Vector2i, segment_index: int, current_waypoi
 	return {"visible": true, "text": message, "direction": _direction_label(direction), "age": _age_label(segment_index, current_waypoint_index) if rank >= 3 and current_waypoint_index >= 0 else ""}
 
 
+static func current_waypoint_index(simulation: WorldSimulation) -> int:
+	if simulation == null or simulation.campaign_journal == null:
+		return -1
+	var unicorn := simulation.get_character("wild_unicorn")
+	if unicorn == null or not unicorn.alive:
+		return -1
+	var flags: Dictionary = simulation.campaign_journal.world_flags
+	if not flags.has("wild_unicorn_patrol_target_index"):
+		return -1
+	return posmod(int(flags["wild_unicorn_patrol_target_index"]), PATROL_WAYPOINTS.size())
+
+
 static func nearest_waypoint_index(hex: Vector2i) -> int:
 	var nearest_index := 0
 	var nearest_distance := 2147483647

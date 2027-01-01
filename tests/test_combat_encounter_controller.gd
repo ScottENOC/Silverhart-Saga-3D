@@ -7,6 +7,7 @@ var _failures: int = 0
 
 func _initialize() -> void:
 	_test_encounter_roster_lifecycle()
+	_test_weapon_presentation_lifecycle_signal()
 	_test_player_control_comes_from_campaign_party()
 	_test_explicit_attack_targets_and_range()
 	_test_wait_spends_one_tp_and_ends_turn()
@@ -120,3 +121,14 @@ func _test_encounter_roster_lifecycle() -> void:
 	controller.begin_encounter(second_enemies, second_party, second_controlled)
 	_check(controller.enemy_ids == second_enemies and controller.party_ids == second_party, "A new encounter should not inherit the previous encounter roster.")
 	controller.end_encounter()
+
+
+func _test_weapon_presentation_lifecycle_signal() -> void:
+	var controller := COMBAT_ENCOUNTER_CONTROLLER.new() as CombatEncounterController
+	var transitions: Array[bool] = []
+	controller.weapon_presentation_changed.connect(func(ready_for_combat: bool) -> void:
+		transitions.append(ready_for_combat)
+	)
+	controller.begin_encounter([], [], [])
+	controller.end_encounter()
+	_check(transitions == [true, false], "Weapon presentation should draw at encounter start and stow at encounter end.")

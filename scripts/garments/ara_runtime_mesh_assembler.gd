@@ -34,9 +34,9 @@ static func build_part(part: Dictionary) -> Dictionary:
 	var indices := PackedInt32Array()
 	var remap: Dictionary = {}
 	var skin: Dictionary = mesh.get("skin", {})
-	var has_skin := not skin.is_empty()
-	var source_joints: PackedInt32Array = skin.get("j", PackedInt32Array())
-	var source_weights: PackedFloat32Array = skin.get("w", PackedFloat32Array())
+	var source_joints: PackedInt32Array = skin.get("j", mesh.get("joints", PackedInt32Array()))
+	var source_weights: PackedFloat32Array = skin.get("w", mesh.get("weights", PackedFloat32Array()))
+	var has_skin := not source_joints.is_empty() or not source_weights.is_empty()
 	if has_skin and (source_joints.size() != vertex_count * 4 or source_weights.size() != source_joints.size()):
 		return _failure("Native garment source skin arrays do not match its vertex count.")
 

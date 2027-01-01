@@ -568,6 +568,9 @@ def apply_anatomy_pigmentation(skin, anatomy_z, width, height):
     cand = [i for i, p in enumerate(worlds) if abs(p.x) <= 0.05 * k and z_lo <= p.z <= z_hi and p.y < 0.02]
     out = np.ones(len(worlds) * 4, dtype=np.float32)
     painted = 0
+    outer_painted = 0
+    inner_painted = 0
+    cleft_painted = 0
     if cand:
         s_arr, d_arr = _project_many(_prep_line(line, arc), [worlds[i].y for i in cand], [worlds[i].z for i in cand])
         for i, s_v, dist in zip(cand, s_arr, d_arr):
@@ -583,12 +586,29 @@ def apply_anatomy_pigmentation(skin, anatomy_z, width, height):
             out[i * 4 + 2] = 1.0 - 0.060 * outer - 0.20 * inner - 0.34 * dark
             if max(outer, inner, dark) > 0.12:
                 painted += 1
+            if outer > 0.12:
+                outer_painted += 1
+            if inner > 0.12:
+                inner_painted += 1
+            if dark > 0.12:
+                cleft_painted += 1
+    if inner_painted == 0:
+        raise RuntimeError(
+            "Female anatomy pigmentation did not reach the inner-fold region; "
+            "refusing to export a body without distinct inner pigmentation"
+        )
     colour.data.foreach_set("color", out)
     mesh.update()
     mesh.color_attributes.active_color = colour
     skin["anatomy_pigmented_vertex_count"] = painted
+    skin["anatomy_outer_pigmented_vertex_count"] = outer_painted
+    skin["anatomy_inner_pigmented_vertex_count"] = inner_painted
+    skin["anatomy_cleft_pigmented_vertex_count"] = cleft_painted
     skin["anatomy_pigmentation"] = "skin-relative_vertex_colour_surface_coordinates"
-    print(f"Anatomy pigmentation assigned to {painted} skin vertices")
+    print(
+        "Anatomy pigmentation assigned: "
+        f"total={painted}, outer={outer_painted}, inner={inner_painted}, cleft={cleft_painted}"
+    )
     return colour
 
 
@@ -932,6 +952,7 @@ def main():
         use_selection=True,
         export_apply=False,
         export_animations=True,
+        export_colors=True,
     )
     print("Exported adult anatomy variant. Inspect front, side and three-quarter views before production use.")
 

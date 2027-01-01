@@ -1,0 +1,67 @@
+name: World combat and restore integration
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/simulation/world_simulation.gd"
+      - "scripts/simulation/combat_encounter_service.gd"
+      - "scripts/campaign/campaign_simulation_snapshot_builder.gd"
+      - "scripts/campaign/campaign_simulation_snapshot_restorer.gd"
+      - "scripts/presentation/campaign2_world_entity_chunk_presenter.gd"
+      - "scripts/world/campaign2_regional_world_stream.gd"
+      - "scripts/world/campaign2_settlement_builder.gd"
+      - "scripts/world/campaign2_world_character_registry.gd"
+      - "scripts/world/world_settlement_presenter.gd"
+      - "scripts/world/world_root.gd"
+      - "tests/test_world_simulation_activity_leases.gd"
+      - "tests/test_world_simulation_spatial_queries.gd"
+      - "tests/test_combat_encounter_service.gd"
+      - "tests/test_campaign2_world_entity_chunk_presenter.gd"
+      - "tests/test_campaign2_world_character_registry.gd"
+      - "tests/test_campaign2_settlement_builder.gd"
+      - "tests/test_campaign2_regional_world_stream_lifecycle.gd"
+      - "tests/test_hollowmere_village.gd"
+      - "tests/test_campaign_simulation_snapshot_builder.gd"
+      - "tests/test_campaign_simulation_snapshot_restorer.gd"
+      - ".github/workflows/world-combat-restore-integration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: world-combat-restore-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  world-combat-restore-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: godot --headless --path . --editor --quit
+      - name: Run world lease regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_simulation_activity_leases.gd
+      - name: Run bounded spatial simulation regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_simulation_spatial_queries.gd
+      - name: Run combat encounter lease regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_combat_encounter_service.gd
+      - name: Run streamed world entity presenter regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_world_entity_chunk_presenter.gd
+      - name: Run authored world population and settlement presentation regressions
+        run: |
+          timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_world_character_registry.gd
+          SILVERHART_SKIP_RUNTIME_GARMENT_FITTING=1 timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_settlement_builder.gd
+          timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_hollowmere_village.gd
+      - name: Run actual regional stream retirement and reload regression
+        run: timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_regional_world_stream_lifecycle.gd
+      - name: Run campaign snapshot save-boundary regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_builder.gd
+      - name: Run campaign snapshot restore regression
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_simulation_snapshot_restorer.gd

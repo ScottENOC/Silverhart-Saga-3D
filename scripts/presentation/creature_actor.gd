@@ -7,7 +7,7 @@ const UNICORN_HORN_ATTACHMENT = preload("res://scripts/presentation/unicorn_horn
 ## runtime because the packs do not share one naming convention.
 
 @export_file("*.tscn", "*.gltf", "*.glb") var model_path: String = ""
-@export_enum("cow", "sheep", "bull", "horse", "donkey", "alpaca", "wolf", "fox", "deer", "stag", "husky", "shiba_inu") var creature_kind: String = "cow"
+@export_enum("cow", "sheep", "bull", "horse", "donkey", "alpaca", "wolf", "fox", "deer", "stag", "husky", "shiba_inu", "unicorn", "troll") var creature_kind: String = "cow"
 @export_enum("farm", "passive_wildlife", "predator", "mount") var behaviour: String = "farm"
 @export var dialogue_id: String = ""
 @export var unicorn_horn_enabled: bool = false
@@ -21,12 +21,14 @@ var model_root: Node3D
 var animation_player: AnimationPlayer
 var animation_names: PackedStringArray = PackedStringArray()
 var active_animation: StringName = &""
+var movement_tween: Tween
 ## Hex-grid position and simulation state are assigned by the world owner.
 var axial_hex: Vector2i = Vector2i.ZERO
 var simulation_state: CharacterState
 
 func _ready() -> void:
 	_load_model()
+	_ensure_interaction_area()
 
 func _load_model() -> void:
 	if model_path.is_empty():
@@ -62,9 +64,31 @@ func _load_model() -> void:
 			idle_animation_hints = PackedStringArray(["idle", "stand", "look", "alert"])
 		"wolf", "husky", "shiba_inu":
 			idle_animation_hints = PackedStringArray(["idle", "stand", "look", "alert"])
-		"horse", "donkey", "alpaca":
+		"horse", "donkey", "alpaca", "unicorn":
 			idle_animation_hints = PackedStringArray(["idle", "stand", "graze", "eat"])
+		"troll":
+			idle_animation_hints = PackedStringArray(["idle", "stand", "breath", "look"])
 	play_idle()
+
+func _ensure_interaction_area() -> void:
+	var character_id := String(get_meta("campaign2_npc_id", ""))
+	if character_id.is_empty() or get_node_or_null("CampaignCharacterInteractionArea") != null:
+		return
+	var area := Area3D.new()
+	area.name = "CampaignCharacterInteractionArea"
+	area.collision_layer = 1
+	area.collision_mask = 1
+	area.input_ray_pickable = true
+	area.set_meta("campaign2_character_actor_id", character_id)
+	var collision := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.48
+	shape.height = 1.5
+	collision.shape = shape
+	collision.position.y = 0.78
+	area.add_child(collision)
+	add_child(area)
+
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	if root is AnimationPlayer:
@@ -118,6 +142,16 @@ func create_simulation_state(
 	simulation_state = AnimalCatalog.create_state(creature_kind, creature_id, display_name, start_hex, individual_seed)
 	axial_hex = start_hex
 	return simulation_state
+
+func present_move_to(target_position: Vector3, duration: float = 0.4) -> void:
+	if movement_tween != null and movement_tween.is_running():
+		movement_tween.kill()
+	play_move()
+	movement_tween = create_tween()
+	movement_tween.set_trans(Tween.TRANS_LINEAR)
+	movement_tween.tween_property(self, "position", target_position, maxf(0.01, duration))
+	movement_tween.tween_callback(play_idle)
+
 
 func available_animations() -> PackedStringArray:
 	return animation_names.duplicate()

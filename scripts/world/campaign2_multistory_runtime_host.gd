@@ -11,10 +11,12 @@ var simulation: WorldSimulation
 var location_registry: Campaign2MultiStoryLocationRegistry
 var runtimes_by_location: Dictionary = {}
 var active_runtime: Campaign2MultiStoryLocationRuntime
+var presentation_options: Dictionary = {}
 
 
-func configure(campaign_simulation: WorldSimulation) -> void:
+func configure(campaign_simulation: WorldSimulation, options: Dictionary = {}) -> void:
 	simulation = campaign_simulation
+	presentation_options = options.duplicate(true)
 	location_registry = LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
 	if not location_registry.validation_errors.is_empty():
 		push_error("Campaign multi-story runtime host could not validate the location registry: %s" % location_registry.validation_errors)
@@ -61,7 +63,7 @@ func get_or_load_location(location_id: String, save_data: Dictionary = {}) -> Ca
 	var existing := runtimes_by_location.get(location_id) as Campaign2MultiStoryLocationRuntime
 	if is_instance_valid(existing):
 		return existing
-	var loaded: Dictionary = LOCATION_LOADER.load_multistory_location(self, location_id, simulation, save_data)
+	var loaded: Dictionary = LOCATION_LOADER.load_multistory_location(self, location_id, simulation, save_data, presentation_options)
 	if not bool(loaded.get("ok", false)):
 		push_warning("Could not load multi-story location %s: %s" % [location_id, loaded])
 		return null

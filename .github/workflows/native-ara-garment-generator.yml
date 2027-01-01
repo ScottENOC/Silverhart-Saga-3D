@@ -2,11 +2,16 @@ name: Native Ara garment generator
 
 on:
   push:
-    branches: [feature/native-garment-engine-adapter]
+    branches: [feature/native-garment-engine-adapter, feature/native-ara-top-dress-builder-20261211]
   pull_request:
     branches: [dev]
     paths:
       - "scripts/garments/ara_runtime_*.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "tests/test_ara_runtime_top_builder.gd"
+      - "tests/test_ara_runtime_equipment.gd"
+      - "tests/test_ara_runtime_garment_collision.gd"
+      - "tools/ara_native/TOP_PARAMS.md"
       - "tests/test_ara_runtime_skinning.gd"
       - "tests/test_ara_runtime_body_surface.gd"
       - "tests/test_ara_runtime_body.gd"
@@ -14,13 +19,23 @@ on:
       - "tests/test_ara_runtime_ring_geometry.gd"
       - "tests/test_ara_runtime_projection.gd"
       - "tests/test_ara_runtime_shell_geometry.gd"
+      - "tests/test_ara_runtime_leather_armour.gd"
       - "tests/test_ara_runtime_radial_caster.gd"
       - "tests/test_ara_runtime_skirt_geometry.gd"
-      - "tests/test_ara_runtime_bikini_bottom_geometry.gd"
+      - "tests/test_ara_runtime_briefs_geometry.gd"
       - "tests/test_ara_runtime_bikini_top_geometry.gd"
+      - "tests/test_ara_runtime_parametric_pants_geometry.gd"
+      - "tests/test_campaign_pants_clothing_service.gd"
+      - "scripts/simulation/campaign_clothing_service.gd"
+      - "scripts/ui/dev_tailor_panel.gd"
+      - "data/garments/garment_catalog.json"
+      - "data/items/item_definitions.json"
       - "tests/test_ara_runtime_cord_geometry.gd"
       - "tests/test_ara_runtime_mesh_adapter.gd"
       - "tests/test_ara_runtime_skin_bind_names.gd"
+      - "tests/test_ara_tailor_runtime_controls.gd"
+      - "tests/test_ara_female_anatomy_pigmentation.gd"
+      - "scripts/simulation/world_simulation.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -49,6 +64,32 @@ jobs:
         run: chmod +x "$(command -v godot)"
       - name: Import the project
         run: godot --headless --editor --path . --quit
+      # Keep fast parser checks ahead of expensive live-body generation tests.
+      # A parser failure in any new builder should fail immediately with its own diagnostic.
+      - name: Parse live leather armour and cap builders
+        run: |
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_armour_params.gd
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_params.gd
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_armour_builder.gd
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_leather_head_builder.gd
+      - name: Test faction and custom leather armour appearances
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_armour_appearance_service.gd
+      - name: Parse native Ara top builder in isolation
+        run: godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_top_builder.gd
+      - name: Parse runtime collision and garment generator in isolation
+        run: |
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_garment_collision.gd
+          godot --headless --path . --check-only --script res://scripts/garments/ara_runtime_garment_generator.gd
+      - name: Test native Ara top builder on live Wren body
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_pipeline.gd
+      - name: Test live female and male runtime equipment generation (including male tunic)
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
+      - name: Test native Ara mesh clipping
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_clip.gd
+      - name: Test native Ara top and dress builder
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_top_builder.gd
+      - name: Test local-normal garment collision correction
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_collision.gd
       - name: Test native Ara body coordinate model
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_body.gd
       - name: Test native mesh assembly and angle-weighted normals
@@ -63,16 +104,28 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_projection.gd
       - name: Test native fitted shell construction and hems
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_shell_geometry.gd
+      - name: Test unified live leather armour and helmet components
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_leather_armour.gd
       - name: Test native radial garment casting and nearest-surface projection
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_radial_caster.gd
       - name: Test native wearer-fitted skirt and waistband geometry
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skirt_geometry.gd
-      - name: Test native wearer-fitted bikini bottom panels and gusset
-        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bikini_bottom_geometry.gd
+      - name: Test tailor skirt parameter invalidation and colour serialization
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_tailor_runtime_controls.gd
+      - name: Verify production female anatomy vertex pigmentation
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_female_anatomy_pigmentation.gd
+      - name: Test native wearer-fitted briefs panels and gusset
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_briefs_geometry.gd
       - name: Test native swept cord geometry
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_cord_geometry.gd
       - name: Test native wearer-fitted bikini top cups
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_bikini_top_geometry.gd
+      - name: Test connected live-body trousers, shorts and tights underlayers
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_parametric_pants_geometry.gd
+      - name: Test live corset fit, restoration and Wren prebaked bra compatibility
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_corset.gd
+      - name: Test trousers and shorts tailor catalogue/service
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_pants_clothing_service.gd
       - name: Test Godot mesh winding at the native garment adapter
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_adapter.gd
       - name: Test named skin binds on Wren's imported model

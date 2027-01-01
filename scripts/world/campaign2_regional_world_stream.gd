@@ -10,6 +10,7 @@ const HEARTLAND_BIOMES = preload("res://data/world/regions/silverhart_heartland/
 const REGIONAL_HYDROLOGY = preload("res://data/world/regions/silverhart_heartland/hydrology.gd")
 const DUNGEON_SITE_INTEGRATOR = preload("res://scripts/world/campaign2_dungeon_site_integrator.gd")
 const SETTLEMENT_BUILDER_SCRIPT = preload("res://scripts/world/campaign2_settlement_builder.gd")
+const WORLD_ENTITY_CHUNK_PRESENTER_SCRIPT = preload("res://scripts/presentation/campaign2_world_entity_chunk_presenter.gd")
 const WALL_FEATURE_FACTORY = preload("res://scripts/world/world_wall_feature_factory.gd")
 const BORDER_FORT_PRESENTATION = preload("res://scripts/world/world_border_fort_presentation.gd")
 const DRAGON_LAIR_PRESENTATION = preload("res://scripts/world/world_dragon_lair_presentation.gd")
@@ -29,8 +30,10 @@ const LOAD_RADIUS_CHUNKS := 1
 
 var terrain_data: Campaign2WorldTerrainData
 var settlement_builder: Campaign2SettlementBuilder
+var _world_entity_chunk_presenter: Campaign2WorldEntityChunkPresenter
 var multistory_registry
 var ecology_simulation: WorldSimulation
+var druid_grove_actor_runtime: Node
 var chunk_nodes: Dictionary = {}
 var target := Vector3.ZERO
 var last_stream_centre := Vector2i(999999, 999999)
@@ -191,6 +194,10 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 		push_warning("Regional Vampire Grave presentation failed: %s" % vampire_grave_presentation)
 	var druid_grove_presentation: Dictionary = DRUID_GROVE_PRESENTATION.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS)
 	var unicorn_track_presentation: Dictionary = UNICORN_TRACK_PRESENTATION.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS, ecology_simulation)
+	if druid_grove_actor_runtime != null:
+		var actor_result: Dictionary = druid_grove_actor_runtime.call("present_chunk", root, chunk_min, CHUNK_SIZE)
+		if not bool(actor_result.get("ok", false)):
+			push_warning("Druid Grove actor runtime could not present this chunk: %s" % actor_result)
 	var wolf_den_presentation: Dictionary = WOLF_DEN_PRESENTATION.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS)
 	if not bool(wolf_den_presentation.get("ok", false)):
 		push_warning("Regional Old Mac wolf den presentation failed: %s" % wolf_den_presentation)
@@ -214,6 +221,12 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 	_add_chunk_locations(root, chunk)
 	var settlement_started := Time.get_ticks_usec()
 	settlement_builder.add_settlements_in_chunk(root, chunk_min, CHUNK_SIZE, "chunked")
+	if ecology_simulation != null:
+		if _world_entity_chunk_presenter == null:
+			_world_entity_chunk_presenter = WORLD_ENTITY_CHUNK_PRESENTER_SCRIPT.new() as Campaign2WorldEntityChunkPresenter
+		var entity_presentation: Dictionary = _world_entity_chunk_presenter.present_chunk(root, ecology_simulation, chunk, CHUNK_SIZE)
+		if not bool(entity_presentation.get("ok", false)):
+			push_warning("Persistent world entity presentation failed for chunk %s: %s" % [chunk, entity_presentation])
 	_record_chunk_stage("settlements", settlement_started)
 	_record_chunk_stage("chunk_total_%d_%d" % [chunk.x, chunk.y], chunk_started)
 	return root

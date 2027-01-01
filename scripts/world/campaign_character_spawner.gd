@@ -30,12 +30,21 @@ static func spawn_character(
 	var resolved_npc_profile := npc_profile
 	if not is_player and resolved_npc_profile.is_empty():
 		resolved_npc_profile = PROCEDURAL_NPC_PROFILES.create_profile(character_id, display_name, ambient_role if not ambient_role.is_empty() else "villager")
-	var state := CampaignCharacterFactory.create_player_state(player_profile, character_id, spawn_hex) if is_player else CampaignCharacterFactory.create_npc_state(character_id, display_name, spawn_hex, resolved_npc_profile, starting_loadouts)
+	var state: CharacterState = simulation.get_character(character_id)
 	if state == null:
-		push_error("Campaign character factory failed to create state for '%s'." % character_id)
-		return null
-	state.time_points = state.max_time_points
-	simulation.register_character(state)
+		state = CampaignCharacterFactory.create_player_state(player_profile, character_id, spawn_hex) if is_player else CampaignCharacterFactory.create_npc_state(character_id, display_name, spawn_hex, resolved_npc_profile, starting_loadouts)
+		if state == null:
+			push_error("Campaign character factory failed to create state for '%s'." % character_id)
+			return null
+		state.time_points = state.max_time_points
+		simulation.register_character(state)
+	else:
+		# A world-population registry may have created this logical character
+		# before any location or chunk presentation exists. Reuse that exact
+		# state; presentation must not reset its position, inventory or time points.
+		if not is_player and state.id != character_id:
+			push_error("World population returned the wrong CharacterState for '%s'." % character_id)
+			return null
 
 	var actor := CampaignCharacterActorFactory.create_actor(
 		state,

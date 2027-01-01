@@ -31,7 +31,6 @@ KNOWN_EYES_FALLBACK = {
 KNOWN_TATTOOS_FALLBACK = {
     "armband_l", "sleeve_r", "forearm_l", "chest", "back", "face_marks",
 }
-KNOWN_WEAPONS_FALLBACK = {"none", "rifle", "pistol", "sword", "knife"}
 KNOWN_CARRY_FALLBACK = {"none", "straw_tote", "handbag", "briefcase", "backpack"}
 
 
@@ -52,15 +51,12 @@ def validate_profiles(profiles: dict) -> None:
     garments.add("bra")
     eyes = source_ids("src/app/ui/quick-data.ts", r"\['([^']+)',\s*'[^']+',\s*'#[0-9a-fA-F]{6}'\]")
     tattoos = source_ids("src/core/looks/tattoos.ts", r"'(armband_l|sleeve_r|forearm_l|chest|back|face_marks)'")
-    weapons = source_ids("src/core/props/weapons.ts", r"'(none|rifle|pistol|sword|knife)'")
     carry = source_ids("src/core/props/carry.ts", r"'(none|straw_tote|handbag|briefcase|backpack)'")
     facial = source_ids("src/core/looks/hair.ts", r"'(none|stubble|mustache|mustache_stubble|goatee|short_beard|full_beard)'")
 
     eyes = eyes or KNOWN_EYES_FALLBACK
     tattoos = tattoos or KNOWN_TATTOOS_FALLBACK
-    weapons = weapons or KNOWN_WEAPONS_FALLBACK
     carry = carry or KNOWN_CARRY_FALLBACK
-    weapons.add("none")
     carry.add("none")
     facial = facial or {"none", "stubble", "mustache", "mustache_stubble", "goatee", "short_beard", "full_beard"}
 
@@ -71,6 +67,9 @@ def validate_profiles(profiles: dict) -> None:
             raise SystemExit(f"Missing or duplicate character id: {character_id!r}")
         seen.add(character_id)
         params = profile.get("params", {})
+        external_model = str(profile.get("external_model", "")).strip()
+        if external_model and not (ROOT / external_model).is_file():
+            raise SystemExit(f"{character_id}: external model does not exist: {ROOT / external_model}")
         for key in ("gender", "age", "muscle", "weight", "height", "proportions", "african", "asian", "caucasian"):
             value = params.get(key)
             if not isinstance(value, (int, float)) or not 0.0 <= float(value) <= 1.0:
@@ -95,8 +94,6 @@ def validate_profiles(profiles: dict) -> None:
                 raise SystemExit(f"{character_id}: unsupported Ara accessory {item!r}")
         if params.get("shoes", "none") not in KNOWN_SHOES:
             raise SystemExit(f"{character_id}: unsupported/unchecked Ara footwear {params.get('shoes')!r}")
-        if params.get("weapon", "none") not in weapons:
-            raise SystemExit(f"{character_id}: unsupported Ara weapon {params.get('weapon')!r}")
         if params.get("carry", "none") not in carry:
             raise SystemExit(f"{character_id}: unsupported Ara carried prop {params.get('carry')!r}")
 
@@ -106,6 +103,7 @@ def main() -> None:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--profiles", type=Path, default=PROFILE_FILE, help="Profile manifest to build")
     parser.add_argument("--detail", choices=("low", "medium", "high"), default=None)
+    parser.add_argument("--only", action="append", default=[], help="Only rebuild these character IDs; retain all other existing GLBs and profile records.")
     args = parser.parse_args()
 
     if not (ARA_ROOT / "package.json").exists() or not (ARA_ROOT / "src").exists():
@@ -122,6 +120,7 @@ def main() -> None:
     # do not invent coordinates for newly added NPCs.
     previous_hex_by_identity = {}
     previous_manifest_path = args.out / "profiles.json"
+    previous_manifest = {}
     if previous_manifest_path.is_file():
         previous_manifest = json.loads(previous_manifest_path.read_text())
         for previous in previous_manifest.get("characters", []):
@@ -133,8 +132,59 @@ def main() -> None:
                     previous_hex_by_identity[identity] = previous_hex
 
     built = []
+    selected_ids = set(args.only)
+    previous_records = {
+        str(record.get("id", "")): record
+        for record in previous_manifest.get("characters", [])
+    }
+    source_ids = {str(profile.get("id", "")) for profile in manifest["characters"]}
+    unknown_ids = selected_ids - source_ids
+    if unknown_ids:
+        raise SystemExit(f"Unknown --only character IDs: {', '.join(sorted(unknown_ids))}")
+    if selected_ids and not previous_manifest:
+        raise SystemExit("--only requires an existing output profiles.json so untouched body GLBs can be preserved.")
+    missing_preserved = (source_ids - selected_ids) - set(previous_records)
+    if selected_ids and missing_preserved:
+        raise SystemExit(
+            "Cannot safely rebuild only selected characters; existing output is missing untouched profiles: "
+            + ", ".join(sorted(missing_preserved))
+        )
+
     for profile in manifest["characters"]:
         character_id = profile["id"]
+        if selected_ids and character_id not in selected_ids:
+            built.append(previous_records[character_id])
+            continue
+        external_model = str(profile.get("external_model", "")).strip()
+        if external_model:
+            external_path = ROOT / external_model
+            if not external_path.is_file():
+                raise SystemExit(f"{character_id}: external model does not exist: {external_path}")
+            detail = args.detail or profile.get("detail", "medium")
+            params = dict(profile["params"])
+            params["name"] = profile["name"]
+            model_path = "res://" + external_model.replace("\\", "/").lstrip("/")
+            character_record = {
+                "id": character_id,
+                "game_id": profile["game_id"],
+                "name": profile["name"],
+                "role": profile["role"],
+                "dialogue_id": profile.get("dialogue_id", ""),
+                "detail": detail,
+                "model": model_path,
+                "params": params,
+            }
+            if isinstance(profile.get("anatomy_size"), dict):
+                character_record["anatomy_size"] = dict(profile["anatomy_size"])
+            hex_value = profile.get(
+                "hex",
+                previous_hex_by_identity.get(character_id, previous_hex_by_identity.get(profile["game_id"])),
+            )
+            if isinstance(hex_value, list) and len(hex_value) == 2:
+                character_record["hex"] = hex_value
+            built.append(character_record)
+            print(f"Preserved external companion model for {profile['name']}: {model_path}", flush=True)
+            continue
         detail = args.detail or profile.get("detail", "medium")
         params = dict(profile["params"])
         params["name"] = profile["name"]

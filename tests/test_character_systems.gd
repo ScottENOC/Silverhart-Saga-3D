@@ -24,13 +24,23 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 		_failures += 1
 		push_error(message)
 func _test_character_round_trip() -> void:
+	var fresh := CharacterState.new("fresh_health", "Fresh Character")
+	_check(fresh.health == 10 and fresh.max_health == 10, "New characters should start with 10 base health")
+	fresh.skills["health"] = 1
+	fresh.sync_skill_effects()
+	_check(fresh.health == 20 and fresh.max_health == 20, "Each Health rank should add 10 current and maximum health")
+	var legacy_save := CharacterState.from_dict({"id": "legacy_health", "display_name": "Legacy Character"})
+	_check(legacy_save.health == 10 and legacy_save.max_health == 10, "Saves without health fields should use the 10-point base")
+	var ranked_legacy_save := CharacterState.from_dict({"id": "ranked_legacy", "display_name": "Ranked Legacy", "skills": {"health": 2}})
+	_check(ranked_legacy_save.health == 30 and ranked_legacy_save.max_health == 30, "Legacy saves without HP fields should retain the Health ranks above the new base")
 	var original := CharacterState.new("npc_garrick_holt", "Garrick Holt", Vector2i(2, -1))
 	original.health = 73
 	original.time_points = 87.5
-	original.time_points_per_tick = 1.25
 	original.total_time_points_spent = 42.0
-	original.quick_recovery_rank = 4
+	original.skills["timePointRate"] = 5
+	original.skills["quickRecovery"] = 4
 	original.skills["fastMovement"] = 2
+	original.sync_skill_effects()
 	original.equipment["armour"] = "light_armor"
 	var restored := CharacterState.from_dict(original.to_dict())
 	_check(restored.id == original.id)
@@ -72,7 +82,7 @@ func _test_character_round_trip() -> void:
 
 func _test_skill_catalogue_and_progression() -> void:
 	var definitions := SkillCatalog.definitions()
-	_check(definitions.size() == 257, "The source skill catalogue should contain all 186 unique entries")
+	_check(definitions.size() == 255, "The skill catalogue removes only the obsolete Haste and Slow spell unlocks")
 	_check(int(SkillCatalog.get_skill("health").get("max_ranks", -1)) == 0, "A zero rank cap means unlimited ranks")
 
 	var character := CharacterState.new("skill_test", "Skill Test")
@@ -133,11 +143,15 @@ func _test_skill_catalogue_and_progression() -> void:
 	}, "level_test", Vector2i.ZERO)
 	var before_level_attributes := level_character.attributes.duplicate(true)
 	var rogue_bonus: Dictionary = CharacterCreationRules.class_definition("rogue").get("bonus", {})
+	var race_bonus: Dictionary = CharacterCreationRules.race_bonus(level_character.race)
+	var expected_level_pools := race_bonus.duplicate(true)
+	for pool in rogue_bonus:
+		expected_level_pools[pool] = int(expected_level_pools.get(pool, 0)) + int(rogue_bonus.get(pool, 0))
 	var level_grant := SkillProgression.grant_level(level_character, "rogue", "level_2")
 	_check(bool(level_grant.get("ok", false)) and level_character.level == 2, "A new class level should be granted")
-	for pool in rogue_bonus:
-		var expected := int(before_level_attributes.get(pool, 0)) + int(rogue_bonus.get(pool, 0))
-		_check(int(level_character.attributes.get(pool, 0)) == expected, "Each level grants the selected class pools without repeating race bonuses")
+	for pool in expected_level_pools:
+		var expected := int(before_level_attributes.get(pool, 0)) + int(expected_level_pools.get(pool, 0))
+		_check(int(level_character.attributes.get(pool, 0)) == expected, "Every level grants both race and class pools")
 	_check(int(level_character.class_levels.get("rogue", 0)) == 1, "Class-level history should retain multiclass progression")
 	_check(String(SkillProgression.grant_level(level_character, "rogue", "level_2").get("reason", "")) == "grant_already_applied", "A level-up cannot award the same points twice")
 	_check(int(level_character.skills.size()) == 0, "A level grant must leave new skill points unspent for the player")
@@ -213,9 +227,11 @@ func _test_npc_skill_spending_and_companion_boundary() -> void:
 	var level_up := SkillProgression.grant_level(companion, "rogue", "companion_level_2")
 	_check(bool(level_up.get("ok", false)), "A recruited companion should receive normal class-level point grants")
 	_check(companion.skills == ranks_before_level, "Post-recruitment level-ups must not auto-spend companion points")
-	_check(int(companion.attributes.get("agility", 0)) == int(attributes_before_level.get("agility", 0)) + 3, "Level-up should grant the class bonus without re-awarding race bonuses")
-	_check(int(companion.attributes.get("endurance", 0)) == int(attributes_before_level.get("endurance", 0)) + 2)
-	_check(SkillProgression.available_points(companion) == remaining_at_recruitment + 7, "New companion points remain available for player allocation")
+	_check(int(companion.attributes.get("agility", 0)) == int(attributes_before_level.get("agility", 0)) + 4, "Level-up should grant both human race and rogue class agility bonuses")
+	_check(int(companion.attributes.get("endurance", 0)) == int(attributes_before_level.get("endurance", 0)) + 3, "Each level also grants the human endurance bonus")
+	_check(int(companion.attributes.get("strength", 0)) == int(attributes_before_level.get("strength", 0)) + 1, "Each level grants the human strength bonus")
+	_check(int(companion.attributes.get("wildcard", 0)) == int(attributes_before_level.get("wildcard", 0)) + 1, "Each level grants the human wildcard bonus")
+	_check(SkillProgression.available_points(companion) == remaining_at_recruitment + 11, "New race and class points remain available for companion allocation")
 	var restored := CharacterState.from_dict(companion.to_dict())
 	_check(restored.companion_recruitment_initialized and restored.progression_mode == "companion", "Recruitment state survives save/load")
 	_check(restored.class_level_sequence == companion.class_level_sequence, "Ordered multiclass history survives save/load")
@@ -242,7 +258,7 @@ func _test_npc_skill_spending_and_companion_boundary() -> void:
 	var party_level := simulation.grant_character_level("party_candidate", "rogue", "party_candidate:level2")
 	_check(bool(party_level.get("ok", false)), "WorldSimulation should grant a companion's class level")
 	_check(party_candidate.skills == party_ranks_before_level, "WorldSimulation must not auto-spend post-recruitment companion points")
-	_check(SkillProgression.available_points(party_candidate) == party_points_before_level + 7, "Companion level-up pools remain available for player allocation")
+	_check(SkillProgression.available_points(party_candidate) == party_points_before_level + 11, "Companion level-up pools include both race and class bonuses")
 
 	var ordinary_npc := CharacterState.new("ordinary_npc", "Ordinary NPC", Vector2i(2, 0))
 	var ordinary_build := NPCSkillSpending.build_population(ordinary_npc, "goblin", 1, "ordinary_npc:population")
@@ -266,6 +282,8 @@ func _test_npc_skill_spending_and_companion_boundary() -> void:
 	world_restored.load_dict(world_saved)
 	_check(world_restored.is_party_member("party_candidate"), "Party membership survives world save/load")
 	_check(world_restored.get_character("party_candidate").companion_recruitment_initialized, "Companion recruitment history survives world save/load")
+	world_restored.free()
+	simulation.free()
 
 	var civilian := CharacterState.new("civilian_test", "Civilian Test")
 	var civilian_result := NPCSkillSpending.build_civilian(civilian)
@@ -351,11 +369,12 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.companion_never_voluntarily_leaves, "Factory should apply Wren's permanent-loyalty rule")
 	_check(wren.companion_recruitment_initialized and wren.progression_mode == "companion", "Factory should prevent starting Wren from being processed as a fresh recruit")
 	_check(wren.time_points == wren.max_time_points, "Factory should initialise NPC action points")
-	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
-	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Wren's unequipped outer clothing should remain in inventory")
+	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bra" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "briefs", "Factory should equip Wren's authored bra and briefs")
+	_check(String(wren.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "fatigue_shirt", "Factory should apply Wren's authored outer shirt through the shared clothing-loadout path")
+	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "trousers", "Wren should use the generated trousers garment")
 
-	# Wren's manifest entry intentionally has no progression block. Use Aldric,
-	# whose entry explicitly authors class levels and skill picks, to test that path.
+	# Wren exercises the canonical single-class progression block. Use Aldric,
+	# whose entry authors multiple class levels, for the multiclass regression.
 	var aldric := CampaignCharacterFactory.create_npc_state(
 		"companion_ser_aldric_thorne",
 		"Ser Aldric Thorne",
@@ -389,7 +408,7 @@ func _test_race_class_character_creation() -> void:
 	_check(fighter.equipped_item_data.has("offhand"), "Female fighter should retain her equipped shield")
 	var fighter_armour_in_inventory := false
 	for item in fighter.inventory:
-		if String(item.get("id", "")) == "reinforced_leather_armor":
+		if String(item.get("id", "")) == "light_armor":
 			fighter_armour_in_inventory = true
 	_check(fighter_armour_in_inventory, "Unequipped fighter armour should remain in inventory")
 	var round_trip := CharacterState.from_dict(fighter.to_dict())
@@ -451,7 +470,7 @@ func _test_race_class_character_creation() -> void:
 	easy_profile["difficulty_mode"] = "easy"
 	var easy := CharacterCreationRules.create_player_state(easy_profile, "easy", Vector2i.ZERO)
 	_check(easy.gold == 98)
-	_check(easy.max_health == 110 and easy.health == 110)
+	_check(easy.max_health == 20 and easy.health == 20, "Easy mode grants one Health rank above the 10-point base")
 	_check(int(easy.skills.get("health", 0)) == 1 and int(easy.free_skill_ranks.get("health", 0)) == 1)
 
 	var hard_profile := profile.duplicate(true)

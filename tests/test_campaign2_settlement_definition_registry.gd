@@ -32,7 +32,7 @@ func _test_catalogue_loads_both_source_formats() -> void:
 	_check(not abandoned_site.is_empty() and not chapterhouse_site.is_empty(), "Abandoned House and Silver Flame Chapterhouse site definitions should be retrievable")
 	_check(not northwatch_keep_site.is_empty() and not ridgehold_keep_site.is_empty(), "Northwatch and Ridgehold keep integration-only site definitions should be retrievable")
 	_check(hollowmere.get("layout", {}).get("buildings", []).size() == 8, "Hollowmere canonical definition should include all buildings")
-	_check(millbrook.get("layout", {}).get("buildings", []).size() == 1, "Millbrook canonical definition should include its authored house")
+	_check(millbrook.get("layout", {}).get("buildings", []).size() == 6, "Millbrook canonical definition should include Petra’s house and five resident cottages")
 	_check(millbrook.get("placements", {}).get("characters", []).size() == 2, "Millbrook canonical definition should expose placements only")
 	_check(silverhart.get("layout", {}).get("buildings", []).size() == 40, "Silverhart canonical definition should expose the current palace, districts, middle ring and Warrens building set")
 	_check(goblin_camp.get("layout", {}).get("buildings", []).size() == 7, "Skarn-tooth Camp should expose its six huts and central campfire")

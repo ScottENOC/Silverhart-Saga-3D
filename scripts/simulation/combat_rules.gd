@@ -137,6 +137,91 @@ static func damage_reduction(target: CharacterState) -> int:
 	reduction += 2 * int(target.skills.get("spectral_form", 0) > 0)
 	return maxi(0, reduction)
 
+
+## Hex-crpg ranged weapon rules. Simulation, AI and player targeting share
+## these queries so a target cannot be highlighted when the resolver rejects it.
+static func _attack_weapon(attacker: CharacterState, options: Dictionary) -> Dictionary:
+	if attacker == null:
+		return {}
+	var weapon_id := String(options.get("weapon_id", attacker.equipment.get("weapon", "")))
+	var weapon: Dictionary = ItemCatalog.get_definition(weapon_id)
+	if weapon.is_empty():
+		weapon = attacker.equipped_item_data.get("weapon", {})
+	return weapon
+
+
+static func _base_ranged_attack_range(attacker: CharacterState, options: Dictionary = {}) -> int:
+	if attacker == null:
+		return 1
+	var weapon_id := String(options.get("weapon_id", attacker.equipment.get("weapon", "")))
+	var weapon := _attack_weapon(attacker, options)
+	var result := maxi(1, 1 + int(weapon.get("range", 0)))
+	if weapon_skill_family(weapon_id, weapon) == "bow":
+		result += maxi(0, int(attacker.skills.get("elf_bow_range", 0))) * 4
+	return result
+
+
+static func attack_range_for(
+	attacker: CharacterState,
+	map_data: HexMapData = null,
+	target: CharacterState = null,
+	options: Dictionary = {}
+) -> int:
+	var result := _base_ranged_attack_range(attacker, options)
+	var weapon := _attack_weapon(attacker, options)
+	if String(weapon.get("subType", weapon.get("sub_type", ""))).to_lower() != "ranged":
+		return result
+	if map_data == null or attacker == null or target == null:
+		return result
+	for source_hex in attacker.occupied_hexes_at(attacker.axial):
+		if not map_data.has_cell(source_hex):
+			continue
+		for target_hex in target.occupied_hexes_at(target.axial):
+			if map_data.has_cell(target_hex) and map_data.elevation_at(source_hex) > map_data.elevation_at(target_hex):
+				result = maxi(result, _base_ranged_attack_range(attacker, options) + 2)
+	return result
+
+
+static func validate_attack_target(
+	map_data: HexMapData,
+	attacker: CharacterState,
+	target: CharacterState,
+	options: Dictionary = {}
+) -> Dictionary:
+	if attacker == null or target == null:
+		return {"ok": false, "reason": "missing_combatant"}
+	var weapon := _attack_weapon(attacker, options)
+	var subtype := String(weapon.get("subType", weapon.get("sub_type", ""))).to_lower()
+	var distance := attacker.distance_to_character(target)
+	# Melee reach remains unchanged in this ranged-rules change. AI/player
+	# selection separately requires adjacency, as before.
+	if subtype != "ranged":
+		return {"ok": true, "distance": distance, "range": 1}
+	var base_range := _base_ranged_attack_range(attacker, options)
+	var in_range := false
+	if map_data == null:
+		return {"ok": false, "reason": "line_of_sight_blocked", "distance": distance, "range": base_range}
+	for source_hex in attacker.occupied_hexes_at(attacker.axial):
+		if not map_data.has_cell(source_hex):
+			continue
+		for target_hex in target.occupied_hexes_at(target.axial):
+			if not map_data.has_cell(target_hex):
+				continue
+			var pair_distance := HexGrid.distance(source_hex, target_hex)
+			var pair_range := base_range
+			if map_data.elevation_at(source_hex) > map_data.elevation_at(target_hex):
+				pair_range += 2
+			if pair_distance > pair_range:
+				continue
+			in_range = true
+			if VisionRules.has_line_of_sight(map_data, source_hex, target_hex):
+				return {"ok": true, "distance": distance, "range": pair_range, "source_hex": source_hex, "target_hex": target_hex}
+	var reported_range := attack_range_for(attacker, map_data, target, options)
+	if not in_range:
+		return {"ok": false, "reason": "target_out_of_range", "distance": distance, "range": reported_range}
+	return {"ok": false, "reason": "line_of_sight_blocked", "distance": distance, "range": reported_range}
+
+
 static func resolve_attack(
 	attacker: CharacterState,
 	target: CharacterState,

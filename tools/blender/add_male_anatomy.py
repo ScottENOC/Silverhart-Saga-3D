@@ -31,7 +31,11 @@ def arguments():
     parser.add_argument("--adult", action="store_true")
     parser.add_argument("--profile-name", default="adult_male")
     parser.add_argument(
-        "--anatomy-state", choices=("erect", "flaccid"), default="erect",
+        "--no-animations", action="store_true",
+        help="Omit source animation clips from a temporary preview body; mesh, rig, and morph targets are retained.",
+    )
+    parser.add_argument(
+        "--anatomy-state", choices=("erect", "flaccid"), default="flaccid",
         help="Initial morph weight only: flaccid = 0, erect = 1. Both forms are always in the file (Anatomy_Erect morph target).",
     )
     parser.add_argument(
@@ -1664,6 +1668,21 @@ def transfer_skin_uvs(skin, anatomy, anchor_world):
     return len(points)
 
 
+def add_support_morph(skin, first_vertex):
+    """Add Anatomy_Supported: how flaccid anatomy sits inside fitted underwear."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from male_support_morph import supported_positions
+
+    basis = skin.data.shape_keys.key_blocks[0]
+    world, inverse = skin.matrix_world, skin.matrix_world.inverted()
+    indices = range(first_vertex, len(skin.data.vertices))
+    moved = supported_positions([tuple(world @ basis.data[i].co) for i in indices])
+    key = skin.shape_key_add(name="Anatomy_Supported", from_mix=False)
+    for i, point in zip(indices, moved):
+        key.data[i].co = inverse @ Vector(point)
+    key.value = 0.0
+
+
 def main():
     args = arguments()
     if not args.adult:
@@ -1740,6 +1759,7 @@ def main():
     if len(skin.data.vertices) - first_anatomy_vertex != len(erect_world):
         raise RuntimeError("Anatomy vertex count changed while joining; the erect morph target would be misaligned")
     add_erect_morph(skin, first_anatomy_vertex, erect_world, args.anatomy_state, args.author_transition_clip)
+    add_support_morph(skin, first_anatomy_vertex)
     if skin.data.color_attributes.get("Color") is None:
         raise RuntimeError("Male anatomy vertex colours were lost while joining anatomy into the Ara skin")
     skin.data.color_attributes.active_color = skin.data.color_attributes.get("Color")
@@ -1758,7 +1778,7 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=os.path.abspath(args.output), export_format="GLB",
-        use_selection=True, export_apply=False, export_animations=True
+        use_selection=True, export_apply=False, export_animations=not args.no_animations
     )
     print(
         f"Exported Ara-derived adult male anatomy (default {args.anatomy_state}; Anatomy_Erect morph 0=flaccid..1=erect) "

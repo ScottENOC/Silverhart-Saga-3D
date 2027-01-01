@@ -2,12 +2,15 @@ class_name AraRuntimeSkirtGeometry
 extends RefCounted
 ## Native port of the Silverhart skirt builder in vendor/src/core/garments/skirt.ts
 ## and the hull-loft skirt primitive in garments/kit.ts.
+## Hem flare is applied before inter-ring monotonicity checks to avoid cumulative expansion.
 
-static func build(body: AraRuntimeBody, length_cm: float = 45.0, arc: Variant = null, samples: int = 64) -> Dictionary:
+static func build(body: AraRuntimeBody, length_cm: float = 45.0, arc: Variant = null, samples: int = 64, hem_width_multiplier: float = 1.0) -> Dictionary:
 	if body == null or body.info.size() != body.regions.size():
 		return _failure("Skirt builder requires a complete Ara body coordinate model.")
 	if not is_finite(length_cm) or length_cm < 15.0 or length_cm > 120.0:
 		return _failure("Skirt length must be between 15 and 120 cm.")
+	if not is_finite(hem_width_multiplier) or hem_width_multiplier < 1.0 or hem_width_multiplier > 1.8:
+		return _failure("Skirt hem width multiplier must be between 1.0 and 1.8.")
 	var ankle_y := (body.joint("foot.L____head").y + body.joint("foot.R____head").y) * 0.5
 	var hip_y := float(body.landmarks.get("hip_y", 0.0))
 	var neck_y := float(body.landmarks.get("neck_y", 0.0))
@@ -44,6 +47,13 @@ static func build(body: AraRuntimeBody, length_cm: float = 45.0, arc: Variant = 
 				return _failure("Skirt centre hull ring could not be calculated.")
 			for point in centre_ring:
 				centre += point / float(centre_ring.size())
+		# Vary the lower silhouette independently of skirt length; the waistband
+		# remains fitted while flare increases progressively toward the hem.
+		var hem_progress := pow(float(row) / float(ring_count), 1.5)
+		var flare_scale := lerpf(1.0, hem_width_multiplier, hem_progress)
+		for column in range(ring.size()):
+			var radial := Vector3(ring[column].x - centre.x, 0.0, ring[column].z - centre.z)
+			ring[column] = Vector3(centre.x + radial.x * flare_scale, ring[column].y, centre.z + radial.z * flare_scale)
 		if not rings.is_empty():
 			var previous: Array = rings[rings.size() - 1]
 			for column in range(ring.size()):

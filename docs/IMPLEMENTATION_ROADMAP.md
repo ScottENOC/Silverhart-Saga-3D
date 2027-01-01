@@ -1,11 +1,11 @@
 # Silverhart Saga 3D implementation roadmap
 
-**Status date:** 2026-11-23  
+**Historical snapshot date:** 2026-11-23  
 **Working target:** `dev`  
 **Source project:** `ScottENOC/Hex-crpg`  
 **Purpose:** Keep the active work, dependencies and deferred features visible so parallel development does not duplicate systems or destabilise the shared world architecture.
 
-This is a prioritised work register, not a claim that every item is currently being implemented. Work should move from the active queue to the next item only when its dependencies and validation are clear.
+This is a historical planning snapshot, not a live implementation or pull-request status report. Several referenced PRs and workstream boundaries predate the current `dev` consolidation. Use [coordination issue #1036](https://github.com/ScottENOC/Silverhart-Saga-3D/issues/1036) for current cross-workstream ownership and status, and verify every historical PR before resuming its work. The design dependencies and source-port notes below remain useful context.
 
 ## Immediate priority: bring the campaign to life
 
@@ -74,6 +74,7 @@ Architecture contract: `WorldRoot` owns the shared `WorldSimulation`; campaign i
 - [ ] Verify the main character, companions and named NPCs all resolve the correct stable character IDs and appearance assets through the existing actor factory/presentation pipeline.
 - [ ] Verify modular anatomy and clothing assets are used consistently in live campaign scenes, not only in the workshop.
 - [ ] Fix remaining appearance/equipment issues, including body visibility under transparent garments and correct clothing-slot asset selection.
+- [ ] Investigate flowing-skirt motion and leg interaction: skirts should behave as gravity-driven cloth with their own drape and inertia, rather than rigidly following the leg at a fixed offset. In a held stance or during a step, lifting a leg partway toward the skirt's natural resting position should produce only a small skirt displacement, not movement matching the full leg displacement. The fabric should hang and spread naturally around the body, including forward, backward and downward, and respond plausibly to leg movement.
 - [ ] Continue the Ara-based reusable character workflow for NPCs, companions and player customisation.
 - [ ] Develop/validate the male presentation option and its compatible base assets.
 - [ ] Ensure character appearance survives save/load and actor/chunk recreation.

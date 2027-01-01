@@ -1,0 +1,39 @@
+name: Generated garment save and restore regression
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "data/characters/hollowmere_npcs.json"
+      - "data/garments/garment_catalog.json"
+      - "scripts/simulation/campaign_character_factory.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/campaign/campaign_simulation_snapshot_builder.gd"
+      - "scripts/campaign/campaign_simulation_snapshot_restorer.gd"
+      - "tests/test_generated_garment_save_restore.gd"
+      - ".github/workflows/generated-garment-save-restore.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: generated-garment-save-restore-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generated-garment-save-restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Run generated garment save/restore regression
+        run: timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_generated_garment_save_restore.gd

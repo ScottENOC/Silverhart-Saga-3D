@@ -1,0 +1,49 @@
+name: Wren prebaked bra baseline comparison
+
+on:
+  push:
+    branches: [feat/world-combat-restore-integration-20261223]
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/wren-bra-baseline-comparison.yml"
+      - "tests/test_wren_prebaked_bra_load.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/garments/ara_runtime_*.gd"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wren-bra-baseline-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: Wren bra test on ${{ matrix.ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [dev, feat/world-combat-restore-integration-20261223]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 1
+      - name: Fetch verified Kenney Nature Kit models
+        run: python tools/ci/fetch_kenney_nature_assets.py
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+      - name: Run exact Wren prebaked bra save/load and actor attachment regression
+        run: timeout --signal=TERM --kill-after=10s 600s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_wren_prebaked_bra_load.gd

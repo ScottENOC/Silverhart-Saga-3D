@@ -37,6 +37,7 @@ var npc_unspent_skill_points: int = 0
 var companion_recruitment_budget_by_pool: Dictionary = {}
 var current_mana: int = 0
 var max_mana: int = 0
+var mana_regen_remainder: float = 0.0
 ## Explicit opt-in, matching the original game's Blood Magic toggle.
 var blood_magic_active: bool = false
 var mana_caps: Dictionary = {"arcane": 10, "divine": 10, "nature": 10}
@@ -58,8 +59,8 @@ var ironman_mode: bool = false
 var gender_presentation: String = "Masculine"
 var pronouns: String = "they/them"
 var facing_direction: int = 2 # HexGrid direction index; 2 initially faces the W key direction.
-var health: int = 100
-var max_health: int = 100
+var health: int = 10
+var max_health: int = 10
 ## Runtime-only portrait supplied by the 3D presentation layer when available.
 var portrait_texture: Texture2D
 var side: String = "neutral"
@@ -113,6 +114,9 @@ var health_regen_remainder: float = 0.0
 var creature_kind: String = ""
 var animal_attributes: Dictionary = {}
 var creature_size: int = 0
+## Additional source-authored axial cells reserved around this character's anchor.
+## Offsets remain fixed in world axial coordinates, matching Hex-crpg extraHexes.
+var footprint_offsets: Array[Vector2i] = []
 var mount_size: int = 0
 var mountable: bool = false
 var carry_capacity: int = 0
@@ -137,6 +141,25 @@ func _init(character_id: String = "", character_name: String = "", start_hex: Ve
 	id = character_id
 	display_name = character_name
 	axial = start_hex
+
+
+func occupied_hexes_at(anchor: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = [anchor]
+	for offset in footprint_offsets:
+		var occupied_hex := anchor + offset
+		if not result.has(occupied_hex):
+			result.append(occupied_hex)
+	return result
+
+
+func distance_to_character(other: CharacterState) -> int:
+	if other == null:
+		return 2147483647
+	var best_distance := 2147483647
+	for own_hex in occupied_hexes_at(axial):
+		for other_hex in other.occupied_hexes_at(other.axial):
+			best_distance = mini(best_distance, HexGrid.distance(own_hex, other_hex))
+	return best_distance
 
 func add_inventory_item(item: Dictionary) -> bool:
 	var instance_id := String(item.get("instance_id", ""))
@@ -183,10 +206,11 @@ func _equipment_item_is_valid(item: Dictionary, slot: String) -> bool:
 			return item_type == "helmet"
 		"accessory":
 			return item_type == "accessory"
-		"underTop", "underBottom", "shirt", "pants", "shoes":
-			return item_type == "clothing"
 		_:
-			return false
+			# Clothing slots are defined by item data, not a fixed code enum.
+			# This supports independent skirt, tights, dress, corset and cloak slots
+			# without adding a new CharacterState branch for every garment type.
+			return item_type == "clothing"
 
 
 func _weapon_requires_both_hands(item: Dictionary) -> bool:
@@ -243,12 +267,46 @@ func sync_skill_effects() -> void:
 		health = clampi(health + health_delta * 10, -max_health, max_health)
 	skill_effect_ranks_applied["health"] = health_rank
 	quick_recovery_rank = clampi(int(skills.get("quickRecovery", 0)), 0, ActionEconomy.MAX_QUICK_RECOVERY_RANK)
+	var mana_capacity_rank := 0
+	for skill_id in ["arcane_mana", "divine_mana", "nature_mana"]:
+		mana_capacity_rank += maxi(0, int(skills.get(skill_id, 0)))
+	var previous_mana_capacity_rank := maxi(0, int(skill_effect_ranks_applied.get("mana_capacity", 0)))
+	var mana_capacity_delta := mana_capacity_rank - previous_mana_capacity_rank
+	if mana_capacity_delta != 0:
+		max_mana = maxi(0, max_mana + mana_capacity_delta * 10)
+		current_mana = clampi(current_mana + mana_capacity_delta * 10, 0, max_mana)
+	skill_effect_ranks_applied["mana_capacity"] = mana_capacity_rank
+	current_mana = clampi(current_mana, 0, max_mana)
 	var rate_rank := maxi(0, int(skills.get("timePointRate", 0)))
 	time_points_per_tick = 1.0 + 0.05 * float(rate_rank)
 
 
 func health_regeneration_per_time_point() -> float:
 	return 0.1 + 0.1 * float(maxi(0, int(skills.get("health_regen", 0))))
+
+
+func mana_regeneration_per_time_point() -> float:
+	var total_rank := 0
+	for skill_id in ["arcane_regen", "divine_regen", "nature_regen"]:
+		total_rank += maxi(0, int(skills.get(skill_id, 0)))
+	return 0.1 * float(total_rank)
+
+
+func regenerate_mana(time_points_gained: float) -> int:
+	if time_points_gained <= 0.0 or max_mana <= current_mana:
+		if current_mana >= max_mana:
+			mana_regen_remainder = 0.0
+		return 0
+	mana_regen_remainder += mana_regeneration_per_time_point() * time_points_gained
+	var whole_mana := floori(mana_regen_remainder)
+	if whole_mana <= 0:
+		return 0
+	var restored := mini(whole_mana, max_mana - current_mana)
+	current_mana += restored
+	mana_regen_remainder -= float(restored)
+	if current_mana >= max_mana:
+		mana_regen_remainder = 0.0
+	return restored
 
 
 func can_be_targeted() -> bool:
@@ -383,6 +441,7 @@ func to_dict() -> Dictionary:
 		"companion_recruitment_budget_by_pool": companion_recruitment_budget_by_pool.duplicate(true),
 		"current_mana": current_mana,
 		"max_mana": max_mana,
+		"mana_regen_remainder": mana_regen_remainder,
 		"blood_magic_active": blood_magic_active,
 		"mana_caps": mana_caps.duplicate(true),
 		"max_spell_slots": max_spell_slots,
@@ -446,6 +505,7 @@ func to_dict() -> Dictionary:
 		"creature_kind": creature_kind,
 		"animal_attributes": animal_attributes.duplicate(true),
 		"creature_size": creature_size,
+		"footprint_offsets": footprint_offsets.duplicate(),
 		"mount_size": mount_size,
 		"mountable": mountable,
 		"carry_capacity": carry_capacity,
@@ -504,6 +564,7 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	state.companion_recruitment_budget_by_pool = data.get("companion_recruitment_budget_by_pool", {}).duplicate(true)
 	state.current_mana = int(data.get("current_mana", 0))
 	state.max_mana = int(data.get("max_mana", 0))
+	state.mana_regen_remainder = maxf(0.0, float(data.get("mana_regen_remainder", 0.0)))
 	state.blood_magic_active = bool(data.get("blood_magic_active", false))
 	state.mana_caps = data.get("mana_caps", {"arcane": 10, "divine": 10, "nature": 10}).duplicate(true)
 	state.max_spell_slots = int(data.get("max_spell_slots", 8))
@@ -531,8 +592,11 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	state.ironman_mode = bool(data.get("ironman_mode", false))
 	state.gender_presentation = String(data.get("gender_presentation", "Masculine"))
 	state.pronouns = String(data.get("pronouns", "they/them"))
-	state.health = int(data.get("health", 100))
-	state.max_health = int(data.get("max_health", 100))
+	var saved_skills: Dictionary = data.get("skills", {}).duplicate(true)
+	var health_rank_for_default := maxi(0, int(saved_skills.get("health", 0)))
+	var default_health := 10 + health_rank_for_default * 10
+	state.health = int(data.get("health", default_health))
+	state.max_health = int(data.get("max_health", default_health))
 	state.side = String(data.get("side", "neutral"))
 	state.base_damage = int(data.get("base_damage", 1))
 	state.to_hit_melee = float(data.get("to_hit_melee", 0.0))
@@ -576,6 +640,16 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	state.creature_kind = String(data.get("creature_kind", ""))
 	state.animal_attributes = data.get("animal_attributes", {}).duplicate(true)
 	state.creature_size = maxi(0, int(data.get("creature_size", 0)))
+	var saved_footprint_offsets: Variant = data.get("footprint_offsets", [])
+	if saved_footprint_offsets is Array:
+		for offset_value in saved_footprint_offsets:
+			var offset := Vector2i.ZERO
+			if offset_value is Vector2i:
+				offset = offset_value
+			elif offset_value is Dictionary:
+				offset = Vector2i(int(offset_value.get("q", 0)), int(offset_value.get("r", 0)))
+			if offset != Vector2i.ZERO and not state.footprint_offsets.has(offset):
+				state.footprint_offsets.append(offset)
 	state.mount_size = maxi(0, int(data.get("mount_size", 0)))
 	state.mountable = bool(data.get("mountable", false))
 	state.carry_capacity = maxi(0, int(data.get("carry_capacity", 0)))
@@ -599,4 +673,23 @@ static func from_dict(data: Dictionary) -> CharacterState:
 		if item is Dictionary:
 			state.inventory.append(item.duplicate(true))
 	state.equipped_item_data = data.get("equipped_item_data", {}).duplicate(true)
+	# Save migration: older builds stored skirts in the pants slot. Move the
+	# item, not just its visual, so skirts can now coexist with trousers/tights.
+	var legacy_skirt: Dictionary = state.equipped_item_data.get("pants", {})
+	var legacy_skirt_id := String(legacy_skirt.get("garment_style_id", legacy_skirt.get("id", "")))
+	if legacy_skirt_id == "skirt":
+		state.equipped_item_data.erase("pants")
+		state.equipment.erase("pants")
+		legacy_skirt["equipment_slot"] = "skirt"
+		if not state.equipped_item_data.has("skirt"):
+			state.equipped_item_data["skirt"] = legacy_skirt
+			state.equipment["skirt"] = String(legacy_skirt.get("id", "skirt"))
+		else:
+			state.inventory.append(legacy_skirt.duplicate(true))
+	for inventory_index in range(state.inventory.size()):
+		var inventory_item: Dictionary = state.inventory[inventory_index]
+		var inventory_style := String(inventory_item.get("garment_style_id", inventory_item.get("id", "")))
+		if inventory_style == "skirt" and String(inventory_item.get("equipment_slot", "")) == "pants":
+			inventory_item["equipment_slot"] = "skirt"
+			state.inventory[inventory_index] = inventory_item
 	return state

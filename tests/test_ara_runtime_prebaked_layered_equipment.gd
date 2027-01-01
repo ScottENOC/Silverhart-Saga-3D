@@ -1,0 +1,58 @@
+extends SceneTree
+
+const SUPPORT = preload("res://tests/support/wren_body.gd")
+const PREBAKED = preload("res://scripts/garments/ara_prebaked_starting_outfit.gd")
+const GENERATOR = preload("res://scripts/garments/ara_runtime_garment_generator.gd")
+
+const WREN_BODY := "res://art/characters/companions/wren.glb"
+const WREN_PREBAKE_MANIFEST := "res://art/characters/ara_runtime/garments/prebaked/companion_wren_talbot/manifest.json"
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var live: Dictionary = SUPPORT.create_live_wren(root)
+	assert(live.get("ok", false), String(live.get("error", "live Wren setup failed")))
+	var wearer: Node3D = live.wearer
+	var manifest_value: Variant = JSON.parse_string(FileAccess.get_file_as_string(WREN_PREBAKE_MANIFEST))
+	assert(manifest_value is Dictionary, "The shipped Wren starting-outfit manifest must load.")
+	var manifest: Dictionary = manifest_value
+	var geometry_signatures: Dictionary = {}
+	var garment_manifest: Dictionary = manifest.get("garments", {})
+	for garment_value in garment_manifest.keys():
+		var garment_id := String(garment_value)
+		geometry_signatures[garment_id] = String(garment_manifest[garment_id].get("geometry_signature", ""))
+
+	# Use Wren only as a production fixture for the universal prebake loader.
+	# The fitting architecture itself is keyed by garment IDs and layer metadata.
+	var prebaked: Dictionary = PREBAKED.attach(
+		wearer,
+		WREN_BODY,
+		"companion_wren_talbot",
+		String(manifest.get("body_shape_signature", "")),
+		geometry_signatures
+	)
+	assert(prebaked.get("ok", false), String(prebaked.get("error", "Wren starting-outfit prebake attach failed")))
+	var prebaked_attachments: Dictionary = prebaked.get("attachments", {})
+	for required_garment in ["bra", "fatigue_shirt", "trousers"]:
+		assert(prebaked_attachments.has(required_garment) and not prebaked_attachments[required_garment].is_empty(), "The production prebake must include " + required_garment + ".")
+
+	# Wren's briefs may be in the universal prebake after the all-character bake,
+	# or may be generated at runtime when the manifest is stale/missing. Either
+	# path must provide one attached generated layer before the clothing visual check.
+	var briefs_attachments: Array = prebaked_attachments.get("briefs", [])
+	if briefs_attachments.is_empty():
+		var briefs_result: Dictionary = GENERATOR.attach_equipped_garments(
+			wearer,
+			"female",
+			{"briefs": {"material_id": "solid", "colour": "#080808", "opacity": 1.0, "fit_sliders": {"rise": 0.4, "front_coverage": 0.4, "back_coverage": 0.4, "leg_cut": 0.4, "fabric_tension": 0.4}, "bottom_cut": "string"}},
+			{}
+		)
+		assert(briefs_result.get("ok", false), String(briefs_result.get("error", "Wren runtime briefs generation failed")))
+		var runtime_briefs: Dictionary = briefs_result.get("attachments", {})
+		briefs_attachments = runtime_briefs.get("briefs", [])
+	assert(not briefs_attachments.is_empty(), "Wren's generated briefs must be attached, prebaked or runtime-generated.")
+	print("ARA_RUNTIME_PREBAKED_CLOTHING_OK prebaked_layers=", prebaked_attachments.size(), " briefs_components=", briefs_attachments.size())
+	quit(0)

@@ -19,6 +19,7 @@ GROUPS = {
         "test_campaign2_interior_exterior_links.gd",
         "test_campaign2_multistory_location_runtime.gd",
         "test_campaign2_world_cell_loader.gd",
+        "test_campaign2_world_character_registry.gd",
         "test_world_cave_entrance_presentation.gd",
     ],
     "campaign": [

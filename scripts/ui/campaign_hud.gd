@@ -13,8 +13,6 @@ signal world_map_toggle_requested
 signal camp_toggle_requested
 signal camp_sleep_requested
 signal rotate_requested(direction: int)
-signal zoom_step_requested(amount: float)
-signal zoom_value_changed(value: float)
 signal combat_attack_requested
 signal combat_end_turn_requested
 signal combat_wait_requested
@@ -25,8 +23,12 @@ signal nearby_location_selected(site_id: String)
 signal reaction_choice_selected(choice_id: String, request_id: int)
 signal merchant_purchase_requested(item_id: String)
 signal merchant_closed
-signal dev_teleport_reyna_requested
+signal dev_teleport_companion_requested(companion_key: String)
 signal dev_level_up_requested(class_id: String)
+signal dev_tailor_requested(garment_id: String, appearance: Dictionary)
+signal dev_armour_requested(appearance: Dictionary)
+signal tailor_commission_requested(garment_id: String, appearance: Dictionary)
+signal tailor_open_requested
 signal narrative_cutscene_choice_selected(choice: Dictionary)
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
@@ -35,6 +37,7 @@ const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
 const MERCHANT_PANEL_SCRIPT = preload("res://scripts/ui/campaign_merchant_panel.gd")
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
+const DEV_TAILOR_SCRIPT = preload("res://scripts/ui/dev_tailor_panel.gd")
 
 var location_label: Label
 var world_clock_label: Label
@@ -43,7 +46,6 @@ var resource_status_label: Label
 var party_switch_button: Button
 var group_movement_button: Button
 var gather_button: Button
-var zoom_slider: HSlider
 var rotate_left_button: Button
 var rotate_right_button: Button
 var camp_button: Button
@@ -53,10 +55,14 @@ var game_menu: PopupMenu
 var controls_dialog: AcceptDialog
 var settings_dialog: PanelContainer
 var dev_menu_button: Button
-var dev_teleport_button: Button
+var dev_teleport_buttons: Array[Button] = []
 var dev_level_up_button: Button
+var dev_hide_outer_clothing_toggle: CheckButton
+var dev_hide_underwear_toggle: CheckButton
 var dev_level_up_dialog: Window
 var dev_level_class_selector: OptionButton
+var dev_tailor_panel: CampaignTailorPanel
+var campaign_tailor_panel: CampaignTailorPanel
 
 var save_load_menu: CanvasLayer
 var reaction_prompt: CanvasLayer
@@ -65,6 +71,7 @@ var character_panel: CharacterPanel
 var world_map_panel: CanvasLayer
 var combat_hud: CampaignCombatHud
 var dialogue_panel: CampaignDialoguePanel
+var campaign_log: CampaignLogPanel
 var nearby_interaction_panel: NearbyInteractionPanel
 var merchant_panel: CampaignMerchantPanel
 
@@ -78,19 +85,19 @@ func show_social_notification(message: String) -> void:
 	resource_status_label.text = message.strip_edges()
 
 
-func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_character_id: String) -> Dictionary:
+func configure(simulation: WorldSimulation, active_character_id: String) -> Dictionary:
 	if _configured:
 		return {"ok": false, "reason": "campaign_hud_already_configured"}
-	if simulation == null or camera_rig == null:
-		return {"ok": false, "reason": "campaign_hud_requires_simulation_and_camera"}
+	if simulation == null:
+		return {"ok": false, "reason": "campaign_hud_requires_simulation"}
 	_simulation = simulation
 	_world_clock = simulation.clock
-	_create_interface(simulation, camera_rig, active_character_id)
+	_create_interface(simulation, active_character_id)
 	_configured = true
 	return {"ok": true}
 
 
-func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_character_id: String) -> void:
+func _create_interface(simulation: WorldSimulation, active_character_id: String) -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "CampaignInterfaceLayer"
 	add_child(layer)
@@ -134,6 +141,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	game_menu.add_item("Developer options…", 1)
 	game_menu.add_item("Save game…", 2)
 	game_menu.add_item("Load game…", 3)
+	game_menu.add_item("Tailor / collect orders…", 7)
 	game_menu.add_separator()
 	game_menu.add_item("Quick save  [F5]", 5)
 	game_menu.add_item("Quick load  [F9]", 6)
@@ -143,6 +151,8 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	game_menu.id_pressed.connect(func(item_id: int):
 		if item_id == 1:
 			_open_settings_dialog()
+		elif item_id == 7:
+			tailor_open_requested.emit()
 		else:
 			menu_item_selected.emit(item_id)
 	)
@@ -156,7 +166,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	controls_dialog = AcceptDialog.new()
 	controls_dialog.name = "ControlsDialog"
 	controls_dialog.title = "Silverhart Saga — Controls"
-	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nClick a highlighted enemy — attack that target\nWait — spend 1 TP and end turn\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
+	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nCAMERA\nMouse wheel — zoom\nTwo-finger pinch — zoom on touchscreens\nHold left shoulder + move right stick vertically — zoom with a controller\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nClick a highlighted enemy — attack that target\nWait — spend 1 TP and end turn\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
 	controls_dialog.min_size = Vector2i(420, 430)
 	layer.add_child(controls_dialog)
 	game_menu.set_meta("controls_dialog", controls_dialog)
@@ -271,51 +281,22 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dev_menu_button.pressed.connect(_toggle_dev_options)
 	layer.add_child(dev_menu_button)
 	_build_dev_level_up_dialog(layer)
+	dev_tailor_panel = DEV_TAILOR_SCRIPT.new() as CampaignTailorPanel
+	dev_tailor_panel.name = "DevTailorPanel"
+	dev_tailor_panel.dev_free = true
+	dev_tailor_panel.commission_requested.connect(func(garment_id: String, appearance: Dictionary): dev_tailor_requested.emit(garment_id, appearance))
+	dev_tailor_panel.armour_created.connect(func(appearance: Dictionary): dev_armour_requested.emit(appearance))
+	layer.add_child(dev_tailor_panel)
+	campaign_tailor_panel = DEV_TAILOR_SCRIPT.new() as CampaignTailorPanel
+	campaign_tailor_panel.name = "CampaignTailorPanel"
+	campaign_tailor_panel.dev_free = false
+	campaign_tailor_panel.commission_requested.connect(func(garment_id: String, appearance: Dictionary): tailor_commission_requested.emit(garment_id, appearance))
+	layer.add_child(campaign_tailor_panel)
 	var dev_settings := DEV_MODE_ACCESS.settings_node()
 	if dev_settings != null and not dev_settings.is_connected("enabled_changed", Callable(self, "_on_dev_mode_changed")):
 		dev_settings.connect("enabled_changed", Callable(self, "_on_dev_mode_changed"))
 	_refresh_dev_controls()
 
-	var zoom_panel := HBoxContainer.new()
-	zoom_panel.anchor_left = 1.0
-	zoom_panel.anchor_right = 1.0
-	zoom_panel.offset_left = -292.0
-	zoom_panel.offset_top = 18.0
-	zoom_panel.offset_right = -18.0
-	zoom_panel.offset_bottom = 62.0
-	zoom_panel.add_theme_constant_override("separation", 6)
-	layer.add_child(zoom_panel)
-
-	var zoom_label := Label.new()
-	zoom_label.text = "Zoom"
-	zoom_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	zoom_panel.add_child(zoom_label)
-
-	var zoom_out_button := Button.new()
-	zoom_out_button.text = "−"
-	zoom_out_button.tooltip_text = "Zoom in"
-	zoom_out_button.custom_minimum_size = Vector2(42.0, 40.0)
-	zoom_out_button.pressed.connect(func(): zoom_step_requested.emit(-1.5))
-	zoom_panel.add_child(zoom_out_button)
-
-	zoom_slider = HSlider.new()
-	zoom_slider.custom_minimum_size = Vector2(130.0, 40.0)
-	zoom_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	zoom_slider.min_value = camera_rig.min_zoom
-	zoom_slider.max_value = camera_rig.max_zoom
-	zoom_slider.step = 0.25
-	zoom_slider.value = camera_rig.zoom_distance
-	zoom_slider.tooltip_text = "Camera distance"
-	zoom_slider.value_changed.connect(func(value: float): zoom_value_changed.emit(value))
-	zoom_panel.add_child(zoom_slider)
-	camera_rig.zoom_changed.connect(set_zoom_value)
-
-	var zoom_in_button := Button.new()
-	zoom_in_button.text = "+"
-	zoom_in_button.tooltip_text = "Zoom out"
-	zoom_in_button.custom_minimum_size = Vector2(42.0, 40.0)
-	zoom_in_button.pressed.connect(func(): zoom_step_requested.emit(1.5))
-	zoom_panel.add_child(zoom_in_button)
 
 	save_load_menu = SAVE_LOAD_MENU_SCRIPT.new() as CanvasLayer
 	save_load_menu.name = "SaveLoadMenu"
@@ -337,6 +318,14 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dialogue_panel.choice_selected.connect(func(choice: Dictionary): narrative_cutscene_choice_selected.emit(choice))
 	layer.add_child(dialogue_panel)
 	dialogue_panel.configure_dev_relationship_inspector(simulation)
+
+	campaign_log = CampaignLogPanel.new()
+	campaign_log.name = "CampaignLogPanel"
+	layer.add_child(campaign_log)
+	var event_callback := Callable(campaign_log, "record_event").bind(simulation)
+	if not simulation.action_committed.is_connected(event_callback):
+		simulation.action_committed.connect(event_callback)
+	dialogue_panel.dialogue_presented.connect(Callable(campaign_log, "record_dialogue"))
 
 	nearby_interaction_panel = NearbyInteractionPanel.new()
 	nearby_interaction_panel.name = "NearbyInteractions"
@@ -365,22 +354,33 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 func _build_settings_dialog(parent: Node) -> void:
 	settings_dialog = PanelContainer.new()
 	settings_dialog.name = "DevOptionsPanel"
-	settings_dialog.custom_minimum_size = Vector2(260.0, 0.0)
-	settings_dialog.anchor_top = 1.0
+	settings_dialog.custom_minimum_size = Vector2(280.0, 0.0)
+	# Keep the panel inside the viewport; its contents scroll when the dev tools
+	# grow beyond the available height.
+	settings_dialog.anchor_top = 0.0
 	settings_dialog.anchor_bottom = 1.0
 	settings_dialog.offset_left = 22.0
-	settings_dialog.offset_top = -270.0
-	settings_dialog.offset_right = 282.0
+	settings_dialog.offset_top = 96.0
+	settings_dialog.offset_right = 302.0
 	settings_dialog.offset_bottom = -66.0
 	settings_dialog.visible = false
+	settings_dialog.clip_contents = true
 	parent.add_child(settings_dialog)
 	var margin := MarginContainer.new()
 	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
 		margin.add_theme_constant_override(side, 10)
 	settings_dialog.add_child(margin)
+	var scroll := ScrollContainer.new()
+	scroll.name = "DevOptionsScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(scroll)
 	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 7)
-	margin.add_child(content)
+	scroll.add_child(content)
 	var heading := Label.new()
 	heading.text = "Developer options"
 	heading.add_theme_font_size_override("font_size", 16)
@@ -393,19 +393,56 @@ func _build_settings_dialog(parent: Node) -> void:
 	dev_toggle.disabled = not OS.is_debug_build()
 	dev_toggle.toggled.connect(func(enabled: bool): DEV_MODE_ACCESS.set_enabled(enabled))
 	content.add_child(dev_toggle)
-	dev_teleport_button = Button.new()
-	dev_teleport_button.name = "DevTeleportToReynaButton"
-	dev_teleport_button.text = "Teleport to Reyna"
-	dev_teleport_button.pressed.connect(func():
-		if DEV_MODE_ACCESS.is_enabled():
-			dev_teleport_reyna_requested.emit()
-	)
-	content.add_child(dev_teleport_button)
+	dev_teleport_buttons.clear()
+	for companion in [
+		{"key": "dagna", "name": "Dagna"},
+		{"key": "reyna", "name": "Reyna"},
+		{"key": "mirabel", "name": "Mirabel"},
+		{"key": "aldric", "name": "Aldric"}
+	]:
+		var teleport_button := Button.new()
+		var companion_name := String(companion["name"])
+		teleport_button.name = "DevTeleportTo%sButton" % companion_name.replace(" ", "")
+		teleport_button.text = "Teleport to " + companion_name
+		teleport_button.pressed.connect(_on_dev_teleport_companion_button_pressed.bind(String(companion["key"])))
+		content.add_child(teleport_button)
+		dev_teleport_buttons.append(teleport_button)
 	dev_level_up_button = Button.new()
 	dev_level_up_button.name = "DevLevelUpButton"
 	dev_level_up_button.text = "Level up"
 	dev_level_up_button.pressed.connect(_open_dev_level_up_dialog)
 	content.add_child(dev_level_up_button)
+	var dev_tailor_button := Button.new()
+	dev_tailor_button.name = "DevTailorButton"
+	dev_tailor_button.text = "Open tailor (free / instant)"
+	dev_tailor_button.pressed.connect(func():
+		if DEV_MODE_ACCESS.is_enabled() and dev_tailor_panel != null:
+			dev_tailor_panel.popup_centered()
+	)
+	content.add_child(dev_tailor_button)
+
+	var dev_settings := DEV_MODE_ACCESS.settings_node()
+	dev_hide_outer_clothing_toggle = CheckButton.new()
+	dev_hide_outer_clothing_toggle.name = "DevHideNpcOuterClothing"
+	dev_hide_outer_clothing_toggle.text = "Hide NPC top + pants slots"
+	dev_hide_outer_clothing_toggle.tooltip_text = "Hide equipped shirt/top and pants/skirt visuals on NPCs only."
+	dev_hide_outer_clothing_toggle.button_pressed = bool(dev_settings.get("hide_npc_outer_clothing")) if dev_settings != null else false
+	dev_hide_outer_clothing_toggle.toggled.connect(func(hidden: bool):
+		if DEV_MODE_ACCESS.is_enabled() and dev_settings != null:
+			dev_settings.call("set_hide_npc_outer_clothing", hidden)
+	)
+	content.add_child(dev_hide_outer_clothing_toggle)
+
+	dev_hide_underwear_toggle = CheckButton.new()
+	dev_hide_underwear_toggle.name = "DevHideNpcUnderwear"
+	dev_hide_underwear_toggle.text = "Hide NPC briefs + bra slots"
+	dev_hide_underwear_toggle.tooltip_text = "Hide equipped briefs/bottom and bra/top underwear visuals on NPCs only."
+	dev_hide_underwear_toggle.button_pressed = bool(dev_settings.get("hide_npc_underwear")) if dev_settings != null else false
+	dev_hide_underwear_toggle.toggled.connect(func(hidden: bool):
+		if DEV_MODE_ACCESS.is_enabled() and dev_settings != null:
+			dev_settings.call("set_hide_npc_underwear", hidden)
+	)
+	content.add_child(dev_hide_underwear_toggle)
 	_refresh_dev_controls()
 
 func _build_dev_level_up_dialog(parent: Node) -> void:
@@ -493,22 +530,36 @@ func _on_dev_mode_changed(_enabled: bool) -> void:
 	_refresh_dev_controls()
 
 
+func _on_dev_teleport_companion_button_pressed(companion_key: String) -> void:
+	if DEV_MODE_ACCESS.is_enabled():
+		dev_teleport_companion_requested.emit(companion_key)
+
+
 func _refresh_dev_controls() -> void:
 	var visible_in_dev_mode := OS.is_debug_build() and DEV_MODE_ACCESS.is_enabled()
-	if dev_teleport_button != null:
-		dev_teleport_button.visible = visible_in_dev_mode
+	for teleport_button in dev_teleport_buttons:
+		if is_instance_valid(teleport_button):
+			teleport_button.visible = visible_in_dev_mode
 	if dev_level_up_button != null:
 		dev_level_up_button.visible = visible_in_dev_mode
+	var tailor_button := settings_dialog.find_child("DevTailorButton", true, false) as Button if settings_dialog != null else null
+	if tailor_button != null:
+		tailor_button.visible = visible_in_dev_mode
+	if dev_hide_outer_clothing_toggle != null:
+		dev_hide_outer_clothing_toggle.visible = visible_in_dev_mode
+		var settings := DEV_MODE_ACCESS.settings_node()
+		if settings != null:
+			dev_hide_outer_clothing_toggle.set_pressed_no_signal(bool(settings.get("hide_npc_outer_clothing")))
+	if dev_hide_underwear_toggle != null:
+		dev_hide_underwear_toggle.visible = visible_in_dev_mode
+		var settings2 := DEV_MODE_ACCESS.settings_node()
+		if settings2 != null:
+			dev_hide_underwear_toggle.set_pressed_no_signal(bool(settings2.get("hide_npc_underwear")))
 
 
 func refresh_character_panel() -> void:
 	if character_panel != null:
 		character_panel.set_character("player")
-
-
-func set_zoom_value(value: float) -> void:
-	if is_instance_valid(zoom_slider):
-		zoom_slider.set_value_no_signal(value)
 
 func _process(_delta: float) -> void:
 	_update_world_clock_display()
@@ -529,6 +580,14 @@ func _update_world_clock_display() -> void:
 	if world_clock_label.text != display_text:
 		world_clock_label.text = display_text
 
+
+
+
+func present_tailor(orders: Array[Dictionary], world_seconds: float) -> void:
+	if campaign_tailor_panel == null:
+		return
+	campaign_tailor_panel.set_orders(orders, world_seconds)
+	campaign_tailor_panel.popup_centered()
 
 
 func present_merchant(merchant_id: String, stock: Array[Dictionary], buyer_gold: int) -> void:

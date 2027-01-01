@@ -87,25 +87,57 @@ func to_dict() -> Dictionary:
 		"max_health": max_health,
 	}
 
-func load_dict(data: Dictionary) -> void:
-	if String(data.get("id", id)) != id or String(data.get("building_id", building_id)) != building_id:
-		return
-	var coordinates: Array = data.get("hex", [hex.x, hex.y])
-	if coordinates.size() >= 2:
-		hex = Vector2i(int(coordinates[0]), int(coordinates[1]))
-	max_health = maxi(1, int(data.get("max_health", max_health)))
-	health = clampi(int(data.get("health", max_health)), 0, max_health)
-	var condition_name := String(data.get("condition", "closed"))
+static func validate_saved_state(data: Variant, expected_id: String = "", expected_building_id: String = "") -> bool:
+	if not data is Dictionary:
+		return false
+	var saved_id := String(data.get("id", ""))
+	var saved_building_id := String(data.get("building_id", ""))
+	if saved_id.is_empty() or saved_building_id.is_empty():
+		return false
+	if not expected_id.is_empty() and saved_id != expected_id:
+		return false
+	if not expected_building_id.is_empty() and saved_building_id != expected_building_id:
+		return false
+	var coordinates: Variant = data.get("hex", null)
+	if not coordinates is Array or coordinates.size() != 2:
+		return false
+	if not (coordinates[0] is int and coordinates[1] is int):
+		return false
+	var saved_condition := String(data.get("condition", ""))
+	if saved_condition not in ["open", "closed", "broken"]:
+		return false
+	var saved_locked: Variant = data.get("locked", false)
+	var saved_health: Variant = data.get("health", null)
+	var saved_max_health: Variant = data.get("max_health", null)
+	var threshold: Variant = data.get("access_threshold", 0.0)
+	if not saved_locked is bool or not saved_health is int or not saved_max_health is int or saved_max_health < 1 or saved_health < 0 or saved_health > saved_max_health:
+		return false
+	if not (threshold is int or threshold is float):
+		return false
+	if saved_condition == "broken" and (saved_health != 0 or saved_locked):
+		return false
+	return true
+
+
+func load_dict(data: Dictionary) -> bool:
+	if not validate_saved_state(data, id, building_id):
+		return false
+	var coordinates: Array = data["hex"]
+	hex = Vector2i(int(coordinates[0]), int(coordinates[1]))
+	max_health = int(data["max_health"])
+	health = int(data["health"])
+	var condition_name := String(data["condition"])
 	match condition_name:
 		"broken":
 			condition = Condition.BROKEN
-			health = 0
 			locked = false
 		"open":
 			condition = Condition.OPEN
+			locked = bool(data.get("locked", false))
 		_:
 			condition = Condition.CLOSED
-	locked = bool(data.get("locked", false)) and condition != Condition.BROKEN
+			locked = bool(data.get("locked", false))
 	access_faction = String(data.get("access_faction", access_faction))
 	access_threshold = float(data.get("access_threshold", access_threshold))
 	access_denied_message = String(data.get("access_denied_message", access_denied_message))
+	return true

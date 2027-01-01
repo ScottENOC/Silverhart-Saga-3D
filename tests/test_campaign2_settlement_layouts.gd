@@ -23,7 +23,7 @@ func _initialize() -> void:
 	_assert_axial(definition.get("origin", {}), Vector2i.ZERO, "Millbrook origin")
 
 	var buildings: Array = layout.get("buildings", [])
-	_check(buildings.size() == 1, "Millbrook should retain its single source-authored house")
+	_check(buildings.size() == 6, "Millbrook must preserve Petra’s house and add five source-informed cottages")
 	if not buildings.is_empty():
 		var house: Dictionary = buildings[0]
 		_assert_axial(house.get("center", {}), Vector2i(1, -366), "Millbrook house centre")
@@ -32,7 +32,7 @@ func _initialize() -> void:
 		_check(house.get("features", []).has("fireplace"), "Millbrook house must retain its fireplace")
 
 	var paths: Array = layout.get("paths", [])
-	_check(paths.size() == 1, "Millbrook should retain its authored house spur")
+	_check(paths.size() == 6, "Millbrook should retain the original spur and add five connected cottage approaches")
 	if not paths.is_empty():
 		_assert_axial(paths[0].get("from", {}), Vector2i(5, -366), "Millbrook path start")
 		_assert_axial(paths[0].get("to", {}), Vector2i(6, -366), "Millbrook path end")
@@ -57,6 +57,26 @@ func _initialize() -> void:
 	_check(terrain.terrain_for_hex(Vector2i(5, -366)) == "path", "Millbrook's door spur must be rendered as a path")
 	_check(terrain.settlement_building_cells.has("1,-366"), "Canonical building occupancy must be indexed")
 	_check(terrain.settlement_path_cells.has("5,-366"), "Canonical path occupancy must be indexed")
+	var expected_homes := {
+		"millbrook_home_1": [Vector2i(-9, -374), Vector2i(-7, -374)],
+		"millbrook_home_3": [Vector2i(7, -375), Vector2i(5, -375)],
+		"millbrook_home_5": [Vector2i(14, -360), Vector2i(12, -360)],
+		"millbrook_home_6": [Vector2i(9, -353), Vector2i(7, -353)],
+		"millbrook_home_8": [Vector2i(-10, -356), Vector2i(-8, -356)]
+	}
+	var building_ids: Dictionary = {}
+	for building in buildings:
+		building_ids[String(building.get("id", ""))] = building
+		_check(BUILDING_FACTORY.supports_definition(building), "Millbrook building archetype must be supported: " + String(building.get("id", "")))
+	for home_id in expected_homes:
+		_check(building_ids.has(home_id), "Millbrook must define household home " + home_id)
+		if building_ids.has(home_id):
+			var home: Dictionary = building_ids[home_id]
+			_assert_axial(home.get("center", {}), expected_homes[home_id][0], home_id + " centre")
+			_assert_axial(home.get("door", {}), expected_homes[home_id][1], home_id + " door")
+			_check(terrain.terrain_for_hex(expected_homes[home_id][0]) == "authored", home_id + " footprint must suppress procedural terrain")
+			_check(terrain.terrain_for_hex(expected_homes[home_id][1]) == "path", home_id + " door must be walkable")
+
 
 	_test_emberlode(terrain, entries)
 	_test_reddale(terrain, entries)

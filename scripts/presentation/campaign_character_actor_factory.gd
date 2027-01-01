@@ -4,7 +4,6 @@ extends RefCounted
 ## Simulation state and world placement remain owned by the caller.
 
 const ARA_CHARACTER_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
-const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
@@ -31,6 +30,8 @@ static var _hollowmere_model_index: Dictionary = {}
 static var _hollowmere_body_variant_index: Dictionary = {}
 static var _hollowmere_garment_identity_index: Dictionary = {}
 static var _hollowmere_model_index_loaded := false
+static var _wren_piercing_config: Dictionary = {}
+static var _wren_piercing_config_loaded := false
 
 
 static func create_actor(
@@ -45,8 +46,8 @@ static func create_actor(
 	if state == null:
 		push_error("Cannot create character presentation without simulation state.")
 		return null
-	if not is_player:
-		NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc_profile)
+	# Garment allocation belongs to CharacterState registration/fresh-state creation.
+	# Presentation rebuilds (including chunk reload and save restoration) must be read-only.
 
 	var default_gender := 1 if state.gender_presentation.to_lower() in ["male", "masculine", "man", "he/him"] else 0
 	var body_variant := String(player_profile.get("body_variant", "female")) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", default_gender)) == 1 else "female")
@@ -72,7 +73,7 @@ static func create_actor(
 		is_player,
 		ambient_role,
 		hair_id,
-		deg_to_rad(float(state.facing_direction - 2) * 60.0)
+		HexGrid.yaw_for_direction(state.facing_direction)
 	)
 	var ara_model := _get_ara_actor(actor) if actor != null else null
 	if ara_model != null:
@@ -97,8 +98,10 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 	if body_variant.is_empty():
 		var presentation := String(appearance.get("gender_presentation", "")).to_lower()
 		body_variant = "male" if presentation in ["male", "masculine", "man"] else "female"
-	state.gender_presentation = "Masculine" if body_variant == "male" else "Feminine"
-	NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc)
+	# CharacterState owns identity and presentation preferences; the NPC definition
+	# selects the model mesh without rewriting persisted simulation state.
+	# The registered CharacterState already owns its saved/authored clothing loadout.
+	# Never allocate or mutate equipment while rebuilding a streamed actor.
 	var height_scale := float(appearance.get("height_scale", 1.0))
 	var build_scale := float(appearance.get("build_scale", 1.0))
 	var profile := {
@@ -133,7 +136,7 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 		false,
 		"",
 		String(appearance.get("hair_style", "")),
-		deg_to_rad(180.0)
+		HexGrid.yaw_for_direction(state.facing_direction)
 	)
 	if actor != null:
 		actor.name = "NPC_" + character_id
@@ -180,11 +183,36 @@ static func _create_monster_settlement_actor(npc: Dictionary, world_position: Ve
 static func _connect_equipment_refresh(actor: Node3D, state: CharacterState) -> void:
 	if actor == null or state == null or not is_instance_valid(actor):
 		return
+	# Actor-owned lifecycle callbacks must not keep RefCounted simulation state
+	# alive while a streamed actor is detached. Every closure captures WeakRefs.
+	var actor_ref: WeakRef = weakref(actor)
+	var state_ref: WeakRef = weakref(state)
 	var callback := func() -> void:
-		if is_instance_valid(actor):
-			apply_equipment_visuals(actor, state)
-	if not state.equipment_changed.is_connected(callback):
-		state.equipment_changed.connect(callback)
+		var live_actor := actor_ref.get_ref() as Node3D
+		var live_state := state_ref.get_ref() as CharacterState
+		if live_actor != null and live_state != null:
+			apply_equipment_visuals(live_actor, live_state)
+	var has_entered_tree := actor.is_inside_tree()
+	var connect_callback := func() -> void:
+		var live_actor := actor_ref.get_ref() as Node3D
+		var live_state := state_ref.get_ref() as CharacterState
+		if live_actor == null or live_state == null:
+			return
+		if not live_state.equipment_changed.is_connected(callback):
+			live_state.equipment_changed.connect(callback)
+		# The initial actor build already schedules its first equipment render.
+		# If a streamed actor re-enters the tree, refresh after its child Ara model.
+		if has_entered_tree:
+			callback.call_deferred()
+		has_entered_tree = true
+	var disconnect_callback := func() -> void:
+		var live_state := state_ref.get_ref() as CharacterState
+		if live_state != null and live_state.equipment_changed.is_connected(callback):
+			live_state.equipment_changed.disconnect(callback)
+	actor.tree_entered.connect(connect_callback)
+	actor.tree_exiting.connect(disconnect_callback)
+	if actor.is_inside_tree():
+		connect_callback.call()
 
 
 static func apply_equipment_visuals(actor: Node3D, state: CharacterState) -> void:
@@ -293,7 +321,7 @@ static func _ensure_hollowmere_model_index() -> void:
 		var model_name := String(character.get("model", "")).strip_edges()
 		if model_name.is_empty():
 			continue
-		var model_path := "res://art/characters/hollowmere/" + model_name
+		var model_path := model_name if model_name.begins_with("res://") else "res://art/characters/hollowmere/" + model_name
 		var params: Dictionary = character.get("params", {})
 		var character_body_variant := "male" if int(params.get("gender", 0)) == 1 else "female"
 		var garment_identity := String(character.get("game_id", character.get("id", ""))).strip_edges().to_lower().replace("-", "_")
@@ -319,6 +347,21 @@ static func _male_anatomy_scales_for_id(character_id: String) -> Dictionary:
 		"length_scale": (13.12 + z_length * 1.66) / 13.12,
 		"girth_scale": (11.66 + z_girth * 1.10) / 11.66
 	}
+
+
+static func _get_wren_piercing_config() -> Dictionary:
+	if _wren_piercing_config_loaded:
+		return _wren_piercing_config
+	_wren_piercing_config_loaded = true
+	if not FileAccess.file_exists(WREN_PIERCING_CONFIG_PATH):
+		return _wren_piercing_config
+	var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
+	if piercing_file == null:
+		return _wren_piercing_config
+	var parsed: Variant = JSON.parse_string(piercing_file.get_as_text())
+	if parsed is Dictionary:
+		_wren_piercing_config = parsed
+	return _wren_piercing_config
 
 
 static func _safe_metadata_string(value: Variant, fallback: String = "") -> String:
@@ -386,16 +429,14 @@ static func _create_actor_presentation(
 		if appearance_profile.has("character_details"):
 			detail_profile.merge(appearance_profile.get("character_details", {}), true)
 		if character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-			var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
-			if piercing_file != null:
-				var piercing_config: Variant = JSON.parse_string(piercing_file.get_as_text())
-				if piercing_config is Dictionary:
-					var entry := String(piercing_config.get("profile_entry", "nipple_left"))
-					detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
-					var piercings: Array = detail_profile.get("piercings", []).duplicate()
-					if not piercings.has(entry):
-						piercings.append(entry)
-					detail_profile["piercings"] = piercings
+			var piercing_config := _get_wren_piercing_config()
+			if not piercing_config.is_empty():
+				var entry := String(piercing_config.get("profile_entry", "nipple_left"))
+				detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
+				var piercings: Array = detail_profile.get("piercings", []).duplicate()
+				if not piercings.has(entry):
+					piercings.append(entry)
+				detail_profile["piercings"] = piercings
 		if not detail_profile.get("piercings", []).is_empty() or not detail_profile.get("tattoos", []).is_empty():
 			ara_model.apply_character_details(detail_profile)
 

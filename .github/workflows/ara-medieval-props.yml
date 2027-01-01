@@ -1,17 +1,15 @@
-name: Build Ara Medieval Props
+name: Build and Store Ara Weapon Props
 
 on:
   workflow_dispatch:
   push:
-    branches: [dev]
+    branches: [dev, 'feature/**']
     paths:
       - "tools/ara/patch_medieval_weapons.py"
-      - "tools/ara/build_medieval_armor_props.py"
       - ".github/workflows/ara-medieval-props.yml"
-      - ".github/workflows/ara-medieval-armour-props.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-props:
@@ -32,7 +30,8 @@ jobs:
           pnpm install --no-frozen-lockfile
           npm run setup-assets
 
-          mkdir -p "$GITHUB_WORKSPACE/art/characters/ara/props"
+          PROP_ROOT="$GITHUB_WORKSPACE/art/characters/ara_runtime/props"
+          mkdir -p "$PROP_ROOT"
           for weapon in sword knife axe spear bow mace club; do
             python - "$weapon" <<'PY'
           import json, sys
@@ -49,56 +48,72 @@ jobs:
               "faceShapes": False,
               "speechShapes": False
           }
-          json.dump(params, open('/tmp/silverhart-prop.params.json', 'w'), indent=2)
+          with open('/tmp/silverhart-prop.params.json', 'w') as stream:
+              json.dump(params, stream, indent=2)
           PY
             rm -rf /tmp/silverhart-prop-out
             mkdir -p /tmp/silverhart-prop-out
             npm run export -- --params /tmp/silverhart-prop.params.json --detail high --formats glb --out /tmp/silverhart-prop-out
             PROP_ZIP="$(find /tmp/silverhart-prop-out -maxdepth 1 -type f -name '*.zip' -print -quit)"
             test -n "$PROP_ZIP"
-            PROP_ENTRY="$(unzip -Z1 "$PROP_ZIP" | grep "silverhart_prop_"$weapon".glb" | head -n 1)"
+            PROP_ENTRY="$(unzip -Z1 "$PROP_ZIP" | grep -F "silverhart_prop_$weapon.glb" | head -n 1)"
             test -n "$PROP_ENTRY"
-            unzip -p "$PROP_ZIP" "$PROP_ENTRY" > "$GITHUB_WORKSPACE/art/characters/ara/props/$weapon.glb"
-            test -s "$GITHUB_WORKSPACE/art/characters/ara/props/$weapon.glb"
-            echo "Built separate Ara $weapon prop."
+            unzip -p "$PROP_ZIP" "$PROP_ENTRY" > "$PROP_ROOT/$weapon.glb"
+            test -s "$PROP_ROOT/$weapon.glb"
+            echo "Built Ara $weapon prop."
           done
 
-      - name: Create prop manifest
+      - name: Create deterministic weapon manifest
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
           import hashlib, json
           from pathlib import Path
-          root = Path("art/characters/ara/props")
+
+          root = Path("art/characters/ara_runtime/props")
+          expected = ["sword", "knife", "axe", "spear", "bow", "mace", "club"]
           assets = {}
-          for path in sorted(root.glob("*.glb")):
-              data = path.read_bytes()
+          for weapon in expected:
+              path = root / f"{weapon}.glb"
+              if not path.is_file() or path.stat().st_size == 0:
+                  raise SystemExit(f"Missing or empty weapon asset: {path}")
+              payload = path.read_bytes()
               assets[path.name] = {
-                  "size_bytes": len(data),
-                  "sha256": hashlib.sha256(data).hexdigest()
+                  "size_bytes": len(payload),
+                  "sha256": hashlib.sha256(payload).hexdigest()
               }
-          expected = {"sword.glb", "knife.glb", "axe.glb", "spear.glb", "bow.glb", "mace.glb", "club.glb"}
-          if set(assets) != expected:
-              raise SystemExit(f"Expected {sorted(expected)}, got {sorted(assets)}")
+
           manifest = {
               "schema_version": 1,
-              "generator": "Ara 3D Gen",
-              "generator_commit": "b60b5bece6d383d2cbb7067fd50e7c8e68b5a395",
+              "generator": {
+                  "repository": "https://github.com/olatunde85/3d-gen",
+                  "commit": "b60b5bece6d383d2cbb7067fd50e7c8e68b5a395"
+              },
+              "silverhart_patch": "tools/ara/patch_medieval_weapons.py",
               "weapon_socket": "WeaponR",
               "origin": "grip centre; zero-offset attachment to WeaponR",
+              "parameters": {
+                  "name": "silverhart_prop",
+                  "gender": 0,
+                  "age": 0.5,
+                  "muscle": 0.5,
+                  "weight": 0.5,
+                  "detail": "high",
+                  "animations": False
+              },
               "assets": assets
           }
-          (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          (root / "weapon_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
           PY
 
-      - name: Upload medieval prop bundle
+      - name: Upload generated props for validation and publication
         uses: actions/upload-artifact@v7
         with:
-          name: ara-medieval-props-${{ github.sha }}
-          path: art/characters/ara/props/
+          name: ara-weapon-props-${{ github.sha }}
+          path: art/characters/ara_runtime/props/
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 7
 
   validate-in-godot:
     needs: build-props
@@ -108,15 +123,51 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: ara-medieval-props-${{ github.sha }}
+          name: ara-weapon-props-${{ github.sha }}
           path: art/characters/ara_runtime/props
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
           use-dotnet: false
-      - name: Import and smoke-test every prop
+      - name: Import and smoke-test every weapon prop
         run: |
           set -euo pipefail
           godot --headless --editor --path . --quit
           godot --headless --path . --script res://tests/test_ara_equipment_assets.gd
+
+  commit-runtime-assets:
+    needs: validate-in-godot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: ara-weapon-props-${{ github.sha }}
+          path: art/characters/ara_runtime/props
+      - name: Commit the validated GLBs to the source branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f art/characters/ara_runtime/props/sword.glb \
+            art/characters/ara_runtime/props/knife.glb \
+            art/characters/ara_runtime/props/axe.glb \
+            art/characters/ara_runtime/props/spear.glb \
+            art/characters/ara_runtime/props/bow.glb \
+            art/characters/ara_runtime/props/mace.glb \
+            art/characters/ara_runtime/props/club.glb \
+            art/characters/ara_runtime/props/weapon_manifest.json
+          if git diff --cached --quiet; then
+            echo "Validated Ara weapon assets are already current."
+            exit 0
+          fi
+          git commit -m "Store validated Ara weapon GLB assets"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

@@ -41,8 +41,10 @@ static func build_appearance_diffs(actors_by_id: Dictionary) -> Dictionary:
 		var actor := actors_by_id[actor_id] as Node3D
 		if actor == null or actor_id == "player":
 			continue
-		var base: Dictionary = actor.get_meta("base_appearance_profile", {})
-		var current: Dictionary = actor.get_meta("appearance_profile", base)
+		var base_value: Variant = actor.get_meta("base_appearance_profile", {})
+		var current_value: Variant = actor.get_meta("appearance_profile", base_value)
+		var base: Dictionary = base_value.get("params", base_value) if base_value is Dictionary else {}
+		var current: Dictionary = current_value.get("params", current_value) if current_value is Dictionary else base
 		var changed: Dictionary = {}
 		for field in current.keys():
 			if not base.has(field) or current[field] != base[field]:

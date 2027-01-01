@@ -2,10 +2,13 @@ name: Build Ara Medieval Armour Props
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/ara/build_medieval_armor_props.py"
+      - ".github/workflows/ara-medieval-armour-props.yml"
   push:
     branches: [dev]
     paths:
-      - "tools/ara/patch_medieval_weapons.py"
       - "tools/ara/build_medieval_armor_props.py"
       - ".github/workflows/ara-medieval-props.yml"
       - ".github/workflows/ara-medieval-armour-props.yml"
@@ -29,17 +32,18 @@ jobs:
           set -euo pipefail
           export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           blender --background --python tools/ara/build_medieval_armor_props.py -- --output art/characters/ara_runtime/props
-          test "$(find art/characters/ara_runtime/props -name '*.glb' | wc -l)" -eq 7
+          for asset in round_shield.glb kite_shield.glb heater_shield.glb nasal_helm.glb kettle_hat.glb great_helm.glb bascinet.glb; do
+            test -s "art/characters/ara_runtime/props/$asset"
+          done
       - name: Import and smoke-test in Godot
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
           use-dotnet: false
-      - name: Validate prop imports
-        run: |
-          set -euo pipefail
-          godot --headless --editor --path . --quit
-          godot --headless --path . --script res://tests/test_ara_armour_assets.gd
+      - name: Import project resources
+        run: timeout 600s godot --headless --editor --path . --quit
+      - name: Validate shield faces and heraldry shader on rebuilt props
+        run: timeout 180s godot --headless --path . --script res://tests/test_ara_armour_assets.gd
       - name: Upload blockout props
         uses: actions/upload-artifact@v7
         with:
