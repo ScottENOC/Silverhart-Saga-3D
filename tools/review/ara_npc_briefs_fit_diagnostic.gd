@@ -116,10 +116,16 @@ func _run() -> void:
 		if attachments.is_empty():
 			_fail("%s did not receive generated briefs attachments." % String(target.name))
 			return
+		# A matching starting-outfit prebake is the production path for Yvette.
+		# It intentionally has no runtime projection report, so inspect the
+		# attached baked meshes directly instead of treating absent diagnostics
+		# as a garment-generation failure.
 		var geometry: Dictionary = actor.model_root.get_meta("ara_garment_geometry_diagnostics", {})
-		if not geometry.has("briefs"):
-			_fail("%s did not expose briefs projection diagnostics." % String(target.name))
-			return
+		var used_prebake := false
+		for value in attachments:
+			var candidate := value as MeshInstance3D
+			if candidate != null and candidate.name.begins_with("Prebaked_briefs_"):
+				used_prebake = true
 		var components: Array[Dictionary] = []
 		for value in attachments:
 			var mesh := value as MeshInstance3D
@@ -131,11 +137,16 @@ func _run() -> void:
 				var arrays := mesh.mesh.surface_get_arrays(surface)
 				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 					vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			var material_alpha: Array[float] = []
+			for surface in range(mesh.mesh.get_surface_count()):
+				var material := mesh.get_active_material(surface) as StandardMaterial3D
+				material_alpha.append(material.albedo_color.a if material != null else -1.0)
 			components.append({
 				"name": mesh.name,
 				"region": String(mesh.get_meta("garment_region", "unknown")),
 				"vertices": vertices,
 				"surface_count": mesh.mesh.get_surface_count(),
+				"material_alpha": material_alpha,
 				"local_bounds": {"position": mesh.get_aabb().position, "size": mesh.get_aabb().size}
 			})
 		_create_or_reposition_camera(stage, attachments)
@@ -160,7 +171,8 @@ func _run() -> void:
 			"body_glb": target.body,
 			"fit_settings": target.fit,
 			"components": components,
-			"geometry_diagnostics": geometry.briefs,
+			"attachment_source": "starting_outfit_prebake" if used_prebake else "runtime_generation",
+			"geometry_diagnostics": geometry.get("briefs", {}),
 			"collision_correction": actor.model_root.get_meta("ara_garment_collision_diagnostics", []),
 			"renders": renders
 		})
@@ -169,7 +181,7 @@ func _run() -> void:
 	var report := {
 		"status": "rendered_actual_npc_briefs_diagnostics",
 		"targets": reports,
-		"note": "Each target uses its actual production body GLB and runtime AraCharacterActor briefs generation. Yvette uses the deterministic live NpcGarmentAllocator sliders, which match her installed starting-outfit prebake signature. Review full-body front/right/rear renders and the close underside view alongside projection and collision diagnostics."
+		"note": "Each target uses its actual production body GLB and AraCharacterActor equipment path. Yvette uses the installed starting-outfit prebake because its signature matches her deterministic live NpcGarmentAllocator sliders. For prebaked meshes, component region, visibility, material alpha and bounds replace unavailable runtime projection diagnostics."
 	}
 	var file := FileAccess.open(output_dir.path_join("npc-briefs-diagnostic-report.json"), FileAccess.WRITE)
 	if file == null:
