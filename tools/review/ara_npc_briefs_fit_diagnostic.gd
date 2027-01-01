@@ -1,6 +1,6 @@
 extends SceneTree
 ## Render canonical briefs against every supported female campaign body with an authored fit manifest.
-## Uses the canonical game-ID fit settings recorded in each wearer's manifest.
+## Uses the exact deterministic allocator settings used by live NPC equipment. Yvette's separate NPC fit manifest is not the source of her live equipped item sliders.
 const ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const OUTPUT := "res://build/ara-native-garment-preview/npc-briefs"
 const SIZE := Vector2i(1100, 1200)
@@ -21,7 +21,7 @@ const TARGETS := [
 		"id": "yvette_marlow",
 		"name": "Yvette Marlow",
 		"body": "res://art/characters/hollowmere/yvette.glb",
-		"fit": {"rise": 0.6204675127847434, "front_coverage": 0.7749533977242902, "back_coverage": 0.590224232426949, "leg_cut": 0.6033411716126563, "fabric_tension": 0.6}
+		"fit": {"rise": 0.49775576200231714, "front_coverage": 0.45887945082917786, "back_coverage": 0.48181540066460865, "leg_cut": 0.570793341971372, "fabric_tension": 0.621444227463307}
 	},
 	{
 		"id": "hendra_wells",
@@ -169,7 +169,7 @@ func _run() -> void:
 	var report := {
 		"status": "rendered_actual_npc_briefs_diagnostics",
 		"targets": reports,
-		"note": "Each target uses its actual production body GLB, canonical game-ID fit settings and runtime AraCharacterActor briefs generation. Review full-body front/right/rear renders and the close underside view alongside projection and collision diagnostics."
+		"note": "Each target uses its actual production body GLB and runtime AraCharacterActor briefs generation. Yvette uses the deterministic live NpcGarmentAllocator sliders, which match her installed starting-outfit prebake signature. Review full-body front/right/rear renders and the close underside view alongside projection and collision diagnostics."
 	}
 	var file := FileAccess.open(output_dir.path_join("npc-briefs-diagnostic-report.json"), FileAccess.WRITE)
 	if file == null:
