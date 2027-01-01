@@ -91,6 +91,29 @@ jobs:
             [ -f "$file" ] && python -m json.tool "$file" > /dev/null
           done < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.json')
 
+  starting-garment-regression:
+    if: github.event_name == 'pull_request'
+    name: Starting garment collision, layering and prebake attachment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Validate garment collision correction
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_collision.gd
+      - name: Validate deterministic garment layering
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_garment_layering.gd
+      - name: Validate production prebaked layered-equipment attachment
+        run: timeout --signal=TERM --kill-after=5s 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_prebaked_layered_equipment.gd
+
   save-load-scope:
     name: Detect save/load changes
     runs-on: ubuntu-latest
