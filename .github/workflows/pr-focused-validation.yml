@@ -92,7 +92,7 @@ jobs:
           done < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.json')
 
   starting-garment-regression:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     name: Starting garment collision, layering and prebake attachment
     runs-on: ubuntu-24.04
     timeout-minutes: 25
