@@ -138,6 +138,8 @@ func _run() -> void:
 	var rear_normal := _quad_normal(result.back, centre_face)
 	var rear_alternate := _quad_normal(AraRuntimeProjection.grid_mesh(result.back_grid, 0.12, false).mesh, centre_face)
 	print("WINDING_DIAGNOSTIC front_point=", front_point, " back_point=", back_point, " rear_normal=", rear_normal, " rear_alternate=", rear_alternate, " rear_outward=", back_outward, " rear_dot=", rear_normal.dot(back_outward), " alternate_dot=", rear_alternate.dot(back_outward))
+	var rear_waistband_normal := _quad_normal(result.back_waistband, 9)
+	print("WAISTBAND_WINDING_DIAGNOSTIC point=", rear_waistband_point, " normal=", rear_waistband_normal, " outward=", rear_waistband_outward, " dot=", rear_waistband_normal.dot(rear_waistband_outward))
 	assert(_quad_normal(result.front, centre_face).dot(front_outward) > 0.5, "front briefs panel winding must face outward")
 	assert(_quad_normal(result.back, centre_face).dot(back_outward) > 0.5, "rear briefs panel winding must face outward")
 	assert(_quad_normal(result.back_waistband, 9).dot(rear_waistband_outward) > 0.5, "rear waistband winding must face outward")
