@@ -33,6 +33,7 @@ var settlement_builder: Campaign2SettlementBuilder
 var _world_entity_chunk_presenter: Campaign2WorldEntityChunkPresenter
 var multistory_registry
 var ecology_simulation: WorldSimulation
+var actor_presentation_registry: Dictionary = {}
 var druid_grove_actor_runtime: Node
 var chunk_nodes: Dictionary = {}
 var target := Vector3.ZERO
@@ -49,6 +50,12 @@ var _perf_sample_frame_usec := 0
 var _perf_sample_max_frame_usec := 0
 var _perf_sample_slowest_stage := ""
 var _perf_sample_slowest_usec := 0
+
+func configure_actor_presentation_registry(registry: Dictionary) -> void:
+	# The registry is owned by the campaign composition; this stream only
+	# maintains entries for the disposable actors it presents.
+	actor_presentation_registry = registry
+
 
 func _process(_delta: float) -> void:
 	_update_streamed_chunks(false)
@@ -224,7 +231,7 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 	if ecology_simulation != null:
 		if _world_entity_chunk_presenter == null:
 			_world_entity_chunk_presenter = WORLD_ENTITY_CHUNK_PRESENTER_SCRIPT.new() as Campaign2WorldEntityChunkPresenter
-		var entity_presentation: Dictionary = _world_entity_chunk_presenter.present_chunk(root, ecology_simulation, chunk, CHUNK_SIZE)
+		var entity_presentation: Dictionary = _world_entity_chunk_presenter.present_chunk(root, ecology_simulation, chunk, CHUNK_SIZE, actor_presentation_registry)
 		if not bool(entity_presentation.get("ok", false)):
 			push_warning("Persistent world entity presentation failed for chunk %s: %s" % [chunk, entity_presentation])
 	_record_chunk_stage("settlements", settlement_started)
