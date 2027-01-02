@@ -58,6 +58,7 @@ func _run_tests() -> void:
 	assert(creature_actor.get_parent() == new_chunk, "Persistent creature visual should transfer to its current owning chunk.")
 	assert(String(creature_actor.get_meta("campaign2_entity_id", "")) == animal.id, "Streamed creature visuals must publish their stable entity ID.")
 	assert(NPC_INTERACTION_SERVICE.actor_for(root.get_tree(), {}, animal.id) == creature_actor, "The shared actor lookup must resolve the actual chunk-presented creature visual by stable ID.")
+	assert(NPC_INTERACTION_SERVICE.actor_for(root.get_tree(), {}, npc.id) == npc_actor, "The shared actor lookup must resolve the actual chunk-presented NPC visual by stable ID.")
 	assert(npc_actor.position == HexGrid.axial_to_world(npc.axial, HexGrid.DEFAULT_RADIUS_M), "NPC visual should use its persistent logical position.")
 	assert(creature_actor.position == HexGrid.axial_to_world(animal.axial, HexGrid.DEFAULT_RADIUS_M), "Creature visual should use its persistent logical position.")
 	assert(creature_actor.axial_hex == animal.axial, "Rebound CreatureActor.axial_hex must match authoritative CharacterState.axial.")
