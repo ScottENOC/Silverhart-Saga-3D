@@ -52,9 +52,10 @@ static func for_garment(garment_id: String, partial: Dictionary = {}) -> Diction
 	var default_sleeve := 0.8
 	match garment_id:
 		"tunic":
+			default_hem = 75.0
 			default_sleeve = 0.35
 		"long_tunic":
-			default_hem = 70.0
+			default_hem = 95.0
 			default_sleeve = 1.0
 		"uniform_shirt", "fatigue_shirt":
 			default_sleeve = 1.0
