@@ -10,6 +10,7 @@ fi
 
 LOG_DIR="artifacts/fresh-process-save-restore"
 mkdir -p "$LOG_DIR"
+rm -rf "$BASELINE_DIR"
 SUMMARY="$LOG_DIR/process-summary.tsv"
 BASELINE_DIR="${RUNNER_TEMP:-/tmp}/silverhart-w5-dev-baseline-${GITHUB_RUN_ID:-local}"
 : > "$SUMMARY"
