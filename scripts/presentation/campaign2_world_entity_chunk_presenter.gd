@@ -199,7 +199,7 @@ func _create_creature_actor(parent: Node3D, state: CharacterState, world_positio
 
 
 func _register_actor_presentation(actor_registry: Dictionary, character_id: String, actor: Node3D) -> void:
-	if actor_registry.is_empty() or character_id.is_empty() or not is_instance_valid(actor):
+	if character_id.is_empty() or not is_instance_valid(actor):
 		return
 	var current: Variant = actor_registry.get(character_id)
 	if current == actor:
