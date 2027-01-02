@@ -1,6 +1,13 @@
 name: Male Ara tunic visual preview
 
 on:
+  push:
+    branches: [investigate/male-tunic-penetration-1092]
+    paths:
+      - ".github/workflows/male-ara-tunic-preview.yml"
+      - "tools/review/ara_male_tunic_preview.gd"
+      - "scripts/garments/ara_runtime_*.gd"
+      - "art/characters/ara_runtime/ara_player_male_body.glb"
   workflow_dispatch:
 
 permissions:
