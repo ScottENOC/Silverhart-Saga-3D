@@ -31,9 +31,9 @@ concurrency:
 
 jobs:
   prebake:
-    # Existing prebakes are committed and verified in PRs. Run the expensive full rebuild only when explicitly dispatched.
-    if: ${{ github.event_name == 'workflow_dispatch' && !contains(github.event.pull_request.title, '[skip garment prebake]') }}
-    name: Generate and verify all canonical world character starting outfits
+    # PRs opt in with [garment prebake] in the title; commit message can narrow the target list.
+    if: ${{ !contains(github.event.pull_request.title, '[skip garment prebake]') && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[garment prebake]'))) }}
+    name: Generate and verify selected canonical character starting outfits
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -54,8 +54,7 @@ jobs:
           CHARACTER_FILTER: ${{ inputs.characters }}
         run: |
           set -o pipefail
-          # A PR commit can request a narrow diagnostic bake without waiting
-          # for workflow_dispatch access. Format: [garment-targets:id1,id2,player]
+          # A PR commit can request a narrow diagnostic bake. Format: [garment-targets:id1,id2,player]
           if [[ -z "$CHARACTER_FILTER" ]]; then
             COMMIT_MESSAGE="$(git log -1 --pretty=%B)"
             if [[ "$COMMIT_MESSAGE" =~ \[garment-targets:([^]]+)\] ]]; then
@@ -71,7 +70,6 @@ jobs:
       - name: Commit completed character prebakes, including partial progress after a validation failure
         if: always() && steps.prebake.outcome != 'skipped'
         env:
-          # pull_request runs check out the PR source branch; push generated assets there.
           TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
@@ -80,7 +78,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "All starting-outfit prebakes are already current."
           else
-            git commit -m "Prebake all canonical world character starting outfits"
+            git commit -m "Prebake selected canonical character starting outfits"
             git push origin "HEAD:${TARGET_BRANCH}"
           fi
       - name: Fail the workflow if bake or production verification failed
