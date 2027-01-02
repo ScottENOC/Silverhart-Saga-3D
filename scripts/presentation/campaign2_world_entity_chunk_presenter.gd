@@ -75,6 +75,7 @@ func present_chunk(
 			if existing_creatures.has(state.id):
 				var existing_creature: Node3D = existing_creatures[state.id]
 				if _rebind_streamed_actor(existing_creature, parent, world_position, state):
+					_register_actor_presentation(actor_registry, state.id, existing_creature)
 					rebound_presentations += 1
 				continue
 			var creature_actor := _create_creature_actor(parent, state, world_position)
