@@ -1,0 +1,40 @@
+name: Male Ara tunic visual preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-male-tunic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: investigate/male-tunic-penetration-1092
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Import production male Ara body and runtime resources
+        run: godot --headless --editor --path . --quit
+      - name: Render male tunic from four views
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1280x1280x24" godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 --script res://tools/review/ara_male_tunic_preview.gd
+      - name: Upload male tunic preview
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: male-ara-tunic-preview-${{ github.run_number }}
+          path: build/male-tunic-preview/
+          if-no-files-found: warn
+          retention-days: 30
