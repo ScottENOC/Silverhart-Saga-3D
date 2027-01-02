@@ -126,11 +126,18 @@ func _run() -> void:
 	# Front and rear panels occupy opposite sides of the body and must emit
 	# outward-facing triangles despite sharing the same projected-grid builder.
 	var centre_face := 9 * 20 + 9
-	var front_outward: Vector3 = result.front_grid[9][10]
-	var back_outward: Vector3 = result.back_grid[9][10]
-	assert(_quad_normal(result.front, centre_face).dot(Vector3(front_outward.x, 0.0, front_outward.z).normalized()) > 0.5, "front briefs panel winding must face outward")
-	assert(_quad_normal(result.back, centre_face).dot(Vector3(back_outward.x, 0.0, back_outward.z).normalized()) > 0.5, "rear briefs panel winding must face outward")
-	assert(_quad_normal(result.back_waistband, 9).dot(Vector3(result.back_waistband_grid[1][10].x, 0.0, result.back_waistband_grid[1][10].z).normalized()) > 0.5, "rear waistband winding must face outward")
+	# Match the generator's radial origin (torso_z - 0.5), not world Z=0.
+	# The rear panel's outward direction is away from that same centreline.
+	var radial_origin_z := float(body.landmarks.get("torso_z", 0.0)) - 0.5
+	var front_point: Vector3 = result.front_grid[9][10]
+	var back_point: Vector3 = result.back_grid[9][10]
+	var rear_waistband_point: Vector3 = result.back_waistband_grid[1][10]
+	var front_outward := Vector3(front_point.x, 0.0, front_point.z - radial_origin_z).normalized()
+	var back_outward := Vector3(back_point.x, 0.0, back_point.z - radial_origin_z).normalized()
+	var rear_waistband_outward := Vector3(rear_waistband_point.x, 0.0, rear_waistband_point.z - radial_origin_z).normalized()
+	assert(_quad_normal(result.front, centre_face).dot(front_outward) > 0.5, "front briefs panel winding must face outward")
+	assert(_quad_normal(result.back, centre_face).dot(back_outward) > 0.5, "rear briefs panel winding must face outward")
+	assert(_quad_normal(result.back_waistband, 9).dot(rear_waistband_outward) > 0.5, "rear waistband winding must face outward")
 	assert(result.gusset.face_sizes.size() == 14 * 4)
 	assert(result.front_waistband.face_sizes.size() == 2 * 20)
 	assert(result.back_waistband.face_sizes.size() == 2 * 20)
