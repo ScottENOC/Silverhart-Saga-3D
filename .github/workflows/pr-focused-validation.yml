@@ -90,6 +90,8 @@ jobs:
           while IFS= read -r file; do
             [ -f "$file" ] && python -m json.tool "$file" > /dev/null
           done < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.json')
+      - name: Check fresh-process runner shell syntax
+        run: bash -n tools/ci/run_fresh_process_save_restore.sh
 
   campaign-log-regression:
     if: github.event_name == 'pull_request'
