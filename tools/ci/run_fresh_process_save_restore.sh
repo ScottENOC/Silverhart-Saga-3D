@@ -29,6 +29,7 @@ cp tests/fresh_process_save_restore_driver.gd "$BASELINE_DIR/tests/fresh_process
 echo "Preparing exact-dev baseline at $BASE_SHA"
 python "$BASELINE_DIR/tools/ci/fetch_kenney_nature_assets.py"
 timeout 600s "$GODOT_BIN" --headless --editor --path "$BASELINE_DIR" --quit 2>&1 | tee "$LOG_DIR/baseline-import.log"
+timeout 600s "$GODOT_BIN" --headless --editor --path . --quit 2>&1 | tee "$LOG_DIR/candidate-import.log"
 
 run_phase() {
   local project_dir="$1"
@@ -95,6 +96,8 @@ diagnostic_signatures() {
 
 mapfile -t baseline_logs < <(find "$LOG_DIR" -maxdepth 1 -type f -name 'baseline-cycle-*.log' | sort)
 mapfile -t candidate_logs < <(find "$LOG_DIR" -maxdepth 1 -type f -name 'candidate-cycle-*.log' | sort)
+baseline_logs=("$LOG_DIR/baseline-import.log" "${baseline_logs[@]}")
+candidate_logs=("$LOG_DIR/candidate-import.log" "${candidate_logs[@]}")
 diagnostic_signatures "${baseline_logs[@]}" > "$LOG_DIR/baseline-diagnostic-signatures.txt"
 diagnostic_signatures "${candidate_logs[@]}" > "$LOG_DIR/candidate-diagnostic-signatures.txt"
 
