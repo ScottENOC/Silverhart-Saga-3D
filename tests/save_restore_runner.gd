@@ -109,8 +109,26 @@ func _run() -> void:
 	}
 	baseline.free()
 
-	print("[SaveRestoreIntegration] Seeding pending snapshot and launching main scene.")
-	SaveManager.set_pending_load(snapshot)
+	# Exercise the actual supported new-save path before entering the campaign scene.
+	# The previous harness seeded pending_load directly and therefore bypassed the
+	# on-disk envelope, format metadata, serialization and SaveManager read path.
+	SaveManager.delete_slot("test_slot", true)
+	var disk_save: Dictionary = SaveManager.save_snapshot("test_slot", snapshot, "New Save Round Trip Integration")
+	_check(bool(disk_save.get("ok", false)), "A complete new campaign snapshot should be written through SaveManager. %s" % JSON.stringify(disk_save))
+	if not bool(disk_save.get("ok", false)):
+		get_tree().quit(1)
+		return
+	var disk_load: Dictionary = SaveManager.load_snapshot("test_slot")
+	_check(bool(disk_load.get("ok", false)), "The just-written new campaign save should load through SaveManager. %s" % JSON.stringify(disk_load))
+	if not bool(disk_load.get("ok", false)):
+		SaveManager.delete_slot("test_slot", true)
+		get_tree().quit(1)
+		return
+	var disk_snapshot: Dictionary = disk_load.get("snapshot", {})
+	_check(disk_snapshot == snapshot, "The complete campaign snapshot should survive the on-disk save envelope round trip without data loss.")
+
+	print("[SaveRestoreIntegration] Seeding disk-loaded snapshot and launching main scene.")
+	SaveManager.set_pending_load(disk_snapshot)
 	var change_error := get_tree().change_scene_to_file("res://scenes/main.tscn")
 	_check(change_error == OK, "The integration harness should enter the real campaign scene")
 
@@ -180,6 +198,7 @@ func _run() -> void:
 			var appearance: Dictionary = wren.get_meta("appearance_profile", {})
 			_check(String(appearance.get("hairColor", "")) == "#123456", "The saved NPC appearance diff should be restored")
 
+	SaveManager.delete_slot("test_slot", true)
 	if failures > 0:
 		push_error("%d campaign save/restore integration assertion(s) failed." % failures)
 		get_tree().quit(1)
