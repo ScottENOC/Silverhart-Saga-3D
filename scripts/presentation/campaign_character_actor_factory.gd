@@ -9,6 +9,24 @@ const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const HOLLOWMERE_PROFILE_PATH := "res://art/characters/hollowmere/profiles.json"
 const WREN_PIERCING_CONFIG_PATH := "res://art/characters/companions/wren_runtime_piercing.json"
+const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
+const CREATURE_MODEL_PATHS := {
+	"sheep": "res://art/creatures/generated/Sheep.tscn",
+	"cow": "res://art/creatures/quaternius/Cow.gltf",
+	"bull": "res://art/creatures/quaternius/Bull.gltf",
+	"horse": "res://art/creatures/quaternius/Horse.gltf",
+	"donkey": "res://art/creatures/quaternius/Donkey.gltf",
+	"alpaca": "res://art/creatures/quaternius/Alpaca.gltf",
+	"wolf": "res://art/creatures/quaternius/Wolf.gltf",
+	"fox": "res://art/creatures/quaternius/Fox.gltf",
+	"deer": "res://art/creatures/quaternius/Deer.gltf",
+	"stag": "res://art/creatures/quaternius/Stag.gltf",
+	"husky": "res://art/creatures/quaternius/Husky.gltf",
+	"shiba_inu": "res://art/creatures/quaternius/ShibaInu.gltf",
+	"unicorn": "res://art/creatures/quaternius/Horse_White.gltf"
+}
+
+
 const COMPANION_ASSETS := {
 	"wren_talbot": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
 	"wren": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
@@ -34,24 +52,6 @@ static var _wren_piercing_config: Dictionary = {}
 static var _wren_piercing_config_loaded := false
 
 
-const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
-const CREATURE_MODEL_PATHS := {
-	"sheep": "res://art/creatures/generated/Sheep.tscn",
-	"cow": "res://art/creatures/quaternius/Cow.gltf",
-	"bull": "res://art/creatures/quaternius/Bull.gltf",
-	"horse": "res://art/creatures/quaternius/Horse.gltf",
-	"donkey": "res://art/creatures/quaternius/Donkey.gltf",
-	"alpaca": "res://art/creatures/quaternius/Alpaca.gltf",
-	"wolf": "res://art/creatures/quaternius/Wolf.gltf",
-	"fox": "res://art/creatures/quaternius/Fox.gltf",
-	"deer": "res://art/creatures/quaternius/Deer.gltf",
-	"stag": "res://art/creatures/quaternius/Stag.gltf",
-	"husky": "res://art/creatures/quaternius/Husky.gltf",
-	"shiba_inu": "res://art/creatures/quaternius/ShibaInu.gltf",
-	"unicorn": "res://art/creatures/quaternius/Horse_White.gltf"
-}
-
-
 ## Builds an animal presentation from already-registered authoritative state.
 ## The caller owns attachment, placement lifecycle and simulation registration.
 static func create_creature_actor(state: CharacterState, placement: Dictionary = {}) -> CreatureActor:
@@ -65,7 +65,7 @@ static func create_creature_actor(state: CharacterState, placement: Dictionary =
 	var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 	actor.name = str(placement.get("creature_id", state.id))
 	actor.creature_kind = creature_kind
-	actor.behaviour = str(placement.get("behaviour", "passive_wildlife")) if not placement.is_empty() else ("predator" if state.temperament == "predator" else ("farm" if state.temperament == "domestic" else "passive_wildlife"))
+	actor.behaviour = str(placement.get("behaviour", "predator" if state.temperament == "predator" else ("farm" if state.temperament == "domestic" else "passive_wildlife")))
 	actor.model_scale = float(placement.get("scale", 1.0))
 	var authored_asset_path := str(placement.get("asset_path", "")).strip_edges()
 	var authored_asset := str(placement.get("asset", "")).strip_edges()
@@ -73,8 +73,6 @@ static func create_creature_actor(state: CharacterState, placement: Dictionary =
 		actor.model_path = authored_asset_path
 	elif not authored_asset.is_empty():
 		actor.model_path = "res://art/creatures/quaternius/%s" % authored_asset
-	elif not placement.is_empty():
-		actor.model_path = "res://art/creatures/quaternius/%s.gltf" % creature_kind.capitalize()
 	else:
 		actor.model_path = str(CREATURE_MODEL_PATHS[creature_kind])
 	actor.dialogue_id = str(placement.get("dialogue_id", ""))
