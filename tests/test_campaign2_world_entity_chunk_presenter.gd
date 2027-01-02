@@ -54,6 +54,8 @@ func _run_tests() -> void:
 	assert(bool(result.get("ok", false)), "Shared chunk presentation should accept the authoritative simulation.")
 	assert(int(result.get("rebound_presentations", 0)) == 2, "NPC and creature visuals should both be rebound from the old chunk.")
 	assert(npc_actor.get_parent() == new_chunk, "Persistent NPC visual should transfer to its current owning chunk.")
+	assert(creature_actor.get_meta("character_id", "") == animal.id, "Creature presentation identity must remain the canonical simulation ID.")
+	assert(creature_actor.get_meta("campaign2_entity_id", "") == animal.id, "Creature chunk lifecycle metadata must use the canonical simulation ID.")
 	assert(creature_actor.get_parent() == new_chunk, "Persistent creature visual should transfer to its current owning chunk.")
 	assert(npc_actor.position == HexGrid.axial_to_world(npc.axial, HexGrid.DEFAULT_RADIUS_M), "NPC visual should use its persistent logical position.")
 	assert(creature_actor.position == HexGrid.axial_to_world(animal.axial, HexGrid.DEFAULT_RADIUS_M), "Creature visual should use its persistent logical position.")
@@ -65,6 +67,9 @@ func _run_tests() -> void:
 	# placement node to become visible again.
 	new_chunk.queue_free()
 	await process_frame
+	assert(simulation.get_character(npc.id) == npc, "Unpresenting a chunk must not unregister authoritative NPC state.")
+	assert(simulation.get_character(animal.id) == animal, "Unpresenting a chunk must not unregister authoritative creature state.")
+	assert(npc.axial == Vector2i(24, 0) and animal.axial == Vector2i(27, 2), "Unpresenting must preserve authoritative world placement.")
 	var reloaded_chunk := Node3D.new()
 	root.add_child(reloaded_chunk)
 	var reload_result: Dictionary = presenter.present_chunk(reloaded_chunk, simulation, Vector2i(1, 0), 24)
