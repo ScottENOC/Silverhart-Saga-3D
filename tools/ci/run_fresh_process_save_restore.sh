@@ -88,7 +88,7 @@ run_pair_set "$BASELINE_DIR" baseline
 run_pair_set "." candidate
 
 diagnostic_signatures() {
-  grep -hE "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed loading resource|ERROR:|ObjectDB instances were leaked|resources still in use|RID allocations" "$@" 2>/dev/null \
+  { grep -hE "SCRIPT ERROR:|Parse Error:|Failed to load script|Failed loading resource|ERROR:|ObjectDB instances were leaked|resources still in use|RID allocations" "$@" 2>/dev/null || true; } \
     | sed -E 's/[0-9]+/<N>/g; s/^[[:space:]]+//; s/[[:space:]]+$//' \
     | sort -u
 }
