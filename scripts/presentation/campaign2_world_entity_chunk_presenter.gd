@@ -70,6 +70,18 @@ func present_chunk(
 			continue
 		if state.id == simulation.player_character_id:
 			continue
+		# Location-owned presentations are already authoritative in the shared
+		# actor map. Do not create a second streamed visual for the same stable ID
+		# (notably the Farmstead dire wolf, which is intentionally not a streamed
+		# CreatureActor). Streamed actors are still reconciled by the group scans.
+		var registered_actor: Variant = actor_registry.get(state.id)
+		if (
+			registered_actor is Node3D
+			and is_instance_valid(registered_actor)
+			and registered_actor.is_inside_tree()
+			and not bool(registered_actor.get_meta("campaign2_streamed_entity", false))
+		):
+			continue
 		var world_position := HexGrid.axial_to_world(state.axial, HEX_RADIUS)
 		if state.race == "animal":
 			if existing_creatures.has(state.id):
