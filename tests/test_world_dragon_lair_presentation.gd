@@ -29,15 +29,28 @@ func _test_lair_outcrop_dressing() -> void:
 	_check(bool(result.get("ok", false)), "Ashveil lair presentation should succeed")
 	_check(int(result.get("rock_count", 0)) >= 8, "The radius-six outcrop should receive a visible ring of jagged rocks")
 	_check(result.get("anchor") == centre, "The outcrop dressing must report and use the canonical lair anchor")
-	_check(parent.get_child_count() == int(result.get("rock_count", 0)), "Each generated outcrop rock should have one stable root")
+	_check(bool(result.get("interaction_site", false)), "The lair's owning chunk should report its interaction site")
+	var rock_roots := 0
+	var interaction_roots := 0
 	for child in parent.get_children():
-		var parts := String(child.name).split("_")
-		_check(parts.size() >= 3 and parts[0] == "AshveilOutcropRock", "Outcrop props should use stable Ashveil IDs")
-		if parts.size() >= 3:
-			var hex := Vector2i(int(parts[1]), int(parts[2]))
-			var distance := _axial_distance(hex, centre)
-			_check(distance > FEATURES.DRAGON_LAIR_DEN_RADIUS and distance <= FEATURES.DRAGON_LAIR_OUTER_RADIUS, "Outcrop rocks must stay outside the cave-floor den and inside the source radius")
-			_check(data.terrain_for_hex(hex) == "rocky_outcrop", "Outcrop props must sit on source-authored rocky terrain")
+		if String(child.name).begins_with("AshveilOutcropRock_"):
+			rock_roots += 1
+			var parts := String(child.name).split("_")
+			_check(parts.size() == 3, "Outcrop props should use stable Ashveil IDs")
+			if parts.size() == 3:
+				var hex := Vector2i(int(parts[1]), int(parts[2]))
+				var distance := _axial_distance(hex, centre)
+				_check(distance > FEATURES.DRAGON_LAIR_DEN_RADIUS and distance <= FEATURES.DRAGON_LAIR_OUTER_RADIUS, "Outcrop rocks must stay outside the cave-floor den and inside the source radius")
+				_check(data.terrain_for_hex(hex) == "rocky_outcrop", "Outcrop props must sit on source-authored rocky terrain")
+		elif String(child.name) == "AshveilLairInteractionSite":
+			interaction_roots += 1
+			_check(String(child.get_meta("campaign2_world_site_id", "")) == "ashveil_lair", "Ashveil interaction site should retain its canonical site ID")
+			_check(child.get_node_or_null("AshveilLairInteractionArea") is Area3D, "Ashveil interaction site should expose its interaction area")
+		else:
+			_check(false, "Ashveil lair chunk should contain only stable outcrop roots and its interaction-site root")
+	_check(rock_roots == int(result.get("rock_count", 0)), "Each generated outcrop rock should have exactly one stable root")
+	_check(interaction_roots == 1, "The lair's owning chunk should create exactly one interaction-site root")
+	_check(parent.get_child_count() == rock_roots + interaction_roots, "Lair chunk root count should account separately for rocks and interaction site")
 	_check(parent.get_node_or_null("Ashveil") == null, "Map dressing must not create or own the Ashveil dragon actor")
 	parent.free()
 
