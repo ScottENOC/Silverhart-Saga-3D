@@ -210,6 +210,7 @@ func _record_reyna_relationship_probe(simulation: Node) -> void:
 	if relationships == null:
 		return
 	relationships.ensure("reyna_fletcher", "feminine")
+	var before: Dictionary = relationships.snapshot("reyna_fletcher")
 	var changed: Dictionary = relationships.adjust(
 		"reyna_fletcher",
 		{"trust": 4.0, "friendship": 3.0},
@@ -219,6 +220,8 @@ func _record_reyna_relationship_probe(simulation: Node) -> void:
 	var profile_state: Dictionary = relationships.snapshot("reyna_fletcher")
 	_check(not profile_state.is_empty(), "Writer must retain Reyna relationship profile key reyna_fletcher.")
 	_check(profile_state.get("companion_id", "") == "reyna_fletcher", "Writer must not rename Reyna's narrative relationship profile to the live actor ID.")
+	_check(float(profile_state.get("trust", -1.0)) == minf(100.0, float(before.get("trust", 0.0)) + 4.0), "Writer must apply the exact deterministic trust change before saving.")
+	_check(float(profile_state.get("friendship", -1.0)) == minf(100.0, float(before.get("friendship", 0.0)) + 3.0), "Writer must apply the exact deterministic friendship change before saving.")
 
 
 func _check_reyna_relationship_snapshot(snapshot: Dictionary, phase: String) -> void:
