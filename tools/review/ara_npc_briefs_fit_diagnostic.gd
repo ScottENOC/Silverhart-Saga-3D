@@ -1,6 +1,6 @@
 extends SceneTree
 ## Render canonical briefs against every supported female campaign body with an authored fit manifest.
-## Uses the canonical game-ID fit settings recorded in each wearer's manifest.
+## Uses the exact deterministic allocator settings used by live NPC equipment. Yvette's separate NPC fit manifest is not the source of her live equipped item sliders.
 const ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const OUTPUT := "res://build/ara-native-garment-preview/npc-briefs"
 const SIZE := Vector2i(1100, 1200)
@@ -21,7 +21,7 @@ const TARGETS := [
 		"id": "yvette_marlow",
 		"name": "Yvette Marlow",
 		"body": "res://art/characters/hollowmere/yvette.glb",
-		"fit": {"rise": 0.6204675127847434, "front_coverage": 0.7749533977242902, "back_coverage": 0.590224232426949, "leg_cut": 0.6033411716126563, "fabric_tension": 0.6}
+		"fit": {"rise": 0.49775576200231714, "front_coverage": 0.45887945082917786, "back_coverage": 0.48181540066460865, "leg_cut": 0.570793341971372, "fabric_tension": 0.621444227463307}
 	},
 	{
 		"id": "hendra_wells",
@@ -116,10 +116,16 @@ func _run() -> void:
 		if attachments.is_empty():
 			_fail("%s did not receive generated briefs attachments." % String(target.name))
 			return
+		# A matching starting-outfit prebake is the production path for Yvette.
+		# It intentionally has no runtime projection report, so inspect the
+		# attached baked meshes directly instead of treating absent diagnostics
+		# as a garment-generation failure.
 		var geometry: Dictionary = actor.model_root.get_meta("ara_garment_geometry_diagnostics", {})
-		if not geometry.has("briefs"):
-			_fail("%s did not expose briefs projection diagnostics." % String(target.name))
-			return
+		var used_prebake := false
+		for value in attachments:
+			var candidate := value as MeshInstance3D
+			if candidate != null and candidate.name.begins_with("Prebaked_briefs_"):
+				used_prebake = true
 		var components: Array[Dictionary] = []
 		for value in attachments:
 			var mesh := value as MeshInstance3D
@@ -131,11 +137,19 @@ func _run() -> void:
 				var arrays := mesh.mesh.surface_get_arrays(surface)
 				if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 					vertices += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			var material_alpha: Array[float] = []
+			var material_details: Array[Dictionary] = []
+			for surface in range(mesh.mesh.get_surface_count()):
+				var material := mesh.get_active_material(surface) as StandardMaterial3D
+				material_alpha.append(material.albedo_color.a if material != null else -1.0)
+				material_details.append({"name": material.resource_name if material != null else "", "cull_mode": material.cull_mode if material != null else -1, "transparency": material.transparency if material != null else -1, "shading_mode": material.shading_mode if material != null else -1})
 			components.append({
 				"name": mesh.name,
 				"region": String(mesh.get_meta("garment_region", "unknown")),
 				"vertices": vertices,
 				"surface_count": mesh.mesh.get_surface_count(),
+				"material_alpha": material_alpha,
+				"material_details": material_details,
 				"local_bounds": {"position": mesh.get_aabb().position, "size": mesh.get_aabb().size}
 			})
 		_create_or_reposition_camera(stage, attachments)
@@ -154,22 +168,45 @@ func _run() -> void:
 				_fail("Could not save %s (error %d)." % [filename, error])
 				return
 			renders.append(filename)
+		var cull_disabled_render := ""
+		if String(target.id) == "yvette_marlow":
+			for value in attachments:
+				var mesh := value as MeshInstance3D
+				if mesh == null or mesh.mesh == null:
+					continue
+				for surface in range(mesh.mesh.get_surface_count()):
+					var source := mesh.get_active_material(surface) as StandardMaterial3D
+					if source == null:
+						continue
+					var diagnostic_material := source.duplicate() as StandardMaterial3D
+					diagnostic_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+					mesh.set_surface_override_material(surface, diagnostic_material)
+			_position_camera("back")
+			for frame in range(3):
+				await process_frame
+			var cull_image := root.get_texture().get_image()
+			cull_disabled_render = "yvette_marlow-back-cull-disabled.png"
+			if cull_image == null or cull_image.is_empty() or cull_image.save_png(output_dir.path_join(cull_disabled_render)) != OK:
+				_fail("Could not save Yvette cull-disabled back-face diagnostic.")
+				return
 		reports.append({
 			"character_id": target.id,
 			"display_name": target.name,
 			"body_glb": target.body,
 			"fit_settings": target.fit,
 			"components": components,
-			"geometry_diagnostics": geometry.briefs,
+			"attachment_source": "starting_outfit_prebake" if used_prebake else "runtime_generation",
+			"geometry_diagnostics": geometry.get("briefs", {}),
 			"collision_correction": actor.model_root.get_meta("ara_garment_collision_diagnostics", []),
-			"renders": renders
+			"renders": renders,
+			"cull_disabled_back_render": cull_disabled_render
 		})
 		print("ARA_NPC_BRIEFS_DIAGNOSTIC_OK character=%s components=%d" % [String(target.id), components.size()])
 
 	var report := {
 		"status": "rendered_actual_npc_briefs_diagnostics",
 		"targets": reports,
-		"note": "Each target uses its actual production body GLB, canonical game-ID fit settings and runtime AraCharacterActor briefs generation. Review full-body front/right/rear renders and the close underside view alongside projection and collision diagnostics."
+		"note": "Each target uses its actual production body GLB and AraCharacterActor equipment path. Yvette uses the installed starting-outfit prebake because its signature matches her deterministic live NpcGarmentAllocator sliders. For prebaked meshes, component region, visibility, material alpha and bounds replace unavailable runtime projection diagnostics."
 	}
 	var file := FileAccess.open(output_dir.path_join("npc-briefs-diagnostic-report.json"), FileAccess.WRITE)
 	if file == null:

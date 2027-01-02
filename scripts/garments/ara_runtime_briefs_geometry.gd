@@ -98,6 +98,7 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		return gusset_result
 
 	var front_mesh := AraRuntimeProjection.grid_mesh(front_lifted, 0.12)
+	# Rear-facing surfaces need the opposite winding from the front panel.
 	var back_mesh := AraRuntimeProjection.grid_mesh(back_lifted, 0.12)
 	var gusset_mesh := AraRuntimeProjection.grid_mesh(gusset_result.grid, 0.12)
 	var front_waistband_grid := _build_waistband_grid(radial, front_lifted[ROWS - 1], origin_z, false)
@@ -106,7 +107,7 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	# waistband strips as well as the briefs so the elastic remains continuous.
 	_stitch_side_edges(front_waistband_grid, back_waistband_grid)
 	var front_waistband := AraRuntimeProjection.grid_mesh(front_waistband_grid, 0.12)
-	var back_waistband := AraRuntimeProjection.grid_mesh(back_waistband_grid, 0.12)
+	var back_waistband := AraRuntimeProjection.grid_mesh(back_waistband_grid, 0.12, true)
 	if not front_mesh.ok or not back_mesh.ok or not gusset_mesh.ok or not front_waistband.ok or not back_waistband.ok:
 		return _failure("Briefs mesh assembly failed for one or more fitted panels or waistband sections.")
 	var trim_result := _build_trims(front_lifted, back_lifted, gusset_result.grid, front_waistband_grid, back_waistband_grid, origin_z, columns)

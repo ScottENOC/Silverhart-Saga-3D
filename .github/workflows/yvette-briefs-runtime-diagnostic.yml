@@ -1,0 +1,50 @@
+name: Yvette briefs runtime diagnostic
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/yvette-briefs-runtime-diagnostic.yml"
+      - "tools/review/ara_npc_briefs_fit_diagnostic.gd"
+      - "scripts/garments/**"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "art/characters/hollowmere/yvette.glb"
+      - "data/garments/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  yvette-briefs-diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install software-rendering display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes xvfb libgl1-mesa-dri
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+      - name: Render canonical NPC briefs diagnostic
+        run: >-
+          timeout --signal=TERM --kill-after=10s 900s
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1
+          godot --path . --rendering-method gl_compatibility
+          --rendering-driver opengl3
+          --script res://tools/review/ara_npc_briefs_fit_diagnostic.gd
+      - name: Upload Yvette and comparison renders
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: yvette-briefs-runtime-diagnostic
+          path: |
+            build/ara-native-garment-preview/npc-briefs/
+          if-no-files-found: warn
+          retention-days: 30

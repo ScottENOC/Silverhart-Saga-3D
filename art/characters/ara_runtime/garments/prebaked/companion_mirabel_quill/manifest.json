@@ -5,16 +5,16 @@
 	"character_id": "companion_mirabel_quill",
 	"display_name": "Mirabel Quill",
 	"garments": {
-		"briefs": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.1,\"fabric_tension\":0.1,\"front_coverage\":0.1,\"leg_cut\":0.1,\"rise\":0.1},\"garment\":\"briefs\"}",
-			"mesh_parts": 11
-		},
 		"bikini_top": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\"}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"bikini_top\",\"geometry_revision\":\"ara-garment-geometry-2027-01-02-r1\"}",
 			"mesh_parts": 12
 		},
+		"briefs": {
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"bottom_cut\":\"string\",\"fabric_tension\":0.6,\"fit_sliders\":{\"back_coverage\":0.1,\"fabric_tension\":0.1,\"front_coverage\":0.1,\"leg_cut\":0.1,\"rise\":0.1},\"garment\":\"briefs\",\"geometry_revision\":\"ara-garment-geometry-2027-01-02-r1\"}",
+			"mesh_parts": 13
+		},
 		"long_tunic": {
-			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"long_tunic\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":70.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
+			"geometry_signature": "{\"body_shape_signature\":\"base-v1:female\",\"garment\":\"long_tunic\",\"geometry_revision\":\"ara-garment-geometry-2027-01-02-r1\",\"top_params\":{\"armhole\":0.5,\"back_neckline_depth\":2.0,\"flare_curve\":1.5,\"flare_start\":0.45,\"hem_curve\":0.0,\"hem_height\":70.0,\"hem_tilt\":0.0,\"hem_width\":1.0,\"looseness\":0.35,\"neckline\":\"round\",\"neckline_depth\":5.0,\"neckline_width\":0.65,\"sleeve_ease\":0.65,\"sleeve_flare\":0.15,\"sleeve_length\":1.0,\"stretch\":0.25}}",
 			"mesh_parts": 3
 		}
 	},

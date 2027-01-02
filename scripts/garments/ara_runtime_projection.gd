@@ -165,7 +165,7 @@ static func lift_grid(grid: Array, offset: float, outward: Variant, smooth: int 
 	return output
 
 
-static func grid_mesh(grid: Array, tile: float) -> Dictionary:
+static func grid_mesh(grid: Array, tile: float, reverse_winding: bool = false) -> Dictionary:
 	if grid.size() < 2 or grid[0].size() < 2 or tile <= 0.0:
 		return _failure("Projected garment grid requires at least two rows and columns and a positive tile size.")
 	var rows := grid.size()
@@ -200,6 +200,8 @@ static func grid_mesh(grid: Array, tile: float) -> Dictionary:
 	for i in range(rows - 1):
 		for j in range(columns - 1):
 			var quad := [i * columns + j, i * columns + j + 1, (i + 1) * columns + j + 1, (i + 1) * columns + j]
+			if reverse_winding:
+				quad = [quad[0], quad[3], quad[2], quad[1]]
 			sizes.append(4)
 			for index in quad:
 				verts.append(index)
