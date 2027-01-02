@@ -6,6 +6,16 @@ const BOTTOM = preload("res://scripts/garments/ara_runtime_briefs_geometry.gd")
 func _initialize() -> void:
 	call_deferred("_run")
 
+func _quad_normal(mesh: Dictionary, face_index: int) -> Vector3:
+	var indices: PackedInt32Array = mesh.face_verts
+	var positions: PackedFloat32Array = mesh.positions
+	var start := face_index * 4
+	var points: Array[Vector3] = []
+	for corner in range(3):
+		var offset := int(indices[start + corner]) * 3
+		points.append(Vector3(positions[offset], positions[offset + 1], positions[offset + 2]))
+	return (points[1] - points[0]).cross(points[2] - points[0]).normalized()
+
 func _run() -> void:
 	var body = BODY.new()
 	body.landmarks = {"hip_y": 0.0, "torso_z": 0.0}
@@ -113,6 +123,14 @@ func _run() -> void:
 			assert(result.front_waistband_grid[row][column].is_equal_approx(result.back_waistband_grid[row][column]), "front and back waistband strips must meet continuously at both side seams")
 	assert(result.front.face_sizes.size() == 19 * 20)
 	assert(result.back.face_sizes.size() == 19 * 20)
+	# Front and rear panels occupy opposite sides of the body and must emit
+	# outward-facing triangles despite sharing the same projected-grid builder.
+	var centre_face := 9 * 20 + 9
+	var front_outward: Vector3 = result.front_grid[9][10]
+	var back_outward: Vector3 = result.back_grid[9][10]
+	assert(_quad_normal(result.front, centre_face).dot(Vector3(front_outward.x, 0.0, front_outward.z).normalized()) > 0.5, "front briefs panel winding must face outward")
+	assert(_quad_normal(result.back, centre_face).dot(Vector3(back_outward.x, 0.0, back_outward.z).normalized()) > 0.5, "rear briefs panel winding must face outward")
+	assert(_quad_normal(result.back_waistband, 9).dot(Vector3(result.back_waistband_grid[1][10].x, 0.0, result.back_waistband_grid[1][10].z).normalized()) > 0.5, "rear waistband winding must face outward")
 	assert(result.gusset.face_sizes.size() == 14 * 4)
 	assert(result.front_waistband.face_sizes.size() == 2 * 20)
 	assert(result.back_waistband.face_sizes.size() == 2 * 20)
