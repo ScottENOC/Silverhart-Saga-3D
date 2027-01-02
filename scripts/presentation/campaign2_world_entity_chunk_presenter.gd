@@ -37,7 +37,13 @@ func _init() -> void:
 
 ## Presents only entities whose anchor belongs to this chunk. The simulation's
 ## spatial index supplies candidates, so this never scans the world population.
-func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i, chunk_size: int = 24) -> Dictionary:
+func present_chunk(
+	parent: Node3D,
+	simulation: WorldSimulation,
+	chunk: Vector2i,
+	chunk_size: int = 24,
+	actor_registry: Dictionary = {}
+) -> Dictionary:
 	if parent == null or simulation == null or chunk_size <= 0:
 		return {"ok": false, "reason": "invalid_presentation_context"}
 
@@ -71,7 +77,9 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 				if _rebind_streamed_actor(existing_creature, parent, world_position, state):
 					rebound_presentations += 1
 				continue
-			if _create_creature_actor(parent, state, world_position):
+			var creature_actor := _create_creature_actor(parent, state, world_position)
+			if creature_actor != null:
+				_register_actor_presentation(actor_registry, state.id, creature_actor)
 				created_creatures += 1
 			continue
 
@@ -80,6 +88,7 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 		if existing_npcs.has(state.id):
 			var existing_npc: Node3D = existing_npcs[state.id]
 			if _rebind_streamed_actor(existing_npc, parent, world_position, state):
+				_register_actor_presentation(actor_registry, state.id, existing_npc)
 				rebound_presentations += 1
 			continue
 		var npc_definition := character_registry.get_npc_definition(state.id)
@@ -102,6 +111,7 @@ func present_chunk(parent: Node3D, simulation: WorldSimulation, chunk: Vector2i,
 			continue
 		_apply_npc_metadata(actor, npc_definition, state.id)
 		parent.add_child(actor)
+		_register_actor_presentation(actor_registry, state.id, actor)
 		created_characters += 1
 
 	return {
@@ -155,10 +165,10 @@ func _rebind_streamed_actor(
 	return true
 
 
-func _create_creature_actor(parent: Node3D, state: CharacterState, world_position: Vector3) -> bool:
+func _create_creature_actor(parent: Node3D, state: CharacterState, world_position: Vector3) -> Node3D:
 	var creature_kind := state.creature_kind.to_lower()
 	if not CREATURE_MODEL_PATHS.has(creature_kind):
-		return false
+		return null
 	var placement := world_character_registry.get_animal_placement(state.id)
 	var actor := CREATURE_ACTOR_SCRIPT.new() as CreatureActor
 	actor.name = str(placement.get("creature_id", state.id))
@@ -185,7 +195,24 @@ func _create_creature_actor(parent: Node3D, state: CharacterState, world_positio
 	actor.set_meta("campaign2_streamed_entity", true)
 	actor.add_to_group("creature_actors")
 	parent.add_child(actor)
-	return true
+	return actor
+
+
+func _register_actor_presentation(actor_registry: Dictionary, character_id: String, actor: Node3D) -> void:
+	if actor_registry.is_empty() or character_id.is_empty() or not is_instance_valid(actor):
+		return
+	var current: Variant = actor_registry.get(character_id)
+	if current == actor:
+		return
+	if current is Node3D and is_instance_valid(current):
+		# A location-owned actor with the same stable ID is still authoritative
+		# for its current presentation; never silently replace it.
+		return
+	actor_registry[character_id] = actor
+	actor.tree_exiting.connect(func() -> void:
+			if actor_registry.get(character_id) == actor:
+				actor_registry.erase(character_id)
+		, CONNECT_ONE_SHOT)
 
 
 func _apply_npc_metadata(actor: Node3D, definition: Dictionary, character_id: String) -> void:
