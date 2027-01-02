@@ -3,6 +3,7 @@ extends SceneTree
 const ENTITY_PRESENTER = preload("res://scripts/presentation/campaign2_world_entity_chunk_presenter.gd")
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
+const NPC_INTERACTION_SERVICE = preload("res://scripts/world/campaign_npc_interaction_service.gd")
 
 
 func _initialize() -> void:
@@ -55,6 +56,8 @@ func _run_tests() -> void:
 	assert(int(result.get("rebound_presentations", 0)) == 2, "NPC and creature visuals should both be rebound from the old chunk.")
 	assert(npc_actor.get_parent() == new_chunk, "Persistent NPC visual should transfer to its current owning chunk.")
 	assert(creature_actor.get_parent() == new_chunk, "Persistent creature visual should transfer to its current owning chunk.")
+	assert(String(creature_actor.get_meta("campaign2_entity_id", "")) == animal.id, "Streamed creature visuals must publish their stable entity ID.")
+	assert(NPC_INTERACTION_SERVICE.actor_for(root.get_tree(), {}, animal.id) == creature_actor, "The shared actor lookup must resolve the actual chunk-presented creature visual by stable ID.")
 	assert(npc_actor.position == HexGrid.axial_to_world(npc.axial, HexGrid.DEFAULT_RADIUS_M), "NPC visual should use its persistent logical position.")
 	assert(creature_actor.position == HexGrid.axial_to_world(animal.axial, HexGrid.DEFAULT_RADIUS_M), "Creature visual should use its persistent logical position.")
 	assert(creature_actor.axial_hex == animal.axial, "Rebound CreatureActor.axial_hex must match authoritative CharacterState.axial.")
