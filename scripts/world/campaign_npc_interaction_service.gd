@@ -50,14 +50,15 @@ static func nearby_entries(
 
 static func actor_for(scene_tree: SceneTree, local_actor_by_id: Dictionary, character_id: String) -> Node3D:
 	if local_actor_by_id.has(character_id):
-		return local_actor_by_id[character_id] as Node3D
+		var local_actor := local_actor_by_id[character_id] as Node3D
+		if is_instance_valid(local_actor):
+			return local_actor
 	if scene_tree == null:
-		# Streamed creatures use their own group and stable entity-ID metadata.
-	for actor in scene_tree.get_nodes_in_group("creature_actors"):
-		if String(actor.get_meta("campaign2_entity_id", "")) == character_id:
-			return actor as Node3D
-	return null
+		return null
 	for actor in scene_tree.get_nodes_in_group("campaign2_npc"):
 		if String(actor.get_meta("campaign2_npc_id", "")) == character_id:
+			return actor as Node3D
+	for actor in scene_tree.get_nodes_in_group("creature_actors"):
+		if String(actor.get_meta("campaign2_entity_id", "")) == character_id:
 			return actor as Node3D
 	return null
