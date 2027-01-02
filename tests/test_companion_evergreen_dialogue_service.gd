@@ -137,8 +137,7 @@ func _test_other_companion_evergreen_pools() -> void:
 			_check(not lich_topic.is_empty(), "Mirabel's source lich reaction unlocks from the CampaignJournal flag")
 			var lich_response := SERVICE.resolve_topic(simulation, lich_topic)
 			_check(String(lich_response.get("text", "")).contains("unprecedented source of first-hand data"), "Mirabel's lich response preserves her authored dialogue")
-
-
+		simulation.free()
 func _test_fenn_and_alden_are_world_npc_dialogue_not_party_companions() -> void:
 	for npc_data in [
 		{"id":"fenn_oakheart","name":"Fenn Oakheart"},
@@ -546,9 +545,8 @@ func _test_wren_evergreen_selection_and_cooldown() -> void:
 	var restored_topics := SERVICE.topics_for_companion(restored, "wren_talbot")
 	for topic in restored_topics:
 		_check(String(topic.get("topic_id", "")) != "road_smalltalk", "Topic cooldown survives save/load")
-
-
-
+	simulation.free()
+	restored.free()
 func _test_source_conversation_memory_salience_and_history() -> void:
 	var simulation := WorldSimulation.new()
 	_add_companion(simulation, "wren_talbot")
@@ -633,3 +631,5 @@ func _test_aldric_party_gates_and_persistence() -> void:
 	_add_companion(restored, "player")
 	_add_companion(restored, "wren_talbot")
 	_check(STORE.restore(restored, saved), "Campaign runtime store restores evergreen dialogue state")
+	simulation.free()
+	restored.free()
