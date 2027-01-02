@@ -71,8 +71,8 @@ run_pair_set() {
     run_phase "$project_dir" "$label" "$cycle" writer
     run_phase "$project_dir" "$label" "$cycle" reader
     local writer_pid reader_pid
-    writer_pid=$(awk -F '\\t' -v l="$label" -v c="$cycle" '$1 == l && $2 == c && $3 == "writer" {print $4}' "$SUMMARY")
-    reader_pid=$(awk -F '\\t' -v l="$label" -v c="$cycle" '$1 == l && $2 == c && $3 == "reader" {print $4}' "$SUMMARY")
+    writer_pid=$(grep -F "$label"$'\t'"$cycle"$'\twriter'$'\t' "$SUMMARY" | cut -f4)
+    reader_pid=$(grep -F "$label"$'\t'"$cycle"$'\treader'$'\t' "$SUMMARY" | cut -f4)
     if [[ -z "$writer_pid" || -z "$reader_pid" || "$writer_pid" == "$reader_pid" ]]; then
       echo "${label} cycle ${cycle} did not prove distinct writer and reader processes." >&2
       return 1
