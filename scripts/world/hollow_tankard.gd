@@ -346,6 +346,12 @@ func configure_campaign(campaign_simulation: WorldSimulation, profile: Dictionar
 	player_profile = profile.duplicate(true)
 	pending_save_data = save_data.duplicate(true)
 
+## Exposes the location's live actor map to generic presentation components.
+## The dictionary remains owned by HollowTankard; consumers only maintain entries.
+func get_actor_presentation_registry() -> Dictionary:
+	return actor_by_id
+
+
 func configure_campaign_ui(shared_hud: CampaignHUD) -> void:
 	campaign_hud = shared_hud
 	if shared_hud != null:
