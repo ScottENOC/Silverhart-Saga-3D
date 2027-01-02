@@ -54,9 +54,15 @@ static func for_garment(garment_id: String, partial: Dictionary = {}) -> Diction
 		"tunic":
 			default_hem = 100.0
 			default_sleeve = 0.35
+			values["looseness"] = float(values.get("looseness", 2.0))
+			values["hem_width"] = float(values.get("hem_width", 1.8))
+			values["flare_start"] = float(values.get("flare_start", 0.30))
 		"long_tunic":
 			default_hem = 115.0
 			default_sleeve = 1.0
+			values["looseness"] = float(values.get("looseness", 2.0))
+			values["hem_width"] = float(values.get("hem_width", 1.8))
+			values["flare_start"] = float(values.get("flare_start", 0.30))
 		"uniform_shirt", "fatigue_shirt":
 			default_sleeve = 1.0
 		"tattered_shirt":
