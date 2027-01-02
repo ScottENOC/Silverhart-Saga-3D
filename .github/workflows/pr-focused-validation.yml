@@ -752,3 +752,5 @@ save-load-scope:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
       - name: Run character appearance regression on original dev base
         run: timeout --signal=TERM --kill-after=5s 300s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_character_appearance.gd
+
+# Temporary world/** branch push to exercise the existing PR 1084 validation workflow.
