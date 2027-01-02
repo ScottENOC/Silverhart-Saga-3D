@@ -349,7 +349,8 @@ func _runtime_garment_prebake_signature(garment_id: String, appearance: Dictiona
 
 
 func _runtime_garment_geometry_signature(garment_id: String, appearance: Dictionary) -> String:
-	var geometry := {"garment": garment_id}
+	# Bump when procedural topology/winding changes; invalidates stale prebakes.
+	var geometry := {"garment": garment_id, "geometry_revision": "ara-garment-geometry-2027-01-02-r1"}
 	match garment_id:
 		"leather_armor", "leather_cap":
 			geometry["fit_sliders"] = appearance.get("fit_sliders", {})
