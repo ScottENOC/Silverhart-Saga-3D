@@ -1,4 +1,5 @@
 name: Male Ara tunic visual preview
+# Keep this workflow path-triggered so runtime garment parameter changes are rendered.
 
 on:
   push:
