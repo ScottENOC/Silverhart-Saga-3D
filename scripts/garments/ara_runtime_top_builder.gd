@@ -58,7 +58,12 @@ static func build(body: AraRuntimeBody, partial_params: Dictionary = {}) -> Dict
 		# broad wing-like extensions where a dress should have a clean shoulder edge.
 		# Sleeve-bearing patterns use the upper-arm surface to carry the yoke into
 		# the independently lofted sleeve caps.
-		var ring_points: Array[Vector3] = upper_yoke_points if has_sleeves and progress <= shoulder_transition else trunk_points
+		# The neckline ring must be derived from the torso alone; upper-arm vertices
+		# otherwise pull the top edge across the neck/shoulder cap. Keep the upper-arm
+		# yoke through one additional ring so the shoulder-to-trunk transition does
+		# not drop abruptly at the first trunk-only row.
+		var use_upper_yoke := has_sleeves and row > 0 and progress <= shoulder_transition + (1.0 / float(ring_count))
+		var ring_points: Array[Vector3] = upper_yoke_points if use_upper_yoke else trunk_points
 		var ring_origin := Vector3(0.0, y, float(body.landmarks.torso_z))
 		# Fit the wearer first, then include only prior-garment triangles that
 		# actually intersect this horizontal ring. A broad point slab can pull
