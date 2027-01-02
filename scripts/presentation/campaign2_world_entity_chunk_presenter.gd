@@ -5,6 +5,8 @@ extends RefCounted
 
 const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
+const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const WORLD_CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_world_character_registry.gd")
 var character_registry: Campaign2CharacterDefinitionRegistry
 var world_character_registry: Campaign2WorldCharacterRegistry
 var _indexed_terrain_data: Campaign2WorldTerrainData
