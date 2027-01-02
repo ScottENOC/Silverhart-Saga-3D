@@ -74,6 +74,24 @@ static func load_location(
 		staged_nodes.append(node)
 		instances[role] = node
 
+	# Components may publish a shared actor-presentation dictionary and other
+	# components may consume it. Resolve this through a small generic protocol,
+	# not location roles or a Hollowmere-specific dependency.
+	var actor_registry: Dictionary = {}
+	var has_actor_registry := false
+	for node in staged_nodes:
+		if not node.has_method("get_actor_presentation_registry"):
+			continue
+		var registry_value: Variant = node.call("get_actor_presentation_registry")
+		if registry_value is Dictionary:
+			actor_registry = registry_value
+			has_actor_registry = true
+			break
+	if has_actor_registry:
+		for node in staged_nodes:
+			if node.has_method("configure_actor_presentation_registry"):
+				node.call("configure_actor_presentation_registry", actor_registry)
+
 	for node in staged_nodes:
 		parent.add_child(node)
 	return {
