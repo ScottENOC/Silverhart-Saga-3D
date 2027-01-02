@@ -22,6 +22,11 @@ func _initialize() -> void:
 	root.add_child(local_actor)
 	var local_actors := {"old_mac":local_actor}
 
+	var streamed_creature := Node3D.new()
+	streamed_creature.set_meta("campaign2_entity_id", "farmstead_wolf")
+	streamed_creature.add_to_group("creature_actors")
+	root.add_child(streamed_creature)
+
 	var distant_state := CharacterState.new("distant_npc", "Distant NPC", Vector2i(8, 8))
 	simulation.register_character(distant_state)
 	var distant_actor := Node3D.new()
@@ -56,6 +61,11 @@ func _initialize() -> void:
 		return
 	if NPC_INTERACTION_SERVICE.actor_for(root.get_tree(), local_actors, "old_mac") != local_actor:
 		push_error("Shared NPC lookup must preserve location-owned actor registrations.")
+		quit(1)
+		return
+
+	if NPC_INTERACTION_SERVICE.actor_for(root.get_tree(), local_actors, "farmstead_wolf") != streamed_creature:
+		push_error("Stable-ID actor lookup must resolve chunk-streamed creatures as well as humanoid NPCs.")
 		quit(1)
 		return
 
