@@ -709,3 +709,42 @@ jobs:
           path: equipment-rendering.log
           if-no-files-found: warn
           retention-days: 14
+
+  dialogue-companion-fixture-teardown:
+    if: github.event_name == 'pull_request'
+    name: Dialogue and companion fixture shutdown diagnostics
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project resources
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Run all affected fixtures with verbose shutdown checks
+        env:
+          SILVERHART_SKIP_RUNTIME_GARMENT_FITTING: "1"
+        run: |
+          set -euo pipefail
+          run_fixture() {
+            local test_file="$1"
+            echo "::group::${test_file}"
+            timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_shutdown_checked.sh godot --headless --verbose --path . --script "res://tests/${test_file}"
+            echo "::endgroup::"
+          }
+          run_fixture test_bone_trader_dialogue_route.gd
+          run_fixture test_thieves_guild_campaign_content.gd
+          run_fixture test_old_hessa_retraining.gd
+          run_fixture test_millbrook_resident_dialogue.gd
+          run_fixture test_emberlode_resident_dialogue.gd
+          run_fixture test_companion_evergreen_dialogue_service.gd
+          run_fixture test_player_behaviour_evidence_state.gd
+          run_fixture test_companion_behaviour_outcome_integration.gd
+          run_fixture test_companion_party_reaction_service.gd
+          run_fixture test_campaign_content.gd
+          run_fixture test_denning_troll_quest_runtime.gd

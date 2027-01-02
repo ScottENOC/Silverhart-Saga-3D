@@ -46,7 +46,12 @@ func _test_main_campaign_host_owns_troll_runtime() -> void:
 	var actor := runtime.actors_by_id.get(TROLL_QUEST.TROLL_ID) as CreatureActor
 	assert(troll != null, "The main-campaign host must register the persistent Denning Troll state.")
 	assert(actor != null and actor.model_root != null, "The main-campaign host must create the live Ara troll actor.")
-	host.queue_free()
+	for chunk_value in host.chunk_nodes.values():
+		var chunk_node := chunk_value as Node
+		if is_instance_valid(chunk_node):
+			chunk_node.free()
+	host.chunk_nodes.clear()
+	host.free()
 	await process_frame
 	simulation.free()
 
@@ -78,6 +83,23 @@ func _make_runtime() -> Dictionary:
 	return {"terrain": terrain, "simulation": simulation, "stream": stream, "runtime": runtime}
 
 
+func _release_runtime_setup(setup: Dictionary) -> void:
+	var runtime := setup.get("runtime") as Node
+	if is_instance_valid(runtime):
+		runtime.free()
+	var stream := setup.get("stream") as Campaign2RegionalWorldStream
+	if is_instance_valid(stream):
+		for chunk_value in stream.chunk_nodes.values():
+			var chunk_node := chunk_value as Node
+			if is_instance_valid(chunk_node):
+				chunk_node.free()
+		stream.chunk_nodes.clear()
+		stream.free()
+	var simulation := setup.get("simulation") as WorldSimulation
+	if is_instance_valid(simulation):
+		simulation.free()
+
+
 func _test_live_troll_and_active_quest_turn_in() -> void:
 	var setup := _make_runtime()
 	var simulation := setup["simulation"] as WorldSimulation
@@ -100,7 +122,10 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	assert(actor.model_root != null, "The Ara troll GLB must instantiate as a visible 3D model, not merely be assigned as a path.")
 	assert(actor.animation_player != null and not actor.available_animations().is_empty(), "The imported troll model must expose its animation player and clips.")
 	assert(int(actor.get_meta("experience_value", 0)) == 500, "The actor must retain the source Troll experience value.")
+	var unloaded_chunk := stream.chunk_nodes.get("18,0") as Node
 	stream.chunk_nodes.erase("18,0")
+	if is_instance_valid(unloaded_chunk):
+		unloaded_chunk.free()
 	runtime._sync_presentations()
 	assert(not actor.visible, "Unloading the troll's terrain chunk must hide its visual without deleting its simulation state.")
 	assert(simulation.get_character(TROLL_QUEST.TROLL_ID) == troll, "The troll's CharacterState must survive chunk unload.")
@@ -132,8 +157,7 @@ func _test_live_troll_and_active_quest_turn_in() -> void:
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("orc_raiders", 0.0)), 25.0))
 	var duplicate_turn_in := LOCAL_DIALOGUE_SERVICE.resolve_choice(simulation, {"id": "orc_stronghold_troll_turn_in"})
 	assert(duplicate_turn_in.get("quest_already_rewarded", false) == true, "Rewards must not be claimable twice.")
-	(setup["runtime"] as Node).queue_free()
-	(setup["stream"] as Node).free()
+	_release_runtime_setup(setup)
 
 
 func _test_grukk_dialogue_when_troll_was_killed_first() -> void:
@@ -152,5 +176,4 @@ func _test_grukk_dialogue_when_troll_was_killed_first() -> void:
 	var player := simulation.get_character("player")
 	assert(player.gold == 40 and player.experience == 150)
 	assert(simulation.campaign_journal.world_flags.get(TROLL_QUEST.REWARD_CLAIMED_FLAG, false) == true)
-	(setup["runtime"] as Node).queue_free()
-	(setup["stream"] as Node).free()
+	_release_runtime_setup(setup)
