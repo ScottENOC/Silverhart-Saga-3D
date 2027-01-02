@@ -16,7 +16,8 @@ class TestRegionalWorldStream:
 				chunk_root,
 				ecology_simulation,
 				chunk,
-				CHUNK_SIZE
+				CHUNK_SIZE,
+				actor_presentation_registry
 			)
 			assert(bool(result.get("ok", false)), "The regional stream should present the chunk's registered entities.")
 		return chunk_root
@@ -40,6 +41,8 @@ func _run_tests() -> void:
 	assert(bool(animal_result.get("ok", false)), "The test creature must register in authoritative simulation state.")
 
 	var stream := TestRegionalWorldStream.new()
+	var actor_registry: Dictionary = {}
+	stream.configure_actor_presentation_registry(actor_registry)
 	stream.ecology_simulation = simulation
 	root.add_child(stream)
 	stream.set_process(false)
@@ -56,6 +59,8 @@ func _run_tests() -> void:
 	assert(creature_actor != null, "The initial regional chunk should present the registered creature.")
 	assert(npc_actor.get_parent() == original_chunk, "The NPC should initially belong to its authored chunk.")
 	assert(creature_actor.get_parent() == original_chunk, "The creature should initially belong to its authored chunk.")
+	assert(actor_registry.get(npc.id) == npc_actor, "The regional stream should register its streamed NPC in the shared actor map.")
+	assert(actor_registry.get(animal.id) == creature_actor, "The regional stream should register its streamed creature in the shared actor map.")
 
 	# Move both logical entities across the chunk boundary through the simulation
 	# movement path, then let the actual regional stream build the destination.
@@ -72,6 +77,8 @@ func _run_tests() -> void:
 	assert(not is_instance_valid(original_chunk), "The old chunk should unload after the destination finishes building.")
 	assert(npc_actor.get_parent() == destination_chunk, "The NPC's one live visual should transfer to the destination chunk.")
 	assert(creature_actor.get_parent() == destination_chunk, "The creature's one live visual should transfer to the destination chunk.")
+	assert(actor_registry.get(npc.id) == npc_actor, "Chunk transfer must preserve the NPC actor-map registration.")
+	assert(actor_registry.get(animal.id) == creature_actor, "Chunk transfer must preserve the creature actor-map registration.")
 	assert(npc_actor.position == HexGrid.axial_to_world(npc.axial, HexGrid.DEFAULT_RADIUS_M), "The transferred NPC visual should use authoritative position.")
 	assert(creature_actor.position == HexGrid.axial_to_world(animal.axial, HexGrid.DEFAULT_RADIUS_M), "The transferred creature visual should use authoritative position.")
 
@@ -83,6 +90,8 @@ func _run_tests() -> void:
 	assert(stream.chunk_nodes.is_empty(), "The destination chunk should be fully retired on unload.")
 	assert(_find_npc_actor(npc.id) == null, "Unloading the chunk should retire its NPC presentation.")
 	assert(_find_creature_actor(animal.id) == null, "Unloading the chunk should retire its creature presentation.")
+	assert(not actor_registry.has(npc.id), "Chunk retirement must remove only the retired NPC's actor-map entry.")
+	assert(not actor_registry.has(animal.id), "Chunk retirement must remove only the retired creature's actor-map entry.")
 
 	stream._wanted_chunk_keys["1,0"] = true
 	stream._pending_chunk_queue.append(Vector2i(1, 0))
@@ -95,6 +104,8 @@ func _run_tests() -> void:
 	assert(reloaded_creature != null and reloaded_creature.get_parent() == reloaded_chunk, "Reload should recreate the creature in the owning chunk.")
 	assert(_count_npc_actors(npc.id) == 1, "Reload must not create duplicate NPC visuals.")
 	assert(_count_creature_actors(animal.id) == 1, "Reload must not create duplicate creature visuals.")
+	assert(actor_registry.get(npc.id) == reloaded_npc, "Reload must register the replacement NPC actor.")
+	assert(actor_registry.get(animal.id) == reloaded_creature, "Reload must register the replacement creature actor.")
 	assert(reloaded_npc.position == HexGrid.axial_to_world(npc.axial, HexGrid.DEFAULT_RADIUS_M), "Reloaded NPC position must come from authoritative state.")
 	assert(reloaded_creature.position == HexGrid.axial_to_world(animal.axial, HexGrid.DEFAULT_RADIUS_M), "Reloaded creature position must come from authoritative state.")
 
